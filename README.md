@@ -18,7 +18,7 @@
 
 **统一入口：[部署指南：方案选择、启动与维护](docs/deployment/README.md)。** 指南比较 Compose 单机自部署、PostgreSQL/HTTPS 发布协调器和源码开发，说明各自的适用场景、数据位置、AI 选择及升级方式。
 
-[PostgreSQL/GPU Compose](docs/deployment/compose-postgres.md)提供固定发布包准备、独立数据库以及可选 GPU/AI 组合；同版本重建已在 CPU/AI 与独占 GPU 组合上验证，跨版本维护仍待完成。下方命令启动默认 SQLite/CPU 方案。
+需要 CUDA 评测时，按[GPU、CPU 与本地 AI 一起启动](docs/deployment/compose-postgres.md#full-site)选择冻结包和独占显卡。下方命令启动默认 SQLite/CPU 方案。
 
 PostgreSQL/HTTPS 协调器已通过 CPU 版本的完整发布与中断恢复演练，并完成[旧 F 应用到当前版本的真实整站升级](docs/acceptance-f-current.md)。验证范围和重放入口见[生产部署检查](docs/deployment/production.md#full-deployment-validation)。GitHub 托管检查按确切提交记录；最新结果、待验收项及专用部署 runner 接入统一见 [CI 指南](docs/deployment/ci.md)。
 

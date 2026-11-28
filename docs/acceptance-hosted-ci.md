@@ -1,6 +1,6 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行日期：2026-11-02。记录更新：2026-11-12。对应 PRD R-09、AC-07。
+基线执行日期：2026-11-02。记录更新：2026-11-29。对应 PRD R-09、AC-07。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`；两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -19,7 +19,19 @@
 
 `immutable-release` 按工作流配置保留七天。2026-11-11 查询时，它已不在该次运行的制品列表中；`real-wasi-acceptance` 报告仍列出。历史成功记录不能替代实际部署所需的完整发布包和独立确认的 manifest 摘要；需要部署时，应准备仍可取得且完成验证的制品，按[发布指南](deployment/releases.md)操作。
 
-这些工作流运行在一次性 GitHub 托管节点。专用部署 runner 的访问限制、目标站点发布与恢复、长期运维、旧 F 应用到当前版本的整站升级，以及真实 GPU 全路径仍需分别验收。GPU、目标站点和维护者外部事项继续见[需求追踪](requirements.md)。本次结果不表示完整 PRD 已完成。
+这些工作流运行在一次性 GitHub 托管节点。独占 GPU 和旧 F 应用升级已在独立站点完成实测。专用部署 runner 的访问限制、目标站点发布、恢复与长期运维仍需要目标环境。[需求追踪](requirements.md)。
+
+## 默认 CUDA 目录与 HTTPS 浏览性能
+
+`185b86b` 的[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46186263504)通过，[WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46186263509)暴露了三个 PostgreSQL 初始化测试仍按 26 道题断言。改为比较原 CPU 题及两道 CUDA 题的版本摘要后，17 项实际 PostgreSQL 初始化及恢复用例通过。
+
+`7a12f93` 的[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46189779227)通过，[WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46189779242)完成真实评测测试，随后在 HTTPS、浏览器及容量步骤失败。`fa6f7ca` 的[同一步骤](https://github.com/laf070810/PraxiMesh/actions/runs/46191998548)也失败。公开注释只给出退出码。提交 `7ccce21` 为后续运行增加了经提交源码核对的检查位置。
+
+在本机从干净的 `7a12f93` 重放原 HTTPS 步骤，浏览器流程已完成，随后八客户端的 120 次空闲浏览全部返回成功，但 p95 为 1.2603 秒，触发原有的 1 秒门槛。单请求剖析显示题库和学习路径都会为题卡调用 12 次 CUDA 参考值计算。提交 `d95a8bc` 让卡片只读取公开展示字段，保留详情、执行包和正式评测的校验。使用同一临时数据库，中文题库单请求中位数从 271 毫秒降至 24 毫秒，中文学习路径从 265 毫秒降至 20 毫秒；中英文六种页面的渲染字节数分别一致。故障现场和剖析结果在 `test-results/compose-resume-2026-11-29/production-replay-7a12f93/` 和 `discovery-profile/`。
+
+修复版本重放同一 HTTPS 步骤用时 388.219 秒，全部通过。八客户端空闲浏览与评测期间浏览各 120 次，均为零错误，p95 分别为 0.1768 秒、0.1637 秒。六账号并发提交均获 accepted，停止 worker 后新提交返回 503，阅读与草稿保留。涉及题卡、译文、Web 及 CUDA 内容的 133 项回归通过。源码报告在 `test-results/compose-resume-2026-11-29/production-replay-d95a8bc/`。
+
+`7ccce21` 的[托管 HTTPS 步骤](https://github.com/laf070810/PraxiMesh/actions/runs/46194993200)首次通过新注释定位到 `Client.submit` 解码响应的第 230 行。该次公开记录未提供响应状态或内容类型。本机确实复现了浏览延迟超标；这一云端记录另外表明提交收到无法解析为 JSON 的响应。
 
 <a id="later-runs"></a>
 

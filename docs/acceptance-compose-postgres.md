@@ -20,6 +20,21 @@
 
 分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
+<a id="current-package"></a>
+
+## 题库性能修复后的自部署制品
+
+当前制品来自 `d95a8bc491da774058731926c1d073565689e85f`。1,052 个归档文件逐字节匹配 Git，source ID 为 `ef021effa584c71670de100e232acdd529201ff4331342c9921085e95dcf4bc0`。该版本修正题库与学习路径渲染时重复计算 CUDA 参考结果的问题。[HTTPS 并发验收](acceptance-hosted-ci.md)。
+
+| 新建站点所需的服务 | 本机发布目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| CUDA、CPU，可选本地 AI | `var/releases/2026-11-29-catalog-performance-four-image-1/` | `d63cb9852d6a75b783c0e515f5f2357d4d20c1b6f40e11d4f1497f405ac7d997` |
+| CPU，可选本地 AI | `var/releases/2026-11-29-catalog-performance-cpu-1/` | `dd83a29a2c51a68badb4286c17f8f3778bedb2af58bfc3920f4a51e50fc8ef17` |
+
+两包的 Web、CPU worker、WASI 和完整源码身份相同。与上一对制品相比，GPU 执行、任务与控制器契约一致，GPU worker 契约和镜像发生变化。制品构建、两次导入、十项无设备 worker 预检及 452.264 秒的完整 CPU 应用检查通过。
+
+在常用 rootless socket 另建的 CPU 临时安装成功初始化 56 个知识节点、7 条路径和 28 道题，883 个 Django 源文件逐一匹配发行记录，两道 CUDA 题摘要正确且 GPU 设备表为空。该 socket 的十项无设备预检也通过。首次报告误用了旧提交简称；独立审计由原安装、冻结清单和实际 Compose 模型确认使用的新 Web 镜像为 `sha256:feeda5c0b677f9ce62867d85d6e2ebbc0d556e824f7fd4bed99b373d8c3c09e9`。记录在 `test-results/compose-resume-2026-11-29/catalog-performance-releases/` 和 `shared-performance-release/result-identity-audit.json`。
+
 <a id="default-catalog-site"></a>
 
 ## 默认题库、完整 GPU 站点与维护暂停
@@ -48,6 +63,8 @@
 随后在完整 GPU＋AI 临时站点的原准入暂停期间在线执行相同备份。54,318,592 字节的归档在断网副本中通过原生核验并实际启动，读到 2 个账号、7 份草稿和 23 项提交。对原库和恢复副本分别查询，55 张业务表的 575 条记录逐表摘要相同，33 个序列的 `last_value` 和 `is_called` 均相同。该备份含两道 CUDA 题的真实成绩，验证副本未连接设备或 worker。原报告在 `test-results/compose-resume-2026-11-29/catalog-database-backup/`。
 
 使用 `verify --keep-copy` 正常关闭并保留这一备份的恢复副本。另一个断网 PostgreSQL 实例重新打开该卷，55 张业务表与 33 个序列再次逐项匹配原库，结束后按原容器 ID 清理。错误摘要的保留请求也实测清理了本次新建的容器和匿名卷。报告在 `test-results/compose-resume-2026-11-29/retained-db-copy/result.json`。
+
+在单独的内部网络中，以 `d95a8bc` 的冻结 Web 镜像对 `7a12f93` 的恢复副本执行了真实 `migrate`，随后用原 Web 最小角色启动候选应用。两版的 20 个项目迁移文件完全相同。迁移后核对 55 张业务表、575 条记录及 33 个序列，原会话能打开原私有草稿，也能通过正常 HTTP 请求保存新的草稿。匿名请求看不到草稿，CPU/GPU 准入关闭，原备份摘要保持相同。所有副本容器、内部网络和恢复卷均已清理。此演练只覆盖同 schema 的隔离副本。原站点切换与新增 schema 迁移有各自的验收要求。报告为 `test-results/compose-resume-2026-11-29/offline-version-upgrade/result.json`。
 
 首次在常用 daemon 的另一合成数据库尝试时，原生程序以 127 退出。相同的固定 PostgreSQL 镜像 ID 在该存储缺少 `pg_basebackup`、`pg_verifybackup` 和 `pg_waldump`，而在独立存储均可执行。原失败、私有部分文件和已停止的测试数据库卷保留在原安装，测试没有修改该 daemon 的镜像缓存。
 

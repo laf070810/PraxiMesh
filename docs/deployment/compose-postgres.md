@@ -1,8 +1,8 @@
 # PostgreSQL 与 GPU Compose
 
-这是固定发布版本的新安装方案。CPU/WASI 与本地 AI 已通过两轮实际启动和保留数据重建。独占 GPU 组合也已通过重建前后的完整启动、正常 CPU 与 CUDA 提交、会话和成绩保留，以及两类 worker 的离线关闭。跨版本维护尚未交付，长期站点若需要升级和失败恢复，应选择[发布协调器](production.md)。各方案的用途统一见[方案选择](README.md)，当前证据见[独立验收](../acceptance-compose-postgres.md)。
+适合在单机新建固定版本的站点。PostgreSQL、Web 和 CPU/WASI worker 独立运行；准备时选择 `--gpu` 和 `--ai` 可同时提供 CUDA 评测和本地 CPU 辅导。Web 默认监听 `0.0.0.0:8000`，使用 HTTP。启用全部服务、同版本重建和重建后的 CPU/CUDA 正式提交均已实测。[验收记录](../acceptance-compose-postgres.md)。
 
-此方案使用独立 PostgreSQL、Web、CPU/WASI worker；可选择专用 GPU worker 和本地 CPU AI。默认监听 `0.0.0.0:8000`，不提供 HTTPS。需要域名、受控版本升级和发布恢复时使用[发布协调器](production.md)。它不导入现有 SQLite 数据，也不覆盖现有站点目录。
+已有站点日常维护可直接查看[排空与重建](#maintenance)或[备份与恢复演练](#database-backup)。需要域名、HTTPS、受控跨版本升级及失败恢复的长期站点，选择[发布协调器](production.md)。各方案的用途见[部署方案选择](README.md)。
 
 ## 首次准备
 
@@ -20,14 +20,17 @@
 
 准备核对完整归档、镜像角色、原 daemon 与配置协议，导入固定镜像并生成私有凭据。它不启动服务、不运行评测、不产生 GPU 就绪。完成后返回可直接执行的 `start_command`，并生成固定项目、daemon 和实际配置的 `compose.sh`。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
-要在 GPU 0 上同时运行 CPU 评测、CUDA 评测和本地 AI，可将四镜像发布包的路径与已核验摘要放入 `RELEASE` 和 `RELEASE_SHA256`，在已确认独占该卡的主机执行下面一组命令。`SITE` 指向新安装的持久目录。
+<a id="full-site"></a>
+### GPU 0、CPU 与本地 AI 一起启动
+
+将四镜像发布包的绝对路径与已核验的摘要放入 `RELEASE` 和 `RELEASE_SHA256`，在已确认独占 GPU 0 的主机执行下面一组命令。`SITE` 指向新安装的持久目录。已有本仓库本地制品时可查[发布目录与摘要](../acceptance-compose-postgres.md#current-package)。
 
 ```sh
 SITE="$HOME/praximesh-site"
 GPU_UUID=$(nvidia-smi -i 0 --query-gpu=uuid --format=csv,noheader) &&
 .venv/bin/python scripts/prepare_compose.py \
   --release "$RELEASE" --sha256 "$RELEASE_SHA256" --state "$SITE" \
-  --docker-socket "$XDG_RUNTIME_DIR/docker.sock" --gpu "$GPU_UUID" --ai &&
+  --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --gpu "$GPU_UUID" --ai &&
 sh "$SITE/compose.sh" up --build -d
 ```
 
@@ -163,4 +166,4 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 当前入口只准备一个固定发布版本。再次准备必须提供原目录和完全相同的选项；不同发布包、设备、密钥、daemon 或目录身份会被拒绝。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
-同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。原站点切换到恢复副本、异机恢复和跨版本维护仍在开发。当前设计与分批证据见 [RFC-042](../rfcs/042-complete-gpu-compose-site.md) 和 [ADR-100](../adr/100-compose-database-backup.md)。
+同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练；已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。独立 Compose 原站点切换到新版本、接替丢失的数据库卷和异机恢复仍待交付。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。
