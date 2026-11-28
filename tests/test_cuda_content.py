@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.urls import reverse
+from django.utils.html import strip_tags
 
 from core.content import ContentError, compose_package, digest, import_package, validate_package
 from core.models import GPUDevice, Problem, ProblemVersion, Submission
@@ -45,6 +46,11 @@ def test_default_publication_promotes_reviewed_cuda_without_changing_cpu_revisio
     path = client.get("/learn/cuda-kernel-path/")
     assert path.status_code == 200
     assert all(reverse("problem", args=[slug]).encode() in path.content for slug in expected)
+    for concept, language in (("gpu-thread-indexing", "CUDA"), ("javascript-values", "JavaScript")):
+        linked = client.get(reverse("node", args=[concept]))
+        assert linked.status_code == 200 and f" / {language} →" in strip_tags(
+            linked.content.decode()
+        )
     assert not GPUDevice.objects.exists()
     call_command("content_import", str(settings.CONTENT_ROOT / "starter.json"))
     assert not Problem.objects.filter(pk__in=expected, published=True).exists()

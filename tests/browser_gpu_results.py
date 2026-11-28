@@ -226,8 +226,18 @@ def main():
                             {"language": language, "width": width, "passed": True}
                         )
                         page.goto(address + "/practice/?language=cuda&max_gpu_seconds=180")
-                        assert page.locator(".problem-row").count() == 1
-                        assert "CUDA / NVRTC / gVisor" in page.locator(".problem-row").inner_text()
+                        rows = page.locator(".problem-row")
+                        assert set(rows.evaluate_all("rows => rows.map(row => row.pathname)")) == {
+                            reverse("problem", args=[slug])
+                            for slug in (
+                                version.problem_id,
+                                "cuda-vector-add",
+                                "cuda-matrix-product",
+                            )
+                        }
+                        assert all(
+                            "CUDA / NVRTC / gVisor" in text for text in rows.all_inner_texts()
+                        )
                         assert page.evaluate(
                             "document.documentElement.scrollWidth <= innerWidth + 1"
                         )

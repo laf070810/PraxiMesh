@@ -657,6 +657,17 @@ form.card > p,
 .link-list small {
   color: var(--muted);
 }
+.exercise-links > a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(42%, 11rem);
+  align-items: baseline;
+}
+.exercise-links > a > small {
+  text-align: end;
+}
+.exercise-links > a > small > span {
+  white-space: nowrap;
+}
 .learning-nav {
   display: flex;
   flex-wrap: wrap;

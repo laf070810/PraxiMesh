@@ -25,6 +25,11 @@ def difficulty_text(value):
     return DIFFICULTIES.get(value, value)
 
 
+@register.filter
+def language_text(value):
+    return {"python": "Python", "javascript": "JavaScript", "cuda": "CUDA"}.get(value, value)
+
+
 def _field(data, field):
     from django.utils.html import format_html
     from django.utils.translation import gettext

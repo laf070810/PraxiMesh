@@ -1,5 +1,6 @@
 """Real local editor and layout checks; no learner code execution or GPU use."""
 
+import argparse
 import json
 import os
 import re
@@ -21,8 +22,18 @@ def fill(page, source):
     expect(page.locator("#source")).to_have_value(source)
 
 
-def layouts(page, base, artifacts, *, baseline=False):
+def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
     metrics = []
+    catalog_routes = (
+        (
+            "learn/cuda-kernel-path",
+            "learn/gpu-thread-indexing",
+            "learn/javascript-values",
+            "problems/cuda-vector-add",
+        )
+        if reviewed_catalog
+        else ()
+    )
     page.context.add_cookies([{"name": "django_language", "value": "zh-hans", "url": base}])
     page.goto(base + "/community/new/")
     page.locator("#id_kind").select_option("discussion")
@@ -52,6 +63,7 @@ def layouts(page, base, artifacts, *, baseline=False):
                 "learn",
                 "learn/python-to-numerical",
                 "learn/functions",
+                *catalog_routes,
                 "learning",
                 "learning/achievements",
                 "learning/bookmarks",
@@ -78,12 +90,32 @@ def layouts(page, base, artifacts, *, baseline=False):
                 assert response.ok, route
                 if route.startswith("problems/") and not baseline:
                     expect(page.locator(".cm-content")).to_be_visible()
+                if route == "learn/cuda-kernel-path":
+                    for slug in ("cuda-vector-add", "cuda-matrix-product"):
+                        expect(page.locator(f'.steps a[href="/problems/{slug}/"]')).to_be_visible()
+                    starts = page.locator(".exercise-links > a > small").evaluate_all(
+                        "(labels) => labels.map(label => label.getBoundingClientRect().x)"
+                    )
+                    assert len(starts) >= 2 and max(starts) - min(starts) <= 1, starts
+                if route in ("learn/gpu-thread-indexing", "learn/javascript-values"):
+                    slug, label = (
+                        ("cuda-vector-add", "CUDA")
+                        if route == "learn/gpu-thread-indexing"
+                        else ("js-run-length", "JavaScript")
+                    )
+                    expect(
+                        page.locator(f'.link-list a[href="/problems/{slug}/"] > small')
+                    ).to_contain_text(f" / {label} →")
+                if route == "problems/cuda-vector-add":
+                    expect(page.locator(".editor-toolbar")).to_contain_text("CUDA")
+                    expect(page.locator("#code-editor")).to_have_attribute("data-language", "cuda")
                 item = page.evaluate("""() => ({
                     overflow: document.documentElement.scrollWidth > innerWidth,
                     heading: document.querySelector('h1').getBoundingClientRect().x,
                     body: [...document.querySelectorAll(
                         '#main > :is(nav, form, p, article, h2, ul, ol), ' +
                         '#main > .section.compact:not(.account-grid) > :is(nav, form, p, article, h2, ul, ol), ' +
+                        '#main > :is(.page-heading, .problem-heading) > p.translation-fallback, ' +
                         '#main > .account-grid, ' +
                         '#main > .reading-layout > article'
                     )].map(e => ({
@@ -162,7 +194,7 @@ def layouts(page, base, artifacts, *, baseline=False):
     page.context.add_cookies([{"name": "django_language", "value": "zh-hans", "url": base}])
 
 
-def main():
+def main(*, reviewed_catalog=False):
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
     baseline = os.environ.get("EDITOR_LAYOUT_BASELINE") == "1"
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results")) / (
@@ -356,7 +388,7 @@ def main():
             failed_page.get_by_role("button", name="保存草稿", exact=True).click()
             expect(failed_page.locator("#editor-status")).to_have_text("草稿已私密保存")
             failed_tools.close()
-            layouts(page, base, artifacts)
+            layouts(page, base, artifacts, reviewed_catalog=reviewed_catalog)
             assert not errors, errors
             assert not violations, violations
             print("Editor and layout browser checks passed; artifacts: " + str(artifacts))
@@ -380,4 +412,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reviewed-catalog",
+        action="store_true",
+        help="Check the current default CUDA and JavaScript learning links",
+    )
+    main(reviewed_catalog=parser.parse_args().reviewed_catalog)

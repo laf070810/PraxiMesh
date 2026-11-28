@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load i18n localized %}{% block title %}{% blocktranslate with value1=problem.title %}私有草稿 · {{ value1 }}{% endblocktranslate %}{% endblock %}
-{% block content %}{% include "localization/fallback.html" with content=problem %}
-<section class="page-heading"><a class="crumb" href="{% url 'dashboard' %}">{% translate "← 我的学习" %}</a><h1>{{ problem.title }}</h1><p>{% blocktranslate with value1=problem.revision value2=draft.updated_at|date:'Y-m-d H:i' %}私有草稿 · 题目 v{{ value1 }} · 保存于 {{ value2 }} UTC{% endblocktranslate %}</p></section>
+{% block content %}
+<section class="page-heading"><a class="crumb" href="{% url 'dashboard' %}">{% translate "← 我的学习" %}</a><h1>{{ problem.title }}</h1><p>{% blocktranslate with value1=problem.revision value2=draft.updated_at|date:'Y-m-d H:i' %}私有草稿 · 题目 v{{ value1 }} · 保存于 {{ value2 }} UTC{% endblocktranslate %}</p>{% include "localization/fallback.html" with content=problem %}</section>
 <section class="section compact">
   {% if current_available %}
     {% if is_current %}<p><a class="button" href="{% url 'problem' problem.id %}">{% translate "继续编辑 →" %}</a></p>
