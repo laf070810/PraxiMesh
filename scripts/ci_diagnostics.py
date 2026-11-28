@@ -6,6 +6,7 @@ import functools
 import os
 import re
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -136,6 +137,52 @@ def report_failures(path, root, revision):
     for annotation in annotations:
         print(annotation)
     return int(failed)
+
+
+def https_failure_locations(error, root, revision):
+    """Report the in-process check and browser module, without reading error text or logs."""
+    if not COMMIT.fullmatch(revision):
+        return []
+    root = root.resolve()
+
+    def location(path, line):
+        path = (root / path).resolve()
+        if not path.is_relative_to(root):
+            return None
+        filename = path.relative_to(root).as_posix()
+        if not re.fullmatch(
+            r"scripts/(?:production_acceptance|advanced_browsers|browser_[a-z_]+)\.py|tests/browser_[a-z_]+\.py",
+            filename,
+        ):
+            return None
+        source = committed_source(root, revision, filename)
+        if source is None or not 1 <= line <= len(source.splitlines()):
+            return None
+        if path.stat().st_size != len(source) or path.read_bytes() != source:
+            return None
+        return filename, line
+
+    check = None
+    traceback = error.__traceback__
+    while traceback:
+        frame = traceback.tb_frame.f_code
+        if frame.co_name not in {"run", "browser", "<module>"}:
+            check = location(frame.co_filename, traceback.tb_lineno) or check
+        traceback = traceback.tb_next
+    locations = [check] if check else []
+    command = getattr(error, "cmd", None)
+    if (
+        isinstance(error, (subprocess.CalledProcessError, subprocess.TimeoutExpired))
+        and isinstance(command, (list, tuple))
+        and len(command) >= 2
+        and command[0] == sys.executable
+        and isinstance(command[1], str)
+        and re.fullmatch(r"browser_[a-z_]+\.py", Path(command[1]).name)
+    ):
+        child = location(command[1], 1)
+        if child and child not in locations:
+            locations.append(child)
+    return locations
 
 
 def main():

@@ -826,4 +826,21 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            from scripts.ci_diagnostics import https_failure_locations
+
+            try:
+                for filename, line in https_failure_locations(
+                    error, ROOT, os.environ.get("GITHUB_SHA", "")
+                ):
+                    print(
+                        f"::error file={filename},line={line},title=HTTPS acceptance::"
+                        "This committed check failed. See the retained acceptance report.",
+                        flush=True,
+                    )
+            except (OSError, ValueError, RuntimeError):
+                pass
+        raise

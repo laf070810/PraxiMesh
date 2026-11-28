@@ -1,6 +1,7 @@
 """CI annotations expose committed test identities, not runtime report payloads."""
 
 import subprocess
+import sys
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -27,6 +28,41 @@ def git(root, *arguments):
         stderr=subprocess.DEVNULL,
         text=True,
     ).strip()
+
+
+def test_https_browser_failure_exposes_only_the_committed_module(repository):
+    root, _ = repository
+    browser = root / "tests/browser_example.py"
+    browser.write_text("# Public browser check\n")
+    git(root, "add", "--", "tests/browser_example.py")
+    git(root, "commit", "-qm", "Browser fixture")
+    revision = git(root, "rev-parse", "HEAD")
+    error = subprocess.CalledProcessError(
+        1, [sys.executable, str(browser), "private-token"], stderr=b"private configuration"
+    )
+    assert ci_diagnostics.https_failure_locations(error, root, revision) == [
+        ("tests/browser_example.py", 1)
+    ]
+    browser.write_text("# Changed local file\n")
+    assert ci_diagnostics.https_failure_locations(error, root, revision) == []
+
+
+def test_https_assertion_maps_to_the_in_process_check(monkeypatch):
+    from scripts import production_acceptance
+
+    root = ci_diagnostics.ROOT
+    monkeypatch.setattr(
+        ci_diagnostics,
+        "committed_source",
+        lambda root, revision, filename: (root / filename).read_bytes(),
+    )
+    with pytest.raises(IndexError) as observed:
+        production_acceptance.percentiles([])
+    locations = ci_diagnostics.https_failure_locations(observed.value, root, "a" * 40)
+    assert len(locations) == 1
+    filename, line = locations[0]
+    assert filename == "scripts/production_acceptance.py"
+    assert "ordered[" in (root / filename).read_text().splitlines()[line - 1]
 
 
 @pytest.fixture
