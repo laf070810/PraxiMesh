@@ -49,6 +49,19 @@ GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker`
 
 安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
 
+## 新库初始化失败时
+
+先查看本次安装的 `sh "$SITE/compose.sh" logs --tail 50 bootstrap postgres`。若第一步迁移报告 `auth_user` 不存在，核对实际使用的 Web 镜像。以下检查使用已校验的发布目录、其中的不可变 Web 镜像 ID，以及这次安装所用的 Docker socket。
+
+```sh
+WEB_IMAGE=$(.venv/bin/python -c 'import json,sys; print(json.load(open(sys.argv[1]))["images"]["web"])' "$RELEASE/release.json") &&
+docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm --pull=never \
+  --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+  "$WEB_IMAGE" python -c 'import django,sys; from pathlib import Path; p=Path(django.__file__).parent/"contrib"; missing=[app for app in ("auth","contenttypes","sessions") if not (p/app/"migrations"/"__init__.py").is_file()]; print("Missing Django migration packages:", missing); sys.exit(bool(missing))'
+```
+
+若输出了缺失项，应保留原库和安装目录，检查该 daemon 的实际数据目录及文件保留策略。在独立、健康的私有镜像存储中重新导入经校验的完整发布包，可以验证新安装。已有站点恢复仍需其原绑定和数据。[实际缓存故障记录](../acceptance-compose-postgres.md)。
+
 ## 版本变化与恢复边界
 
 当前入口只准备一个固定发布版本。再次准备必须提供原目录和完全相同的选项；不同发布包、设备、密钥、daemon 或目录身份会被拒绝。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
