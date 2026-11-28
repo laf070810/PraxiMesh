@@ -1,14 +1,14 @@
 # GPU 评测：现状与接入准备
 
-[部署方案选择](README.md) · **GPU 正式评测尚未交付；本页集中维护宿主 worker 的开发验收配置、环境和组件检查。** 当前 Compose 和发布协调器提供七种 CPU/WASI 评测。添加 `--gpus`、安装 NVIDIA runtime 或注册 Actions runner 都不会自动增加 GPU 题型。
+部署 GPU 网站可选择固定版本 PostgreSQL Compose，或带 HTTPS 和受控升级的发布协调器。本页供维护者配置和检查 GPU 执行环境。日常启动命令分别见[部署方案选择](README.md)、[PostgreSQL Compose](compose-postgres.md)和[生产 GPU 部署](production.md#gpu-release)。
 
-## 本机当前状态
+<a id="本机当前状态"></a>
 
-CPU 配额缺口已解决。2026-10-30 在用户 Docker context `/run/user/2031/docker.sock` 实测 CPU、内存、swap 和 PID 控制可用；0.5 核容器运行 5 秒消耗约 2.501 秒 CPU，见 `test-results/cpu-controller-restored/result.json`。最新共用 CPU/runsc 资源与异常回收结果见 [G14](../acceptance-g14.md)。
+## 本机实测范围
 
-此前在 GPU 0（RTX 3090）完成了 [G1 的七组正确性检查](../acceptance-g1.md)及 [G2 的九组故障/恢复检查](../acceptance-g2.md)。发现其他账号占用后，维护者要求继续不占 GPU 的开发；新的完整执行路径尚未硬件验收，旧记录不能代替新代码重放。
+本机 rootless Docker 已通过 CPU、内存、swap 与 PID 控制检查。RTX 3090 的容器 worker 已完成 24 阶段启动，向量加法与矩阵乘法经正式队列完成参考解、错解、控制器计时与故障恢复。协调器的 CPU/GPU 切换、发布中断和新写入保留另有真实验收记录。[CPU 配额检查](../acceptance-g14.md)、[站点实测](../acceptance-gpu-site.md#public-command-success)和[独立 Compose 记录](../acceptance-compose-postgres.md#gpu-compose)。
 
-目前宿主 worker 已连接设备锁、持久预约、私有执行环境、异常回收、二十四阶段启动检查、凭证续检与信号退出，见 [G15](../acceptance-g15.md)。持久成绩、私有学习证据及中英结果展示见 [G16](../acceptance-g16.md)，健康准入、独立额度、队列路由与部署排空见 [G17](../acceptance-g17.md)。[CUDA 编辑器](../editor.md)、[公开 `.cu` 下载与远程提交工具](../local-practice.md)、独立 GPU 秒数筛选和[自愿公开计时榜](../sharing.md)已接入；页面及分享规则检查不使用 GPU。**完整 CUDA 验收、容器化部署、题型发布与真实性能重放仍待完成；设备允许列表默认空，网站的 GPU 提交保持关闭。** 分批历史统一查阅[需求追踪](../requirements.md)和[验收索引](../README.md)。
+当前默认教学目录包含 CUDA 学习路径和两道练习。用户可在网页编辑、下载公开任务，在就绪的服务器提交，并选择公开可比计时。源码部署默认设备允许列表为空，启用时需要指定独占设备并验证当前 worker。[CUDA 内容](../cuda-contract.md)、[编辑器](../editor.md)、[本地练习](../local-practice.md)和[成绩分享](../sharing.md)。
 
 所有控制器副本和升级必须共用原来的私有工作根与设备锁目录，不能换路径避开旧进程、存储或预约。调度组件使用 `gpu-slot-seconds-v1`：Run 90 秒、Submit 180 秒的整卡时段，默认每日 `JUDGE_DAILY_GPU_SECONDS=1800`，与 CPU 调用单位分开。这些是预约上限，不是测得的 GPU 时间；不能据此启用评测或手工清空预约。
 
@@ -25,7 +25,7 @@ CPU 配额缺口已解决。2026-10-30 在用户 Docker context `/run/user/2031/
 | 已获授权的空闲单卡与 CUDA 环境 | [单卡环境检查](#重放单卡环境检查)，再按需执行内核和故障检查 |
 | 完整启动、长期领取、取消与退出流程 | [宿主 worker](#gpu-worker)，需要独占卡；非 GPU 状态检查使用下方 PostgreSQL 测试 |
 | 历史 GPU 成绩、私有进度、中英反馈与布局 | [成绩展示检查](#gpu-results)，不使用 GPU |
-| 源码部署的 GPU 准入配置、额度与排空 | [准入门槛](#gpu-admission)，当前只做不占 GPU 的验证 |
+| 源码部署的 GPU 准入配置、额度与排空 | [准入门槛](#gpu-admission)与[容器硬件验收](../acceptance-gpu-site.md) |
 | CUDA 候选合并、静态检查和参考解/错解 | [内容准备与验收](#cuda-content)；静态检查不占 GPU，真实 API 验收需要独占卡 |
 | 容器监督的独立期限、进程树与接管 | [可信容器监督检查](#container-supervision)；仅固定 CPU 基础设施，不是 GPU 部署入口 |
 | 容器内 runsc、会话故障和整树终止 | [嵌套运行时检查](#container-runtime)；固定 CPU guest，尚无 GPU 或正式准入 |

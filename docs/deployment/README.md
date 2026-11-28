@@ -4,26 +4,16 @@
 
 ## 选哪种方式
 
-| 方式 | 适用场景 | 组成与数据 | 真实评测与 AI | 操作入口 |
-| --- | --- | --- | --- | --- |
-| **Docker Compose 单机自部署** | 自己使用、内网体验或小规模使用，希望少配置、通过服务器 IP 做题 | Web + worker；SQLite 命名卷；默认 HTTP `0.0.0.0:8000` | 默认七种 CPU/WASI 评测；可选本地 CPU 模型或已有 HTTPS 模型服务 | [Compose 完整操作](compose.md) |
-| **PostgreSQL Compose 固定版本** | 需要独立 PostgreSQL，或准备在独占单卡上验收 GPU 与本地 AI 组合 | PostgreSQL + 初始化服务 + Web + CPU worker；可选 GPU worker、CPU tutor；默认 HTTP `0.0.0.0:8000` | CPU/AI 启动与重建通过；GPU 首次启动和两题 API 通过，重建仍待复验；跨版本维护未交付 | [准备、启动与数据边界](compose-postgres.md) |
-| **发布协调器单机部署** | 需要域名/HTTPS、PostgreSQL、分离数据库权限、受控升级和失败恢复的长期站点 | Caddy + 固定 Web/worker 镜像 + PostgreSQL；私有配置、部署状态与备份 | CPU/GPU worker 各自通过完整检查后开放；GPU 需原节点绑定和四镜像包；AI 使用已配置的 HTTPS 服务 | [生产部署完整操作](production.md) |
-| **源码开发环境** | 修改应用、调试页面、编写内容或开发评测器 | Python/uv + Django 开发服务器；默认仓库内 SQLite；回环访问 | 默认不启动评测或 AI；按需单独配置 WASI worker 和模型 | [下方源码开发](#development) |
-| **本地 CUDA 编译工具** | 用自己的编辑器写 CUDA，需要编译检查且不占 GPU | 私有 rootless Docker + 固定 gVisor/NVRTC 镜像；独立状态目录 | 只编译，不运行样例；不需要网站或数据库 | [构建、使用与恢复](local-compiler.md) |
-| **本地 GPU 公开样例** | 已获独占单卡，在自己的编辑器中调试公开 CUDA 样例 | 私有 rootless Docker + 固定控制/任务镜像；原物理状态；无需网站或数据库 | 两轮完整启动与公开样例已实测；每次重新检查，仅返回非正式公开结果 | [构建、首次绑定、运行与恢复](local-gpu.md) |
-| **GPU 宿主 worker（开发验收）** | 已获得独占单卡、准备验证完整 CUDA 控制流程 | 普通用户 systemd + RootlessKit/Podman/runsc；持久私有目录与同一应用数据库 | 每次启动完整检查；新 CUDA 路径尚未验收，网站 GPU 提交关闭 | [配置与生命周期](gpu.md#gpu-worker) |
-| **GPU 容器 worker（单独接入）** | 已有 PostgreSQL，需单独管理 GPU 节点 | 原私有 rootless Docker、锁/journal、数据库网络；固定四镜像发布包 | 协调器及新 Compose 的首次硬件启动已有实测；仍须为自己的原配置完成全部检查 | [构建、配置和 Compose](container-gpu-worker.md)、[统一发布包](releases.md#gpu-release) |
+| 你要做什么 | 选择 | 启动、数据与维护 |
+| --- | --- | --- |
+| 用服务器 IP 做题，尽快体验 CPU 评测或本地 AI | [默认 Docker Compose](compose.md) | 仓库根目录执行 `docker compose up --build -d`。Web 和 CPU worker 共用 SQLite 命名卷，本地 AI 使用可选覆盖文件。 |
+| 在独占单卡上一起运行 CUDA、CPU 评测和本地 AI，或单独使用 PostgreSQL | [固定版本 PostgreSQL Compose](compose-postgres.md) | 选择冻结包，准备时加 `--gpu` 和/或 `--ai`，再用生成的 `compose.sh` 启动。Web 默认监听 `0.0.0.0:8000`。使用独立 PostgreSQL 卷和私有安装目录。跨版本维护仍在开发。 |
+| 运维有域名、HTTPS、可控升级和故障恢复的长期站点 | [PostgreSQL/HTTPS 发布协调器](production.md) | Caddy、固定镜像与分权数据库。`apply` 安装或切换版本，`recover` 处理发布中断。GPU 使用原节点绑定和四镜像包，AI 可连接 HTTPS 服务。 |
+| 修改页面、课程或评测代码 | [源码开发环境](#development) | 在独立 uv 环境启动 Django，默认使用回环地址和开发 SQLite 数据库。评测器、模型按开发需要配置。 |
 
-**想直接做 CPU 题，选默认 Compose；需要 GPU 与本地 AI 组合，按 PostgreSQL Compose 准备。** 后者的 GPU 重建和跨版本维护仍在验收。需要 HTTPS、受控升级和失败恢复时，选择发布协调器；这些都是单主机方案，没有交付多机高可用部署。
+这四种入口使用同一套账号、内容版本、学习记录和社区功能。新版本的初始目录含 26 道 CPU 题和 2 道 CUDA 题。CPU 与 GPU 分别报告可用性，可通过 `/health/` 的 `evaluation` 和 `gpu_evaluation` 查看。相应 worker 完成完整检查后，网站才接受该类评测。当前硬件、升级与 Compose 验收范围见[需求追踪](../requirements.md)。
 
-前四种方式沿用同一套账号、内容版本、学习、社区、组织、项目和挑战功能，主要差别在服务启动、数据存储、网络配置与升级保障。默认七种评测使用 CPU/WASI；容器 GPU 的正式提交及协调器发布已有实测，操作见[生产 GPU 入口](production.md#gpu-release)。使用新版本初始化的目录包含 CUDA 路径和两道题。GPU 提交需要配置允许的设备且对应 worker 就绪。独立 GPU Compose worker 使用 PostgreSQL，不能直接挂入默认 SQLite 单机方案的数据卷。
-
-需要保存或分发匹配的 Web、CPU worker、GPU worker 和任务镜像时，使用[四镜像发布包](releases.md#gpu-release)。它提供统一构建、校验与导入；协调器可先完成[原 GPU 节点绑定](container-gpu-worker.md#coordinator-binding)。[整站发布与恢复](container-gpu-worker.md#whole-site-release)已接入同一公共 `apply/recover`；两镜像包用于 CPU，四镜像包用于已绑定的 GPU 节点。
-
-GPU 0 已通过[两轮完整启动与本地公开样例](../acceptance-gpu0-startup.md)，网站两题正式 Submit、队列、升级和公共命令也已通过[独立站点验收](../acceptance-gpu-site.md#public-command-success)。准备执行节点或排障时使用 [GPU 单卡环境检查](gpu.md#重放单卡环境检查)及[内核组件检查](gpu.md#重放内核正确性检查)。显卡被占用时，可按 [GPU 指南的检查入口表](gpu.md#validation-options)选择控制链、离线 runsc、异常恢复、可信容器监督、容器内 runsc 或[控制端 UID/锁映射检查](gpu.md#container-controller)；它们只运行固定 CPU 程序，尚不能作为接收学员提交的 GPU 部署方案。
-
-[单卡设备节点检查](gpu.md#container-device-nodes)属于需要明确授权的真实设备接入，即使固定程序只读取节点信息也不能当作无设备 CPU 检查。该组件已在限定版本上实测；它不是 GPU Compose 的启动命令。
+只想在自己的编辑器里练习，可以使用[无设备 CUDA 编译](local-compiler.md)或[单卡公开样例](local-gpu.md)。给已有 PostgreSQL 站点接入专用 GPU 节点，参阅[容器 worker 手册](container-gpu-worker.md)。维护评测器时，再按改动选择[宿主 worker](gpu.md#gpu-worker)和[单卡检查](gpu.md#validation-options)。构建或分发匹配的 Web、CPU worker、GPU worker 与任务镜像，使用[冻结发布包](releases.md#gpu-release)。
 
 ## Compose：直接做题和使用可选 AI
 

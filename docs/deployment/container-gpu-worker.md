@@ -1,6 +1,6 @@
 # 容器 GPU worker：构建、配置与启动
 
-适用于已经使用 PostgreSQL、准备在 Linux x86_64 节点运行独占单卡 CUDA 评测的维护者。固定镜像及专用 worker 已提供；协调器路径的完整启动、两题普通 API、升级、进程中断与公共 `apply/recover` 已通过[真实验收](../acceptance-gpu-site.md#public-command-success)。独立 Compose 的硬件与完整生命周期仍须另行验收，默认 SQLite 卷不能直接接入。用户操作统一见[生产 GPU 入口](production.md#gpu-release)，方案比较见[部署首页](README.md)。
+本手册面向已有 PostgreSQL、要在 Linux x86_64 主机单独管理一张独占 GPU 的维护者。全新站点同时需要 Web、CPU 评测和本地 AI 时，可直接使用[PostgreSQL Compose](compose-postgres.md)。需要域名、受控升级和发布恢复时，使用[生产 GPU 入口](production.md#gpu-release)。对应的实际运行记录见[协调器验收](../acceptance-gpu-site.md#public-command-success)和[独立 Compose 验收](../acceptance-compose-postgres.md#gpu-compose)。
 
 它复用原有账号、题目版本、GPU 预约和队列。可信控制容器使用数据库网络和私有 Docker socket；学员任务继续在单独的无网络 gVisor guest 中运行，拿不到这些挂载或数据库凭据。初始化、完整二十四阶段、当前私有凭证、领取、取消和隔离停用均由同一生命周期完成。
 
@@ -14,7 +14,7 @@
 
 宿主 procfs 必须递归只读且为 `rprivate`。Docker 的递归只读子挂载依赖 Linux 5.12 及以上；启动端仍检查实际挂载，条件不符会拒绝启动。[Docker 说明](https://docs.docker.com/engine/storage/bind-mounts/#recursive-mounts)
 
-可信 GPU worker 还须使用 `pid: host`，才能完整观察外部 NVIDIA 进程。新版 Compose 已声明此项；无设备 `gpu-check` 和学员任务保留私有 PID。当前支持 rootless daemon 未启用 SELinux 容器隔离、且保留默认 seccomp 的环境；不通过关闭现有安全策略兼容其他环境。旧镜像和旧私有 PID worker 不满足新版就绪契约，不能只更改启动参数重用旧凭证。背景、兼容与尚未完成的硬件验证见 [ADR-086](../adr/086-gpu-observer-pid-namespace.md)。
+可信 GPU worker 还须使用 `pid: host`，才能完整观察外部 NVIDIA 进程。新版 Compose 已声明此项；无设备 `gpu-check` 和学员任务保留私有 PID。当前支持 rootless daemon 未启用 SELinux 容器隔离、且保留默认 seccomp 的环境；不通过关闭现有安全策略兼容其他环境。旧镜像和旧私有 PID worker 不满足新版就绪契约，不能只更改启动参数重用旧凭证。PID 命名空间的设计和旧版本兼容规则见 [ADR-086](../adr/086-gpu-observer-pid-namespace.md)。
 
 ## 构建固定镜像，不访问 GPU
 
