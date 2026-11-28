@@ -47,6 +47,8 @@
 
 随后在完整 GPU＋AI 临时站点的原准入暂停期间在线执行相同备份。54,318,592 字节的归档在断网副本中通过原生核验并实际启动，读到 2 个账号、7 份草稿和 23 项提交。对原库和恢复副本分别查询，55 张业务表的 575 条记录逐表摘要相同，33 个序列的 `last_value` 和 `is_called` 均相同。该备份含两道 CUDA 题的真实成绩，验证副本未连接设备或 worker。原报告在 `test-results/compose-resume-2026-11-29/catalog-database-backup/`。
 
+使用 `verify --keep-copy` 正常关闭并保留这一备份的恢复副本。另一个断网 PostgreSQL 实例重新打开该卷，55 张业务表与 33 个序列再次逐项匹配原库，结束后按原容器 ID 清理。错误摘要的保留请求也实测清理了本次新建的容器和匿名卷。报告在 `test-results/compose-resume-2026-11-29/retained-db-copy/result.json`。
+
 首次在常用 daemon 的另一合成数据库尝试时，原生程序以 127 退出。相同的固定 PostgreSQL 镜像 ID 在该存储缺少 `pg_basebackup`、`pg_verifybackup` 和 `pg_waldump`，而在独立存储均可执行。原失败、私有部分文件和已停止的测试数据库卷保留在原安装，测试没有修改该 daemon 的镜像缓存。
 
 ## 组件与制品

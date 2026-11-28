@@ -9,13 +9,15 @@ import stat
 import subprocess
 import sys
 import tempfile
+import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from core.compose_bootstrap import Bootstrap  # noqa: E402
 from judge.container_journal import private  # noqa: E402
-from judge.container_service import LocalEngine  # noqa: E402
+from judge.container_service import HEX_ID, LocalEngine  # noqa: E402
 from scripts.deploy_database import loopback_port, write_private_backup  # noqa: E402
 from scripts.prepare_compose import read_private  # noqa: E402
 from scripts.production_acceptance import POSTGRES  # noqa: E402
@@ -66,6 +68,9 @@ FROM pg_database d WHERE d.datname=current_database() AND pg_get_userbyid(d.datd
   AND NOT has_table_privilege('px_'||:'instance'||'_worker','auth_user','SELECT');
 SQL
 pg_ctl -D "$work/data" -w -m fast stop >/dev/null
+if [ "${2:-}" = keep ]; then
+    [ ! -e "$PGDATA/cluster" ] && mv "$work/data" "$PGDATA/cluster" && rmdir "$work" || exit 16
+fi
 """
 
 
@@ -234,7 +239,101 @@ def backup(state, output, timeout):
     }
 
 
-def verify_backup(socket, path, digest, timeout):
+def recovery_volume(engine, identifier, name):
+    container = json.loads(engine.run("container", "inspect", identifier).stdout)[0]
+    mounts = [m for m in container["Mounts"] if m["Type"] == "volume"]
+    unexpected_mounts = [
+        m
+        for m in container["Mounts"]
+        if m["Type"] != "volume" and (m["Type"] != "tmpfs" or m["Destination"] != "/tmp")
+    ]
+    if (
+        container["Id"] != identifier
+        or container["Name"] != "/" + name
+        or container["Config"]["Labels"].get("org.praximesh.restore-copy") != name
+        or container["Config"]["Image"] != POSTGRES
+        or container["Config"]["User"] != "postgres"
+        or container["HostConfig"]["NetworkMode"] != "none"
+        or not container["HostConfig"]["ReadonlyRootfs"]
+        or container["HostConfig"]["AutoRemove"]
+        or container["HostConfig"]["Binds"]
+        or unexpected_mounts
+        or len(mounts) != 1
+        or mounts[0]["Destination"] != "/var/lib/postgresql/data"
+        or not HEX_ID.fullmatch(mounts[0]["Name"])
+    ):
+        raise BackupError("The recovery container or its fresh PostgreSQL volume differs.")
+    return mounts[0]["Name"], container["State"]
+
+
+@contextmanager
+def verification_command(engine, client, arguments, keep_copy):
+    docker = ["docker", "--config", client, "--host", "unix://" + str(engine.path)]
+    if not keep_copy:
+        yield [*docker, "run", "--rm", *arguments], {}
+        return
+    name = "px-pg-restore-" + uuid.uuid4().hex
+    print("Creating isolated recovery container " + name, file=sys.stderr, flush=True)
+    created = engine.run(
+        "create",
+        "--name",
+        name,
+        "--label",
+        "org.praximesh.restore-copy=" + name,
+        *arguments,
+        "keep",
+    )
+    identifier = created.stdout.decode("ascii").strip()
+    if not HEX_ID.fullmatch(identifier):
+        raise BackupError("Docker did not return the new recovery container ID.")
+    volume, state = recovery_volume(engine, identifier, name)
+    if state["Status"] != "created":
+        raise BackupError("The new recovery container was already started.")
+    kept = {"container": identifier, "volume": volume, "pgdata": "/var/lib/postgresql/data/cluster"}
+    print(f"Recovery container {identifier}, volume {volume}", file=sys.stderr, flush=True)
+    try:
+        yield [*docker, "start", "--attach", "--interactive", identifier], kept
+        actual, state = recovery_volume(engine, identifier, name)
+        if actual != volume or state["Status"] != "exited" or state["ExitCode"] != 0:
+            raise BackupError("The verified recovery container did not exit cleanly.")
+    except BaseException:
+        # Docker refuses removal of a running container. Never force an ambiguous copy.
+        try:
+            actual, state = recovery_volume(engine, identifier, name)
+            if actual == volume and state["Status"] in {"created", "exited"}:
+                engine.run("container", "rm", "--volumes", identifier)
+            else:
+                print("Recovery container retained: " + identifier, file=sys.stderr)
+        except Exception:
+            print("Check the original recovery container: " + identifier, file=sys.stderr)
+        raise
+
+
+def verification_result(result):
+    errors = {
+        10: "Backup bytes differ from the trusted SHA-256.",
+        11: "The archive could not be unpacked.",
+        12: "PostgreSQL backup manifest or WAL verification failed.",
+        13: "The isolated PostgreSQL copy did not start.",
+        14: "The restored application database could not be read.",
+        15: "The pinned PostgreSQL image is missing its verification tools. Check its image cache.",
+        16: "The verified cluster could not be kept in its new volume.",
+    }
+    if result.returncode:
+        raise BackupError(
+            errors.get(result.returncode, "Isolated backup verification did not finish.")
+        )
+    if not result.stdout.strip():
+        raise BackupError("The restored database owner, site marker or role permissions differ.")
+    report = json.loads(result.stdout)
+    if not report["read_only"] or not re.fullmatch(
+        r"px_c[0-9a-f]{12}_[0-9a-f]{12}", report["database"]
+    ):
+        raise BackupError("The restored cluster lacks a prepared application database.")
+    return report
+
+
+def verify_backup(socket, path, digest, timeout, *, keep_copy=False):
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise BackupError("Provide the trusted lowercase SHA-256 of the backup.")
     engine = LocalEngine(socket)
@@ -251,14 +350,7 @@ def verify_backup(socket, path, digest, timeout):
             or stat.S_IMODE(info.st_mode) != 0o600
         ):
             raise BackupError("Use a private regular backup file owned by the current user.")
-        command = [
-            "docker",
-            "--config",
-            client,
-            "--host",
-            "unix://" + str(engine.path),
-            "run",
-            "--rm",
+        arguments = [
             "--interactive",
             "--pull=never",
             "--network=none",
@@ -282,35 +374,18 @@ def verify_backup(socket, path, digest, timeout):
             "verify-backup",
             digest,
         ]
-        result = subprocess.run(
-            command,
-            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
-            stdin=source,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-            timeout=timeout + 15,
-        )
-    engine.check_socket()
-    errors = {
-        10: "Backup bytes differ from the trusted SHA-256.",
-        11: "The archive could not be unpacked.",
-        12: "PostgreSQL backup manifest or WAL verification failed.",
-        13: "The isolated PostgreSQL copy did not start.",
-        14: "The restored application database could not be read.",
-        15: "The pinned PostgreSQL image is missing its verification tools. Check its image cache.",
-    }
-    if result.returncode:
-        raise BackupError(
-            errors.get(result.returncode, "Isolated backup verification did not finish.")
-        )
-    if not result.stdout.strip():
-        raise BackupError("The restored database owner, site marker or role permissions differ.")
-    report = json.loads(result.stdout)
-    if not report["read_only"] or not re.fullmatch(
-        r"px_c[0-9a-f]{12}_[0-9a-f]{12}", report["database"]
-    ):
-        raise BackupError("The restored cluster lacks a prepared application database.")
-    return {**report, "verified": True, "sha256": digest}
+        with verification_command(engine, client, arguments, keep_copy) as (command, kept):
+            result = subprocess.run(
+                command,
+                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                stdin=source,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                timeout=timeout + 15,
+            )
+            engine.check_socket()
+            report = verification_result(result)
+    return {**report, "verified": True, "sha256": digest, **kept}
 
 
 def main():
@@ -327,6 +402,11 @@ def main():
     verify.add_argument("--docker-socket", required=True)
     verify.add_argument("--backup", type=Path, required=True)
     verify.add_argument("--sha256", required=True)
+    verify.add_argument(
+        "--keep-copy",
+        action="store_true",
+        help="Keep the verified, stopped PostgreSQL copy in its own container and volume",
+    )
     for command in (create, verify):
         command.add_argument(
             "--timeout", type=int, default=900, help="Operation time limit in seconds"
@@ -339,7 +419,11 @@ def main():
             result = backup(options.state, options.output, options.timeout)
         else:
             result = verify_backup(
-                options.docker_socket, options.backup, options.sha256, options.timeout
+                options.docker_socket,
+                options.backup,
+                options.sha256,
+                options.timeout,
+                keep_copy=options.keep_copy,
             )
         print(json.dumps(result))
     except BackupError as error:

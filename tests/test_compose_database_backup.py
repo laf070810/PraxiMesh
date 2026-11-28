@@ -73,3 +73,33 @@ def test_physical_copy_requires_the_prepared_site_container_and_volume(change):
 def test_untrusted_digest_is_rejected_before_connecting_to_docker(tmp_path):
     with pytest.raises(backup.BackupError, match="trusted lowercase SHA-256"):
         backup.verify_backup("/unused/socket", tmp_path / "backup.tar", "untrusted", 30)
+
+
+@pytest.mark.parametrize(
+    "state,volume_matches,removes",
+    [("exited", True, True), ("running", True, False), ("exited", False, False)],
+)
+def test_failed_retained_copy_only_removes_its_original_stopped_container(
+    tmp_path, monkeypatch, state, volume_matches, removes
+):
+    identifier, volume = "a" * 64, "b" * 64
+    observations = iter(
+        [
+            (volume, {"Status": "created"}),
+            (volume if volume_matches else "c" * 64, {"Status": state}),
+        ]
+    )
+    calls = []
+
+    def run(*args):
+        calls.append(args)
+        return SimpleNamespace(stdout=identifier.encode())
+
+    engine = SimpleNamespace(path=tmp_path / "docker.sock", run=run)
+    monkeypatch.setattr(backup, "recovery_volume", lambda *args: next(observations))
+    with pytest.raises(backup.BackupError, match="original failure"):
+        with backup.verification_command(engine, str(tmp_path), [], True) as (command, kept):
+            assert kept["container"] == identifier and command[-1] == identifier
+            raise backup.BackupError("original failure")
+    assert calls[0][0] == "create"
+    assert calls[1:] == ([("container", "rm", "--volumes", identifier)] if removes else [])

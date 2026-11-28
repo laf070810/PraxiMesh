@@ -132,6 +132,18 @@ BACKUP="$BACKUPS/cluster-$(date -u +%Y%m%dT%H%M%SZ).tar"
 
 命令在临时匿名卷核对归档、PostgreSQL 清单及 WAL，实际启动断网的数据库副本，并以只读事务核对原安装记录、角色和应用表。结果应为 `verified: true`，集群和站点标识应对应创建时的记录。检查完成后容器及匿名卷自动清理。[PostgreSQL 备份核验](https://www.postgresql.org/docs/17/app-pgverifybackup.html)。
 
+需要保留数据用于调查或迁移演练时，在同一 `verify` 命令末尾加 `--keep-copy`。成功输出包含已正常停止的完整容器 ID（`container`）、独立数据卷（`volume`）和卷内数据库目录（`pgdata`）。原站点继续使用原卷。下面的命令以同一 socket 将该副本挂到新的断网检查容器，读取已关闭集群的标识和状态。将输出中的完整容器 ID 赋给 `RECOVERY_CONTAINER`。
+
+```sh
+PG_IMAGE=postgres:17-alpine@sha256:e4cb93687b062cd25a0e8f672d85a7708235009d70d31f8a7698d9370092a9c4
+docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
+  --pull=never --network=none --read-only --user=postgres --cap-drop=ALL \
+  --security-opt=no-new-privileges --volumes-from "$RECOVERY_CONTAINER:ro" \
+  --entrypoint=pg_controldata "$PG_IMAGE" /var/lib/postgresql/data/cluster
+```
+
+应保留该停止容器对匿名卷的引用。确认演练结束、不再需要副本时，执行 `docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" container rm --volumes "$RECOVERY_CONTAINER"`，仅使用这次返回的完整 ID。
+
 若报告镜像缺少备份或验证工具，可在安装所属的 PostgreSQL 容器检查 `sh "$SITE/compose.sh" exec -T postgres pg_basebackup --version`；验证端还需同一固定镜像中的 `pg_verifybackup` 和 `pg_waldump`。一次中断可能留下私有 `.partial` 文件，成功的创建操作会拒绝覆盖已有备份。宿主私有安装目录、可选 GPU 状态及 AI 凭据卷应另行保留。将副本接替现有站点前，还须处理备份之后的新增数据和账号删除。[独立演练结果](../acceptance-compose-postgres.md#physical-backup)。
 
 ## 新库初始化失败时
