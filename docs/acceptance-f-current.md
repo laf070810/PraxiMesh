@@ -1,8 +1,24 @@
 # 旧 F 应用到当前 CPU 版本的整站升级
 
-日期：2026-11-15（Asia/Shanghai）。对应 PRD R-09、AC-07。维护者已明确允许导入旧 F 镜像并执行临时站点升级；操作入口在[生产部署指南](deployment/production.md#f-current-upgrade)。
+首次验收为 2026-11-15，最新一次为 2026-11-29（Asia/Shanghai）。对应 PRD R-09、AC-07。维护者已明确允许导入旧 F 镜像并执行临时站点升级。[生产部署指南](deployment/production.md#f-current-upgrade)。
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
+
+<a id="runner-upgrade"></a>
+
+## 11 月 29 日交付包与部署 runner 命令
+
+原 F 清单摘要为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标为源提交 `d95a8bc` 的 CPU 包，清单摘要为 `dd83a29a2c51a68badb4286c17f8f3778bedb2af58bfc3920f4a51e50fc8ef17`。两代应用使用各自的原镜像、真实 PostgreSQL、HTTPS 代理及 WASI worker。[发布目录](acceptance-compose-postgres.md#current-package)。
+
+在临时挂载命名空间中准备工作流指定的 `/srv/praximesh/` 路径，按 `deploy.yml` 中的原始 shell 依次执行 `status`、首次 `apply`、升级 `apply`、`status`、`recover` 和最后的 `status`。首次安装发布旧 F 目录，升级保留该目录。预检也实际拒绝了无效操作与无效发布摘要。此次由本机执行命令，GitHub 远程派单要在注册后的目标节点另行验收。[部署 runner 手册](deployment/ci.md)。
+
+| 环节 | 实际结果 |
+| --- | --- |
+| 旧 F → 新 CPU | 两代分别为 `24e02151b98c` 和 `7d16dc90bd22`。冻结复制核对 58 张表、552 条记录、33 个序列，新增下文列出的三项迁移。 |
+| 应用与权限 | 原会话、令牌、草稿、正式成绩、课程及分享字段保留。HTTPS 浏览器、新提交和删除账号通过，GPU 设备表为空。 |
+| 恢复当前代 | `recover` 回到相同数据库与代，55 张业务表的 524 条记录逐表摘要相同，回环 HTTPS 返回 200，CPU 评测可用。 |
+
+整次演练用时 676.847 秒。清理完成后独立核对了原站点三个服务的容器 ID、镜像、启动、重启次数和健康状态，也核对了临时卷、网络、容器和进程均已清理。原报告在 `test-results/compose-resume-2026-11-29/f-performance/deployment-acceptance.json`、`namespace-process.json` 和 `f-performance-final-audit.json`。
 
 ## 11 月 29 日默认 CUDA 题库对应的 CPU 发布包
 

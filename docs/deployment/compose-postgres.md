@@ -8,12 +8,14 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
+本机的冻结制品保存在 `var/releases/`，Git 克隆只提供源码。在另一台主机安装时，复制选定发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`，用独立确认的清单摘要执行准备命令。自行构建的步骤见[发布指南](releases.md)。
+
 ```sh
 .venv/bin/python scripts/prepare_compose.py \
   --release /absolute/path/to/verified-release \
   --sha256 VERIFIED_RELEASE_JSON_SHA256 \
   --state /absolute/path/to/new-installation \
-  --docker-socket "$XDG_RUNTIME_DIR/docker.sock"
+  --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}"
 ```
 
 加 `--ai` 选择本地 CPU 模型；加 `--gpu GPU-完整物理UUID` 选择 GPU。GPU 准备会读取真实设备元数据并创建原私有锁及任务记录目录，不能在其他账号使用此卡时执行。`--port` 改端口，`--bind 127.0.0.1` 可仅绑定回环。默认在新库导入冻结发布包自带的目录。包含新默认目录的发布包提供 26 道 CPU 题和 2 道 CUDA 题。较早的发布包（如应用源码 `7b4fb25`）默认提供 26 道 CPU 题。`--empty` 只建结构，供维护者另行发布内容。
@@ -33,6 +35,10 @@ GPU_UUID=$(nvidia-smi -i 0 --query-gpu=uuid --format=csv,noheader) &&
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --gpu "$GPU_UUID" --ai &&
 sh "$SITE/compose.sh" up --build -d
 ```
+
+已有另一个站点占用 8000 端口时，在上面的准备命令加入 `--port 8010`，然后访问 `http://服务器IP:8010/health/`。页面能打开后，分别查看 `evaluation` 和 `gpu_evaluation`；当前已实测制品的单卡启动检查在本机约需 14 分钟。
+
+两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
 PostgreSQL 默认由 Docker 分配回环端口，Web 通过容器网络连接数据库。同一主机运行多个 rootless daemon 时，若启动报 `RootlessKit PortManager.AddPort` 和 `address already in use`，可在**新安装首次准备**时加 `--postgres-port 15432` 指定一个空闲端口。数据库仍只监听宿主的 `127.0.0.1`，Web 的 `--port` 独立配置。重放准备时沿用原端口。
 
@@ -67,6 +73,27 @@ systemd-run --user --unit=praximesh-docker -p Delegate=yes \
 ```
 
 用 `docker --host "unix://$DOCKER_SOCKET" info` 核对实际数据目录、`fuse-overlayfs`、systemd 与 cgroup v2，再在首次准备命令中使用 `--docker-socket "$DOCKER_SOCKET"`。这组命令创建当前用户的临时 systemd 服务，适合独立安装验收。长期运行时需要持久的服务配置、数据保留和重启恢复演练。原 daemon 继续管理原有站点。
+
+若这台主机需要代理访问镜像仓库，终端能下载但新 daemon 拉取报 `i/o timeout`，检查用户服务是否继承了终端的代理。在已设置并导出相应变量的终端，可在上面的 `systemd-run` 加 `--setenv=HTTP_PROXY --setenv=HTTPS_PROXY`。本机恢复演练用这一方式拉取了固定摘要的 PostgreSQL 镜像。
+
+<a id="backup-tools"></a>
+### 在选定的 Docker 上检查备份工具
+
+准备长期保留数据的新站点时，可先用固定 PostgreSQL 镜像运行下列命令。它只创建一次性容器，无需数据库凭据或 GPU。
+
+```sh
+PG_IMAGE=$(.venv/bin/python -c 'from scripts.production_acceptance import POSTGRES; print(POSTGRES)') &&
+docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
+  --network none --read-only --user postgres --cap-drop=ALL --security-opt=no-new-privileges \
+  --entrypoint sh "$PG_IMAGE" -ec '
+    for tool in timeout tar sha256sum pg_basebackup pg_verifybackup pg_waldump pg_ctl psql; do
+      command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }
+    done
+    pg_basebackup --version
+    pg_verifybackup --version'
+```
+
+若报 `Missing`，记录所选 socket 和缺失程序。实测中两个存储返回同一镜像 ID，只有其中一个具备全部工具。新安装可使用上面的独立存储，检查通过再准备站点。运行中的站点沿用原数据库与 daemon，备份步骤见[数据库备份与恢复](#database-backup)。
 
 ## 启动与同版本管理
 
@@ -125,11 +152,11 @@ BACKUP="$BACKUPS/cluster-$(date -u +%Y%m%dT%H%M%SZ).tar"
   --state "$SITE" --output "$BACKUP"
 ```
 
-妥善保存成功输出里的 `sha256`、`system_identifier` 和 `site`。将该摘要赋给 `BACKUP_SHA256`。验证主机需要正常的私有 rootless Docker 和安装所用的固定 PostgreSQL 17 镜像。恢复演练会临时用到归档和解包数据的空间。
+妥善保存成功输出里的 `sha256`、`system_identifier` 和 `site`。将该摘要赋给 `BACKUP_SHA256`。验证主机需要正常的私有 rootless Docker 和安装所用的固定 PostgreSQL 17 镜像。全新的验证环境可先执行[备份工具检查](#backup-tools)，它会取得固定镜像。将备份以当前用户所有、权限 `0600` 的普通文件保存，并把 `DOCKER_SOCKET` 指向验证环境。恢复演练会临时用到归档和解包数据的空间。
 
 ```sh
 .venv/bin/python scripts/compose_postgres_backup.py verify \
-  --docker-socket "$XDG_RUNTIME_DIR/docker.sock" \
+  --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" \
   --backup "$BACKUP" --sha256 "$BACKUP_SHA256"
 ```
 

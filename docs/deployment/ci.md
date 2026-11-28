@@ -14,6 +14,8 @@
 
 需要从 GitHub 发起目标站点发布时，才需要下文的部署 runner。它运行预装的协调器，GPU 仍由站点的评测 worker 使用。托管 CI 本身使用 CPU。
 
+本地已用工作流指定的 `/srv/praximesh/` 路径和原始 job 命令，在独立 HTTPS 站点先发布旧 F，再升级到当前 CPU 包，最后执行 `recover`。恢复后数据库、业务记录与当前代均已核对，CPU 判题可用。交付自部署版本可以直接使用 Compose 或手工协调器。需要 GitHub 发起发布时，再按下文注册并从目标 runner 实际接单。[本地发布与恢复实测](../acceptance-f-current.md#runner-upgrade)。
+
 远端为 `git@github.com:laf070810/PraxiMesh.git`，默认分支 `main`。每次验收都绑定确切提交；最新结果、历史失败、复现与制品范围统一保存在[托管验收记录](../acceptance-hosted-ci.md)。后续修改须核对同一提交的工作流，不能借用旧版本或其他分支的成功记录。
 
 应用浏览器 job 和 WASI job 均先执行实际截图预检，WASI 在构建解释器前检查渲染能力。托管检查成功后，仍需在下方选定的专用部署节点验证 runner、目标站点发布和恢复。完整产品的剩余门槛见[需求追踪](../requirements.md)，本地检查入口见 [README](../../README.md#开发与检查)。

@@ -49,7 +49,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 协调器在维护窗口排空任务、备份/恢复到候选库、迁移、验证真实正确与错误提交，再开放服务。升级期间会返回维护页；候选可能接收用户写入后，恢复保留当前库，避免回退旧快照丢失新写入或恢复已删除账号。
 
-固定镜像与本地 HTTPS 升级已有验收记录；目标主机的公有证书续期、容量和服务监管仍需现场验证。提交 `2f2c9b0` 的[GitHub 应用与 WASI 工作流](ci.md)已通过，专用部署 runner 和目标站点仍需单独接入、验收；公开运营及项目许可证尚待维护者决定，范围见[需求追踪](../requirements.md)。
+当前自部署制品的源提交 `d95a8bc` 已通过 GitHub 应用与 WASI 检查。需要从 GitHub 发布时，在受信运维仓库接入专用 runner。目标主机的证书续期、容量和常驻服务还需现场验收。公开运营和项目许可证由维护者后续确定。[CI 与部署 runner](ci.md)、[需求追踪](../requirements.md)。
 
 <a id="development"></a>
 

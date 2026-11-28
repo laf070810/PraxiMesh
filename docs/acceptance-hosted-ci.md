@@ -33,6 +33,8 @@
 
 `7ccce21` 的[托管 HTTPS 步骤](https://github.com/laf070810/PraxiMesh/actions/runs/46194993200)首次通过新注释定位到 `Client.submit` 解码响应的第 230 行。该次公开记录未提供响应状态或内容类型。本机确实复现了浏览延迟超标；这一云端记录另外表明提交收到无法解析为 JSON 的响应。
 
+2026-11-29 核对了自部署制品的源提交 `d95a8bc491da774058731926c1d073565689e85f`。它的五项应用 job 和完整 WASI job 在 GitHub 托管节点均通过，包括 HTTPS 并发提交、冻结包导入、迁移失败及中断恢复。两项均为首次运行。[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46196211341)、[实际 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46196211318)。
+
 <a id="later-runs"></a>
 
 ## 后续提交与故障定位

@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-11-29。固定应用 `7b4fb25` 的 CPU/AI、独占 GPU/AI 组合均已通过实际 Compose 启动、保留原数据的同版本重建、正式提交及离线关闭。以下保留 11 月 16 日因外部占用而失败的站点，以及 11 月 29 日在干净存储上成功的独立站点。跨版本维护仍待完成。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-11-29。[当前自部署制品](#current-package)包含 26 道 CPU 题与 2 道 CUDA 题，已通过 GPU、CPU 与本地 AI 整站启动、原卷重建、正式提交和 PostgreSQL 备份恢复。以下保留各版本独立结果、11 月 16 日遇到外部占用的原站点及 11 月 29 日的复查。固定版本 Compose 的在线跨版本切换仍待交付。[运行手册](deployment/compose-postgres.md)。
 
 ## 11 月 29 日复查
 
@@ -34,6 +34,14 @@
 两包的 Web、CPU worker、WASI 和完整源码身份相同。与上一对制品相比，GPU 执行、任务与控制器契约一致，GPU worker 契约和镜像发生变化。制品构建、两次导入、十项无设备 worker 预检及 452.264 秒的完整 CPU 应用检查通过。
 
 在常用 rootless socket 另建的 CPU 临时安装成功初始化 56 个知识节点、7 条路径和 28 道题，883 个 Django 源文件逐一匹配发行记录，两道 CUDA 题摘要正确且 GPU 设备表为空。该 socket 的十项无设备预检也通过。首次报告误用了旧提交简称；独立审计由原安装、冻结清单和实际 Compose 模型确认使用的新 Web 镜像为 `sha256:feeda5c0b677f9ce62867d85d6e2ebbc0d556e824f7fd4bed99b373d8c3c09e9`。记录在 `test-results/compose-resume-2026-11-29/catalog-performance-releases/` 和 `shared-performance-release/result-identity-audit.json`。
+
+在独立、健康的 rootless 镜像存储上，GPU 0 首轮 worker `ac986037483a` 和原卷重建后的 `4bd4289f81bc` 各自完成全部 24 项检查，分别约 14 分 5 秒和 14 分 4 秒。七类 CPU 题型、公开 Run、正式错解、两道 CUDA 题的 14 个正常 API 请求及实际本地 AI 浏览器流程通过。两次公开 Run 和六次正确 Submit 已接受，六次错误 Submit 被判错。匿名及跨账号读取私有结果分别返回 401、404。
+
+从原 Web 角色排空后，在线物理备份经断网副本实际恢复，读到两个账号、七份草稿和 23 项提交。同版本重建保留原暂停、会话、草稿、目录，以及 55 张业务表的 575 条记录和 33 个序列。原 UUID 恢复准入后，CPU Submit `3252cacf-8c3d-4df3-bbba-7f057410bc7d`、CUDA Submit `aa6eea29-0af5-4762-9911-c7f59e3819cb` 均获 accepted。分别停止 worker 后对应 Submit 均返回 503。
+
+2026-11-28 23:20 UTC 的独立审计复核了 15 份原 GPU 终态响应、零活动任务记录及预约、GPU 0 空闲、临时 Compose 项目清理，以及三个原服务的容器、启动时间和健康。报告在 `test-results/compose-resume-2026-11-29/catalog-performance-site/` 和 `catalog-performance-site-final-audit.json`。
+
+关闭源 Docker 后，在同一物理主机上用另一套初始为空的 rootless Docker（containerd 镜像存储）恢复了该站点的 54,302,208 字节备份。验证环境只取得固定 PostgreSQL 镜像和归档。断网打开副本后，55 张业务表、575 条记录的逐表摘要与 33 个序列均与原站点快照一致，含两个账号、七份草稿和 23 项提交。随后清理了恢复卷、容器及临时 daemon。报告在 `test-results/compose-resume-2026-11-29/portable-backup/`。这覆盖本机独立 Docker 存储之间的数据库恢复，异机整站接替仍待验收。
 
 <a id="default-catalog-site"></a>
 
