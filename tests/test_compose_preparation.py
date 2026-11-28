@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,6 +19,86 @@ from scripts.prepare_compose import (
     publish,
     sources,
 )
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_uninspectable_archive_preserves_site_and_reports_the_failed_step(
+    tmp_path, monkeypatch, capsys, existing
+):
+    state = tmp_path / "site"
+    release = {
+        "source_id": "b" * 64,
+        "judge": {"bundle_sha256": "c" * 64},
+        "images": {"web": "sha256:" + "d" * 64},
+    }
+    path = tmp_path / "release"
+    engine = SimpleNamespace(
+        path=tmp_path / "docker.sock",
+        identity=(12, 34),
+        verify=lambda: {"ID": "original-engine"},
+        check_socket=lambda: None,
+    )
+    options = SimpleNamespace(
+        state=state,
+        release=path,
+        sha256="a" * 64,
+        bind="0.0.0.0",
+        port=8000,
+        postgres_port=0,
+        ai=False,
+        gpu=None,
+        empty=False,
+    )
+    monkeypatch.setattr(prepare_compose, "frozen_release", lambda *args: (release, {}))
+    monkeypatch.setattr(prepare_compose, "LocalEngine", lambda socket: engine)
+    if existing:
+        state.mkdir(mode=0o700)
+        saved = make_installation(options, release, engine, engine.verify())
+        prepare_compose.create_json(state / "installation.json", saved)
+        publish(state / "prepare.lock", b"")
+        publish(state / "web.env", b"private original configuration")
+
+    def snapshot():
+        return {p.name: (p.stat().st_ino, p.read_bytes()) for p in state.iterdir()}
+
+    before = snapshot() if existing else {}
+    calls = []
+
+    def docker(command, **kwargs):
+        action = command[5:]
+        calls.append(action)
+        return SimpleNamespace(
+            returncode=int(action[:2] == ["image", "inspect"]),
+            stderr=b"private daemon diagnostic",
+        )
+
+    monkeypatch.setattr(prepare_compose.subprocess, "run", docker)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "prepare_compose.py",
+            "--release",
+            str(path),
+            "--sha256",
+            options.sha256,
+            "--state",
+            str(state),
+            "--docker-socket",
+            str(engine.path),
+        ],
+    )
+    assert prepare_compose.main() == 1
+    assert calls == [
+        ["load", "--input", str(path / "images.tar")],
+        ["image", "inspect", release["images"]["web"]],
+    ]
+    assert state.exists() is existing
+    if existing:
+        assert snapshot() == before
+    error = capsys.readouterr().err
+    assert "image store" in error and "release ID" in error
+    assert "private daemon diagnostic" not in error
 
 
 def test_original_host_binding_survives_reopen_and_excludes_another_holder(tmp_path):

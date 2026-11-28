@@ -48,6 +48,10 @@ COMPATIBLE_FILES = (
 )
 
 
+class FrozenImageUnavailable(ValueError):
+    """The daemon cannot inspect an immutable role image after archive import."""
+
+
 def read_private(path):
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(descriptor, "rb") as stream:
@@ -165,6 +169,8 @@ def image_operation(engine, *arguments, timeout=300):
         )
     engine.check_socket()
     if result.returncode:
+        if arguments[:2] == ("image", "inspect"):
+            raise FrozenImageUnavailable
         raise ValueError("Verified Compose image operation failed")
     return result
 
@@ -355,7 +361,8 @@ def prepare(options):
         raise ValueError("GPU preparation requires the verified four-image release")
     engine = LocalEngine(options.docker_socket)
     info = engine.verify()
-    if state.exists():
+    existing = state.exists()
+    if existing:
         private(state.lstat(), directory=True)
         saved = json.loads(read_private(state / "installation.json"))
         # Installations prepared before fixed database ports used automatic allocation.
@@ -380,6 +387,8 @@ def prepare(options):
         if saved["bootstrap"]["initial_content"] != (not options.empty):
             raise ValueError("Original content initialization choice changed")
     else:
+        # Confirm the daemon can address every frozen role before binding a new site to it.
+        imported_images(engine, release, options.release)
         saved = make_installation(options, release, engine, info)
         state.mkdir(mode=0o700)
         create_json(state / "installation.json", saved)
@@ -397,7 +406,8 @@ def prepare(options):
                 ).hexdigest(),
             }:
                 raise ValueError("Original preparation completion identity changed")
-        imported_images(engine, release, options.release)
+        if existing:
+            imported_images(engine, release, options.release)
         sources(state / "source", contents, existing=completed)
         spec = saved["bootstrap"]
         bootstrap_state = state / "bootstrap"
@@ -536,6 +546,14 @@ def main():
     try:
         print(json.dumps(prepare(options)))
         return 0
+    except FrozenImageUnavailable:
+        print(
+            "Compose preparation failed: Docker could not inspect an imported image by its "
+            "release ID. Check the image store on the selected socket. "
+            "See docs/deployment/compose-postgres.md#image-store.",
+            file=sys.stderr,
+        )
+        return 1
     except Exception as error:
         print(
             "Compose preparation failed: " + type(error).__name__ + "; original files retained",

@@ -33,6 +33,20 @@ sh "$SITE/compose.sh" up --build -d
 
 PostgreSQL 默认由 Docker 分配回环端口，Web 通过容器网络连接数据库。同一主机运行多个 rootless daemon 时，若启动报 `RootlessKit PortManager.AddPort` 和 `address already in use`，可在**新安装首次准备**时加 `--postgres-port 15432` 指定一个空闲端口。数据库仍只监听宿主的 `127.0.0.1`，Web 的 `--port` 独立配置。重放准备时沿用原端口。
 
+<a id="image-store"></a>
+### 准备时找不到已导入的镜像 ID
+
+若准备命令报告 `could not inspect an imported image by its release ID`，先查看所选 socket 的镜像存储类型。
+
+```sh
+docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" \
+  info --format '{{.Driver}} {{json .DriverStatus}}'
+```
+
+Docker Engine 29 的全新安装默认使用 containerd 镜像存储，输出会包含 `io.containerd.snapshotter.v1`。切换运行中 daemon 的存储后端会使原后端中的镜像和容器暂时不可见。[Docker 镜像存储说明](https://docs.docker.com/engine/storage/containerd/)。
+
+在实测的 rootless Docker 29.10.1 上，containerd 存储接受了归档，但无法按发布清单中的镜像配置 ID 查到各角色。新的安装目录此时尚未创建。可在独立的私有 rootless daemon 上使用已验证的经典 `fuse-overlayfs` 存储（配置为 `"storage-driver": "fuse-overlayfs"`、`"features": {"containerd-snapshotter": false}`），再将新安装的 `--docker-socket` 指向它。已有站点须沿用原 daemon、原私有目录和数据卷。
+
 ## 启动与同版本管理
 
 例如安装目录为 `/absolute/path/to/new-installation`：
