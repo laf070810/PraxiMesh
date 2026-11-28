@@ -2,6 +2,12 @@
 
 更新：2026-11-16。固定应用源码 `7b4fb25`、准备工具 `503c7de` 的 PostgreSQL、Web、CPU/WASI worker 和本地 CPU AI 已通过两轮独立 Compose 启动与同版本重建。GPU 组合首次完成全部启动检查、两题十四项 API 和真实 AI 页面；重建时出现外部占用，原 worker 拒绝启动，数据已核对保留。GPU 重建成功及跨版本维护仍待完成；本页历史结果不能替代每次实际就绪。操作集中在[PostgreSQL Compose](deployment/compose-postgres.md)。
 
+## 11 月 29 日复查
+
+原测试站点的六个容器与两个卷仍可按原 ID 和标签核对，数据库记录的物理预约、未完成提交均为零。原安装位于 `/tmp`，复查时私有安装文件、bootstrap 绑定、GPU 配置及原设备锁已缺失。保留原容器、卷与历史结果。该站点无法提供原安装重启的成功记录。
+
+在持久目录新建独立站点时，同一镜像 ID 的本机缓存缺失 Django 的 `auth`、`contenttypes`、`sessions` 三个 migrations 包的 `__init__.py`，导致新库的 `core.0001_initial` 迁移因 `auth_user` 不存在而回滚。宿主与容器看到的原目录身份一致，数据库 journal 保留在 `initializing` 的第一步。另建私有 rootless Docker 存储并从完整冻结归档导入后，883 个 Django Python 文件与发行包 RECORD 的 SHA-256 全部一致。该新存储使用经典 fuse-overlayfs 镜像存储，固定 PostgreSQL 以空白客户端配置匿名拉取。本地 tutor 先核对原镜像 ID 和全部归档层，再导入新 daemon。记录在 `test-results/compose-resume-2026-11-29/`。
+
 ## 组件与制品
 
 独立应用入口、初始化阶段、数据库最小权限和原宿主安装标记已实现。27 项真实 PostgreSQL 检查覆盖迁移、四步初始化响应丢失、两处实际子进程 SIGKILL、授权确认丢失时保留连接/新写入，以及原数据库或 PostgreSQL 元数据丢失后的拒绝重建。46 项文件与配置检查通过，原文件锁、目录 inode、角色凭据和 SQLite 入口保持原范围。
