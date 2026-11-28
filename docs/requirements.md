@@ -58,6 +58,8 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 分批结果
 
+- 2026-11-29 R-09/16：默认 28 题的新版四镜像站点通过两次独占 GPU 完整启动、公开验收 CLI、普通 CPU/GPU 提交、本地 AI、原暂停恢复和离线关闭。独立恢复的 PostgreSQL 物理备份与原库 55 张业务表、575 条记录、33 个序列相同；站点接替、独立 Compose 跨版本维护和目标 runner 仍待完成。[整站](acceptance-compose-postgres.md#default-catalog-site)与[备份恢复演练](acceptance-compose-postgres.md#physical-backup)。
+
 - 2026-11-29 R-09/16 独立 GPU＋CPU＋AI Compose 同版本重建通过。源码 `7b4fb25` 的冻结四镜像在干净 rootless 存储上完成两次 24 阶段启动，保留 55 张表的 575 条记录、33 个序列、原会话/草稿和下架目录。重建后原账号的 CPU 与 CUDA Submit 通过，两类 worker 停止后提交均返回 503。独立核对确认项目资源已清理、GPU 0 空闲。[重建记录](acceptance-compose-postgres.md#gpu-recreation)。
 
 - 2026-11-29 R-08/16 默认目录接入已完成实际硬件评审的完整包。新库可以直接浏览 CUDA 路径与两道练习。显式包发布仍按原范围撤回，旧题版本和历史 F 内容输入保持可校验。每个合成账号可用 `--problem` 在默认额度内重放一题的六项评审。[目录决定](adr/099-reviewed-default-catalog.md)与[验收操作](deployment/gpu.md#cuda-content)。

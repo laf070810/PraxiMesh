@@ -2,7 +2,7 @@
 
 通过真实编程练习学习计算知识：用结构化知识导航找到学习方向，也可以直接筛题、写代码、运行和提交。
 
-当前交付以**自部署使用**为主。默认 Docker Compose 的真实 CPU/WASI 评测和可选本地 CPU AI 已通过验收；新增 PostgreSQL Compose 也已通过两轮实际 CPU/AI 启动、数据保留和同版本重建。GPU 已通过正式提交与计时、分享撤回、worker 中断和[公共发布恢复命令](docs/acceptance-gpu-site.md#public-command-success)；固定版 PostgreSQL Compose 也已通过 GPU＋CPU＋AI 整站启动、保留数据重建和重建后的两类正式提交。[独立验收记录](docs/acceptance-compose-postgres.md#gpu-recreation)。新版本的默认目录包含两道 CUDA 题，实际运行需要专用 GPU worker 就绪。公开运营和项目许可证仍待维护者决定。产品需求见 [PRD.md](PRD.md)，完整范围与未完成项见[需求追踪](docs/requirements.md)。
+当前交付以**自部署使用**为主。默认 Docker Compose 提供真实 CPU/WASI 评测和可选本地 CPU AI。独占单卡的固定版本 PostgreSQL Compose 已通过 GPU＋CPU＋AI 整站验收。新站点默认包含两道 CUDA 题，完成 GPU worker 自检后即可提交。同版本暂停、保留数据重建、恢复准入，以及 PostgreSQL 备份和隔离副本恢复均已实测。[整站验收与发布包](docs/acceptance-compose-postgres.md#default-catalog-site)。长期站点可使用已验收的[发布协调器](docs/acceptance-gpu-site.md#public-command-success)。公开运营和项目许可证待维护者决定。[产品需求](PRD.md)及[需求追踪](docs/requirements.md)。
 
 ## 可以做什么
 

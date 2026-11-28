@@ -63,6 +63,34 @@ GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker`
 
 安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
 
+<a id="maintenance"></a>
+### 排空后重建同一版本
+
+先通知用户维护时间。在宿主保存本次维护 UUID，从原 Web 服务暂停新评测并等待现有队列、物理预约全部结束。中途退出可以从同一个 `TOKEN_FILE` 继续。
+
+```sh
+TOKEN_FILE=$(mktemp "$SITE/maintenance-XXXXXXXX") &&
+.venv/bin/python -c 'import uuid; print(uuid.uuid4())' > "$TOKEN_FILE" &&
+sh "$SITE/compose.sh" exec -T web python manage.py judge_admission drain \
+  --token "$(cat "$TOKEN_FILE")" --timeout 180
+```
+
+确认返回 `admission=paused`，且 `queued`、`running`、`gpu_reserved` 均为零后，保留原卷重建。暂停评测期间，用户仍可修改草稿，直至 Web 停止。
+
+```sh
+sh "$SITE/compose.sh" down && sh "$SITE/compose.sh" up -d
+sh "$SITE/compose.sh" ps
+```
+
+待 Web 启动后，使用 `sh "$SITE/compose.sh" exec -T web python manage.py judge_admission status` 查看状态。原暂停仍生效，`/health/` 会显示评测暂不可用。等到 `worker_available` 为真，若启用了 GPU，还须等待 `gpu_worker_available` 为真。随后用原 UUID 恢复。
+
+```sh
+sh "$SITE/compose.sh" exec -T web python manage.py judge_admission resume \
+  --token "$(cat "$TOKEN_FILE")"
+```
+
+确认 `admission=open`，并在 `/health/` 核对启用的评测器已为 `available`。排空超时或 worker 启动失败时保留原 token、任务和安装，查看具体 worker 日志。
+
 <a id="database-backup"></a>
 ## 备份数据库和演练恢复
 

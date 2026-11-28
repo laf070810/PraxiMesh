@@ -20,6 +20,23 @@
 
 分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
+<a id="default-catalog-site"></a>
+
+## 默认题库、完整 GPU 站点与维护暂停
+
+2026-11-29 从提交 `7a12f938a6bff00abb8d2b0d0ae93aa207e50a34` 构建并导入两个发布包。1,049 个归档文件逐字节匹配 Git，source ID 为 `d00cc036e5af35d89918a85e152c35bb7114ce3c6c5f375dba0279b20664e23a`。两者的 Web、CPU worker 和 WASI 身份相同。十项无设备 worker 检查及 461.052 秒的完整 PostgreSQL/WASI/浏览器应用检查通过。
+
+| 制品 | 自部署主机上的目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 四镜像，支持 GPU＋CPU＋AI Compose | `var/releases/2026-11-29-default-catalog-four-image-1/` | `d462091d5e4a38a4fc570a81e12269c20716249eee7cd09aebf617208b69ba91` |
+| CPU | `var/releases/2026-11-29-default-catalog-cpu-1/` | `7a2740996e1885ae5f5ef3340d46ac7a5faf29d33858e9f64f81685536c95fd8` |
+
+在独占的 RTX 3090 上以独立 PostgreSQL、固定回环端口、CPU/GPU worker 和本地 CPU tutor 启动新站点。原 bootstrap 自动发布 56 个知识节点、7 条路径和 28 道题，已核对两道 CUDA 题的版本摘要。七类 CPU 题型的正式正确解、一个错解和一个公开 Run 按预期完成。两道 CUDA 题分别经公开验收 CLI 测试，再交换两个账号各做一次正确 Submit。合计 2 个公开 Run 和 6 个正确 Submit 获 accepted，6 个错解 Submit 获 wrong_answer。匿名和跨账号私有成绩查询分别返回 401、404。本地模型的实际浏览器请求、账号导出与删除均通过。
+
+从原 Web 角色排空评测后，同版本保留卷重建。首轮 worker `e74f7f3682b3` 和新 worker `b77447dbebc7` 各自完成 24 个阶段，启动到观察就绪分别约 13 分 50 秒和 14 分 4 秒。重启期间对外准入保持暂停；两个 worker 均有新鲜状态后，原 UUID 成功恢复准入。两次快照的 55 张业务表、575 条记录一致，33 个序列未回退；原会话、私有草稿及已下架题目均保留。重建后的普通 CPU 提交 `6f5c355f-beed-4b9d-a622-1d70bf1f1ad8` 和 CUDA 提交 `7442b73f-4025-40da-b1ed-720672ced3f3` 均获 accepted。
+
+两类 worker 分别停止后，对应 Submit 均返回 503。独立审计核对 15 份 GPU 终态响应、零活动任务记录和预约、GPU 0 的空清单及容器/网络/卷清理；本轮开始时的三个原服务仍为原实例且健康。记录在 `test-results/compose-resume-2026-11-29/default-catalog-releases/`、`catalog-site/` 和 `catalog-site-final-audit.json`。[同版本维护步骤](deployment/compose-postgres.md#maintenance)。
+
 <a id="physical-backup"></a>
 
 ## PostgreSQL 物理备份与隔离副本
