@@ -59,6 +59,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 ## 分批结果
 
 - 2026-11-29 R-09/16：默认 28 题的新版四镜像站点通过两次独占 GPU 完整启动、公开验收 CLI、普通 CPU/GPU 提交、本地 AI、原暂停恢复和离线关闭。独立恢复的 PostgreSQL 物理备份与原库 55 张业务表、575 条记录、33 个序列相同；站点接替、独立 Compose 跨版本维护和目标 runner 仍待完成。[整站](acceptance-compose-postgres.md#default-catalog-site)与[备份恢复演练](acceptance-compose-postgres.md#physical-backup)。
+- 同批 CPU 包从原 F 版本完成真实两代 HTTPS/WASI 升级。58 张表的 550 条记录及 33 个序列通过复制核对，原目录、私有数据与成绩保留。三个新增迁移、升级后新提交、权限与清理通过。[旧 F 整站升级](acceptance-f-current.md)。
 
 - 2026-11-29 R-09/16 独立 GPU＋CPU＋AI Compose 同版本重建通过。源码 `7b4fb25` 的冻结四镜像在干净 rootless 存储上完成两次 24 阶段启动，保留 55 张表的 575 条记录、33 个序列、原会话/草稿和下架目录。重建后原账号的 CPU 与 CUDA Submit 通过，两类 worker 停止后提交均返回 503。独立核对确认项目资源已清理、GPU 0 空闲。[重建记录](acceptance-compose-postgres.md#gpu-recreation)。
 

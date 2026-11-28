@@ -4,7 +4,15 @@
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
 
-## 固定输入
+## 11 月 29 日默认 CUDA 题库对应的 CPU 发布包
+
+用同一原 F 制品升级到源提交 `7a12f93` 的 CPU 包。目标为 `var/releases/2026-11-29-default-catalog-cpu-1/`，清单 SHA-256 为 `7a2740996e1885ae5f5ef3340d46ac7a5faf29d33858e9f64f81685536c95fd8`。[同源制品](acceptance-compose-postgres.md#default-catalog-site)。
+
+两代应用 `f5b9debe67c6` 和 `3944b475e823` 均从各自的原 Web/worker 镜像实际启动。冻结复制核对 58 张表、550 条记录及 33 个序列。目标只增加 `core.0004_gpu_resources`、`core.0005_gpu_admission_environment` 和 `showcase.0002_shared_metric_scope`。原会话、草稿、CPU 正式成绩和预约、私有课程与计划、版本反馈、令牌重放及分享字段保留。原目录保持原发布状态，旧站升级不会自动发布新安装已有的两道 CUDA 题，GPU 表为空。
+
+回环 HTTPS 浏览器、新正确提交及删除账号通过。2026-11-28 22:07 UTC 完成，两代临时应用、数据库卷、网络及本地进程均清理。独立复核确认三个原服务的镜像、容器 ID、启动和健康状态与本轮开始时一致。报告为 `test-results/compose-resume-2026-11-29/f-current/deployment-acceptance.json` 和 `f-current-final-audit.json`。这次升级走发布协调器；固定版本 Compose 的同版本维护另有[实际验收](acceptance-compose-postgres.md#default-catalog-site)。
+
+## 11 月 15 日固定输入
 
 验收调用者为干净提交 `a8a3457b93e3a0159f882d1ca78e921ff238feb2`。发布包沿用原归档，未重新打包或修改历史迁移。
 

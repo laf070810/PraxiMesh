@@ -47,6 +47,24 @@ Docker Engine 29 的全新安装默认使用 containerd 镜像存储，输出会
 
 在实测的 rootless Docker 29.10.1 上，containerd 存储接受了归档，但无法按发布清单中的镜像配置 ID 查到各角色。新的安装目录此时尚未创建。可在独立的私有 rootless daemon 上使用已验证的经典 `fuse-overlayfs` 存储（配置为 `"storage-driver": "fuse-overlayfs"`、`"features": {"containerd-snapshotter": false}`），再将新安装的 `--docker-socket` 指向它。已有站点须沿用原 daemon、原私有目录和数据卷。
 
+若这台 Linux 主机已有 rootless Docker、`fuse-overlayfs` 和用户级 systemd 委派，可以按下面的方式为**新安装**启动一套独立 daemon。将 `DOCKER_STORE` 改为有足够空间且长期保留的本地磁盘路径，其父目录应已存在。Docker 的数据目录应放在本地文件系统。[Docker rootless 目录与服务说明](https://docs.docker.com/engine/security/rootless/tips/)。
+
+```sh
+DOCKER_STORE=/absolute/persistent/local/disk/praximesh-docker
+DOCKER_RUN="$XDG_RUNTIME_DIR/praximesh-docker"
+DOCKER_SOCKET="$DOCKER_RUN/docker.sock"
+mkdir -m 700 "$DOCKER_STORE" "$DOCKER_RUN" &&
+printf '%s\n' '{"storage-driver":"fuse-overlayfs","features":{"containerd-snapshotter":false}}' > "$DOCKER_STORE/daemon.json" &&
+systemd-run --user --unit=praximesh-docker -p Delegate=yes \
+  --setenv="DOCKERD_ROOTLESS_ROOTLESSKIT_STATE_DIR=$DOCKER_RUN/rootlesskit" \
+  "$(command -v dockerd-rootless.sh)" --config-file="$DOCKER_STORE/daemon.json" \
+  --host="unix://$DOCKER_SOCKET" --data-root="$DOCKER_STORE/data" \
+  --exec-root="$DOCKER_RUN/exec" --pidfile="$DOCKER_RUN/docker.pid" \
+  --exec-opt=native.cgroupdriver=systemd
+```
+
+用 `docker --host "unix://$DOCKER_SOCKET" info` 核对实际数据目录、`fuse-overlayfs`、systemd 与 cgroup v2，再在首次准备命令中使用 `--docker-socket "$DOCKER_SOCKET"`。这组命令创建当前用户的临时 systemd 服务，适合独立安装验收。长期运行时需要持久的服务配置、数据保留和重启恢复演练。原 daemon 继续管理原有站点。
+
 ## 启动与同版本管理
 
 例如安装目录为 `/absolute/path/to/new-installation`：
