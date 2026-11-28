@@ -20,6 +20,18 @@
 
 分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
+<a id="physical-backup"></a>
+
+## PostgreSQL 物理备份与隔离副本
+
+在独立 CPU 站点创建包含 28 道题、35 项迁移、一个合成账号及一份私有草稿的 PostgreSQL 集群。公开 `create` 命令保存了 53,447,680 字节的物理备份。公开 `verify` 命令在临时匿名卷核对 PostgreSQL 文件清单和 WAL，随后启动断网副本并读出相同的集群、数据库、站点标记和业务数量。Web 与 worker 对账号表的权限差异也经副本查询核对。
+
+错误的外部 SHA-256 被拒绝。另一份副本人为改变一个数据库文件字节，传入该副本自己正确的 SHA-256，PostgreSQL 内部清单核验仍拒绝。原数据库上的草稿正文保留，重复创建未覆盖备份。测试项目容器、网络和卷均清理，原始报告在 `test-results/compose-resume-2026-11-29/database-backup-clean-store/`。该演练覆盖数据库，站点接替、宿主安装身份和可选 AI 卷的恢复需另外验证。
+
+随后在完整 GPU＋AI 临时站点的原准入暂停期间在线执行相同备份。54,318,592 字节的归档在断网副本中通过原生核验并实际启动，读到 2 个账号、7 份草稿和 23 项提交。对原库和恢复副本分别查询，55 张业务表的 575 条记录逐表摘要相同，33 个序列的 `last_value` 和 `is_called` 均相同。该备份含两道 CUDA 题的真实成绩，验证副本未连接设备或 worker。原报告在 `test-results/compose-resume-2026-11-29/catalog-database-backup/`。
+
+首次在常用 daemon 的另一合成数据库尝试时，原生程序以 127 退出。相同的固定 PostgreSQL 镜像 ID 在该存储缺少 `pg_basebackup`、`pg_verifybackup` 和 `pg_waldump`，而在独立存储均可执行。原失败、私有部分文件和已停止的测试数据库卷保留在原安装，测试没有修改该 daemon 的镜像缓存。
+
 ## 组件与制品
 
 独立应用入口、初始化阶段、数据库最小权限和原宿主安装标记已实现。27 项真实 PostgreSQL 检查覆盖迁移、四步初始化响应丢失、两处实际子进程 SIGKILL、授权确认丢失时保留连接/新写入，以及原数据库或 PostgreSQL 元数据丢失后的拒绝重建。46 项文件与配置检查通过，原文件锁、目录 inode、角色凭据和 SQLite 入口保持原范围。

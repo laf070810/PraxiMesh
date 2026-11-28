@@ -40,7 +40,8 @@ Compose 使用同一组文件查看 `ps`、`logs -f worker` 或 `logs -f tutor`�
 
 | 方式 | 备份对象与入口 |
 | --- | --- |
-| Compose | 停止服务后备份完整 `app-data`、启用时的 `ai-credentials`、私有 `.env`；操作顺序和恢复权限见 [Compose 数据与更新](compose.md#数据停止与更新) |
+| 默认 SQLite Compose | 停止服务后备份完整 `app-data`、启用时的 `ai-credentials`、私有 `.env`；操作顺序和恢复权限见 [Compose 数据与更新](compose.md#数据停止与更新) |
+| 固定版本 PostgreSQL Compose | 使用[物理备份与隔离恢复演练](compose-postgres.md#database-backup)保存并验证集群，另行保留宿主私有安装目录、GPU 状态和可选 AI 凭据卷 |
 | 源码开发 | 当前 `SQLITE_PATH` 指向的数据库及使用中的应用密钥；使用下方 SQLite 在线备份命令 |
 | 发布协调器 | PostgreSQL 数据、私有配置、部署状态/journal、应用密钥及仍需恢复的发布包；下方 PG 备份与[协调器恢复](production.md#中断失败与恢复)配合使用 |
 

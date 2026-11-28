@@ -63,6 +63,31 @@ GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker`
 
 安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
 
+<a id="database-backup"></a>
+## 备份数据库和演练恢复
+
+在宿主机将 `SITE` 设为原私有安装目录。使用一个新的文件名，备份目录由当前用户所有、权限为 `0700`。这一操作可以在站点在线时运行，保存应用库、角色、安装记录和必要的 WAL。归档含账号及私有学习数据，文件权限为 `0600`。
+
+```sh
+BACKUPS="$HOME/praximesh-backups"
+install -d -m 700 "$BACKUPS"
+BACKUP="$BACKUPS/cluster-$(date -u +%Y%m%dT%H%M%SZ).tar"
+.venv/bin/python scripts/compose_postgres_backup.py create \
+  --state "$SITE" --output "$BACKUP"
+```
+
+妥善保存成功输出里的 `sha256`、`system_identifier` 和 `site`。将该摘要赋给 `BACKUP_SHA256`。验证主机需要正常的私有 rootless Docker 和安装所用的固定 PostgreSQL 17 镜像。恢复演练会临时用到归档和解包数据的空间。
+
+```sh
+.venv/bin/python scripts/compose_postgres_backup.py verify \
+  --docker-socket "$XDG_RUNTIME_DIR/docker.sock" \
+  --backup "$BACKUP" --sha256 "$BACKUP_SHA256"
+```
+
+命令在临时匿名卷核对归档、PostgreSQL 清单及 WAL，实际启动断网的数据库副本，并以只读事务核对原安装记录、角色和应用表。结果应为 `verified: true`，集群和站点标识应对应创建时的记录。检查完成后容器及匿名卷自动清理。[PostgreSQL 备份核验](https://www.postgresql.org/docs/17/app-pgverifybackup.html)。
+
+若报告镜像缺少备份或验证工具，可在安装所属的 PostgreSQL 容器检查 `sh "$SITE/compose.sh" exec -T postgres pg_basebackup --version`；验证端还需同一固定镜像中的 `pg_verifybackup` 和 `pg_waldump`。一次中断可能留下私有 `.partial` 文件，成功的创建操作会拒绝覆盖已有备份。宿主私有安装目录、可选 GPU 状态及 AI 凭据卷应另行保留。将副本接替现有站点前，还须处理备份之后的新增数据和账号删除。[独立演练结果](../acceptance-compose-postgres.md#physical-backup)。
+
 ## 新库初始化失败时
 
 先查看本次安装的 `sh "$SITE/compose.sh" logs --tail 50 bootstrap postgres`。若第一步迁移报告 `auth_user` 不存在，核对实际使用的 Web 镜像。以下检查使用已校验的发布目录、其中的不可变 Web 镜像 ID，以及这次安装所用的 Docker socket。
@@ -80,4 +105,4 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 当前入口只准备一个固定发布版本。再次准备必须提供原目录和完全相同的选项；不同发布包、设备、密钥、daemon 或目录身份会被拒绝。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
-同版本保留数据重建已在独占 GPU 上通过。跨版本维护与整站备份恢复工具仍在开发。当前设计与分批证据见 [RFC-042](../rfcs/042-complete-gpu-compose-site.md)、[ADR-096](../adr/096-postgres-compose-application-entry.md)和[ADR-097](../adr/097-compose-postgres-bootstrap.md)。
+同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。原站点切换到恢复副本、异机恢复和跨版本维护仍在开发。当前设计与分批证据见 [RFC-042](../rfcs/042-complete-gpu-compose-site.md) 和 [ADR-100](../adr/100-compose-database-backup.md)。

@@ -26,6 +26,8 @@ GPU 私有配置保持独立 Compose 与协调器两种归属的区别。完整�
 
 2026-11-29，冻结四镜像包已在独立站点完成同版本重建，复核两次完整 GPU 启动、业务数据、会话、重建后提交和离线关闭。跨版本升级、备份恢复仍按本 RFC 的维护要求继续验收。[重建记录](../acceptance-compose-postgres.md#gpu-recreation)。
 
+固定版本的备份应覆盖 PostgreSQL 自身的安装元数据、角色和应用库。选择 PostgreSQL 17 的在线物理备份，在原安装、集群和容器身份核对通过后保存到私有文件。恢复演练在隔离卷上验证 PostgreSQL 备份清单并实际打开副本；原站点可继续提供服务。站点切换另需处理备份之后的用户写入、原宿主身份以及可选 AI 卷。[ADR-100](../adr/100-compose-database-backup.md)。
+
 ## 必须完成的验收
 
 已实现独立 PostgreSQL 应用入口、持久数据库初始化与宿主安装标记，以及冻结包准备和四种服务组合。`7b4fb25` 的冻结双包、十项无设备 worker 与完整 CPU 应用通过；新增宿主标记有 27 项真实 PostgreSQL，固定模型有 53 项文件/配置检查通过。`503c7de` 准备工具随后通过实际 CPU/AI 重建，GPU 首次完整启动和两题十四项 API 通过；GPU 重建时外部占用导致拒绝启动，保留原对象与数据继续验收。范围见[独立记录](../acceptance-compose-postgres.md)，操作集中在[PostgreSQL Compose 指南](../deployment/compose-postgres.md)。
