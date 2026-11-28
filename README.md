@@ -2,7 +2,7 @@
 
 通过真实编程练习学习计算知识：用结构化知识导航找到学习方向，也可以直接筛题、写代码、运行和提交。
 
-当前交付以**自部署使用**为主。默认 Docker Compose 的真实 CPU/WASI 评测和可选本地 CPU AI 已通过验收；新增 PostgreSQL Compose 也已通过两轮实际 CPU/AI 启动、数据保留和同版本重建。GPU 已通过正式提交与计时、分享撤回、worker 中断和[公共发布恢复命令](docs/acceptance-gpu-site.md#public-command-success)；新 Compose 的首次完整 GPU 启动及两题 API 通过，重建复验因外部占用暂未完成，见[独立验收记录](docs/acceptance-compose-postgres.md#gpu-compose)。新版本的默认目录包含两道 CUDA 题，实际运行需要专用 GPU worker 就绪。公开运营和项目许可证仍待维护者决定。产品需求见 [PRD.md](PRD.md)，完整范围与未完成项见[需求追踪](docs/requirements.md)。
+当前交付以**自部署使用**为主。默认 Docker Compose 的真实 CPU/WASI 评测和可选本地 CPU AI 已通过验收；新增 PostgreSQL Compose 也已通过两轮实际 CPU/AI 启动、数据保留和同版本重建。GPU 已通过正式提交与计时、分享撤回、worker 中断和[公共发布恢复命令](docs/acceptance-gpu-site.md#public-command-success)；固定版 PostgreSQL Compose 也已通过 GPU＋CPU＋AI 整站启动、保留数据重建和重建后的两类正式提交。[独立验收记录](docs/acceptance-compose-postgres.md#gpu-recreation)。新版本的默认目录包含两道 CUDA 题，实际运行需要专用 GPU worker 就绪。公开运营和项目许可证仍待维护者决定。产品需求见 [PRD.md](PRD.md)，完整范围与未完成项见[需求追踪](docs/requirements.md)。
 
 ## 可以做什么
 
@@ -11,14 +11,14 @@
 - **私有学习记录**：代码草稿、提交历史、收藏、笔记、阅读标记、学习计划、实践证据、成就与挑战进度。支持本人导出和账号删除。
 - **浏览器编辑器**：Python/JavaScript/CUDA 高亮、补全、本地检查、格式化、查找替换和常用快捷键；CUDA 检查仅提示语法结构，真实评测仍需 GPU 环境。[使用说明](docs/editor.md)。
 - **CUDA 学习**。新安装可从题库直接打开向量加法和矩阵乘法，也可从 CUDA 路径学习线程索引和行主序。CPU 站点支持阅读和保存草稿。[CUDA 内容与评测契约](docs/cuda-contract.md)。
-- **社区与协作**：主动送审的题解、讨论、博客、评论和绑定版本的题目反馈；可撤回的[公开成果与分组榜单](docs/sharing.md)；组织角色、版本课程及第三方题库审核发布。GPU 计时榜已有两题真实成绩与撤回验收，部署开放仍待完成。
+- **社区与协作**：主动送审的题解、讨论、博客、评论和绑定版本的题目反馈；可撤回的[公开成果与分组榜单](docs/sharing.md)；组织角色、版本课程及第三方题库审核发布。GPU 计时榜已有两题真实成绩与撤回验收。
 - **中英体验**：中英界面，20 个知识节点与 10 道题的英文内容；缺少译文时明确回退原文。手机可浏览题库、学习路径、私有笔记和账号设置，桌面端适合编写代码。可选 AI 提示先预览再发送，不修改正式成绩。
 
 ## 部署与运行
 
 **统一入口：[部署指南：方案选择、启动与维护](docs/deployment/README.md)。** 指南比较 Compose 单机自部署、PostgreSQL/HTTPS 发布协调器和源码开发，说明各自的适用场景、数据位置、AI 选择及升级方式。
 
-[PostgreSQL/GPU Compose](docs/deployment/compose-postgres.md)提供固定发布包准备、独立数据库以及可选 GPU/AI 组合；CPU/AI 已验证，GPU 重建和跨版本维护仍待完成。下方命令启动默认 SQLite/CPU 方案。
+[PostgreSQL/GPU Compose](docs/deployment/compose-postgres.md)提供固定发布包准备、独立数据库以及可选 GPU/AI 组合；同版本重建已在 CPU/AI 与独占 GPU 组合上验证，跨版本维护仍待完成。下方命令启动默认 SQLite/CPU 方案。
 
 PostgreSQL/HTTPS 协调器已通过 CPU 版本的完整发布与中断恢复演练，并完成[旧 F 应用到当前版本的真实整站升级](docs/acceptance-f-current.md)。验证范围和重放入口见[生产部署检查](docs/deployment/production.md#full-deployment-validation)。GitHub 托管检查按确切提交记录；最新结果、待验收项及专用部署 runner 接入统一见 [CI 指南](docs/deployment/ci.md)。
 

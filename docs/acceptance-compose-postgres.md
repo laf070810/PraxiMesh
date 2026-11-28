@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新：2026-11-16。固定应用源码 `7b4fb25`、准备工具 `503c7de` 的 PostgreSQL、Web、CPU/WASI worker 和本地 CPU AI 已通过两轮独立 Compose 启动与同版本重建。GPU 组合首次完成全部启动检查、两题十四项 API 和真实 AI 页面；重建时出现外部占用，原 worker 拒绝启动，数据已核对保留。GPU 重建成功及跨版本维护仍待完成；本页历史结果不能替代每次实际就绪。操作集中在[PostgreSQL Compose](deployment/compose-postgres.md)。
+更新于 2026-11-29。固定应用 `7b4fb25` 的 CPU/AI、独占 GPU/AI 组合均已通过实际 Compose 启动、保留原数据的同版本重建、正式提交及离线关闭。以下保留 11 月 16 日因外部占用而失败的站点，以及 11 月 29 日在干净存储上成功的独立站点。跨版本维护仍待完成。[运行手册](deployment/compose-postgres.md)。
 
 ## 11 月 29 日复查
 
@@ -9,6 +9,16 @@
 在持久目录新建独立站点时，同一镜像 ID 的本机缓存缺失 Django 的 `auth`、`contenttypes`、`sessions` 三个 migrations 包的 `__init__.py`，导致新库的 `core.0001_initial` 迁移因 `auth_user` 不存在而回滚。宿主与容器看到的原目录身份一致，数据库 journal 保留在 `initializing` 的第一步。另建私有 rootless Docker 存储并从完整冻结归档导入后，883 个 Django Python 文件与发行包 RECORD 的 SHA-256 全部一致。该新存储使用经典 fuse-overlayfs 镜像存储，固定 PostgreSQL 以空白客户端配置匿名拉取。本地 tutor 先核对原镜像 ID 和全部归档层，再导入新 daemon。记录在 `test-results/compose-resume-2026-11-29/`。
 
 多个 rootless daemon 同时分配随机宿主端口时，本次新站点的第一次 PostgreSQL 启动因 `127.0.0.1:32768` 已占用而失败，六个服务均处于尚未启动的 created 状态。正常 Compose 重试沿用六个原容器，随后原库迁移成功。新增可选 `--postgres-port` 后，独立 CPU 安装通过私有模型解析、指定回环端口的实际 SQL 连接、同参数重放、错配拒绝及自有资源清理。旧准备工具生成的安装再经新工具准备后，原配置和绑定字节一致。对应 22 项组件检查及 `test-results/compose-resume-2026-11-29/postgres-port/result.json`。
+
+<a id="gpu-recreation"></a>
+
+## 单卡整站的保留数据重建
+
+新站点 `c8bcf5c0bb8e4051b3e56041824bc78a` 使用 11 月 16 日的同一四镜像包、控制器 `9c1668c` 和预先核验全部镜像层的本地 CPU tutor。GPU 0 的首个 worker `5938a19152fa` 完成 24 阶段。七类 CPU 正式正确解、一个错解及公开 Run 按预期完成。两道 CUDA 题与跨账号检查合计八个 accepted、六个 wrong_answer，匿名和跨账号访问私有成绩分别返回 401、404。真实本地 AI 浏览器检查也通过。
+
+保留原卷执行 `down` 和 `up` 后，新 worker `47d47f37c1ec` 再次完成 24 阶段。原会话无需重新登录即可读取私有草稿，下架练习继续保持下架。两个时点之间 55 张业务表的 575 条记录摘要相同，33 个序列未回退。原账号的 CPU Submit `3200f8f2-933c-4e9c-9648-fcd3895bf529` 和 GPU Submit `a44c22ad-7af5-43ae-b95b-524242e771b8` 均获 accepted。
+
+分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
 ## 组件与制品
 

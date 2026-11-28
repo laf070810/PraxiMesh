@@ -1,6 +1,6 @@
 # PostgreSQL 与 GPU Compose
 
-这是固定发布版本的新安装方案。CPU/WASI 与本地 AI 已通过两轮实际启动和保留数据重建；GPU 首次完整启动、两题正式 API 已通过，重建复验因外部占用尚未完成。跨版本维护尚未交付，长期站点若需要升级和失败恢复，应选择[发布协调器](production.md)。各方案的用途统一见[方案选择](README.md)，当前证据见[独立验收](../acceptance-compose-postgres.md)。
+这是固定发布版本的新安装方案。CPU/WASI 与本地 AI 已通过两轮实际启动和保留数据重建。独占 GPU 组合也已通过重建前后的完整启动、正常 CPU 与 CUDA 提交、会话和成绩保留，以及两类 worker 的离线关闭。跨版本维护尚未交付，长期站点若需要升级和失败恢复，应选择[发布协调器](production.md)。各方案的用途统一见[方案选择](README.md)，当前证据见[独立验收](../acceptance-compose-postgres.md)。
 
 此方案使用独立 PostgreSQL、Web、CPU/WASI worker；可选择专用 GPU worker 和本地 CPU AI。默认监听 `0.0.0.0:8000`，不提供 HTTPS。需要域名、受控版本升级和发布恢复时使用[发布协调器](production.md)。它不导入现有 SQLite 数据，也不覆盖现有站点目录。
 
@@ -66,4 +66,4 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 当前入口只准备一个固定发布版本。再次准备必须提供原目录和完全相同的选项；不同发布包、设备、密钥、daemon 或目录身份会被拒绝。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
-跨版本维护、备份恢复工具和 GPU 重建验收仍在实施，不能将已通过的数据库组件、首次启动或协调器验收算作这些步骤通过。当前设计与分批证据见 [RFC-042](../rfcs/042-complete-gpu-compose-site.md)、[ADR-096](../adr/096-postgres-compose-application-entry.md)和[ADR-097](../adr/097-compose-postgres-bootstrap.md)。
+同版本保留数据重建已在独占 GPU 上通过。跨版本维护与整站备份恢复工具仍在开发。当前设计与分批证据见 [RFC-042](../rfcs/042-complete-gpu-compose-site.md)、[ADR-096](../adr/096-postgres-compose-application-entry.md)和[ADR-097](../adr/097-compose-postgres-bootstrap.md)。

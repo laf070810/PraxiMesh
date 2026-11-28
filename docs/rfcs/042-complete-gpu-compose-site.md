@@ -24,6 +24,8 @@ GPU 私有配置保持独立 Compose 与协调器两种归属的区别。完整�
 - 核对独立 worker 配置的旧写入兼容与完整快照范围；如新增安装协议，先形成 ADR，补齐真实文件、进程和 PostgreSQL 保护检查。
 - 明确 Compose 启停与版本维护的资源归属，覆盖同名替换、配置响应丢失、未完成 GPU 任务和数据库失败；不能将协调器的测试直接算作该方案通过。
 
+2026-11-29，冻结四镜像包已在独立站点完成同版本重建，复核两次完整 GPU 启动、业务数据、会话、重建后提交和离线关闭。跨版本升级、备份恢复仍按本 RFC 的维护要求继续验收。[重建记录](../acceptance-compose-postgres.md#gpu-recreation)。
+
 ## 必须完成的验收
 
 已实现独立 PostgreSQL 应用入口、持久数据库初始化与宿主安装标记，以及冻结包准备和四种服务组合。`7b4fb25` 的冻结双包、十项无设备 worker 与完整 CPU 应用通过；新增宿主标记有 27 项真实 PostgreSQL，固定模型有 53 项文件/配置检查通过。`503c7de` 准备工具随后通过实际 CPU/AI 重建，GPU 首次完整启动和两题十四项 API 通过；GPU 重建时外部占用导致拒绝启动，保留原对象与数据继续验收。范围见[独立记录](../acceptance-compose-postgres.md)，操作集中在[PostgreSQL Compose 指南](../deployment/compose-postgres.md)。
