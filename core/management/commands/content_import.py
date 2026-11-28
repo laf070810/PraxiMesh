@@ -1,15 +1,14 @@
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from core.content import ContentError, import_package, load_package
+from core.content import ContentError, import_package, load_catalog
 
 
 class Command(BaseCommand):
     help = "Atomically publish a complete reviewed content package. Missing IDs are withdrawn."
 
     def add_arguments(self, parser):
-        parser.add_argument("path", nargs="?", default=str(settings.CONTENT_ROOT / "starter.json"))
+        parser.add_argument("path", nargs="?", help="Full package (default: the reviewed catalog)")
         parser.add_argument(
             "--translations", help="Trusted translation package, imported in the same transaction"
         )
@@ -17,7 +16,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         try:
             with transaction.atomic():
-                import_package(load_package(options["path"]))
+                import_package(load_catalog(options["path"]))
                 if options["translations"]:
                     from localization.packages import import_translations, load_translations
 

@@ -27,6 +27,7 @@
 - [RFC-041：统一 CPU/GPU 发布命令](rfcs/041-public-gpu-deployment-entry.md)、[ADR-095](adr/095-public-gpu-deployment-dispatch.md) — 公共 CPU/GPU 分派、数据库前原绑定检查与真实命令验收
 - [RFC-042：完整 GPU Compose 站点](rfcs/042-complete-gpu-compose-site.md)、[ADR-096](adr/096-postgres-compose-application-entry.md) — 固定版本准备与独立 PostgreSQL 入口；CPU/AI 重建通过，GPU 重建及版本维护继续验收
 - [ADR-097：Compose PostgreSQL 初始化](adr/097-compose-postgres-bootstrap.md) — 独立初始化服务与持久安装阶段，复用原有数据库最小权限
+- [RFC-043：默认 CUDA 教学目录](rfcs/043-default-cuda-catalog.md)、[ADR-099](adr/099-reviewed-default-catalog.md) — 真实硬件评审包的完整摘要、首次安装和显式内容发布
 - [ADR-098：固定实际 Compose 配置](adr/098-frozen-compose-model.md) — 准备时解析私有模型，避免宿主变量覆盖固定镜像与配置
 - [PostgreSQL Compose 验收](acceptance-compose-postgres.md) — 两轮 CPU/AI 重建、首次完整 GPU 启动与两题 API；保留外部占用导致的重建失败
 - [GitHub 托管应用与 WASI 验收](acceptance-hosted-ci.md) — 按确切提交记录工作流结果和故障定位；专用部署节点与 GPU 仍需分别验收

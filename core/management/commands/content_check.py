@@ -1,18 +1,17 @@
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
-from core.content import ContentError, load_package
+from core.content import ContentError, load_catalog
 
 
 class Command(BaseCommand):
     help = "Validate content without executing any reference or user code."
 
     def add_arguments(self, parser):
-        parser.add_argument("path", nargs="?", default=str(settings.CONTENT_ROOT / "starter.json"))
+        parser.add_argument("path", nargs="?", help="Full package (default: the reviewed catalog)")
 
     def handle(self, *args, **options):
         try:
-            data = load_package(options["path"])
+            data = load_catalog(options["path"])
         except (ContentError, ValueError, OSError) as exc:
             raise CommandError(str(exc)) from exc
         self.stdout.write(

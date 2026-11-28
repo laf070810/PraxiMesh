@@ -2,15 +2,15 @@
 
 通过真实编程练习学习计算知识：用结构化知识导航找到学习方向，也可以直接筛题、写代码、运行和提交。
 
-当前交付以**自部署使用**为主。默认 Docker Compose 的真实 CPU/WASI 评测和可选本地 CPU AI 已通过验收；新增 PostgreSQL Compose 也已通过两轮实际 CPU/AI 启动、数据保留和同版本重建。GPU 已通过正式提交与计时、分享撤回、worker 中断和[公共发布恢复命令](docs/acceptance-gpu-site.md#public-command-success)；新 Compose 的首次完整 GPU 启动及两题 API 通过，重建复验因外部占用暂未完成，见[独立验收记录](docs/acceptance-compose-postgres.md#gpu-compose)。CUDA 候选题尚未进入默认目录，GPU 提交默认关闭。公开运营和项目许可证仍待维护者决定。产品需求见 [PRD.md](PRD.md)，完整范围与未完成项见[需求追踪](docs/requirements.md)。
+当前交付以**自部署使用**为主。默认 Docker Compose 的真实 CPU/WASI 评测和可选本地 CPU AI 已通过验收；新增 PostgreSQL Compose 也已通过两轮实际 CPU/AI 启动、数据保留和同版本重建。GPU 已通过正式提交与计时、分享撤回、worker 中断和[公共发布恢复命令](docs/acceptance-gpu-site.md#public-command-success)；新 Compose 的首次完整 GPU 启动及两题 API 通过，重建复验因外部占用暂未完成，见[独立验收记录](docs/acceptance-compose-postgres.md#gpu-compose)。新版本的默认目录包含两道 CUDA 题，实际运行需要专用 GPU worker 就绪。公开运营和项目许可证仍待维护者决定。产品需求见 [PRD.md](PRD.md)，完整范围与未完成项见[需求追踪](docs/requirements.md)。
 
 ## 可以做什么
 
-- **学习与练习**：26 道题、50 个知识节点、6 条自由跳转的学习路径，以及一个四阶段工程项目。教程、知识点和题目可独立访问，并相互关联。
+- **学习与练习**：28 道题、56 个知识节点、7 条自由跳转的学习路径，以及一个四阶段工程项目。教程、知识点和题目可独立访问，并相互关联。
 - **真实评测**：Python/JavaScript 函数、Python 完整程序、有状态类/API、线性模型训练、加权拟合和受控工具 Agent。公开 Run 与正式 Submit 分开，成绩由可信评测端产生。
 - **私有学习记录**：代码草稿、提交历史、收藏、笔记、阅读标记、学习计划、实践证据、成就与挑战进度。支持本人导出和账号删除。
 - **浏览器编辑器**：Python/JavaScript/CUDA 高亮、补全、本地检查、格式化、查找替换和常用快捷键；CUDA 检查仅提示语法结构，真实评测仍需 GPU 环境。[使用说明](docs/editor.md)。
-- **内容扩展**：沿用知识 ID、版本和审核发布流程；新增 [CUDA 候选内容与契约](docs/cuda-contract.md)，可在独立验收环境准备向量加法和矩阵乘法题。候选未进入默认题库，完整 GPU 部署验收仍待完成。
+- **CUDA 学习**。新安装可从题库直接打开向量加法和矩阵乘法，也可从 CUDA 路径学习线程索引和行主序。CPU 站点支持阅读和保存草稿。[CUDA 内容与评测契约](docs/cuda-contract.md)。
 - **社区与协作**：主动送审的题解、讨论、博客、评论和绑定版本的题目反馈；可撤回的[公开成果与分组榜单](docs/sharing.md)；组织角色、版本课程及第三方题库审核发布。GPU 计时榜已有两题真实成绩与撤回验收，部署开放仍待完成。
 - **中英体验**：中英界面，20 个知识节点与 10 道题的英文内容；缺少译文时明确回退原文。手机可浏览题库、学习路径、私有笔记和账号设置，桌面端适合编写代码。可选 AI 提示先预览再发送，不修改正式成绩。
 

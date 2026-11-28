@@ -272,3 +272,36 @@ def test_main_persists_private_failed_journal_without_token(
     assert stat.S_IMODE(output.stat().st_mode) == 0o700
     assert stat.S_IMODE(report_path.stat().st_mode) == 0o600
     assert not (output / ".result.json.tmp").exists()
+
+
+def test_one_problem_uses_the_selected_account_budget(
+    replay_inputs, small_cuda_package, tmp_path, monkeypatch
+):
+    problems, _ = replay_inputs
+    package = tmp_path / "package.json"
+    package.write_text(json.dumps(small_cuda_package))
+    client = ProtocolFixture(problems)
+    monkeypatch.setattr(acceptance, "Client", lambda *args, **kwargs: client)
+    monkeypatch.setenv("PRAXIMESH_API_TOKEN", "pm_" + "a" * 32 + "." + "b" * 43)
+    output = tmp_path / "report"
+    arguments = [
+        "--package",
+        str(package),
+        "--incorrect",
+        str(ROOT / "tests/cuda_incorrect_solutions.json"),
+        "--isolated-test-site",
+        "--output",
+        str(output),
+        "--server",
+        client.origin,
+        "--problem",
+    ]
+    assert acceptance.main([*arguments, "unknown"]) == 1
+    assert not output.exists() and not client.posts
+    selected = problems[1]["id"]
+    assert acceptance.main([*arguments, selected]) == 0
+    report = json.loads((output / "result.json").read_text())
+    assert report["reviewed_problem_ids"] == [selected] and report["reservation_seconds"] == 990
+    assert len(report["jobs"]) == 6
+    assert all(job["problem"] == selected and job["state"] == "verified" for job in report["jobs"])
+    assert not (output / ".result.json.tmp").exists()

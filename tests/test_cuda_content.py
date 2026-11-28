@@ -27,6 +27,46 @@ def complete_cuda_package():
     return compose_package(ROOT / "content/starter.json", [ROOT / "content/candidates/cuda.json"])
 
 
+def test_default_publication_promotes_reviewed_cuda_without_changing_cpu_revisions(catalog, client):
+    previous = dict(Problem.objects.values_list("id", "current_id"))
+    output = io.StringIO()
+    call_command("content_check", stdout=output)
+    assert "56 nodes, 28 problems" in output.getvalue()
+    call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
+    assert dict(Problem.objects.filter(pk__in=previous).values_list("id", "current_id")) == previous
+    expected = {
+        "cuda-vector-add": "b3173d705a215b8c3f76ddc8f375e614e7cd3657bff9e09c235971734247f4ce",
+        "cuda-matrix-product": "2cc626a9ef1cb1077c6ffbbd5207c775a356b2c231084bfbd496aecec876e7d3",
+    }
+    for problem, source_digest in expected.items():
+        response = client.get(reverse("practice_api:problem", args=[problem]))
+        assert response.status_code == 200
+        assert response.json()["source_digest"] == source_digest
+    path = client.get("/learn/cuda-kernel-path/")
+    assert path.status_code == 200
+    assert all(reverse("problem", args=[slug]).encode() in path.content for slug in expected)
+    assert not GPUDevice.objects.exists()
+    call_command("content_import", str(settings.CONTENT_ROOT / "starter.json"))
+    assert not Problem.objects.filter(pk__in=expected, published=True).exists()
+    assert ProblemVersion.objects.filter(problem_id__in=expected).count() == 2
+
+
+def test_default_publication_rejects_unreviewed_changes(tmp_path, settings):
+    from shutil import copyfile
+
+    root = settings.CONTENT_ROOT
+    additions = tmp_path / "candidates"
+    additions.mkdir()
+    for name in ("starter.json", "schema.json"):
+        copyfile(root / name, tmp_path / name)
+    cuda = json.loads((root / "candidates/cuda.json").read_text())
+    cuda["problems"][0]["summary"] += " Unreviewed."
+    (additions / "cuda.json").write_text(json.dumps(cuda))
+    settings.CONTENT_ROOT = tmp_path
+    with pytest.raises(CommandError, match="reviewed catalog"):
+        call_command("content_check")
+
+
 @pytest.fixture
 def small_cuda_package(complete_cuda_package):
     data = copy.deepcopy(complete_cuda_package)

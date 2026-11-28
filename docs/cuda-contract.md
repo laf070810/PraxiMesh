@@ -1,8 +1,8 @@
 # CUDA 内容契约
 
-`cuda-kernel-v1` 已接入内容校验、不可变版本和现有发布流程。仓库中的两个候选题尚未通过当前完整 GPU 路径的硬件验收，不在默认题库中；结构检查不能证明参考解能编译、通过或具备性能优势。环境、候选包准备和真实验收操作统一见 [GPU 部署指南](deployment/gpu.md#cuda-content)。
+`cuda-kernel-v1` 已接入内容校验、不可变版本和现有发布流程。默认目录包括向量加法和矩阵乘法。两题已通过独立 RTX 3090 站点的公开 Run、正式 Submit、六个针对性错解和正确解恢复。打开题目可查看资源要求，执行需要就绪的 GPU worker。[验收记录](acceptance-compose-postgres.md#gpu-compose)和[部署操作](deployment/gpu.md#cuda-content)。
 
-两份参考实现及六份针对性错解已在无 GPU 的真实 gVisor guest 中通过 NVRTC 编译，见 [G27](acceptance-g27.md)。该证据只覆盖固定 compute 8.6 目标下的 PTX 生成；错解也可以编译，实际入口、答案和性能仍需完整 GPU 验收。
+两份参考实现及六份针对性错解已在无 GPU 的真实 gVisor guest 中通过 NVRTC 编译，见 [G27](acceptance-g27.md)。这批编译记录覆盖固定 compute 8.6 目标下的 PTX 生成，后续硬件验收使用正式队列判定实际运行结果。
 
 ## 设备函数
 
@@ -21,7 +21,7 @@
 
 每题含 2–8 个用例，至少一个公开和一个受保护用例。每个用例只含 `name`、`public`、`inputs`、`expected`；名称唯一且为 1–80 字符，`public` 必须是布尔值。`expected` 是输出的一维数组。校验器重新计算受信数学预期值，拒绝错误答案、形状不符、无穷、NaN 和混合 CPU 字段；该计算不运行提交的源码。
 
-候选扩展 [cuda.json](../content/candidates/cuda.json) 提供向量加法、矩阵乘法、线程索引和行主序概念、一篇教程及一条自由跳转路径。它引用基础目录中的 `vectors`、`matrices` 和 `matrix-multiplication` 等稳定 ID，须与完整基础包合并。默认 `starter.json` 的 50 个节点、26 道题及旧版本不变。针对性错解在 [cuda_incorrect_solutions.json](../tests/cuda_incorrect_solutions.json)：覆盖漏掉块偏移、整数截断、错误运算、错误矩阵跨度与归约维度；源码同样只允许通过隔离 worker 执行。
+已审阅的原始扩展 [cuda.json](../content/candidates/cuda.json) 提供向量加法、矩阵乘法、线程索引和行主序概念、一篇教程及一条自由跳转路径。它引用基础目录中的 `vectors`、`matrices` 和 `matrix-multiplication` 等稳定 ID，须与完整基础包合并。无路径的 `content_check` 和 `content_import` 会组合基础包与这份扩展，并检查完整包摘要。基础包 `starter.json` 保留原 50 个节点和 26 个 CPU 题版本。针对性错解在 [cuda_incorrect_solutions.json](../tests/cuda_incorrect_solutions.json)：覆盖漏掉块偏移、整数截断、错误运算、错误矩阵跨度与归约维度；源码同样只允许通过隔离 worker 执行。
 
 公开页面和 API 只投影题意、起始代码及公开用例，不含参考解和受保护数据。仓库候选文件本身是公开源码，不能当作对仓库读者保密的考试题。其 `LicenseRef-Pending-Maintainer-Approval` 不代表获得公开再许可授权。
 

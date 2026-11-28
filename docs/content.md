@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-当前格式：`content/schema.json`（版本 1），完整示例：`content/starter.json`。内容作为数据加载，不执行参考代码或动态插件。`content_check` 是结构检查，**不是解法通过证明**。
+完整包沿用 `content/schema.json` 版本 1。新安装使用已验收的 CPU 基础包和 CUDA 扩展，合计 56 个节点、28 道题和 7 条路径。[默认目录决定](adr/099-reviewed-default-catalog.md)。内容作为数据加载，不执行参考代码或动态插件。`content_check` 是结构检查，**不是解法通过证明**。
 
 ## 知识组织
 
@@ -10,7 +10,7 @@
 
 ## 一道题的完整契约
 
-每题必须有任务、输入/输出/约束、目标、知识点、难度、语言、起始代码、参考实现、提示、公开和受保护测试、比较规则、修订说明、署名和授权来源。整个内容包最多 5 MB；用例应覆盖普通输入、声明上限、关键边界和典型错误。当前支持七种 CPU 契约及独立的 CUDA 内容契约；CUDA 候选尚未完成当前完整路径的硬件验收，不在默认题库中：
+每题必须有任务、输入/输出/约束、目标、知识点、难度、语言、起始代码、参考实现、提示、公开和受保护测试、比较规则、修订说明、署名和授权来源。整个内容包最多 5 MB；用例应覆盖普通输入、声明上限、关键边界和典型错误。当前支持七种 CPU 契约，以及在独立 GPU worker 上运行的 CUDA 设备函数。
 
 | evaluator | 语言与执行契约 | 正式测试数量 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@
 | `python-ml-linear-v1` | Python 训练函数；接收训练特征/标签，返回权重与偏置，控制器在独立留出数据上计算 MSE/MAE | 2–8 |
 | `python-weighted-fit-v1` | Python 拟合函数；接收 x/y/sigma，返回参数与协方差，控制器核对加权拟合与公开诊断 | 2–8 |
 | `python-agent-tools-v1` | Python `act(observation, state)`；固定账本工具与资源策略，控制器验证实际动作和最终报告 | 2–8 episodes |
-| `cuda-kernel-v1` | CUDA 设备函数；声明固定 `operation`、`entrypoint`，用例为有界 `inputs` 与浮点 `expected`，独立 GPU worker 执行 | 2–8；候选待硬件验收 |
+| `cuda-kernel-v1` | CUDA 设备函数；声明固定 `operation`、`entrypoint`，用例为有界 `inputs` 与浮点 `expected`，独立 GPU worker 执行 | 2–8，已验收两道默认题 |
 
 所有正式题目必须同时含公开与受保护场景，测试名称不能重复。函数和完整程序用例的输入 UTF-8 JSON 最多 100,000 字节，预期结果的 ASCII 转义 JSON 最多 32,000 字节；`numeric` 必须显式声明绝对/相对容差。专业题型使用各自严格的数据、指标和资源字段，不能上传 checker 或自报分数；ML/科学数据集声明稳定 ID、revision、seed 与内容 digest。所有类型拒绝非有限数值。
 

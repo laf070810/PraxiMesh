@@ -113,6 +113,18 @@ def compose_package(base, additions):
     return data
 
 
+def load_catalog(path=None):
+    """Resolve the reviewed installation catalog or load an explicitly selected full package."""
+    if path is not None:
+        return load_package(path)
+    root = settings.CONTENT_ROOT
+    catalog = compose_package(root / "starter.json", [root / "candidates/cuda.json"])
+    # Identity of the full package published for the hardware review (ADR-099).
+    if digest(catalog) != "af4c860fa8d0763d4d2837b89d9797b87edbe24c285c1b558d203aace1b719a0":
+        raise ContentError("Default content differs from the reviewed catalog.")
+    return catalog
+
+
 def validate_package(data):
     schema = json.loads((settings.CONTENT_ROOT / "schema.json").read_text())
     errors = sorted(Draft202012Validator(schema).iter_errors(data), key=lambda e: str(e.path))

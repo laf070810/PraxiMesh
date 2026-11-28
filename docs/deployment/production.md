@@ -91,7 +91,7 @@ docker exec praximesh-postgres pg_isready --username postgres
 
 恢复始终使用原配置、原状态的 `recover`；曝光后的用户写入保留在已开放库。需要切回 CPU 时，对同一站点 `apply` 已核验的 format 1 包，协调器先停止原 GPU worker 并安全退出配置，仍保留节点与历史。不能删除 GPU 记录或改走旧 CPU 内部函数绕过恢复。
 
-GPU worker 就绪与题库发布是两件事。默认目录仍不包含 CUDA 候选；按[CUDA 内容检查](gpu.md#cuda-content)完成相应版本的参考解/错解验收和维护者发布，不用示例全量包覆盖现有目录。临时站点的两题 API、升级、中断及公共命令范围见[真实验收记录](../acceptance-gpu-site.md#public-command-success)。
+GPU worker 就绪与题库发布是两件事。新版本的初始目录包含经过硬件验收的向量加法和矩阵乘法。已有站点保留原目录，维护者可另外审核并发布自己的完整包。[CUDA 内容检查](gpu.md#cuda-content)。临时站点的两题 API、升级、中断及公共命令范围见[真实验收记录](../acceptance-gpu-site.md#public-command-success)。
 
 这是维护窗口部署：完整备份、验证、迁移和新探针期间站点返回 503。需预留候选库、备份及镜像的磁盘空间。发布进程不允许后台维护命令绕过它；定时维护必须使用同一配置/状态的 `deploy.py maintain`，它与发布共享文件锁和 PostgreSQL 会话锁。忙时维护可失败并在下个周期重试。
 

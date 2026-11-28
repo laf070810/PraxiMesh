@@ -453,7 +453,7 @@ JUDGE_ENABLED=1 .venv/bin/python manage.py gpu_worker \
 
 ## CUDA 内容准备与真实验收
 
-两道候选及来源见 [CUDA 内容契约](../cuda-contract.md)。默认目录不导入它们。先生成一个可审阅的完整包；此操作只读内容文件，不连接数据库、不编译源码：
+新版本默认包含向量加法和矩阵乘法。要重放内容验收，先从原始评审输入生成供检查工具读取的完整包。此步骤仅读取本地文件。[CUDA 内容契约](../cuda-contract.md)。
 
 ```sh
 mkdir -p test-results
@@ -479,17 +479,19 @@ env -u DATABASE_URL SQLITE_PATH="$PRAXIMESH_CUDA_REVIEW_DIR/review.sqlite3" JUDG
 
 此时可阅读题意、编辑和保存草稿，不能执行 GPU 评测。停止该测试 Web 后才能删除自己创建的临时库。生产发布仍按原全量内容审核流程处理，不使用此示例覆盖既有目录。
 
-真实内容验收需要另行满足独占卡及完整 worker 启动条件：使用独立测试站点、合成账号和该站点自己的数据库；Web 与 [宿主 worker](#gpu-worker)连接同一测试库，按[准入配置](#gpu-admission)设置对应设备。不得与生产任务混用。当前仍按维护者要求不占 GPU，以下入口尚未完成真实硬件重放。
+真实内容验收使用独占单卡、独立测试站点和合成账号。Web 与专用 GPU worker 连接同一测试库，配置允许的设备并等待完整启动。两题曾通过实际队列完成参考解与错解检查。[准入配置](#gpu-admission)和[硬件验收记录](../acceptance-compose-postgres.md#gpu-compose)。
 
-候选每题运行一次公开参考 Run、一次正式参考 Submit、三次错解 Submit 和一次恢复参考 Submit，共 12 个串行任务、预约 1980 整卡秒。默认每日 1800 秒不足以完成整套检查；只在该隔离测试站点启动时将 `JUDGE_DAILY_GPU_SECONDS` 设为例如 `3600`，并确保测试账号有足够剩余额度。不会绕过配额，也不自动调整生产设置。等待完整启动完成和 GPU 可用，再创建具有提交、读取结果权限的[测试账号令牌](../local-practice.md)，放在 `PRAXIMESH_API_TOKEN` 环境变量中。
+每题运行一次公开参考 Run、一次正式参考 Submit、三次错解 Submit 和一次恢复参考 Submit，预约 990 整卡秒。使用默认每日 1800 秒额度时，每个合成账号验一道题。为各账号分别准备含提交及读取结果权限的令牌，将当前账号令牌放在 `PRAXIMESH_API_TOKEN` 中。[令牌与 API](../local-practice.md)。
 
 ```sh
 .venv/bin/python scripts/gpu_content_acceptance.py \
   --package test-results/cuda-review.json \
   --incorrect tests/cuda_incorrect_solutions.json \
   --server http://127.0.0.1:8019 --allow-local-http \
-  --isolated-test-site --output test-results/cuda-content-hardware
+  --isolated-test-site --problem cuda-vector-add --output test-results/cuda-vector-review
 ```
+
+换用第二个测试账号的令牌，以 `--problem cuda-matrix-product --output test-results/cuda-matrix-review` 运行另一题。省略 `--problem` 会为同一账号检查全部 CUDA 题，此包共需 1980 整卡秒。
 
 外部测试站点使用 HTTPS，私有 CA 用 `--ca-file` 指定；不支持跳过证书检查、代理转发或重定向。命令会先比对所有题目摘要，正式结果须来自同一运行环境；每项报告保留源码摘要、请求键、任务 ID、公开结果及计时，不保存令牌或源代码。报告目录和文件分别为 0700/0600，不覆盖已有目录。
 

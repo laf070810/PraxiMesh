@@ -190,6 +190,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package", required=True, type=Path)
     parser.add_argument("--incorrect", required=True, type=Path)
+    parser.add_argument(
+        "--problem", help="Review one CUDA problem from the package with this account"
+    )
     parser.add_argument("--server", required=True)
     parser.add_argument("--ca-file")
     parser.add_argument("--allow-local-http", action="store_true")
@@ -220,6 +223,10 @@ def main(argv=None):
     try:
         package = load_package(args.package)
         problems, mistakes = review_inputs(package, args.incorrect)
+        if args.problem is not None:
+            problems = [problem for problem in problems if problem["id"] == args.problem]
+            if not problems:
+                raise PracticeError("The selected CUDA problem is absent from this package.")
         client = Client(args.server, allow_local_http=args.allow_local_http, ca_file=args.ca_file)
         args.output.mkdir(mode=0o700)
     except (ValueError, OSError, RecursionError) as error:
@@ -233,6 +240,7 @@ def main(argv=None):
         "server": client.origin,
         "package_digest": digest(package),
         "incorrect_digest": digest(mistakes),
+        "reviewed_problem_ids": [problem["id"] for problem in problems],
         "reservation_seconds": sum(
             GPU_SLOT_SECONDS[mode]
             for problem in problems

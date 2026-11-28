@@ -17,7 +17,7 @@
 
 **想直接做 CPU 题，选默认 Compose；需要 GPU 与本地 AI 组合，按 PostgreSQL Compose 准备。** 后者的 GPU 重建和跨版本维护仍在验收。需要 HTTPS、受控升级和失败恢复时，选择发布协调器；这些都是单主机方案，没有交付多机高可用部署。
 
-前四种方式沿用同一套账号、内容版本、学习、社区、组织、项目和挑战功能，主要差别在服务启动、数据存储、网络配置与升级保障。默认七种评测使用 CPU/WASI；容器 GPU 的正式提交及协调器发布已有实测，操作见[生产 GPU 入口](production.md#gpu-release)。默认目录尚未发布 CUDA 候选，GPU 允许列表为空时仍关闭 GPU 提交。独立 GPU Compose worker 使用 PostgreSQL，不能直接挂入默认 SQLite 单机方案的数据卷。
+前四种方式沿用同一套账号、内容版本、学习、社区、组织、项目和挑战功能，主要差别在服务启动、数据存储、网络配置与升级保障。默认七种评测使用 CPU/WASI；容器 GPU 的正式提交及协调器发布已有实测，操作见[生产 GPU 入口](production.md#gpu-release)。使用新版本初始化的目录包含 CUDA 路径和两道题。GPU 提交需要配置允许的设备且对应 worker 就绪。独立 GPU Compose worker 使用 PostgreSQL，不能直接挂入默认 SQLite 单机方案的数据卷。
 
 需要保存或分发匹配的 Web、CPU worker、GPU worker 和任务镜像时，使用[四镜像发布包](releases.md#gpu-release)。它提供统一构建、校验与导入；协调器可先完成[原 GPU 节点绑定](container-gpu-worker.md#coordinator-binding)。[整站发布与恢复](container-gpu-worker.md#whole-site-release)已接入同一公共 `apply/recover`；两镜像包用于 CPU，四镜像包用于已绑定的 GPU 节点。
 

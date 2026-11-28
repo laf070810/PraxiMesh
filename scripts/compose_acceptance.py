@@ -47,7 +47,7 @@ counts = dict(nodes=KnowledgeNode.objects.filter(published=True).count(),
     translated_nodes=KnowledgeTranslation.objects.filter(published=True).count(),
     translated_problems=ProblemTranslation.objects.filter(published=True).count())
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=50, problems=26, paths=6, projects=1, stages=4,
+    assert counts == dict(nodes=56, problems=28, paths=7, projects=1, stages=4,
         challenges=1, translated_nodes=20, translated_problems=10), counts
     user = get_user_model().objects.create_user('compose-preview-learner', password=secrets.token_urlsafe(32))
     AccountProfile.objects.create(user=user, recovery_hash=make_password(secrets.token_urlsafe(32)))
