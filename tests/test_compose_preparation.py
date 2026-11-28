@@ -114,6 +114,7 @@ def test_prepared_role_files_do_not_disclose_database_owner_or_other_role_secret
         sha256="a" * 64,
         bind="0.0.0.0",
         port=8000,
+        postgres_port=15432,
         ai=True,
         gpu=None,
         empty=False,
@@ -144,7 +145,17 @@ def test_environment_cannot_inject_additional_fields(name, value):
 
 @pytest.mark.parametrize(
     "defect",
-    ["project", "extra-service", "missing-check", "web", "bootstrap", "worker", "gpu-check"],
+    [
+        "project",
+        "extra-service",
+        "missing-check",
+        "web",
+        "bootstrap",
+        "worker",
+        "gpu-check",
+        "external-database",
+        "wrong-db-port",
+    ],
 )
 def test_mismatching_resolved_model_is_rejected_before_publication(tmp_path, monkeypatch, defect):
     """Parser-result rejection only; this model supplies no runtime evidence."""
@@ -155,11 +166,25 @@ def test_mismatching_resolved_model_is_rejected_before_publication(tmp_path, mon
             "gpu_worker": "sha256:" + "3" * 64,
         }
     }
-    saved = {"bootstrap": {"instance": "model1"}, "gpu": "selected-physical-uuid", "ai": False}
+    saved = {
+        "bootstrap": {"instance": "model1"},
+        "gpu": "selected-physical-uuid",
+        "ai": False,
+        "postgres_port": 15432,
+    }
     model = {
         "name": "px-model1",
         "services": {
-            "postgres": {},
+            "postgres": {
+                "ports": [
+                    {
+                        "host_ip": "127.0.0.1",
+                        "target": 5432,
+                        "published": "15432",
+                        "protocol": "tcp",
+                    }
+                ]
+            },
             "web": {"image": release["images"]["web"]},
             "bootstrap": {"image": release["images"]["web"]},
             "worker": {"image": release["images"]["worker"]},
@@ -173,6 +198,10 @@ def test_mismatching_resolved_model_is_rejected_before_publication(tmp_path, mon
         model["services"]["unrelated"] = {}
     elif defect == "missing-check":
         del model["services"]["gpu-check"]
+    elif defect == "external-database":
+        model["services"]["postgres"]["ports"][0]["host_ip"] = "0.0.0.0"
+    elif defect == "wrong-db-port":
+        model["services"]["postgres"]["ports"][0]["published"] = "5432"
     else:
         model["services"][defect]["image"] = "sha256:" + "0" * 64
     monkeypatch.setattr(

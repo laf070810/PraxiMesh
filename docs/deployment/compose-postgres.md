@@ -20,6 +20,19 @@
 
 准备核对完整归档、镜像角色、原 daemon 与配置协议，导入固定镜像并生成私有凭据。它不启动服务、不运行评测、不产生 GPU 就绪。完成后返回可直接执行的 `start_command`，并生成固定项目、daemon 和实际配置的 `compose.sh`。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
+要在 GPU 0 上同时运行 CPU 评测、CUDA 评测和本地 AI，可将四镜像发布包的路径与已核验摘要放入 `RELEASE` 和 `RELEASE_SHA256`，在已确认独占该卡的主机执行下面一组命令。`SITE` 指向新安装的持久目录。
+
+```sh
+SITE="$HOME/praximesh-site"
+GPU_UUID=$(nvidia-smi -i 0 --query-gpu=uuid --format=csv,noheader) &&
+.venv/bin/python scripts/prepare_compose.py \
+  --release "$RELEASE" --sha256 "$RELEASE_SHA256" --state "$SITE" \
+  --docker-socket "$XDG_RUNTIME_DIR/docker.sock" --gpu "$GPU_UUID" --ai &&
+sh "$SITE/compose.sh" up --build -d
+```
+
+PostgreSQL 默认由 Docker 分配回环端口，Web 通过容器网络连接数据库。同一主机运行多个 rootless daemon 时，若启动报 `RootlessKit PortManager.AddPort` 和 `address already in use`，可在**新安装首次准备**时加 `--postgres-port 15432` 指定一个空闲端口。数据库仍只监听宿主的 `127.0.0.1`，Web 的 `--port` 独立配置。重放准备时沿用原端口。
+
 ## 启动与同版本管理
 
 例如安装目录为 `/absolute/path/to/new-installation`：

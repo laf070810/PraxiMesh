@@ -211,6 +211,15 @@ def resolved_model(engine, saved, release, state):
         for name in ("gpu-worker", "gpu-check")
     ):
         raise ValueError("Resolved GPU worker image differs from the frozen release")
+    ports = services["postgres"].get("ports", [])
+    expected_port = {
+        "host_ip": "127.0.0.1",
+        "target": 5432,
+        "published": str(saved.get("postgres_port", 0)),
+        "protocol": "tcp",
+    }
+    if len(ports) != 1 or any(ports[0].get(key) != value for key, value in expected_port.items()):
+        raise ValueError("Resolved PostgreSQL port differs from the prepared loopback binding")
     return result.stdout
 
 
@@ -247,6 +256,7 @@ def make_installation(options, release, engine, engine_info):
         "engine_id": engine_info["ID"],
         "bind": options.bind,
         "port": options.port,
+        "postgres_port": options.postgres_port,
         "ai": options.ai,
         "gpu": options.gpu,
         "bootstrap": spec,
@@ -328,6 +338,18 @@ def prepare(options):
     ipaddress.IPv4Address(options.bind)
     if not 0 <= options.port <= 65535 or options.gpu and not GPU_UUID.fullmatch(options.gpu):
         raise ValueError("Choose a valid port and an explicit full physical GPU UUID")
+    if not 0 <= options.postgres_port <= 65535:
+        raise ValueError("Choose a PostgreSQL host port between 0 and 65535")
+    if (
+        options.postgres_port
+        and options.postgres_port == options.port
+        and options.bind
+        in {
+            "127.0.0.1",
+            "0.0.0.0",
+        }
+    ):
+        raise ValueError("Web and PostgreSQL require different ports on this address")
     release, contents = frozen_release(options.release, options.sha256)
     if options.gpu and "gpu" not in release:
         raise ValueError("GPU preparation requires the verified four-image release")
@@ -336,6 +358,9 @@ def prepare(options):
     if state.exists():
         private(state.lstat(), directory=True)
         saved = json.loads(read_private(state / "installation.json"))
+        # Installations prepared before fixed database ports used automatic allocation.
+        if saved.get("postgres_port", 0) != options.postgres_port:
+            raise ValueError("Original PostgreSQL host port changed")
         for key, expected in {
             "schema": 1,
             "state": str(state),
@@ -416,6 +441,8 @@ def prepare(options):
                 for role in ("postgres", "bootstrap", "web", "worker")
             },
         }
+        if saved.get("postgres_port", 0):
+            compose["PRAXIMESH_POSTGRES_PORT"] = str(saved["postgres_port"])
         if saved["gpu"]:
             minor = gpu_configuration(saved, release, engine, state / "gpu", completed=completed)
             compose_files.append(state / "source/deploy/compose.gpu-site.yaml")
@@ -499,6 +526,12 @@ def main():
     )
     parser.add_argument("--bind", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument(
+        "--postgres-port",
+        type=int,
+        default=0,
+        help="PostgreSQL port on 127.0.0.1 (default: let Docker assign one)",
+    )
     options = parser.parse_args()
     try:
         print(json.dumps(prepare(options)))

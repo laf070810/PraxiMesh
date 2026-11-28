@@ -8,6 +8,8 @@
 
 在持久目录新建独立站点时，同一镜像 ID 的本机缓存缺失 Django 的 `auth`、`contenttypes`、`sessions` 三个 migrations 包的 `__init__.py`，导致新库的 `core.0001_initial` 迁移因 `auth_user` 不存在而回滚。宿主与容器看到的原目录身份一致，数据库 journal 保留在 `initializing` 的第一步。另建私有 rootless Docker 存储并从完整冻结归档导入后，883 个 Django Python 文件与发行包 RECORD 的 SHA-256 全部一致。该新存储使用经典 fuse-overlayfs 镜像存储，固定 PostgreSQL 以空白客户端配置匿名拉取。本地 tutor 先核对原镜像 ID 和全部归档层，再导入新 daemon。记录在 `test-results/compose-resume-2026-11-29/`。
 
+多个 rootless daemon 同时分配随机宿主端口时，本次新站点的第一次 PostgreSQL 启动因 `127.0.0.1:32768` 已占用而失败，六个服务均处于尚未启动的 created 状态。正常 Compose 重试沿用六个原容器，随后原库迁移成功。新增可选 `--postgres-port` 后，独立 CPU 安装通过私有模型解析、指定回环端口的实际 SQL 连接、同参数重放、错配拒绝及自有资源清理。旧准备工具生成的安装再经新工具准备后，原配置和绑定字节一致。对应 22 项组件检查及 `test-results/compose-resume-2026-11-29/postgres-port/result.json`。
+
 ## 组件与制品
 
 独立应用入口、初始化阶段、数据库最小权限和原宿主安装标记已实现。27 项真实 PostgreSQL 检查覆盖迁移、四步初始化响应丢失、两处实际子进程 SIGKILL、授权确认丢失时保留连接/新写入，以及原数据库或 PostgreSQL 元数据丢失后的拒绝重建。46 项文件与配置检查通过，原文件锁、目录 inode、角色凭据和 SQLite 入口保持原范围。
