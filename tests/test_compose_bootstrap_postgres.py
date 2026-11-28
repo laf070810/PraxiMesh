@@ -5,6 +5,7 @@ address is adapted; commands, full migrations, content and journal use real SQL.
 """
 
 import copy
+import json
 import multiprocessing
 import os
 import select
@@ -13,10 +14,12 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
+from django.conf import settings
 from psycopg import sql
 
 from core.compose_bootstrap import Bootstrap, configuration_digest
 from core.compose_bootstrap_state import initialize
+from core.content import digest
 from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError
 from tests.test_deploy_database_postgres import owned_pg as owned_pg
 
@@ -84,11 +87,27 @@ def private_user(item):
         ).fetchone()[0]
 
 
+def assert_reviewed_problems(connection):
+    base = json.loads((settings.CONTENT_ROOT / "starter.json").read_text())
+    expected = {problem["id"]: digest(problem) for problem in base["problems"]}
+    expected.update(
+        {
+            "cuda-vector-add": "b3173d705a215b8c3f76ddc8f375e614e7cd3657bff9e09c235971734247f4ce",
+            "cuda-matrix-product": "2cc626a9ef1cb1077c6ffbbd5207c775a356b2c231084bfbd496aecec876e7d3",
+        }
+    )
+    rows = connection.execute(
+        "SELECT p.id, v.digest FROM core_problem p JOIN core_problemversion v "
+        "ON v.id=p.current_id WHERE p.published"
+    ).fetchall()
+    assert dict(rows) == expected
+
+
 def test_real_new_database_full_content_permissions_and_same_version_reopen(installation):
     item = installation
     assert item.bootstrap.run() == {"initialized": True, "database": item.name}
     with item.runtime("web") as connection:
-        assert connection.execute("SELECT count(*) FROM core_problem").fetchone() == (26,)
+        assert_reviewed_problems(connection)
         assert connection.execute("SELECT count(*) FROM core_gpudevice").fetchone() == (0,)
     user = private_user(item)
     assert item.bootstrap.run() == {"initialized": False, "database": item.name}
@@ -131,7 +150,7 @@ def test_lost_initialization_acknowledgement_resumes_original_closed_database(
     monkeypatch.setattr(item.bootstrap, "manage", manage)
     item.bootstrap.run()
     with item.runtime("web") as connection:
-        assert connection.execute("SELECT count(*) FROM core_problem").fetchone() == (26,)
+        assert_reviewed_problems(connection)
 
 
 def test_lost_final_acknowledgement_keeps_live_connections_and_new_writes(
@@ -259,7 +278,7 @@ def test_actual_bootstrap_process_kill_resumes_original_database(installation, c
         assert process.exitcode == -signal.SIGKILL
         item.bootstrap.run()
         with item.runtime("web") as connection:
-            assert connection.execute("SELECT count(*) FROM core_problem").fetchone() == (26,)
+            assert_reviewed_problems(connection)
             if user is not None:
                 assert connection.execute(
                     "SELECT first_name FROM auth_user WHERE id=%s", (user,)
