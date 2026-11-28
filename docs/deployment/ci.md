@@ -10,7 +10,9 @@
 | 发布状态、激活与中断恢复 | [deploy.yml](../../.github/workflows/deploy.yml) | 专用 `self-hosted, linux, x64, praximesh-deploy` runner，访问预装协调器和目标站点配置 |
 | 原生代码隔离验收 | [sandbox.yml](../../.github/workflows/sandbox.yml) | 可销毁的 `praximesh-judge` 节点；只运行已审查代码，当前仅为 gVisor Python 适配器检查 |
 
-GPU 评测 worker 是接收学员提交的产品服务，与 GitHub Actions runner 职责不同。当前已提供默认关闭的宿主及[容器 worker 开发入口](container-gpu-worker.md)；完整硬件和 GPU 部署升级仍未验收，也没有 GPU 评测工作流，见 [GPU 接入准备](gpu.md)。
+需要让学员运行 CUDA 时，可在独占单卡上启动[完整 PostgreSQL Compose](compose-postgres.md)。它会建立专用 GPU 评测 worker，无需注册 GitHub runner。使用协调器的站点也已验证真实单卡提交、GPU 发布、恢复和回到 CPU 版本。[硬件验收](../acceptance-gpu-site.md#public-command-success)。
+
+需要从 GitHub 发起目标站点发布时，才需要下文的部署 runner。它运行预装的协调器，GPU 仍由站点的评测 worker 使用。托管 CI 本身使用 CPU。
 
 远端为 `git@github.com:laf070810/PraxiMesh.git`，默认分支 `main`。每次验收都绑定确切提交；最新结果、历史失败、复现与制品范围统一保存在[托管验收记录](../acceptance-hosted-ci.md)。后续修改须核对同一提交的工作流，不能借用旧版本或其他分支的成功记录。
 

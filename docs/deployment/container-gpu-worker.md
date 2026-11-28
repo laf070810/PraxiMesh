@@ -171,14 +171,14 @@ DOCKER_HOST="unix://$PRAXIMESH_DOCKER_SOCKET" \
   tests/test_deploy_gpu_config.py tests/test_deploy_gpu_config_database.py
 ```
 
-此入口使用真实私有文件、文件锁和协调器 CPU 子进程，Docker、数据库及代理为显式测试模型。真实 PostgreSQL 使用上节的一次性数据库命令；实际 Docker 契约、镜像入口、完整 GPU 启动、清理、队列及部署恢复仍待验收，不能从模型通过推断已可运行。当前证据和跳过项见 [G47](../acceptance-g47.md)，设计约束见 [ADR-063](../adr/063-durable-gpu-worker-lifecycle.md)。
+此入口使用真实私有文件、文件锁和协调器 CPU 子进程，Docker、数据库及代理使用测试模型。真实 PostgreSQL 使用上节的一次性数据库命令。组件检查范围见 [G47](../acceptance-g47.md) 和 [ADR-063](../adr/063-durable-gpu-worker-lifecycle.md)。实际 Docker、GPU 启动、队列、发布与恢复的结果见[独立站点验收](../acceptance-gpu-site.md#public-command-success)。
 
 <a id="readiness-observation"></a>
 ### 协调器内部的就绪观察
 
 `scripts/deploy_gpu_readiness.py` 将原运行实例、配置、冻结发布环境及数据库状态一起核对。固定 runtime、runsc、NVRTC 和 Docker CLI 声明从已验证的归档字节读取，不执行归档 Python。设备须属于本代 worker，完整启动后发布的心跳仍新鲜，全部待执行任务和物理预约均已排空；同名旧启动或不同环境不能通过。
 
-每次快照使用单条只读 SQL，环境检查后重新观察容器、心跳与数据库。等待从原容器启动时间计算完整预算，重试不会延长期限；超时保留原容器及任务记录。该组件不缓存成功为曝光凭据，不生成 receipt，也尚未接通 GPU `apply`。
+每次快照使用单条只读 SQL，环境检查后重新观察容器、心跳与数据库。等待从原容器启动时间计算完整预算，超时保留原容器及任务记录。公共 `apply` 在候选准备和开放时重新核对实际启动与队列状态。[发布与恢复操作](production.md#gpu-release)。
 
 不调用实际 Docker 或设备的检查：
 
@@ -315,7 +315,7 @@ GPU 数据库冻结持有排空锁，直到 runtime 连接权限撤销和现有�
 <a id="candidate-verification"></a>
 ### 协调器内部的候选队列检查
 
-候选检查由 `scripts/deploy_gpu_check.py` 调用冻结镜像内的 `deployment_gpu_check` 命令。固定正确/错误 CUDA 程序经正常队列执行，核对正式成绩和原启动环境；该实现仍未接入完整发布命令。Web 与管理容器仅取得原设备的准入名单，不取得 socket、设备或私有凭证。
+GPU 发布在候选准备阶段由 `scripts/deploy_gpu_check.py` 调用冻结镜像内的 `deployment_gpu_check` 命令。固定正确/错误 CUDA 程序经正常队列执行，核对正式成绩和原启动环境。Web 与管理容器仅取得原设备的准入名单。公共命令已在独占单卡上完成这一步。[站点验收](../acceptance-gpu-site.md#public-command-success)。
 
 每次检查保存原操作、发布代、容器启动和环境身份。观察超时保留原提交、账号和内容，重试继续相同提交，480 秒期限从最早提交计算。不能通过重新创建账号、重置阶段或删除预约来重试。成功前须确认全部队列已结束、全部设备预约为空且原设备新鲜就绪；失败后的独立清理也须等待原 worker 完成物理恢复，只删除精确识别的测试记录。
 

@@ -379,9 +379,9 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 ## GPU 准入配置与部署排空
 
-本节对应源码 Web/控制命令的配置。GPU Compose 与发布协调器容器接入尚未交付；不能将此变量直接当成完整 GPU 部署方案。在正式题型和当前完整 CUDA 路径验收完成前，保持 `JUDGE_GPU_DEVICES` 为空。
+本节对应源码 Web 与控制命令。[PostgreSQL Compose](compose-postgres.md) 通过准备时的 `--gpu` 配置设备；[发布协调器](production.md#gpu-release)通过原节点绑定和经过验证的发布包配置设备。CPU 站点保留默认的空名单。
 
-完成这些验收后，Web 和控制命令可将 `JUDGE_GPU_DEVICES` 设置为逗号分隔的完整设备 UUID，最多十六个，不接受 `0`、`all`、通配符或重复设备。名单只选择容量，不签发凭证、不预约物理设备；worker 仍由其显式 `--gpu` 参数选择单卡并执行完整启动。`JUDGE_ENABLED=1` 是总开关，`JUDGE_DAILY_GPU_SECONDS` 默认 1800，独立于 CPU 调用额度。
+在自行配置的站点，Web 和控制命令使用 `JUDGE_GPU_DEVICES` 指定允许的设备，取值为逗号分隔的完整 UUID，最多十六个，不接受 `0`、`all`、通配符或重复设备。每个 worker 用显式 `--gpu` 参数选择单卡，通过完整启动并发布新鲜设备状态后，Web 才能接受该卡的提交。`JUDGE_ENABLED=1` 是总开关，`JUDGE_DAILY_GPU_SECONDS` 默认 1800，独立于 CPU 调用额度。
 
 迁移 `core.0005_gpu_admission_environment` 为设备增加启动环境，旧记录保持原预约且环境为空。Web 只接受同一 UUID、指纹、当前执行策略和新鲜心跳；忙碌设备还须持有有效原任务租约。新 worker 完成全套检查后在同一事务发布环境与 ready。Web 不需要设备表写权限或私有凭证目录；不要手动填环境 JSON 来绕过启动。代码、环境或所有者变化后须由 worker 重新验证。
 
