@@ -162,14 +162,17 @@ def https_failure_locations(error, root, revision):
             return None
         return filename, line
 
-    check = None
+    locations = []
     traceback = error.__traceback__
     while traceback:
         frame = traceback.tb_frame.f_code
         if frame.co_name not in {"run", "browser", "<module>"}:
-            check = location(frame.co_filename, traceback.tb_lineno) or check
+            check = location(frame.co_filename, traceback.tb_lineno)
+            if check and check not in locations:
+                locations.append(check)
         traceback = traceback.tb_next
-    locations = [check] if check else []
+    # Keep the initiating check as well as its immediate helper.
+    locations = locations[-2:]
     command = getattr(error, "cmd", None)
     if (
         isinstance(error, (subprocess.CalledProcessError, subprocess.TimeoutExpired))

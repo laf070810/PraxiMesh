@@ -65,6 +65,41 @@ def test_https_assertion_maps_to_the_in_process_check(monkeypatch):
     assert "ordered[" in (root / filename).read_text().splitlines()[line - 1]
 
 
+@pytest.mark.parametrize(
+    "status,media,body,kind",
+    [
+        (500, "text/html; charset=utf-8", b"<html>private payload</html>", "HTML"),
+        (502, "application/private", b"private details", "other"),
+        (503, "text/plain", b"", "empty"),
+    ],
+)
+def test_https_unreadable_submission_reports_only_safe_response_metadata(status, media, body, kind):
+    from scripts.production_acceptance import Client, SubmissionResponseError
+
+    client = Client.__new__(Client)
+    client.version = "1"
+    client.request = lambda *args: (status, {"Content-Type": media}, body)
+    with pytest.raises(SubmissionResponseError) as failed:
+        client.submit("private synthetic source")
+    assert (
+        str(status) in failed.value.public_description and kind in failed.value.public_description
+    )
+    assert "private" not in failed.value.public_description
+
+
+def test_https_valid_worker_outage_response_is_preserved():
+    from scripts.production_acceptance import Client
+
+    client = Client.__new__(Client)
+    client.version = "1"
+    client.request = lambda *args: (
+        503,
+        {"Content-Type": "application/json"},
+        b'{"error":"offline"}',
+    )
+    assert client.submit("synthetic source") == (503, {"error": "offline"})
+
+
 @pytest.fixture
 def repository(tmp_path):
     root = tmp_path / "repository"

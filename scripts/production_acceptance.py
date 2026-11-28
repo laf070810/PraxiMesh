@@ -179,6 +179,23 @@ class SourceHTTPSHandler(urllib.request.HTTPSHandler):
         )
 
 
+class SubmissionResponseError(ValueError):
+    """Describe an unexpected response without including headers, payloads or URLs."""
+
+    def __init__(self, status, content_type, has_body):
+        media = content_type.partition(";")[0].strip().lower()
+        kind = {"application/json": "JSON", "text/html": "HTML", "text/plain": "plain text"}.get(
+            media, "other"
+        )
+        if not has_body:
+            kind = "empty"
+        self.public_description = (
+            f"The submission endpoint returned HTTP {int(status)}. "
+            f"The {kind} response could not be decoded as JSON."
+        )
+        super().__init__(self.public_description)
+
+
 class Client:
     def __init__(self, base, context, *, source_address=None):
         self.base = base
@@ -222,12 +239,18 @@ class Client:
         self.version = re.search(rb'name="version" value="([0-9]+)"', body).group(1).decode()
 
     def submit(self, source):
-        status, _, body = self.request(
+        status, headers, body = self.request(
             "/problems/sum-positive/submit/",
             {"source": source, "version": self.version, "mode": "submit"},
             {"Accept": "application/json"},
         )
-        return status, json.loads(body)
+        try:
+            payload = json.loads(body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise SubmissionResponseError(
+                status, headers.get("Content-Type", ""), bool(body.strip())
+            ) from None
+        return status, payload
 
 
 def percentiles(values):
@@ -833,6 +856,11 @@ if __name__ == "__main__":
             from scripts.ci_diagnostics import https_failure_locations
 
             try:
+                if isinstance(error, SubmissionResponseError):
+                    print(
+                        "::error title=HTTPS submission response::" + error.public_description,
+                        flush=True,
+                    )
                 for filename, line in https_failure_locations(
                     error, ROOT, os.environ.get("GITHUB_SHA", "")
                 ):
