@@ -66,7 +66,7 @@ def problem_cards(user):
         gpu_supported = gpu_available()
     return [
         {
-            **public_problem(p.current),
+            **public_problem(p.current, summary_only=True),
             **metadata(p.current, gpu_supported=gpu_supported),
             "version_id": p.current_id,
             "state": "completed" if p.current_id in accepted else attempted.get(p.id, "new"),

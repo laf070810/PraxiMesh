@@ -1,9 +1,38 @@
-import pytest
+from unittest.mock import Mock
 
+import pytest
+from django.conf import settings
+
+from core.content import import_package, load_catalog
 from core.models import Problem
 from core.resources import reservation_units
+from judge import gpu_contract
+from localization.packages import import_translations, load_translations
+from localization.presentation import localized_problem
 
 pytestmark = pytest.mark.django_db
+
+
+def test_browsing_cards_does_not_build_execution_examples(catalog, client, monkeypatch):
+    import_package(load_catalog())
+    import_translations(load_translations(settings.CONTENT_ROOT / "en.json"))
+    project = Mock(wraps=gpu_contract.project_public_problem)
+    monkeypatch.setattr(gpu_contract, "project_public_problem", project)
+    client.cookies[settings.LANGUAGE_COOKIE_NAME] = "en"
+    page = client.get("/practice/", {"language": "cuda"}).context["page"]
+    assert {card["id"] for card in page} == {"cuda-vector-add", "cuda-matrix-product"}
+    assert all(card["translation_fallback"] and card["formal_units"] == 180 for card in page)
+    data = localized_problem(Problem.objects.get(pk="sum-positive").current, locale="en")
+    translated = client.get("/practice/", {"q": data["title"]}).context["page"]
+    card = next(item for item in translated if item["id"] == "sum-positive")
+    assert card["title"] == data["title"] and card["tags"] == data["tags"]
+    assert not card["translation_fallback"]
+    assert not ({"examples", "starter", "reference", "tests", "statement"} & card.keys())
+    assert client.get("/learn/python-to-numerical/").status_code == 200
+    project.assert_not_called()
+    detail = client.get("/problems/cuda-matrix-product/")
+    assert detail.status_code == 200 and detail.context["problem"]["examples"]
+    project.assert_called()
 
 
 @pytest.mark.parametrize(

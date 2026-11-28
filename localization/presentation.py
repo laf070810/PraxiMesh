@@ -19,19 +19,37 @@ VERDICTS = {
     "internal_error": _("评测服务故障，请稍后重试"),
 }
 DIFFICULTIES = {"入门": _("入门"), "基础": _("基础"), "进阶": _("进阶")}
+PROBLEM_CARD_FIELDS = (
+    "id",
+    "revision",
+    "title",
+    "summary",
+    "tags",
+    "concepts",
+    "difficulty",
+    "language",
+    "evaluator",
+)
 
 
 def _locale(locale):
     return (locale or get_language() or "zh-hans").split("-")[0]
 
 
-def _apply(data, row, locale, source_digest):
+def _apply(data, row, locale, source_digest, *, fields=None):
+    if fields is not None:
+        data = {key: data[key] for key in fields}
     result = deepcopy(data)
     translated = bool(row and row.published)
     if translated:
-        result.update({key: value for key, value in row.fields.items() if key != "examples"})
-        if "examples" in row.fields:
-            for case, name in zip(result["examples"], row.fields["examples"], strict=True):
+        translated_fields = (
+            row.fields
+            if fields is None
+            else {key: value for key, value in row.fields.items() if key in data}
+        )
+        result.update({key: value for key, value in translated_fields.items() if key != "examples"})
+        if "examples" in translated_fields:
+            for case, name in zip(result["examples"], translated_fields["examples"], strict=True):
                 case["name"] = name
     result["source_search"] = " ".join(
         [
@@ -64,7 +82,7 @@ def localized_node(node, locale=None):
     return _apply(node.data, row, language, checksum)
 
 
-def localized_problem(version, locale=None):
+def localized_problem(version, locale=None, *, summary_only=False):
     language = _locale(locale)
     row = (
         ProblemTranslation.objects.filter(version=version, locale="en")
@@ -73,7 +91,11 @@ def localized_problem(version, locale=None):
         if language == "en"
         else None
     )
-    result = _apply(public_problem(version), row, language, version.digest)
+    if summary_only:
+        # Catalogs need display metadata; constructing examples also checks every protected case.
+        result = _apply(version.data, row, language, version.digest, fields=PROBLEM_CARD_FIELDS)
+    else:
+        result = _apply(public_problem(version), row, language, version.digest)
     result["difficulty_label"] = DIFFICULTIES.get(result["difficulty"], result["difficulty"])
     return result
 
