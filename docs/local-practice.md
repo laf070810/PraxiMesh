@@ -30,7 +30,7 @@ python scripts/practice.py --server https://your-instance.example download sum-p
 
 类/API 题（例如 `bounded-queue-api`）也使用 `solution.py`，实现题目声明的类和方法。公开包含构造与方法调用序列；同一场景保留状态，场景之间重置。无需编写 `solve` 函数或宿主测试脚本。语义与异常规则见[类/API 契约](object-api-contract.md)。
 
-CUDA 下载与提交适用于维护者提供的固定版本题目；默认题库尚未发布 CUDA 题。公开包只包含指定操作、内核入口、浮点容差和公开输入/答案，工具校验形状与预期结果，拒绝混入参考解或受保护字段。GPU 环境状态见[集中 GPU 指南](deployment/gpu.md)。
+新安装的默认题库提供 `cuda-vector-add` 和 `cuda-matrix-product`。将下载命令中的题目 ID 和工作目录换成对应值，即可编辑 `solution.cu`。公开包提供指定操作、内核入口、浮点容差及公开输入和答案。正式提交需要站点的 GPU 评测就绪。[CUDA 内容契约](cuda-contract.md)、[GPU 部署指南](deployment/gpu.md)。
 
 ## 在本地沙箱运行公开样例
 

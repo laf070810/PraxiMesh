@@ -278,7 +278,7 @@ curl --fail --location \
 
 随后运行真实 CPU guest，终止其可信控制容器，由另一容器或宿主读取原 journal 清理，并验证宿主创建的新预算任务（journal v2）可以被容器接管；其余场景继续覆盖原开发预算和 v1 记录。新调用使用新的实例和 nonce。任务容器继续无宿主挂载、无网络、无设备，使用独立期限。控制端拥有所选 daemon 的控制权；只读 socket 挂载不是 API 权限隔离，生产必须使用专用可信执行环境。
 
-当前无设备模式共十项，还包括固定本地入口的初始化、公开执行和恢复对旧 v1 状态的三项拒绝；拒绝发生在创建本地标记和任务之前。这些检查只证明入口打包和拒绝行为，正向 GPU 执行仍待硬件验收。
+当前无设备模式共十项，还包括固定本地入口的初始化、公开执行和恢复对旧 v1 状态的三项拒绝。拒绝发生在创建本地标记和任务之前。真实公开样例的完整启动和 GPU 执行另有[单卡验收记录](../acceptance-gpu0-startup.md)。
 
 结果保存在 `test-results/px-container-controller-*/result.json`；核对每项检查、原进程树消失、任务和控制容器清理、镜像标签及临时存储移除。失败时保留原始报告；无法确认清理时保留恢复目录，不能手动清空记录来绕过身份检查。资源与权限决策见 [ADR-041](../adr/041-containerized-control-identity.md)，初次及当前预算兼容检查分别见 [G25](../acceptance-g25.md)和 [G28](../acceptance-g28.md)，镜像内完整策略核对见 [G36](../acceptance-g36.md)，固定入口复验见 [G67](../acceptance-g67.md)。此工具不部署常驻 GPU worker、不连接应用数据库、不生成 receipt；完整 worker 与 Compose 的当前状态见[容器部署](container-gpu-worker.md)，本工具通过不替代真实 GPU 验收。
 
@@ -304,7 +304,7 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 报告中的 `real_external_gpu_processes_observed` 表示本次是否实际看到了外部 GPU 进程；为 false 时，只证明身份/空列表读取和原任务生命周期，不证明实际 CUDA、其他或无上下文 PID 的来源与归属。不得为补造此项证据擅自运行 GPU 程序。完整列表也不授予排他访问，正式执行仍需持续监测和硬件验收。
 
-去掉 `--full-device-inventory` 可重放原 v3、仅 NVML 三类上下文的兼容检查，加上新增的本地入口拒绝，当前预期二十项；该模式不能提供完整占用语义。两种模式均须核对报告中的清理与原任务停止，不得用作 GPU 就绪凭证。完整来源与历史结果见 [ADR-049](../adr/049-container-full-device-inventory.md)、[G33](../acceptance-g33.md)，原接口见 [ADR-048](../adr/048-container-nvml-observation.md)、[G32](../acceptance-g32.md)。G67 只重放无设备模式，没有重新查询 GPU；当前完整设备执行、故障恢复及产品部署仍待硬件验收。
+去掉 `--full-device-inventory` 可重放原 v3 的三类 NVML 上下文检查，加上本地入口拒绝，当前预期二十项。两种模式均须核对报告中的清理与原任务停止。正式启动需要完整进程来源，站点另有真实设备执行和恢复记录。[完整来源](../adr/049-container-full-device-inventory.md)、[G33](../acceptance-g33.md)、[原接口](../adr/048-container-nvml-observation.md)、[G32](../acceptance-g32.md)、[整站验收](../acceptance-gpu-site.md)。
 
 <a id="container-journal"></a>
 

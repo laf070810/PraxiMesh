@@ -1,6 +1,6 @@
-# gVisor 执行后端参考（尚未完成本机验收）
+# gVisor 的 CPU Python 执行后端
 
-[部署方案选择](README.md) · 本页供隔离运行时开发与目标节点验证，不属于已验收的安装方案。当前 Compose 和发布协调器使用 WASI；gVisor 适配器只支持 Python JSON 函数，也不提供 GPU 题型。
+[部署方案选择](README.md) · 本页介绍可选的 CPU 后端 `JUDGE_BACKEND=gvisor`，支持 Python JSON 函数，需要在目标节点单独验收。常规 CPU 站点使用 WASI。CUDA 题使用专门的 GPU worker 及其隔离环境。[GPU 站点手册](compose-postgres.md#full-site)。
 
 GPU 的驱动/设备兼容性、已定位的 rootless CPU 委派问题和实现顺序见 [GPU 接入准备](gpu.md)。
 
