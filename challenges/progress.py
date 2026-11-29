@@ -62,7 +62,7 @@ def task_cards(revision, participation=None, *, now=None):
             "description": task.data["description"],
             "problem_id": task.problem_version.problem_id,
             "problem_revision": task.problem_version.revision,
-            "problem_title": localized_problem(task.problem_version)["title"]
+            "problem_title": localized_problem(task.problem_version, summary_only=True)["title"]
             if task.problem_version_id in versions
             else None,
             "available": task.problem_version_id in versions,

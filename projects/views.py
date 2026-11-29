@@ -1,12 +1,10 @@
-import json
-
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
-from localization.presentation import localized_problem
+from localization.presentation import localized_problem_statement
 from projects.models import Project, ProjectRevision
 from projects.presentation import localized_stage_cards
 
@@ -75,33 +73,12 @@ def stage(request, slug, number, key):
     )
     if not card["available"]:
         raise Http404
-    data = localized_problem(model.problem_version)
-    examples = [
-        {
-            "name": case["name"],
-            "input": case["stdin"] if data["evaluator"] == "python-stdio-v1" else case["call"],
-            "expected": json.dumps(case["expected"], ensure_ascii=False),
-        }
-        for case in data["examples"]
-    ]
-    # Render only this allowlist, never the raw version, tests or reference code.
-    problem = {
-        field: data[field]
-        for field in (
-            "title",
-            "statement",
-            "constraints",
-            "language",
-            "evaluator",
-            "comparison",
-            "outcomes",
-            "content_language",
-            "translation_fallback",
-        )
-    }
-    problem["examples"] = examples
     return render(
         request,
         "projects/stage.html",
-        {"project": revision_card(project, revision), "stage": card, "problem": problem},
+        {
+            "project": revision_card(project, revision),
+            "stage": card,
+            "problem": localized_problem_statement(model.problem_version),
+        },
     )

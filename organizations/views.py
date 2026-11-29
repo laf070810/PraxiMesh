@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from core.limits import consume
 from core.models import Problem
-from localization.presentation import localized_problem
+from localization.presentation import localized_problem, localized_problem_statement
 from organizations import forms, packages, services
 from organizations.models import (
     Course,
@@ -254,21 +254,28 @@ def course(request, org_id, pk, number=None):
 @require_GET
 @login_required
 def course_unit(request, org_id, pk, number, key):
-    org, course, revision, editor = course_for_reader(request, org_id, pk, number)
-    unit = next(
-        (
-            item
-            for item in own_progress(revision, request.user, include_evidence=False)
-            if item["key"] == key
-        ),
-        None,
+    org, course, revision, _ = course_for_reader(request, org_id, pk, number)
+    unit = get_object_or_404(
+        revision.units.select_related("problem_version__problem"),
+        key=key,
+        problem_version__problem__published=True,
+        problem_version__problem__current__isnull=False,
     )
-    if unit is None or not unit["available"]:
-        raise Http404
+    version = unit.problem_version
     return render(
         request,
         "organizations/unit.html",
-        {"org": org, "course": course, "revision": revision, "unit": unit},
+        {
+            "org": org,
+            "course": course,
+            "revision": revision,
+            "unit": {
+                "title": unit.title,
+                "version_number": version.revision,
+                "archived": version.pk != version.problem.current_id,
+            },
+            "problem": localized_problem_statement(version),
+        },
     )
 
 

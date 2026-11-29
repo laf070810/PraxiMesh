@@ -1,0 +1,28 @@
+{% load i18n localized %}
+{% for example in problem.examples %}
+<div class="example"><strong lang="{{ problem.content_language }}">{{ example.name }}</strong><pre>{% if problem.evaluator == "python-object-api-v1" %}{% translate "调用序列：" %}
+{{ example.call }}
+{% translate "预期返回值或异常：" %}
+{{ example.expected|example_literal:"python" }}
+{% elif problem.evaluator == "cuda-kernel-v1" %}{% translate "输入数组与形状：" %}
+{{ example.inputs|example_literal }}
+{% translate "预期输出数组：" %}
+{{ example.expected|example_literal }}
+{% elif problem.evaluator == "python-agent-tools-v1" %}{% translate "公开账目记录：" %}
+{{ example.environment.records|example_literal }}
+{% translate "先列出并逐项读取记录，再提交已批准记录的数量与金额总和。" %}
+{% elif problem.evaluator == "python-ml-linear-v1" %}{% translate "训练特征与标签：" %}
+{{ example.train|example_literal }}
+{% translate "公开留出集（仅由评测端计算指标）：" %}
+{{ example.holdout|example_literal }}
+{% translate "MSE / MAE 上限：" %} {{ example.thresholds|example_literal }}
+{% translate "数据集身份：" %} {{ example.dataset|example_literal }}
+{% elif problem.evaluator == "python-weighted-fit-v1" %}{% translate "公开观测 x / y / sigma：" %}
+{{ example.observations|example_literal }}
+{% translate "数据集身份：" %} {{ example.dataset|example_literal }}
+{% elif problem.evaluator == "python-stdio-v1" %}{% translate "标准输入：" %}
+{{ example.stdin }}
+{% translate "JSON 输出：" %}
+{{ example.expected|example_literal }}{% else %}{% blocktranslate with value1=example.call value2=example.expected|example_literal:problem.language %}调用：{{ value1 }}
+返回结果：{{ value2 }}{% endblocktranslate %}{% endif %}</pre></div>
+{% endfor %}

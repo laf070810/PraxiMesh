@@ -145,6 +145,27 @@ def localized_problem(version, locale=None, *, summary_only=False):
     return _problem_data(version, translation, language, summary_only=summary_only)
 
 
+def localized_problem_statement(version):
+    """Reading a pinned version uses its public cases and omits editor and search data."""
+    data = localized_problem(version)
+    return {
+        field: data[field]
+        for field in (
+            "id",
+            "title",
+            "statement",
+            "constraints",
+            "language",
+            "evaluator",
+            "comparison",
+            "outcomes",
+            "examples",
+            "content_language",
+            "translation_fallback",
+        )
+    }
+
+
 def localized_problem_cards(versions, *, searchable=False):
     language = _locale(None)
     translations = {}

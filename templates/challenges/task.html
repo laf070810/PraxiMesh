@@ -10,6 +10,5 @@
 <p>{% translate "是否计入活动取决于本人加入时间、活动窗口和固定版本；练习入口不会限制自由练习。" %}</p>
 <h3>{% translate "任务" %}</h3><p class="note-body" lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
 <h3>{% translate "输入与约束" %}</h3><p class="note-body" lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
-<h3>{% translate "公开测试" %}</h3>{% for example in problem.examples %}<div class="example"><strong lang="{{ problem.content_language }}">{{ example.name }}</strong>
-<pre>{% if problem.evaluator == 'python-stdio-v1' %}{{ example.stdin }}{% else %}{{ example.call }}{% endif %}
-→ {{ example.expected }}</pre></div>{% endfor %}</section>{% endblock %}
+<h3>{% translate "公开测试" %}</h3>{% include "problem_examples.html" with problem=problem only %}
+<h3>{% translate "评测标准" %}</h3>{% include "problem_criteria.html" with problem=problem only %}</section>{% endblock %}

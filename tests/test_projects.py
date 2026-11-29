@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 from datetime import timedelta
+from html import unescape
 
 import pytest
 from django.core.management import call_command
@@ -388,18 +389,21 @@ def test_stdio_stage_displays_public_stdin_and_expected_without_reference(projec
     data.update(
         evaluator="python-stdio-v1", output_format="json", reference="PRIVATE-STDIO-REFERENCE"
     )
+    expected = {"mean": 1, "valid": True, "missing": None, "label": "<b>sample</b>"}
     data["tests"] = [
-        {"name": "Example", "public": True, "stdin": '{"values":[1]}\n', "expected": {"mean": 1}},
+        {"name": "Example", "public": True, "stdin": '{"values":[1]}\n', "expected": expected},
         {"name": "HIDDEN-CASE-NAME", "public": False, "stdin": "HIDDEN-INPUT", "expected": 2},
     ]
-    # Trusted fixture setup for the future evaluator; no program is executed here.
+    # The stage reads this pinned fixture through the same public projection as Practice.
     ProblemVersion.objects.filter(pk=original.pk).update(data=data, digest=digest(data))
     project_package["projects"][0]["stages"][-1]["problem_digest"] = digest(data)
     import_package(project_package)
     response = client.get(url("stage", "fixture-project", 1, "stage-2"))
     assert response.status_code == 200
     body = response.content.decode()
-    assert "python-stdio-v1" in body and "values" in body and "mean" in body
+    assert "python-stdio-v1" in body and "values" in body
+    assert json.loads(unescape(body.split("</pre>", 1)[0].splitlines()[-1])) == expected
+    assert "<b>sample</b>" not in body
     assert (
         "PRIVATE-STDIO-REFERENCE" not in body
         and "HIDDEN-CASE-NAME" not in body

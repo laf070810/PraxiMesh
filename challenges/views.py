@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 from challenges.models import Challenge, ChallengeRevision, Participation
 from challenges.progress import STATES, state, task_cards
 from learning.views import limit_writes
-from localization.presentation import localized_problem
+from localization.presentation import localized_problem_statement
 
 
 def revision_for(slug, number=None):
@@ -149,9 +149,6 @@ def task(request, slug, number, key):
     model = get_object_or_404(revision.tasks.select_related("problem_version__problem"), key=key)
     if not model.problem_version.problem.published or not model.problem_version.problem.current_id:
         raise Http404
-    data = localized_problem(model.problem_version)
-    # localized_problem is the same public allowlist used by the practice API;
-    # never pass the stored model/data (which contains hidden tests) to a template.
     return render(
         request,
         "challenges/task.html",
@@ -164,6 +161,6 @@ def task(request, slug, number, key):
                 "problem_revision": model.problem_version.revision,
                 "archived": model.problem_version.problem.current_id != model.problem_version_id,
             },
-            "problem": data,
+            "problem": localized_problem_statement(model.problem_version),
         },
     )

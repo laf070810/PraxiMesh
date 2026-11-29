@@ -20,6 +20,11 @@ immutable plan and its stored stage bindings. Older project revisions cannot
 replace a newer current revision. Each stage pins a stable problem ID, revision
 number and content digest; it stores a real `ProblemVersion` foreign key.
 
+The stage page shows that version's public examples and grading criteria. A
+linear-model task includes its public training data, holdout and error limits.
+A CUDA task shows the input arrays, expected output and numerical tolerances.
+Challenge tasks and organization course units use the same presentation.
+
 A plan contains 2–20 distinct tasks, with exactly one final integration task
 ordered last. Recommendations refer to earlier stages, form an acyclic graph,
 and connect every component to the final task. They do not gate navigation or

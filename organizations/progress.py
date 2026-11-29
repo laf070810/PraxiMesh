@@ -37,7 +37,7 @@ def own_progress(revision, user, *, include_evidence=True):
                 "description": unit.description,
                 "available": available,
                 "version_number": version.revision,
-                "problem": localized_problem(version) if available else None,
+                "problem": localized_problem(version, summary_only=True) if available else None,
                 "archived": version.pk != version.problem.current_id,
                 "evidence": accepted.get(version.pk),
             }

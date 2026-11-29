@@ -13,7 +13,7 @@ def localized_stage_cards(revision, user):
     for card in cards:
         # Withdrawn problems have no title projection or accessible stage page.
         if card["available"]:
-            problem = localized_problem(versions[card["key"]])
+            problem = localized_problem(versions[card["key"]], summary_only=True)
             card["problem_title"] = problem["title"]
             card["problem_language"] = problem["content_language"]
             card["problem_translation_fallback"] = problem["translation_fallback"]

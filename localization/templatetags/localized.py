@@ -1,8 +1,18 @@
+import json
+
 from django import template
 
 from localization.presentation import DIFFICULTIES, VERDICTS, localized_node, localized_problem
 
 register = template.Library()
+
+
+@register.filter
+def example_literal(value, language="json"):
+    """Use Python literals for Python return values and JSON for exchange data."""
+    if language == "python":
+        return repr(value)
+    return json.dumps(value, ensure_ascii=False, allow_nan=False)
 
 
 @register.filter
