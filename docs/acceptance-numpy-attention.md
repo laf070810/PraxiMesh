@@ -16,6 +16,10 @@
 
 ## 执行环境与复验
 
+交付制品 `e20d5f3` 的 PostgreSQL/GPU/AI 站点重放了同一流程。浏览器从错误提交页回到题目、打开关联概念、进入形状教程，再通过教程里的练习链接回到原题。中英编辑器与标题、列表和表单对齐还覆盖 320、390、768、1440 像素四种宽度，共 232 组页面布局。[整站结果和发行制品](acceptance-compose-postgres.md#current-package)。
+
+独立 Caddy HTTPS 站点也通过了这组浏览器和 CLI 检查。下载客户端使用临时站点的 CA，匿名浏览器通过已固定证书的连接访问私有结果，实际收到 302 并到达登录页。旧 format 3 和交付 format 4 的回执分别覆盖对应探针，实际 PostgreSQL 初始化和中断恢复亦逐题核对新版目录。
+
 数值题在 Wasmtime 50.0.1 中运行 CPython 3.15.2 和 NumPy 2.5.4。本机一个非方阵用例使用 52.6 MiB 线性内存，每用例限额为 128 MiB。format 4 通过全部 140 项启动检查，原 format 3 通过原有 129 项。新增能力列默认关闭，配有旧包的 worker 仍能处理原题。PostgreSQL 的旧 schema、角色权限与数值专项检查共通过 42 项。[运行契约](adr/103-numpy-wasi-functions.md)。
 
 配置好 format 4 的 `JUDGE_WASI_BUNDLE` 和 `JUDGE_WASI_SHA256` 后，使用下列命令建立临时数据库和真实 worker，重放浏览器流程。运行包的构建、校验和常驻服务配置统一见 [WASI 部署指南](deployment/wasi.md#numpy)。
