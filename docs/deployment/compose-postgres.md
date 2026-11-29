@@ -8,13 +8,13 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
-本机的冻结制品保存在 `var/releases/`。下面两组命令使用提交 `e20d5f3` 的 CPU 包和四镜像包。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
+本机的冻结制品保存在 `var/releases/`。下方 CPU 命令使用带中英检索和标签筛选的 `f16d707`。全功能命令使用已完成两道 CUDA 题正常提交、本地辅导和备份恢复的 `e20d5f3`。同源检索版四镜像的摘要和已验证范围见[当前制品](../acceptance-compose-postgres.md#current-package)。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
 
 ```sh
 SITE="$HOME/praximesh-cpu-site"
 .venv/bin/python scripts/prepare_compose.py \
-  --release "$PWD/var/releases/2026-11-29-attention-selfhost-cpu-1" \
-  --sha256 87c7987b5ef66ab34d75526825011316aa69a03870250e6db910ecbceaf73ecb \
+  --release "$PWD/var/releases/2026-11-29-discovery-cpu-1" \
+  --sha256 8b87f7e218ed6b6e3ea193815e5bfed6dc897dfeb865cc59a32e08df4e65af53 \
   --state "$SITE" \
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}"
 ```
@@ -26,7 +26,7 @@ SITE="$HOME/praximesh-cpu-site"
 <a id="full-site"></a>
 ### GPU 0、CPU 与本地 AI 一起启动
 
-在已确认独占 GPU 0 的主机执行下面一组命令。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。`SITE` 指向新安装的持久目录。
+在已确认独占 GPU 0 的主机执行下面一组命令。共享计算节点先按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。`SITE` 指向新安装的持久目录。
 
 ```sh
 SITE="$HOME/praximesh-site"
@@ -115,6 +115,23 @@ sh /absolute/path/to/new-installation/compose.sh up --build -d
 GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker` 日志。确认原实例已经退出、设备重新空闲后，可用 `sh /absolute/path/to/new-installation/compose.sh start gpu-worker` 重启原容器；随后仍须等待完整检查与健康状态。不要在它仍运行时重复启动，或通过重新创建安装目录绕过失败。
 
 安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
+
+<a id="slurm-gpu"></a>
+### 在 Slurm 共享节点留出一张卡
+
+先在宿主机确定物理卡的 UUID，再核对调度器记录的请求和实际启用的任务插件。下面的命令只读取配置与队列。
+
+```sh
+NODE=$(hostname -s)
+nvidia-smi -i 0 --query-gpu=index,uuid --format=csv
+scontrol show node "$NODE" -o
+squeue -w "$NODE" -o '%.14i %.10T %b'
+scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]*='
+```
+
+如果设备上已有进程，而节点的 `AllocTRES` 没有 GPU、相应作业的 GRES 显示 `N/A`，仅看调度器会漏掉占用。设备文件的限制由 `task/cgroup` 执行。当前只启用 `task/affinity` 时，单独写入 `ConstrainDevices=yes` 仍无法提供这层隔离。作业内部的 CUDA 序号也可能被重新编号，应以宿主机 UUID 确认评测卡。[Slurm GRES](https://slurm.schedmd.com/gres.html) · [任务设备约束](https://slurm.schedmd.com/cgroup.conf.html)
+
+临时验收可与作业方约定一个覆盖完整启动和提交的独占窗口。长期站点可使用独立 GPU 主机，或由管理员在维护窗口给科研作业划定可分配的设备文件，启用 `task/cgroup` 和设备约束，单独保留评测卡。让一个无 GPU 配额的普通作业和一个分到其他卡的作业分别验证设备边界后，再开放站点评测。[Slurm 设备文件分配](https://slurm.schedmd.com/gres.conf.html)
 
 <a id="maintenance"></a>
 ### 排空后重建同一版本

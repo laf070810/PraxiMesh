@@ -4,11 +4,19 @@
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
 
+<a id="discovery-upgrade"></a>
+
+## 旧 F 到中英检索版本
+
+冻结的 F Web 和 worker 在新建的临时站点实际运行后，协调器将站点升级到 `f16d707` 的 CPU 包。完整验收核对了 58 张表、550 条记录和 33 个序列，并执行四项新增迁移。原会话、私有课程和笔记、题目反馈、CPU 成绩、令牌重放和已分享字段的范围均保留。升级沿用原目录，GPU 设备表为空。新提交、HTTPS 浏览器流程、删除账号以及测试资源清理均通过。[制品摘要与安装](deployment/compose-postgres.md#首次准备)。
+
+首次尝试的外层验收进程收到了终止信号。原协调器随后完成切换，目标站点经 HTTPS 可用，复制记录为 58 张表、552 条记录和 33 个序列。已保留该临时数据库的冷备份并清理其服务。上述完整验收使用独立的新站点，在同一用户服务中从建立原会话一直运行到清理结束。
+
 <a id="attention-upgrade"></a>
 
 ## 旧 F 到 NumPy 交付版本
 
-2026-11-29 在独立临时站点运行了冻结的 F Web 和 worker，随后通过公开发布命令升级到 `e20d5f3` 的 CPU 包。原 F 清单为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标目录和摘要见 [CPU 安装](deployment/compose-postgres.md#首次准备)。
+2026-11-29 在独立临时站点运行了冻结的 F Web 和 worker，随后通过公开发布命令升级到 `e20d5f3` 的 CPU 包。原 F 清单为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标目录和摘要见[该版制品](acceptance-compose-postgres.md#attention-selfhost-package)。
 
 复制核对覆盖 58 张表、553 条记录和 33 个序列。目标实际执行 GPU 资源、GPU 准入环境、NumPy worker 能力、成绩分享范围四项新增迁移。原会话、私有课程与计划、题目反馈、CPU 成绩与预约、令牌幂等重放及 `sequential-v1` 分享范围均保留。升级沿用原目录，GPU 设备表为空。通过 HTTPS 浏览器检查、新正式提交和账号删除后，临时数据库卷、网络与进程均已清理。
 

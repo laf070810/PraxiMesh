@@ -22,9 +22,29 @@
 
 <a id="current-package"></a>
 
+## 支持中英检索的自部署制品
+
+应用提交 `f16d707` 的 CPU 包和四镜像包使用同一份源码。两个归档各有 1,082 个文件，已逐一与该提交的 Git 对象核对。CPU 和 Web 镜像在两个包中相同。四镜像制品已通过全部镜像层校验、导入和十项无设备 worker 预检。[安装与启动](deployment/compose-postgres.md#首次准备)。
+
+| 制品 | 本机发布目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| CPU | `var/releases/2026-11-29-discovery-cpu-1/` | `8b87f7e218ed6b6e3ea193815e5bfed6dc897dfeb865cc59a32e08df4e65af53` |
+| 四镜像 | `var/releases/2026-11-29-discovery-four-image-1/` | `a9a31c50c926708a8f832c6f6fbdc0488da734dd9c6a6b99caa5a316416b1314` |
+
+从归档启动独立 PostgreSQL、Web 和 CPU worker 后，140 项 WASI 启动检查、真实提交与排空恢复通过。中文和英文访客在 320 和 1440 像素宽度下用键盘检索、按领域与类型筛选、翻页并直接打开教程；题库切换语言后保留精确标签和关键词。浏览器关闭 JavaScript 运行了这四组流程。独立 Caddy HTTPS 站点也通过同样的检索旅程及真实 NumPy 正误提交。8 个并发客户端各轮访问 120 次，空闲与评测运行期间的浏览 p95 分别为 0.1998、0.2211 秒。[原 F 应用升级](acceptance-f-current.md#discovery-upgrade)。
+
+同一四镜像在独立 PostgreSQL、CPU、GPU 和本地 AI 站点完成 140 项 CPU 与 24 项 GPU 启动检查。九项普通 CPU 任务得到预期结果。正式 CUDA API 验收开始前，设备完整进程表出现其他 Slurm 作业，GPU worker 随即隔离退出。原容器和安装保留，暂停时已有 9 项提交、0 项未完成、0 个物理预约。该站点的中英文检索、NumPy 公开 Run 与正式正误提交、真实 CPU 辅导均已通过。8 并发的 120 次组合检索 p95 为 0.2768 秒。两题的 CUDA API、实际重启后的检验及本版物理备份仍待独占窗口。[共享节点分配](deployment/compose-postgres.md#slurm-gpu)。
+
+<a id="attention-selfhost-package"></a>
+
 ## 含 NumPy Attention 的自部署制品
 
-交付源码为 `e20d5f356a2c3f68ff2775eb139d8a6f4159a203`。CPU 与四镜像包中的 1,080 个源码文件逐一对应 Git，源码 ID 为 `36ac9006e7b13699ffe7ba2568d844982626eab89d1847065facda10f64acd4e`。两包使用相同的 Web、CPU worker 及 WASI 运行库。发布目录、核验摘要和启动命令集中在[CPU 安装](deployment/compose-postgres.md#首次准备)和[单卡全功能安装](deployment/compose-postgres.md#full-site)。
+交付源码为 `e20d5f356a2c3f68ff2775eb139d8a6f4159a203`。CPU 与四镜像包中的 1,080 个源码文件逐一对应 Git，源码 ID 为 `36ac9006e7b13699ffe7ba2568d844982626eab89d1847065facda10f64acd4e`。两包使用相同的 Web、CPU worker 及 WASI 运行库。该版发布目录和摘要如下。[部署操作](deployment/compose-postgres.md)。
+
+| 制品 | 本机发布目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| CPU | `var/releases/2026-11-29-attention-selfhost-cpu-1/` | `87c7987b5ef66ab34d75526825011316aa69a03870250e6db910ecbceaf73ecb` |
+| 四镜像 | `var/releases/2026-11-29-attention-selfhost-four-image-1/` | `5f1ce326aee5340c78adda4bddb3372258ac118280239dd9c5db68619e301886` |
 
 交付运行库含 558 个基础标准库模块及其字节码，数值题使用独立的 CPython 3.15.2 与 NumPy 2.5.4。140 项真实启动检查与 63 项 Agent、数值练习回归通过。四镜像包还通过 10 项无设备 worker 检查。[Attention 做题流程](acceptance-numpy-attention.md)。
 

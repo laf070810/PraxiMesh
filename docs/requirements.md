@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。交付源码 `e20d5f3` 的新安装提供 27 道 CPU 题和 2 道 CUDA 题。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
+更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。交付源码 `f16d707` 的新安装提供 27 道 CPU 题和 2 道 CUDA 题。Learn 可直接检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -12,7 +12,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 当前 29 题、206 个用例、79 个针对性错解。含原有 [26 道 CPU 题](acceptance-e.md)、[NumPy Attention](acceptance-numpy-attention.md)及[两道硬件验收的 CUDA 题](acceptance-compose-postgres.md#gpu-compose)。默认发布锁定完整内容包摘要 |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 当前发布包、GPU/CPU/AI 与备份恢复按版本记录在[整站验收](acceptance-compose-postgres.md#current-package)。交付 CPU 包已通过[真实 F 升级](acceptance-f-current.md#attention-upgrade)。托管检查与部署命令见 [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 检索版在单卡完成完整启动，普通 CUDA 提交前因外部占用而暂停。前一版已完成正式 GPU 提交与备份恢复，分别见[整站验收](acceptance-compose-postgres.md#current-package)。交付 CPU 包已通过[真实 F 升级](acceptance-f-current.md#discovery-upgrade)。托管检查与部署命令见 [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | B1 已实现并通过 PG/WASI、浏览器与镜像升级验证 |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
@@ -48,7 +48,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 | 未完成项 | 当前证据与限制 | 后续完成所需条件 |
 | --- | --- | --- |
 | GPU 题型（§2.2 C、§4.2/4.4、R-16） | [G1](acceptance-g1.md)、[G2](acceptance-g2.md) 有早期单卡正确性与故障实测；当前 worker、持久成绩、健康准入、CUDA 候选内容、编辑和分享已接入。[G42](acceptance-g42.md) 通过统一四镜像制品检查，[G56](acceptance-g56.md) 实现内部完整发布恢复编排，后续真实公共命令已通过。[G57](acceptance-g57.md) 的 77 项真实 PostgreSQL 检查及 [G59](acceptance-g59.md) 的当前 CPU 发布矩阵通过；设备和成绩的模型结果不代表当前 GPU 路径或性能通过。分批实现与原始失败记录保留在下方。 | 2026-11-15 已获维护者重新授权使用 GPU 0，[本地 GPU 命令](deployment/local-gpu.md)两轮完整启动及公开样例已通过。两题正式 API、计时分享、CPU→GPU→GPU→CPU、实际进程中断、原库恢复与新写入保留已通过，公共 `apply/recover` 已接通；新安装默认提供已验收两题，独立 GPU Compose 已通过同版本重建、原地址跨版本升级与中断恢复。长期节点须在其本机验收。[Compose 实测](acceptance-compose-postgres.md#compose-site-upgrade)。 |
-| 专用部署 runner 与 CD（§8.2、R-09） | 当前冻结包源提交 `d95a8bc` 的 GitHub 应用和 WASI 检查均通过。在临时站点执行原始部署 job 的 `status/apply/recover`，旧 F 数据升级成功，恢复后同一数据库的 55 张业务表摘要相同。[托管 CI](acceptance-hosted-ci.md)、[本地部署 job](acceptance-f-current.md#runner-upgrade)。 | 按 [CI 指南](deployment/ci.md)接入受信运维仓库与长期目标节点，设置分支和 environment，再由 GitHub 实际派发状态、发布与恢复操作。部署 runner 只需 CPU。 |
+| 专用部署 runner 与 CD（§8.2、R-09） | 主分支 `9efa7b7` 的 GitHub 应用和 WASI 检查均通过。在临时站点执行原始部署 job 的 `status/apply/recover`，旧 F 数据升级成功，恢复后同一数据库的 55 张业务表摘要相同。[托管 CI](acceptance-hosted-ci.md)、[本地部署 job](acceptance-f-current.md#runner-upgrade)。 | 按 [CI 指南](deployment/ci.md)接入受信运维仓库与长期目标节点，设置分支和 environment，再由 GitHub 实际派发状态、发布与恢复操作。部署 runner 只需 CPU。 |
 | 目标站点运维（§8.2/8.4、AC-07） | 本地固定镜像、回环 HTTPS、备份恢复、升级与容量样本已验证；没有指定长期部署目标。 | 在目标主机验收服务监管、容量、公有证书与续期、日志/备份保留和故障恢复。公开运营仍按维护者决定后续处理。 |
 | 开源与公开发布政策（§1、§8.3、§13） | `LICENSES.md` 仍为待确认状态；`SECURITY.md` 尚无正式私密报告渠道和负责人。维护者明确先交付自部署、公开运营及许可证后定。 | 维护者确认代码/内容/投稿授权，以及需要公开运营时的品牌、资源、治理、隐私和安全响应安排。开发者不能代为批准这些事项。 |
 
