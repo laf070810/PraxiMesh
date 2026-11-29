@@ -295,8 +295,8 @@ def application_environment(saved, role):
     }
 
 
-def gpu_configuration(saved, release, engine, directory, *, completed):
-    expected = {
+def gpu_worker_settings(saved, release):
+    return {
         "schema": 1,
         "enabled": True,
         "gpu": saved["gpu"],
@@ -308,6 +308,10 @@ def gpu_configuration(saved, release, engine, directory, *, completed):
             "sslmode": "disable",
         },
     }
+
+
+def gpu_configuration(saved, release, engine, directory, *, completed):
+    expected = gpu_worker_settings(saved, release)
     if not directory.exists():
         if completed:
             raise ValueError("Original GPU installation state is missing")
@@ -335,6 +339,105 @@ def gpu_configuration(saved, release, engine, directory, *, completed):
     if configured != expected:
         raise ValueError("Original GPU worker configuration differs")
     return mounts["device_observer"]["minor"]
+
+
+def installation_files(saved, release, state, minor=None):
+    spec = saved["bootstrap"]
+    bootstrap_state = state / "bootstrap"
+    files = {
+        "postgres.env": dotenv(
+            {
+                "POSTGRES_USER": spec["database"]["owner_user"],
+                "POSTGRES_PASSWORD": spec["database"]["owner_password"],
+            }
+        ),
+        "bootstrap.env": dotenv(
+            {"PRAXIMESH_COMPOSE_BOOTSTRAP": json.dumps(spec, sort_keys=True, separators=(",", ":"))}
+        ),
+        "web.env": dotenv(application_environment(saved, "web")),
+        "worker.env": dotenv(application_environment(saved, "worker")),
+    }
+    compose_files = [state / "source/deploy/compose.postgres.yaml"]
+    compose = {
+        "COMPOSE_FILE": str(compose_files[0]),
+        "COMPOSE_PROJECT_NAME": "px-" + spec["instance"],
+        "PRAXIMESH_COMPOSE_INSTANCE": spec["instance"],
+        "PRAXIMESH_COMPOSE_SITE": spec["site_id"],
+        "PRAXIMESH_SOURCE_DIRECTORY": str(state / "source"),
+        "PRAXIMESH_BOOTSTRAP_STATE": str(bootstrap_state),
+        "PRAXIMESH_WEB_IMAGE": release["images"]["web"],
+        "PRAXIMESH_WORKER_IMAGE": release["images"]["worker"],
+        "PRAXIMESH_BIND": saved["bind"],
+        "PRAXIMESH_PORT": str(saved["port"]),
+        **{
+            "PRAXIMESH_" + role.upper() + "_ENV": str(state / (role + ".env"))
+            for role in ("postgres", "bootstrap", "web", "worker")
+        },
+    }
+    if saved.get("postgres_port", 0):
+        compose["PRAXIMESH_POSTGRES_PORT"] = str(saved["postgres_port"])
+    if saved["gpu"]:
+        if type(minor) is not int or minor < 0:
+            raise ValueError("Missing original GPU minor for Compose model")
+        compose_files.append(state / "source/deploy/compose.gpu-site.yaml")
+        compose.update(
+            COMPOSE_PROFILES="gpu",
+            PRAXIMESH_GPU_WORKER_IMAGE=release["images"]["gpu_worker"],
+            PRAXIMESH_GPU_STATE=str(state / "gpu"),
+            PRAXIMESH_GPU_MINOR=str(minor),
+            PRAXIMESH_DOCKER_SOCKET=saved["socket"],
+            PRAXIMESH_GPU_DB_NETWORK=f"px-{spec['instance']}-database",
+        )
+    if saved["ai"]:
+        compose_files.append(state / "source/deploy/compose.postgres.ai.yaml")
+    compose["COMPOSE_FILE"] = ":".join(map(str, compose_files))
+    files["compose.env"] = dotenv(compose)
+    return files
+
+
+def compose_command(saved, state, *, project=None, model=None):
+    command = [
+        "docker",
+        "--config",
+        str(state / "docker-client"),
+        "--host",
+        "unix://" + str(saved["socket"]),
+        "compose",
+        "--project-name",
+        project or "px-" + saved["bootstrap"]["instance"],
+        "--file",
+        str(model or state / "compose.json"),
+    ]
+    if saved["gpu"]:
+        command += ["--profile", "gpu"]
+    return command
+
+
+def compose_launcher(
+    saved, state, *, guarded=False, project=None, model=None, verify_selection=True
+):
+    command = compose_command(saved, state, project=project, model=model)
+    guard = ""
+    if guarded:
+        lock = shlex.quote(str(state / "prepare.lock"))
+        marker = shlex.quote(str(state / "maintenance.json"))
+        guard = (
+            f"exec 9<{lock}\n"
+            "flock -sn 9 || { echo 'Compose maintenance in progress' >&2; exit 1; }\n"
+            f"{{ [ ! -e {marker} ] && [ ! -L {marker} ]; }} || {{ echo 'Compose maintenance in progress' >&2; exit 1; }}\n"
+        )
+        if verify_selection:
+            current = shlex.quote(str(state / "current-release.json"))
+            if model and model != state / "compose.json":
+                selected = shlex.quote(str(model.parent / "pointer.json"))
+                condition = f"cmp -s {current} {selected}"
+            else:
+                condition = f"{{ [ ! -e {current} ] && [ ! -L {current} ]; }}"
+            guard += (
+                condition
+                + " || { echo 'Compose release changed; use the current installation launcher' >&2; exit 1; }\n"
+            )
+    return ("#!/bin/sh\nset -eu\n" + guard + "exec " + shlex.join(command) + ' "$@"\n').encode()
 
 
 def prepare(options):
@@ -371,8 +474,6 @@ def prepare(options):
         for key, expected in {
             "schema": 1,
             "state": str(state),
-            "release": str(options.release),
-            "release_sha256": options.sha256,
             "socket": str(engine.path),
             "socket_identity": list(engine.identity),
             "engine_id": info["ID"],
@@ -396,6 +497,16 @@ def prepare(options):
     try:
         private(os.fstat(descriptor))
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if os.path.lexists(state / "maintenance.json"):
+            raise ValueError("Finish the recorded Compose maintenance operation before preparation")
+        from scripts.compose_generation import current_generation
+
+        generation = current_generation(state, saved)
+        active = generation or saved
+        if (active["release"], active["release_sha256"]) != (str(options.release), options.sha256):
+            raise ValueError(
+                "Prepared installation changed; use its original settings and current release"
+            )
         completed = (state / "prepared.json").exists()
         if completed:
             recorded = json.loads(read_private(state / "prepared.json"))
@@ -408,6 +519,14 @@ def prepare(options):
                 raise ValueError("Original preparation completion identity changed")
         if existing:
             imported_images(engine, release, options.release)
+        if generation:
+            from scripts.compose_site_services import SiteServices
+
+            if not completed:
+                raise ValueError("The original installation is incomplete")
+            service = SiteServices(state, saved, engine, generation=generation)
+            service.guard_launcher()
+            return prepared_result(saved, state, project=service.project, model=service.model_file)
         sources(state / "source", contents, existing=completed)
         spec = saved["bootstrap"]
         bootstrap_state = state / "bootstrap"
@@ -417,57 +536,12 @@ def prepare(options):
             initialize(bootstrap_state, configuration_digest(spec))
         with InstallationState(bootstrap_state, configuration_digest(spec)).locked():
             pass
-        files = {
-            "postgres.env": dotenv(
-                {
-                    "POSTGRES_USER": spec["database"]["owner_user"],
-                    "POSTGRES_PASSWORD": spec["database"]["owner_password"],
-                }
-            ),
-            "bootstrap.env": dotenv(
-                {
-                    "PRAXIMESH_COMPOSE_BOOTSTRAP": json.dumps(
-                        spec, sort_keys=True, separators=(",", ":")
-                    )
-                }
-            ),
-            "web.env": dotenv(application_environment(saved, "web")),
-            "worker.env": dotenv(application_environment(saved, "worker")),
-        }
-        compose_files = [state / "source/deploy/compose.postgres.yaml"]
-        compose = {
-            "COMPOSE_FILE": str(compose_files[0]),
-            "COMPOSE_PROJECT_NAME": "px-" + spec["instance"],
-            "PRAXIMESH_COMPOSE_INSTANCE": spec["instance"],
-            "PRAXIMESH_COMPOSE_SITE": spec["site_id"],
-            "PRAXIMESH_SOURCE_DIRECTORY": str(state / "source"),
-            "PRAXIMESH_BOOTSTRAP_STATE": str(bootstrap_state),
-            "PRAXIMESH_WEB_IMAGE": release["images"]["web"],
-            "PRAXIMESH_WORKER_IMAGE": release["images"]["worker"],
-            "PRAXIMESH_BIND": saved["bind"],
-            "PRAXIMESH_PORT": str(saved["port"]),
-            **{
-                "PRAXIMESH_" + role.upper() + "_ENV": str(state / (role + ".env"))
-                for role in ("postgres", "bootstrap", "web", "worker")
-            },
-        }
-        if saved.get("postgres_port", 0):
-            compose["PRAXIMESH_POSTGRES_PORT"] = str(saved["postgres_port"])
-        if saved["gpu"]:
-            minor = gpu_configuration(saved, release, engine, state / "gpu", completed=completed)
-            compose_files.append(state / "source/deploy/compose.gpu-site.yaml")
-            compose.update(
-                COMPOSE_PROFILES="gpu",
-                PRAXIMESH_GPU_WORKER_IMAGE=release["images"]["gpu_worker"],
-                PRAXIMESH_GPU_STATE=str(state / "gpu"),
-                PRAXIMESH_GPU_MINOR=str(minor),
-                PRAXIMESH_DOCKER_SOCKET=str(engine.path),
-                PRAXIMESH_GPU_DB_NETWORK=f"px-{spec['instance']}-database",
-            )
-        if saved["ai"]:
-            compose_files.append(state / "source/deploy/compose.postgres.ai.yaml")
-        compose["COMPOSE_FILE"] = ":".join(map(str, compose_files))
-        files["compose.env"] = dotenv(compose)
+        minor = (
+            gpu_configuration(saved, release, engine, state / "gpu", completed=completed)
+            if saved["gpu"]
+            else None
+        )
+        files = installation_files(saved, release, state, minor)
         for name, data in files.items():
             publish(state / name, data, existing=completed)
         client = state / "docker-client"
@@ -483,24 +557,17 @@ def prepare(options):
         # These are deterministic derived files. Regenerating a missing model
         # never replaces credentials, the original DB binding, or GPU state.
         publish(state / "compose.json", resolved_model(engine, saved, release, state))
-        command = [
-            "docker",
-            "--config",
-            str(client),
-            "--host",
-            "unix://" + str(engine.path),
-            "compose",
-            "--project-name",
-            "px-" + spec["instance"],
-            "--file",
-            str(state / "compose.json"),
-        ]
-        if saved["gpu"]:
-            command += ["--profile", "gpu"]
-        publish(
-            state / "compose.sh",
-            ("#!/bin/sh\nset -eu\nexec " + shlex.join(command) + ' "$@"\n').encode(),
-        )
+        launcher = compose_launcher(saved, state, guarded=True)
+        if completed and (state / "compose.sh").exists():
+            from scripts.compose_site_services import replace_private
+
+            old = read_private(state / "compose.sh")
+            if old in (
+                compose_launcher(saved, state),
+                compose_launcher(saved, state, guarded=True, verify_selection=False),
+            ):
+                replace_private(state / "compose.sh", old, launcher)
+        publish(state / "compose.sh", launcher)
         if not completed:
             create_json(
                 state / "prepared.json",
@@ -511,16 +578,20 @@ def prepare(options):
                     ).hexdigest(),
                 },
             )
-        return {
-            "prepared": True,
-            "state": str(state),
-            "gpu_configured": bool(saved["gpu"]),
-            "services_started": False,
-            "compose_command": command,
-            "start_command": shlex.join(["sh", str(state / "compose.sh"), "up", "--build", "-d"]),
-        }
+        return prepared_result(saved, state)
     finally:
         os.close(descriptor)
+
+
+def prepared_result(saved, state, *, project=None, model=None):
+    return {
+        "prepared": True,
+        "state": str(state),
+        "gpu_configured": bool(saved["gpu"]),
+        "services_started": False,
+        "compose_command": compose_command(saved, state, project=project, model=model),
+        "start_command": shlex.join(["sh", str(state / "compose.sh"), "up", "--build", "-d"]),
+    }
 
 
 def main():

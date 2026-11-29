@@ -78,12 +78,12 @@ class BackupError(ValueError):
     """Operator-facing diagnostic containing only fixed text."""
 
 
-def postgres_instance(engine, spec):
-    project = "px-" + spec["instance"]
-    name = spec["database"]["container"]
+def postgres_instance(engine, spec, generation=None):
+    project = generation["project"] if generation else "px-" + spec["instance"]
+    name = project + "-postgres" if generation else spec["database"]["container"]
     container = json.loads(engine.run("container", "inspect", name).stdout)[0]
     identifier = container["Id"]
-    volume_name = project + "-database"
+    volume_name = generation["postgres"]["volume"] if generation else project + "-database"
     labels = container["Config"]["Labels"]
     destination = "/var/lib/postgresql/data"
     mounts = container["Mounts"]
@@ -107,11 +107,29 @@ def postgres_instance(engine, spec):
     ):
         raise BackupError("The running PostgreSQL container differs from this installation.")
     volume = json.loads(engine.run("volume", "inspect", volume_name).stdout)[0]
-    if (
-        volume["Name"] != volume_name
-        or volume["Labels"].get("org.praximesh.site") != spec["site_id"]
+    if volume["Name"] != volume_name or mounts[0]["Source"] != volume["Mountpoint"]:
+        raise BackupError("The PostgreSQL volume differs from this installation.")
+    if generation:
+        keeper = generation["postgres"]
+        retained, state = recovery_volume(engine, keeper["container"], keeper["name"])
+        users = (
+            engine.run("ps", "-aq", "--no-trunc", "--filter", "volume=" + volume_name)
+            .stdout.decode()
+            .split()
+        )
+        if (
+            retained != volume_name
+            or state["Status"] != "exited"
+            or state["ExitCode"] != 0
+            or state["StartedAt"] != keeper["started"]
+            or sorted(users) != sorted((identifier, keeper["container"]))
+        ):
+            raise BackupError(
+                "The active PostgreSQL generation or its original volume holder changed."
+            )
+    elif (
+        volume["Labels"].get("org.praximesh.site") != spec["site_id"]
         or volume["Labels"].get("com.docker.compose.project") != project
-        or mounts[0]["Source"] != volume["Mountpoint"]
     ):
         raise BackupError("The PostgreSQL volume differs from this installation.")
     port = loopback_port(engine.run("port", identifier, "5432/tcp").stdout.decode())
@@ -199,6 +217,11 @@ def backup(state, output, timeout):
     if not output.is_absolute() or output.is_relative_to(state):
         raise BackupError("Use an absolute original installation and a separate private output.")
     saved, original, completed = prepared_installation(state)
+    from scripts.compose_generation import current_generation
+
+    if os.path.lexists(state / "maintenance.json"):
+        raise BackupError("Use the final snapshot of the recorded maintenance operation.")
+    generation = current_generation(state, saved)
     engine = LocalEngine(saved["socket"])
     if (
         engine.verify()["ID"] != saved["engine_id"]
@@ -209,7 +232,7 @@ def backup(state, output, timeout):
     with site.state.locked():
         if not site.state.check():
             raise BackupError("This installation has no bound PostgreSQL cluster.")
-        instance = postgres_instance(engine, site.spec)
+        instance = postgres_instance(engine, site.spec, generation)
         site.database.host, site.database.port = "127.0.0.1", instance[2]
         with site.database.operation_lock():
             system_id = cluster_identity(site)
@@ -219,8 +242,10 @@ def backup(state, output, timeout):
                 nonlocal copied
                 copy_cluster(engine, instance[0], site.database.config, timeout, target)
                 if (
-                    postgres_instance(engine, site.spec) != instance
+                    postgres_instance(engine, site.spec, generation) != instance
                     or cluster_identity(site) != system_id
+                    or current_generation(state, saved) != generation
+                    or os.path.lexists(state / "maintenance.json")
                     or read_private(state / "installation.json") != original
                     or json.loads(read_private(state / "prepared.json")) != completed
                 ):

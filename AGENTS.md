@@ -135,6 +135,7 @@
 - PostgreSQL Compose 准备在 `scripts/prepare_compose.py`，只接受匹配协议的核验归档及原 rootless daemon；不执行归档代码或启动服务。新站点先按发布清单的不可变 ID 核对每个角色，再生成安装身份。重放先检查原安装选项、锁和完成记录。`core/compose_bootstrap_state.py` 在原宿主私有目录中保存独立于 PG 卷的原始绑定，锁/目录/配置变化须拒绝。仅明确 `--gpu` 才初始化真实设备元数据；普通 CPU 准备与文件/数据库检查不访问设备。操作集中在 [PostgreSQL Compose](docs/deployment/compose-postgres.md)，配置与卷不能靠删标记或另建锁目录恢复。
 - 固定版 Compose 的数据库备份在 `scripts/compose_postgres_backup.py`。创建时核对原安装锁、数据库操作锁、容器启动和专属集群；验证使用独立断网副本，保留 SHA-256、原生清单/WAL 校验及真实启动。原库接替、GPU 锁和 AI 卷恢复须独立验证。操作见[物理备份](docs/deployment/compose-postgres.md#database-backup)。
 - 跨版本副本用 `scripts/upgrade_compose.py stage`。旧镜像核对真实迁移历史，目标镜像迁移并重授最小权限，独立重新打开产出的物理备份。容器内固定维护程序通过私有标准输入接收配置。清理须绑定原目录、锁、daemon、完整容器 ID 和恢复卷，不接管同名替代。站点曝光还须核对最终冻结快照和实际 worker。[操作与恢复](docs/deployment/compose-postgres.md#upgrade-copy)。
+- 原地址切换使用 `scripts/upgrade_compose.py apply/recover`。维护记录绑定原安装锁、暂停、最终快照和两代具体容器。目标只读 GPU 配置共用原节点锁与 journal。保存曝光决定后恢复仅走目标卷。测试旧会话、评测、已删除账号和中断边界；真实 CUDA 必须得到独占卡授权。见 [ADR-102](docs/adr/102-compose-site-release.md)。
 - Compose 实际模型在准备时由空白客户端和最小环境解析，私有保存为 `compose.json`；固定启动脚本显式传原项目与 daemon。不能仅依靠 `.env` 防止宿主变量覆盖镜像。模型含角色凭据，不打印完整内容；派生配置的重新生成不授权重建数据库、改设备锁或清理未知文件，见 [ADR-098](docs/adr/098-frozen-compose-model.md)。
 - 重型 WASI/worker 验收按资源预算串行安排，避免争用造成假超时。长进程须跟踪原进程或工具句柄；观察超时不代表进程结束，不据此重复启动。
 - CI 结果绑定确切提交。失败位置摘要使用 `scripts/ci_diagnostics.py`，只从该提交的原始 Git 对象解析已有测试定义，不执行源码，不采用工作区、替换对象或参数/异常正文。系统依赖诊断使用 `scripts/ci_install_diagnostics.py`，仅在内存中分类并输出固定注释，不额外上传原始安装日志。保留原安装和 pytest 失败状态；本地通过不能替代远端失败定位。操作和诊断统一见 [CI 指南](docs/deployment/ci.md)。

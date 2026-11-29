@@ -22,7 +22,7 @@ class UpgradeError(ValueError):
 
 
 @contextmanager
-def locked_directory(path, *, create=False):
+def locked_directory(path, *, create=False, lock_name="operation.lock"):
     if not path.is_absolute() or path != path.resolve():
         raise UpgradeError("Use a canonical absolute private upgrade directory.")
     if create:
@@ -34,13 +34,13 @@ def locked_directory(path, *, create=False):
     fd = None
     try:
         private(os.fstat(directory), directory=True)
-        fd = os.open("operation.lock", flags, 0o600, dir_fd=directory)
+        fd = os.open(lock_name, flags, 0o600, dir_fd=directory)
         private(os.fstat(fd))
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
         def identity():
             current = path.lstat()
-            lock = (path / "operation.lock").lstat()
+            lock = (path / lock_name).lstat()
             private(current, directory=True)
             private(lock)
             if not os.path.samestat(current, os.fstat(directory)) or not os.path.samestat(
@@ -59,7 +59,7 @@ def locked_directory(path, *, create=False):
 
 
 class UpgradeResources:
-    def __init__(self, directory, locked_identity, socket=None):
+    def __init__(self, directory, locked_identity, socket=None, *, postgres_peer=None):
         self.path = directory / "resources.json"
         self.locked_identity = locked_identity
         existing = socket is None
@@ -76,6 +76,8 @@ class UpgradeResources:
         }
         if not existing:
             self.record = {**identity, "operation": uuid.uuid4().hex, "objects": {}}
+            if postgres_peer is not None:
+                self.record["postgres_peer"] = postgres_peer
             self.save()
         if any(self.record.get(k) != v for k, v in identity.items()) or not re.fullmatch(
             "[0-9a-f]{32}", self.record["operation"]
@@ -84,6 +86,13 @@ class UpgradeResources:
                 "Upgrade cleanup requires the original directory, lock and Docker daemon."
             )
         self.objects = self.record["objects"]
+        self.peer = self.record.get("postgres_peer")
+        if self.peer is not None and (
+            not isinstance(self.peer, str)
+            or not HEX_ID.fullmatch(self.peer)
+            or set(self.objects) - {"target"}
+        ):
+            raise UpgradeError("Invalid independent candidate database binding.")
         if set(self.objects) - set(ROLES) - {"restore"}:
             raise UpgradeError("Unknown object in the upgrade record.")
 
@@ -101,7 +110,7 @@ class UpgradeResources:
         self.save()
 
     def create(self, role, image, arguments, command):
-        if role not in ROLES or role in self.objects:
+        if role not in ROLES or role in self.objects or (self.peer and role != "target"):
             raise UpgradeError("Unexpected or already registered upgrade role.")
         nonce = self.record["operation"]
         name = f"px-upgrade-{nonce}-{role}"
@@ -138,7 +147,7 @@ class UpgradeResources:
         nonce = self.record["operation"]
         host, config = obj["HostConfig"], obj["Config"]
         pg = role == "postgres"
-        mode = "none" if pg else "container:" + self.objects["postgres"]["id"]
+        mode = "none" if pg else "container:" + (self.peer or self.objects["postgres"]["id"])
         volumes = [
             (m["Destination"], m.get("Name")) for m in obj["Mounts"] if m["Type"] == "volume"
         ]

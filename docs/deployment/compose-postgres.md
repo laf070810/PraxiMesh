@@ -2,7 +2,7 @@
 
 适合在单机新建固定版本的站点。PostgreSQL、Web 和 CPU/WASI worker 独立运行；准备时选择 `--gpu` 和 `--ai` 可同时提供 CUDA 评测和本地 CPU 辅导。Web 默认监听 `0.0.0.0:8000`，使用 HTTP。启用全部服务、同版本重建和重建后的 CPU/CUDA 正式提交均已实测。[验收记录](../acceptance-compose-postgres.md)。
 
-已有站点日常维护可直接查看[排空与重建](#maintenance)或[备份与恢复演练](#database-backup)。需要域名、HTTPS、受控跨版本升级及失败恢复的长期站点，选择[发布协调器](production.md)。各方案的用途见[部署方案选择](README.md)。
+已有站点可直接查看[排空与重建](#maintenance)、[备份与恢复演练](#database-backup)或[跨版本切换](#apply-release)。需要域名、HTTPS、受控跨版本升级及失败恢复的长期站点，选择[发布协调器](production.md)。各方案的用途见[部署方案选择](README.md)。
 
 ## 首次准备
 
@@ -199,6 +199,46 @@ STAGE="$HOME/praximesh-upgrade-$(date -u +%Y%m%dT%H%M%SZ)"
 
 演练归档只包含源备份时点的数据。当前站点后续发生的提交、草稿修改和账号删除仍在原库，站点切换需要维护窗口内的最终快照。[真实升级与故障验收](../acceptance-compose-postgres.md#upgrade-copy)。
 
+<a id="freeze-source"></a>
+## 维护窗口内冻结原站点
+
+需要取得包含所有已提交写入的最终快照时，先通知用户维护时间。下列操作会暂停评测、排空任务和 GPU 预约，停止该安装的 Web、worker 及可选辅导服务，并撤销两个运行角色对原数据库的连接。PostgreSQL 保持运行。此时网站进入停机维护。
+
+```sh
+WINDOW="$HOME/praximesh-maintenance-$(date -u +%Y%m%dT%H%M%SZ)"
+.venv/bin/python scripts/upgrade_compose.py freeze --state "$SITE" --output "$WINDOW"
+```
+
+`$WINDOW` 须为新的绝对路径，位于安装目录之外。`source.json` 给出最终备份文件、可信 SHA-256、原集群、源发布和冻结数据摘要。命令从备份实际启动断网副本，同时两次核对原库数据。写入中断后用同一目录重试会保留此前尝试。若评测已由你暂停，在命令中加 `--paused-token "$TOKEN"`，使用原 UUID；恢复后该暂停仍生效。
+
+冻结期间，原站点的 `compose.sh` 会拒绝普通启停操作。要重新开放原站点，执行下面的命令。它只启动本次维护停止的原容器，CPU 与已配置的 GPU worker 须针对原实例重新发布健康状态。
+
+```sh
+.venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"
+```
+
+确认输出中的健康状态和浏览器中的原地址。冻结前已存在的暂停仍由原操作者用同一 token 恢复。原库重开后会继续接收写入，较早快照留作恢复与升级演练。
+
+<a id="apply-release"></a>
+## 在原地址升级已有站点
+
+准备正在使用的私有安装目录、原发布包、经独立核对摘要的目标发布包，以及能容纳两个物理备份和一个新数据卷的空间。先在[在线备份副本上演练](#upgrade-copy)，再安排停机窗口。GPU 站点须使用匹配原节点的四镜像包，并为完整启动自检、正确与错误提交留足独占时间。
+
+```sh
+SITE=/absolute/private/installation
+WINDOW=/absolute/private/version-change
+TARGET=/absolute/path/to/new-release
+TARGET_SHA256=目标发布清单的可信SHA256
+.venv/bin/python scripts/upgrade_compose.py apply \
+  --state "$SITE" --output "$WINDOW" --release "$TARGET" --sha256 "$TARGET_SHA256"
+```
+
+`apply` 可以从运行的站点开始，也可以接续同一目录的 `freeze`。已有运维暂停时须同时提供原 `--paused-token "$TOKEN"`。工具停止原服务、撤销运行角色连接并取得最终快照，在独立副本上迁移和重授权限，然后在原地址启动新代。应用版本升级保留原目录内容、会话、成绩、草稿及可选的本地 AI 凭据。维护期间原地址会暂时断开。GPU 和 CPU 候选使用正常队列验证正确及错误提交，再开放 Web。
+
+命令中断后，使用完全相同的 `apply` 参数继续该次升级，或执行 `.venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"`。在选择新卷前，`recover` 恢复原版本。选定新卷后，`recover` 继续该版本，新 Web 接收的写入和删除会保留。端点开放后可检查原 URL 的 `/health/`，再用原账号核对历史及私有草稿。原先由运维人员暂停的评测继续保持暂停。
+
+`$WINDOW/source.json` 标识最终备份，`$WINDOW/release.json` 记录实际生效的版本、端口和验证结果。日常启停继续用同一条 `sh "$SITE/compose.sh" ...`。保留安装目录中各代的配置、原发布包、旧数据库卷、新卷及其停止的恢复容器。它们分别用于核对数据和服务身份。新代运行中的数据库可继续通过[正常备份入口](#database-backup)导出。
+
 ## 新库初始化失败时
 
 先查看本次安装的 `sh "$SITE/compose.sh" logs --tail 50 bootstrap postgres`。若第一步迁移报告 `auth_user` 不存在，核对实际使用的 Web 镜像。以下检查使用已校验的发布目录、其中的不可变 Web 镜像 ID，以及这次安装所用的 Docker socket。
@@ -214,6 +254,6 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 ## 版本变化与恢复边界
 
-当前入口只准备一个固定发布版本。再次准备必须提供原目录和完全相同的选项；不同发布包、设备、密钥、daemon 或目录身份会被拒绝。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
+准备命令绑定原安装。升级后重新准备时使用当前发布包、原目录和原安装选项。变更设备、密钥、daemon 或目录需要单独的迁移安排。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
-同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练；已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。独立 Compose 原站点切换到新版本、接替丢失的数据库卷和异机恢复仍待交付。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。
+同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练；已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。在同一主机与原 daemon 上切换版本使用上述维护命令。原运行卷已经丢失时的接替，以及异机灾难恢复仍待验收。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。

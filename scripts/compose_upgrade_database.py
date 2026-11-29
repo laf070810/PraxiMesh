@@ -1,5 +1,6 @@
 """Fixed maintenance program sent to the verified Web image for an isolated database copy."""
 
+import hashlib
 import json
 import os
 import sys
@@ -75,6 +76,12 @@ def maintain(role, request):
                 raise ValueError("Runtime CONNECT privileges differ.")
             db._verify_permissions(site.name, connected=access.pop())
         db.freeze(site.name)
+        if role == "source" and request.get("expected_data_sha256"):
+            raw = json.dumps(
+                db._signature(site.name), sort_keys=True, separators=(",", ":")
+            ).encode()
+            if hashlib.sha256(raw).hexdigest() != request["expected_data_sha256"]:
+                raise ValueError("The final snapshot and the restored source data differ.")
         before, pending = migration_state()
         if role == "target":
             if before != request["previous_migrations"]:

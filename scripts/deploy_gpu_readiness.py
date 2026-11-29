@@ -30,6 +30,17 @@ class GPUReadinessError(RuntimeError):
     pass
 
 
+def require_published_artifacts(value, manifest, observer, artifacts, engine):
+    if (
+        value["execution_digest"] != manifest["gpu"]["contracts"]["execution"]
+        or value["target"] != observer["target"]
+        or value["device_spec"]["minor"] != observer["minor"]
+        or value["artifacts"] != artifacts | {"engine": engine_identity(engine)}
+        or value["artifacts"]["management_manifest"] != observer["library"]
+    ):
+        raise GPUReadinessError("Published GPU environment differs from its frozen generation")
+
+
 def literal(contents, filename, name):
     """Only one top-level literal assignment; never evaluate archived code."""
     tree = ast.parse(contents[filename])
@@ -158,15 +169,9 @@ class GPUReadiness:
         engine = runtime.node.engine.verify()
         if engine["ID"] != runtime.binding["node"]["installation"]["engine"]:
             raise GPUReadinessError("Original GPU daemon changed during readiness observation")
-        if (
-            value["execution_digest"]
-            != runtime.generation["manifest"]["gpu"]["contracts"]["execution"]
-            or value["target"] != observer["target"]
-            or value["device_spec"]["minor"] != observer["minor"]
-            or value["artifacts"] != self.artifacts | {"engine": engine_identity(engine)}
-            or value["artifacts"]["management_manifest"] != observer["library"]
-        ):
-            raise GPUReadinessError("Published GPU environment differs from its frozen generation")
+        require_published_artifacts(
+            value, runtime.generation["manifest"], observer, self.artifacts, engine
+        )
 
     def valid_device(self, value, instance, elapsed, *, verify_environment=True):
         config, _, _, _, started = instance

@@ -43,6 +43,16 @@
 
 关闭源 Docker 后，在同一物理主机上用另一套初始为空的 rootless Docker（containerd 镜像存储）恢复了该站点的 54,302,208 字节备份。验证环境只取得固定 PostgreSQL 镜像和归档。断网打开副本后，55 张业务表、575 条记录的逐表摘要与 33 个序列均与原站点快照一致，含两个账号、七份草稿和 23 项提交。随后清理了恢复卷、容器及临时 daemon。报告在 `test-results/compose-resume-2026-11-29/portable-backup/`。这覆盖本机独立 Docker 存储之间的数据库恢复，异机整站接替仍待验收。
 
+<a id="compose-site-upgrade"></a>
+
+## 原站点维护与跨版本切换
+
+独立临时 PostgreSQL 站点通过实际维护窗口验证。CPU 站点排空后两个运行角色的连接均被 PostgreSQL 拒绝，原 HTTP 端口关闭。复制中对维护命令发送 SIGKILL 后，重试保留中断记录并从仍冻结的原库取得最终备份。恢复重启相同完整 ID 的服务，原先由维护者设置的暂停保留。原会话仍可读取草稿与历史成绩，新的 WASI Submit 通过。
+
+另一套 PostgreSQL、CPU、GPU 与本地辅导站点使用冻结应用 `7a12f93`。首次启动与原库恢复各完成 24 项真实 GPU 自检。正常会话在维护前提交的 CPU、CUDA 向量相加和维护后提交的 CPU、CUDA 矩阵乘法全部通过。GPU 插槽、文件锁与历史 journal 沿用原安装。最终物理快照实际重新打开，恢复前自有活动 journal 为零。
+
+在单独的 CPU 站点，公开 `apply` 已把旧版本切换到含真实新增索引的冻结验收版本。使用最终备份、新数据卷和原地址完成目标 worker 正确/错误程序验证，原会话仍能读取旧成绩和草稿，新提交通过。故障调查中另一次较早候选在 Docker 首次启动修改有效 OOM 设置时拒绝继续，当时未开放该候选 Web。随后版本在创建前记录同一 daemon 的有效默认值。操作见[已有站点升级](deployment/compose-postgres.md#apply-release)。
+
 <a id="upgrade-copy"></a>
 
 ## 跨版本数据库副本

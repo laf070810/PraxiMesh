@@ -9,11 +9,13 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from core.compose_bootstrap import validate_spec  # noqa: E402
+from scripts.compose_generation import current_generation  # noqa: E402
 from scripts.compose_postgres_backup import (  # noqa: E402
     POSTGRES,
     copy_cluster,
@@ -38,15 +40,16 @@ ISOLATION = (
 )
 
 
-def release_pair(saved, target_directory, target_digest):
-    source_directory = Path(saved["release"])
+def release_pair(saved, target_directory, target_digest, generation=None):
+    active = generation or saved
+    source_directory = Path(active["release"])
     for path in (source_directory, target_directory):
         if not path.is_absolute() or path.resolve() != path:
             raise UpgradeError("Provide the canonical absolute path to each release.")
-    source = verify(source_directory, saved["release_sha256"])
+    source = verify(source_directory, active["release_sha256"])
     target = verify(target_directory, target_digest)
     spec = validate_spec(saved["bootstrap"])
-    if (spec["source_id"], spec["release_sha256"], spec["wasi_sha256"]) != (
+    if not generation and (spec["source_id"], spec["release_sha256"], spec["wasi_sha256"]) != (
         source["source_id"],
         saved["release_sha256"],
         source["judge"]["bundle_sha256"],
@@ -101,7 +104,7 @@ def start_database(resources, restored, timeout):
     raise UpgradeError("The isolated PostgreSQL copy did not open.")
 
 
-def run_migrations(resources, pg, role, image, request, timeout):
+def run_private_command(resources, pg, role, image, request, timeout, program):
     args = [
         *ISOLATION,
         "--interactive",
@@ -109,7 +112,7 @@ def run_migrations(resources, pg, role, image, request, timeout):
         "--user=65532:65532",
         "--entrypoint=timeout",
     ]
-    cmd = ["-s", "TERM", "-k", "5", str(timeout), "python", "-c", BRIDGE.read_text(), role]
+    cmd = ["-s", "TERM", "-k", "5", str(timeout), "python", "-c", program, role]
     identifier = resources.create(role, image, args, cmd)
     engine = resources.engine
     with tempfile.TemporaryDirectory(prefix="px-upgrade-client-") as client:
@@ -134,20 +137,26 @@ def run_migrations(resources, pg, role, image, request, timeout):
         engine.check_socket()
     end = resources.inspect(role)["State"]
     if result.returncode or end["Status"] != "exited" or end["ExitCode"] != 0:
-        raise UpgradeError(f"The frozen {role} application failed its database migration check.")
+        raise UpgradeError(f"The frozen {role} application failed its private database command.")
     if len(result.stdout) > 256 * 1024:
         raise UpgradeError("Frozen application returned an invalid migration report.")
     return json.loads(result.stdout)
 
 
-def stage(options):
+def run_migrations(resources, pg, role, image, request, timeout):
+    return run_private_command(resources, pg, role, image, request, timeout, BRIDGE.read_text())
+
+
+def stage(options, *, expected_data_sha256=None):
     state, output = options.state, options.output
     if output.is_relative_to(state) or not options.backup.is_absolute() or options.timeout <= 0:
         raise UpgradeError(
             "Use a separate private output, an absolute backup and a positive timeout."
         )
     saved, original, _ = prepared_installation(state)
-    source, target = release_pair(saved, options.release, options.sha256)
+    generation = current_generation(state, saved)
+    active = generation or saved
+    source, target = release_pair(saved, options.release, options.sha256, generation)
     spec = saved["bootstrap"]
     if not re.fullmatch("[a-f0-9]{64}", options.backup_sha256):
         raise UpgradeError("Provide the trusted SHA-256 of the source backup.")
@@ -156,13 +165,13 @@ def stage(options):
         engine = resources.engine
         inputs = {
             "installation_sha256": hashlib.sha256(original).hexdigest(),
-            "source_release": saved["release_sha256"],
+            "source_release": active["release_sha256"],
             "target_release": options.sha256,
             "source_backup": options.backup_sha256,
             "site": spec["site_id"],
         }
         atomic_json(output / "inputs.json", inputs)
-        for manifest, directory in ((source, Path(saved["release"])), (target, options.release)):
+        for manifest, directory in ((source, Path(active["release"])), (target, options.release)):
             imported_images(engine, manifest, directory)
         pending = output / "candidate.partial.tar"
         try:
@@ -183,6 +192,8 @@ def stage(options):
                 "web_secret": saved["web_secret"],
                 "system_identifier": restored["system_identifier"],
             }
+            if expected_data_sha256 is not None:
+                request["expected_data_sha256"] = expected_data_sha256
             before = run_migrations(
                 resources, pg, "source", source["images"]["web"], request, options.timeout
             )
@@ -217,7 +228,10 @@ def stage(options):
                 raise UpgradeError(
                     "The migrated backup did not preserve the expected site and data."
                 )
-            if prepared_installation(state)[1] != original:
+            if (
+                prepared_installation(state)[1] != original
+                or current_generation(state, saved) != generation
+            ):
                 raise UpgradeError("The source installation changed during migration.")
         finally:
             resources.cleanup()
@@ -274,10 +288,48 @@ def main():
         command.add_argument(
             "--output", type=Path, required=True, help="Absolute private stage directory"
         )
+    freeze = commands.add_parser(
+        "freeze",
+        help="Drain and stop the original services and take a verified final database snapshot",
+    )
+    freeze.add_argument("--state", type=Path, required=True)
+    freeze.add_argument(
+        "--output", type=Path, required=True, help="New private directory outside the installation"
+    )
+    freeze.add_argument("--timeout", type=int, default=900)
+    freeze.add_argument(
+        "--paused-token",
+        type=lambda value: str(uuid.UUID(value)),
+        help="Preserve an existing admission pause belonging to the operator",
+    )
+    recover = commands.add_parser(
+        "recover", help="Restore the original site from its pending maintenance operation"
+    )
+    recover.add_argument("--state", type=Path, required=True)
+    apply = commands.add_parser(
+        "apply", help="Freeze the site and activate a verified release on its migrated data"
+    )
+    apply.add_argument("--state", type=Path, required=True)
+    apply.add_argument(
+        "--output",
+        type=Path,
+        required=True,
+        help="New private maintenance directory outside the installation",
+    )
+    apply.add_argument("--release", type=Path, required=True)
+    apply.add_argument(
+        "--sha256", required=True, help="Trusted SHA-256 of the target release manifest"
+    )
+    apply.add_argument("--paused-token", type=lambda v: str(uuid.UUID(v)))
+    apply.add_argument("--timeout", type=int, default=900)
     options = parser.parse_args()
     try:
         if options.action == "stage":
             result = stage(options)
+        elif options.action in {"freeze", "recover", "apply"}:
+            from scripts.compose_site_maintenance import maintenance
+
+            result = maintenance(options)
         else:
             with locked_directory(options.output) as locked:
                 UpgradeResources(options.output, locked).cleanup()
