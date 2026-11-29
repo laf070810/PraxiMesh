@@ -4,6 +4,7 @@
 
 - 修复主机时钟回拨后 CPU 准入和容器健康可能误用未来心跳的问题，GPU 的设备查询和领取也会核对时间上界。PostgreSQL 发布及原卷重建使用同次数据库时刻核实原 CPU 容器。[监控与恢复](docs/deployment/operations.md)
 - 项目阶段、挑战任务及私有课程单元显示所绑定版本的公开样例与评分条件，支持九种评测类型及归档阅读。[项目说明](projects/README.md)
+- 新增 `judge_metrics` 运维命令。可在 Web 的数据库权限下查看 CPU/GPU 各自的排队时长、近一小时平台故障率和遗留设备预约。[命令与字段](docs/deployment/operations.md#查看队列心跳和平台故障率)
 
 ## 知识检索与题库标签 · 2026-11-29
 

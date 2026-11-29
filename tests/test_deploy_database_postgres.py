@@ -169,6 +169,38 @@ def test_cpu_heartbeat_matches_the_same_database_clock_and_container_start(migra
         )
 
 
+def test_monitoring_command_runs_with_the_web_role_in_read_only_postgres(migrated_pg):
+    item = migrated_pg
+    database = item.database
+    with item.runtime(item.name, "worker") as worker:
+        worker.execute(
+            "INSERT INTO core_workerhealth (id, ready, checked_at, fingerprint) "
+            "VALUES ('private-worker', true, statement_timestamp() + interval '1 hour', %s)",
+            ("a" * 64,),
+        )
+    url = (
+        f"postgresql://{quote(database.roles['web'], safe='')}:"
+        f"{quote(database.config['web_password'], safe='')}@127.0.0.1:{database.port}/{item.name}"
+    )
+    process = subprocess.run(
+        [sys.executable, "manage.py", "judge_metrics"],
+        cwd=ROOT,
+        capture_output=True,
+        check=True,
+        timeout=20,
+        env=dict(
+            os.environ,
+            PRAXIMESH_MODE="local",
+            DB_SSLMODE="disable",
+            DATABASE_URL=url,
+            PGOPTIONS="-c default_transaction_read_only=on",
+        ),
+    )
+    report = json.loads(process.stdout)
+    assert report["cpu"]["future_heartbeats"] == 1 and not report["paused"]
+    assert b"private-worker" not in process.stdout
+
+
 def test_real_owned_exists_distinguishes_absence_without_creating_database(owned_pg):
     item, database = owned_pg, owned_pg.database
     missing = item.new_name()

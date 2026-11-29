@@ -25,6 +25,23 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 
 至少监测：HTTP 5xx/延迟、数据库连通性、worker 心跳年龄、排队数与最老任务等待、平台故障率、执行节点资源、遗留容器。阈值需依据试运行实测，当前没有可信的公网容量数字。
 
+### 查看队列、心跳和平台故障率
+
+在包含 `judge_metrics` 的版本中，用站点当前的 Web 环境运行下列命令。输出是一条 JSON 记录，只读取数据库聚合值，适合由运维账户定期采样。
+
+| 部署方式 | 命令 |
+| --- | --- |
+| 默认 SQLite Compose | `docker compose exec -T web python -m core.selfhost manage judge_metrics` |
+| 固定版本 PostgreSQL Compose | `sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics` |
+| 发布协调器或源码站点 | 在当前 Web 容器或已连接该站点数据库的应用环境内执行 `python manage.py judge_metrics` |
+
+- `queues.cpu` 和 `queues.gpu` 按提交时记录的资源策略分别计数。早期没有资源策略的记录进入 `unclassified`。`queued` 和 `running` 是当前任务数，`oldest_queued_seconds` 是最早排队任务的等待秒数，队列为空时为 `null`。
+- 各队列的 `finished` 是过去一小时结束的 Run 和 Submit 总数，`internal_errors` 是其中的平台故障数，`internal_error_fraction` 是两者之比。没有完成记录时比值为 `null`。例如 10 次完成中有 1 次平台故障，比值为 0.1。
+- 顶层 `cpu` 和 `gpu` 汇总数据库中的 worker 和设备记录。`future_heartbeats` 是超出本类允许时间上界的条数。`latest_heartbeat_age_seconds` 使用其余记录中的最新时间，无可用时间时为 `null`。CPU 容许的小幅超前会显示负秒数。
+- `paused` 显示准入是否暂停。`gpu.reservations` 包括仍保留的物理预约，`gpu.quarantined` 是隔离状态的设备数。各项取自本次运行中的数据库读取。当前能否提交仍查 `/health/`，实际恢复使用原部署记录。
+
+### 定时维护
+
 协调器部署的定时维护使用同一配置和状态目录，每分钟由可信部署账户执行：
 
 ```sh

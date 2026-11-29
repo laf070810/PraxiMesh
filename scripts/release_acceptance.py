@@ -78,8 +78,29 @@ def browser_environment(environment, base):
     return result
 
 
-def check_admission(base, control):
+def check_admission(base, control, *, metrics_web=None):
     """Real tasks drain while reading/drafts remain usable; no injected verdicts."""
+
+    def check_metrics(*, paused, finished):
+        if metrics_web is None:
+            return
+        output = docker(
+            "exec",
+            "--env",
+            "PGOPTIONS=-c default_transaction_read_only=on",
+            metrics_web,
+            "python",
+            "manage.py",
+            "judge_metrics",
+            capture_output=True,
+        )
+        report = json.loads(output.stdout)
+        cpu = report["queues"]["cpu"]
+        assert report["paused"] is paused and cpu["finished"] == finished
+        assert cpu["queued"] == cpu["running"] == cpu["internal_errors"] == 0
+        assert cpu["oldest_queued_seconds"] is None and report["gpu"]["reservations"] == 0
+        assert cpu["internal_error_fraction"] == (0 if finished else None)
+
     client = Client(base, None)
     username, password = "drain-" + uuid.uuid4().hex[:12], secrets.token_urlsafe(32)
     assert client.request("/accounts/register/")[0] == 200
@@ -114,6 +135,7 @@ def check_admission(base, control):
     drained = json.loads(control("drain", token, timeout=60).stdout)
     assert drained["queued"] == drained["running"] == 0
     assert drained["admission"] == "paused"
+    check_metrics(paused=True, finished=1)
     assert (
         json.loads(client.request(f"/api/submissions/{first['id']}/")[2])["verdict"] == "accepted"
     )
@@ -132,9 +154,11 @@ def check_admission(base, control):
         time.sleep(0.2)
     else:
         raise RuntimeError("Real submission did not finish after admission resumed")
+    check_metrics(paused=False, finished=2)
     assert (
         client.request("/accounts/delete/", {"password": password, "confirm": "DELETE"})[0] == 200
     )
+    check_metrics(paused=False, finished=0)
 
 
 def main():
@@ -471,7 +495,8 @@ def main():
             return result
 
         print("Checking admission pause, real queue drain and recovery", flush=True)
-        check_admission(base, control)
+        has_metrics = "core/management/commands/judge_metrics.py" in manifest["source_files"]
+        check_admission(base, control, metrics_web=web if has_metrics else None)
         with psycopg.connect(owner_url) as connection:
             assert connection.execute("SELECT count(*) FROM auth_user").fetchone()[0] == 0
             assert connection.execute("SELECT count(*) FROM core_submission").fetchone()[0] == 0
@@ -512,6 +537,7 @@ def main():
             "advanced_browser_journeys": advanced,
             "browser_real_run_wrong_accepted_progress_delete": True,
             "admission_timeout_closed_real_drain_and_resume": True,
+            "read_only_queue_metrics_drain_resume_and_delete": has_metrics,
             "wrong_runtime_stops_before_worker": True,
             "database": "PostgreSQL with separate owner/Web/worker roles",
         }
