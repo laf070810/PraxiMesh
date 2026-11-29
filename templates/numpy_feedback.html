@@ -1,0 +1,6 @@
+{% load i18n %}
+<dl class="metric-list">
+  <dt>{% translate "预期形状" %}</dt><dd>{{ case.numerical.expected_shape|join:" × " }}</dd>
+  <dt>{% translate "返回形状" %}</dt><dd>{% if case.numerical.returned_shape is None %}{% translate "各行长度不一致" %}{% elif case.numerical.returned_shape %}{{ case.numerical.returned_shape|join:" × " }}{% else %}{% translate "标量" %}{% endif %}</dd>
+  {% if case.numerical.max_abs_error is not None %}<dt>{% translate "最大绝对误差" %}</dt><dd>{{ case.numerical.max_abs_error }}</dd>{% endif %}
+</dl>

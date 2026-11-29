@@ -95,7 +95,16 @@ def main():
         action="store_true",
         help="Only render synthetic GPU results in the owned temporary DB; no GPU execution",
     )
+    parser.add_argument(
+        "--numpy",
+        action="store_true",
+        help="Only run the real NumPy attention journey with a format-4 WASI bundle",
+    )
     options = parser.parse_args()
+    if options.numpy:
+        if options.interface or options.gpu_results:
+            parser.error("--numpy requires the real numerical worker")
+        options.judge = True
     if options.gpu_results and (options.judge or options.interface):
         parser.error("--gpu-results is a separate rendering check without a judge")
     root = Path(__file__).resolve().parent.parent
@@ -193,6 +202,16 @@ def main():
                     time.sleep(0.2)
                 else:
                     raise RuntimeError("Application or real judge did not become ready.")
+                if options.judge:
+                    identity = json.loads(Path(env["JUDGE_RECEIPT"]).read_text())["identity"]
+                    if options.numpy and not identity.get("numpy"):
+                        raise RuntimeError(
+                            "NumPy browser acceptance requires a verified numerical WASI bundle."
+                        )
+                    if identity.get("numpy"):
+                        run("tests/browser_numpy.py", timeout=300)
+                    if options.numpy:
+                        return
                 if options.gpu_results:
                     run("tests/browser_gpu_results.py", timeout=300)
                     return

@@ -26,6 +26,22 @@ curl --fail --location --max-time 60 --output /tmp/praximesh-quickjs.tar.xz http
 
 当前构建会用同版可信 CPython 缓存标准库字节码。早期本地 bundle 缺少这些缓存，曾在 Agent 正确解的单轮 CPU 限额内超时；应按本页流程构建到新的目录并重跑完整探针，保留题目原预算，不能手改旧 bundle 或复用旧 receipt。失败与重建版本的比较见 [G10](../acceptance-g10.md#策略身份与范围)。
 
+<a id="numpy"></a>
+
+## NumPy Attention 的运行包
+
+当前 Docker Compose 构建会在上述 format 3 基础上加入 NumPy。源码安装或制作新发布包时，在已经核验的基础目录旁构建 format 4：
+
+```sh
+.venv/bin/python scripts/build_numpy_wasi.py \
+  --base "$PWD/var/wasi-functions" --base-sha256 "$BASE_WASI_SHA256" \
+  --output "$PWD/var/wasi-numpy"
+```
+
+`BASE_WASI_SHA256` 为上一步可信基础制品的摘要。可选 `--wheel /private/wasi_python-0.1.6-py3-none-any.whl` 支持离线构建，文件仍须匹配固定摘要。数值构建会从约 123 MB 的 wheel 提取便携制品和许可，在本机编译 Wasmtime 缓存。实测构建峰值约 3 GiB。format 4 仍可评测原来的 Python、JavaScript、ML、API 和科学计算练习。
+
+使用 NumPy 时，将下面示例中的 `JUDGE_WASI_BUNDLE` 改为 `$PWD/var/wasi-numpy`，使用新构建输出的摘要并重新执行 `sandbox_check`。确认输出包含 `PASS numpy/versions`、数组计算与资源检查。旧 format 3 的 worker 可继续处理原题；数值题可阅读和保存草稿，只有新鲜且匹配的 NumPy worker 才接受 Run/Submit。数值题本地公开测试仍使用 `scripts/practice.py test` 和相同的 format 4 制品。[运行契约](../adr/103-numpy-wasi-functions.md)。
+
 将脚本输出的 `JUDGE_WASI_BUNDLE`、`JUDGE_WASI_SHA256` 配置到执行节点。示例只展示读取**刚在本机可信构建产生**的 manifest；不能用同样方法信任陌生 native cache。
 
 ```sh

@@ -118,9 +118,12 @@ def load_catalog(path=None):
     if path is not None:
         return load_package(path)
     root = settings.CONTENT_ROOT
-    catalog = compose_package(root / "starter.json", [root / "candidates/cuda.json"])
-    # Identity of the full package published for the hardware review (ADR-099).
-    if digest(catalog) != "af4c860fa8d0763d4d2837b89d9797b87edbe24c285c1b558d203aace1b719a0":
+    catalog = compose_package(
+        root / "starter.json",
+        [root / "candidates/cuda.json", root / "candidates/numpy-attention.json"],
+    )
+    # Identity of the integrated, reviewed CUDA and NumPy catalog.
+    if digest(catalog) != "a42927294ba4a67a3b40cef14796cf6907d561ce06e9bbfeb6d01097634050ab":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 
@@ -235,6 +238,13 @@ def validate_package(data):
             except ValueError:
                 raise ContentError("Invalid specialist data or evaluation contract.") from None
             continue
+        if problem["evaluator"] == "python-numpy-function-v1":
+            from judge.numpy_arrays import validate_cases
+
+            try:
+                validate_cases(problem)
+            except ValueError as exc:
+                raise ContentError(str(exc)) from exc
         for case in problem["tests"]:
             input_value = (
                 case["stdin"] if problem["evaluator"] == "python-stdio-v1" else case["args"]

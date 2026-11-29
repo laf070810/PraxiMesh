@@ -31,6 +31,7 @@ LANGUAGES = {
 }
 CONTRACTS = {
     "python-function-v1": "python",
+    "python-numpy-function-v1": "python",
     "python-object-api-v1": "python",
     "javascript-function-v1": "javascript",
     "python-stdio-v1": "python",
@@ -349,6 +350,11 @@ def validate_package(package):
                 or not isinstance(case["stdin"] if stdio else case["args"], str if stdio else list)
             ):
                 raise ValueError
+        if problem["evaluator"] == "python-numpy-function-v1":
+            sys.path.insert(0, str(ROOT))
+            from judge.numpy_arrays import validate_cases
+
+            validate_cases({"comparison": comparison, "tests": cases})
         return package
     except (ValueError, TypeError, KeyError, OverflowError, RecursionError, UnicodeError):
         raise PracticeError("Unsupported or invalid public exercise package.") from None

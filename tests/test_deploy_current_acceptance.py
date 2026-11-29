@@ -45,6 +45,7 @@ def test_f_to_current_release_pair_has_its_own_upgrade_branch():
         "edited-old",
         "both-edited-history",
         "missing-new",
+        "modified-new",
         "unknown-new",
         "already-upgraded",
         "same-web",
@@ -65,6 +66,8 @@ def test_f_upgrade_rejects_unreviewed_schema_or_image_pairs(change):
         target["source_files"][history] = "f" * 64
     elif change == "both-edited-history":
         previous["source_files"][history] = target["source_files"][history] = "f" * 64
+    elif change == "modified-new":
+        target["source_files"]["core/migrations/0006_workerhealth_numpy_ready.py"] = "f" * 64
     elif change == "missing-new":
         target["source_files"].pop(added)
     elif change == "unknown-new":

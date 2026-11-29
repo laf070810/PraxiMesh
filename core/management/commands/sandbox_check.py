@@ -76,6 +76,8 @@ def probes_for(identity):
         from judge.agent_probes import PROBES as agent_probes
         from judge.agent_probes import PROBLEM as agent_problem
         from judge.javascript_probes import PROBES as javascript_probes
+        from judge.numpy_probes import PROBES as numpy_probes
+        from judge.numpy_wasi import PROFILE
         from judge.object_api_probes import PROBES as api_probes
         from judge.object_api_probes import PROBLEM as api_problem
         from judge.specialist_probes import probes as specialist_probes
@@ -108,6 +110,14 @@ def probes_for(identity):
                 )
                 for name, source, verdict in agent_probes
             ]
+            + (
+                [
+                    (f"numpy/{name}", source, verdict, expected, "python-numpy")
+                    for name, source, verdict, expected in numpy_probes
+                ]
+                if identity.get("numpy") == PROFILE
+                else []
+            )
             + specialist_probes()
             + [
                 (
@@ -168,6 +178,8 @@ class Command(BaseCommand):
                         source["problem"]["tests"]
                     ):
                         raise SandboxUnavailable(f"Probe failed: {name}; incomplete host grading")
+                elif language == "python-numpy":
+                    result = sandbox.execute_numpy(source, "solve", [])
                 elif language == "python-stdio":
                     result = sandbox.execute_program(source["source"], source["stdin"])
                 else:

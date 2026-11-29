@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。新安装使用已验收的 CPU 基础包和 CUDA 扩展，合计 56 个节点、28 道题和 7 条路径。[默认目录决定](adr/099-reviewed-default-catalog.md)。内容作为数据加载，不执行参考代码或动态插件。`content_check` 是结构检查，**不是解法通过证明**。
+完整包沿用 `content/schema.json` 版本 1。新安装使用 CPU 基础包、CUDA 与 NumPy Attention 内容，合计 61 个节点、29 道题和 8 条路径。[默认目录决定](adr/099-reviewed-default-catalog.md)。内容作为数据加载，不执行参考代码或动态插件。`content_check` 是结构检查，**不是解法通过证明**。
 
 ## 知识组织
 
@@ -10,11 +10,12 @@
 
 ## 一道题的完整契约
 
-每题必须有任务、输入/输出/约束、目标、知识点、难度、语言、起始代码、参考实现、提示、公开和受保护测试、比较规则、修订说明、署名和授权来源。整个内容包最多 5 MB；用例应覆盖普通输入、声明上限、关键边界和典型错误。当前支持七种 CPU 契约，以及在独立 GPU worker 上运行的 CUDA 设备函数。
+每题必须有任务、输入/输出/约束、目标、知识点、难度、语言、起始代码、参考实现、提示、公开和受保护测试、比较规则、修订说明、署名和授权来源。整个内容包最多 5 MB；用例应覆盖普通输入、声明上限、关键边界和典型错误。当前支持八种 CPU 契约，以及在独立 GPU worker 上运行的 CUDA 设备函数。
 
 | evaluator | 语言与执行契约 | 正式测试数量 |
 | --- | --- | --- |
 | `python-function-v1` | Python；声明 `function`，用例为 JSON `args` 与 `expected` | 4–20 |
+| `python-numpy-function-v1` | 固定 NumPy/WASI，输入为 1–8 个非空二维 float64 数组，输出为有限数矩阵；公开样例可显示形状与最大绝对误差 | 4–20 |
 | `javascript-function-v1` | JavaScript；同步 JSON 函数，声明 `function`，用例为 `args` 与 `expected` | 4–20 |
 | `python-stdio-v1` | Python 完整程序；声明 `output_format: "json"`，用例为 `stdin` 与 `expected`，不声明 `function` | 4–20 |
 | `python-object-api-v1` | Python 类；声明 `interface`，用例为构造/方法 `operations` 与逐项 `expected`，场景内保持实例状态 | 4–20 |

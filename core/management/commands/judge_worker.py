@@ -34,11 +34,14 @@ class Command(BaseCommand):
         # Deployment must restart workers with immutable, reviewed artifacts.
         startup_fingerprint = configured_fingerprint()
 
+        numpy_ready = False
+
         def health(ready):
             WorkerHealth.objects.update_or_create(
                 id=worker_id,
                 defaults={
                     "ready": ready,
+                    "numpy_ready": ready and numpy_ready,
                     "checked_at": timezone.now(),
                     "fingerprint": startup_fingerprint,
                 },
@@ -51,11 +54,16 @@ class Command(BaseCommand):
             sandbox = configured_sandbox()
             environment = sandbox.preflight()
             check_receipt(environment)
+            from judge.numpy_wasi import EVALUATOR, PROFILE
+
+            numpy_ready = environment.get("numpy") == PROFILE and EVALUATOR in environment.get(
+                "evaluators", []
+            )
             while True:
                 # Receipts expire even during long-lived workers; admission then stops.
                 check_receipt(environment)
                 health(True)
-                job = claim(startup_fingerprint)
+                job = claim(startup_fingerprint, numpy_ready=numpy_ready)
                 if job:
 
                     def heartbeat(current_job=job):

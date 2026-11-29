@@ -159,6 +159,7 @@ class WorkerHealth(models.Model):
     id = models.CharField(primary_key=True, max_length=80)
     checked_at = models.DateTimeField()
     ready = models.BooleanField(default=False)
+    numpy_ready = models.BooleanField(default=False, db_default=False)
     fingerprint = models.CharField(max_length=64)
 
 

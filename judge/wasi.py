@@ -14,6 +14,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from judge import numpy_wasi
 from judge.sandbox import Execution, SandboxUnavailable, policy_digest
 from judge.wasi_policy import (
     BUNDLE_FILES,
@@ -36,7 +37,7 @@ class WasiSandbox:
         self.bundle = Path(bundle).resolve()
         self.digest = digest
 
-    def verify_bundle(self):
+    def verify_bundle(self, *, verify_numpy=True):
         try:
             if self.bundle.stat().st_mode & 0o022:
                 raise ValueError("Artifact directory must not be group/world writable")
@@ -48,7 +49,8 @@ class WasiSandbox:
                 raise ValueError("Manifest digest mismatch")
             info = json.loads(data)
             if (
-                info["format"] != 3
+                type(info["format"]) is not int
+                or info["format"] not in (3, 4)
                 or info["python"] != PYTHON_VERSION
                 or info["quickjs"] != QUICKJS_VERSION
                 or info["languages"] != list(LANGUAGES)
@@ -69,6 +71,19 @@ class WasiSandbox:
                 if info[field] != hashlib.sha256((root / relative).read_bytes()).hexdigest():
                     raise ValueError("JavaScript source identity differs from the reviewed build")
             expected = set(BUNDLE_FILES)
+            if info["format"] == 4:
+                if (
+                    info.get("numpy") != numpy_wasi.PROFILE
+                    or info.get("numpy_policy")
+                    != hashlib.sha256(Path(numpy_wasi.__file__).read_bytes()).hexdigest()
+                    or any(
+                        info["files"].get(n) != pinned
+                        for n, (_, _, pinned) in numpy_wasi.PORTABLE.items()
+                    )
+                ):
+                    raise ValueError("Numerical interpreter, library or engine policy differs")
+                expected.update(numpy_wasi.PORTABLE)
+                expected.add(numpy_wasi.CACHE)
             if set(info["files"]) != expected:
                 raise ValueError("Unexpected artifact files")
             files = set()
@@ -83,8 +98,22 @@ class WasiSandbox:
                 raise ValueError("Unexpected artifact contents")
             for relative, digest in info["files"].items():
                 path = self.bundle / relative
-                if path.stat().st_size > 64 * 1024 * 1024:
+                size = path.stat().st_size
+                if relative in numpy_wasi.PORTABLE:
+                    if size != numpy_wasi.PORTABLE[relative][1]:
+                        raise ValueError("Invalid numerical artifact size")
+                elif relative == numpy_wasi.CACHE:
+                    if not 0 < size <= numpy_wasi.CACHE_LIMIT or not re.fullmatch(
+                        r"[a-f0-9]{64}", digest
+                    ):
+                        raise ValueError("Invalid numerical interpreter cache")
+                elif size > 64 * 1024 * 1024:
                     raise ValueError("Artifact exceeds policy size")
+                # The original drivers never load or preopen the numerical
+                # profile. All of its bytes are checked at preflight and again
+                # before any numerical invocation.
+                if not verify_numpy and relative.startswith("numpy/"):
+                    continue
                 with path.open("rb") as file:
                     if hashlib.file_digest(file, "sha256").hexdigest() != digest:
                         raise ValueError("Artifact digest mismatch")
@@ -108,8 +137,8 @@ class WasiSandbox:
         )
         with self.runtime_file.open("rb") as library:
             self.runtime_digest = hashlib.file_digest(library, "sha256").hexdigest()
-        self.verify_bundle()
-        return {
+        manifest = self.verify_bundle()
+        identity = {
             "policy": POLICY_VERSION,
             "policy_digest": policy_digest(),
             "bundle": self.digest,
@@ -129,9 +158,16 @@ class WasiSandbox:
             "architecture": platform.machine(),
             "host": platform.node(),
         }
+        if manifest["format"] == 4:
+            identity["numpy"] = dict(numpy_wasi.PROFILE)
+            identity["evaluators"].append(numpy_wasi.EVALUATOR)
+        return identity
 
     def execute(self, source, function, args):
         return self._execute(source, function, args, "python")
+
+    def execute_numpy(self, source, function, args):
+        return self._execute(source, function, args, "python-numpy")
 
     def execute_api(self, source, interface, operations):
         from judge.object_api import DRIVER, ENTRYPOINT, validate_request
@@ -181,7 +217,10 @@ class WasiSandbox:
         return self._run_payload(payload, language)
 
     def _run_payload(self, payload, language):
-        self.verify_bundle()
+        numerical = language == "python-numpy"
+        manifest = self.verify_bundle(verify_numpy=numerical)
+        if numerical and manifest["format"] != 4:
+            raise SandboxUnavailable("This WASI bundle does not contain NumPy.")
         if not hasattr(self, "runtime_digest"):
             raise SandboxUnavailable("WASI preflight is required before execution.")
         with self.runtime_file.open("rb") as library:

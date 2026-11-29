@@ -47,8 +47,8 @@ counts = dict(nodes=KnowledgeNode.objects.filter(published=True).count(),
     translated_nodes=KnowledgeTranslation.objects.filter(published=True).count(),
     translated_problems=ProblemTranslation.objects.filter(published=True).count())
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=56, problems=28, paths=7, projects=1, stages=4,
-        challenges=1, translated_nodes=20, translated_problems=10), counts
+    assert counts == dict(nodes=61, problems=29, paths=8, projects=1, stages=4,
+        challenges=1, translated_nodes=25, translated_problems=11), counts
     user = get_user_model().objects.create_user('compose-preview-learner', password=secrets.token_urlsafe(32))
     AccountProfile.objects.create(user=user, recovery_hash=make_password(secrets.token_urlsafe(32)))
     Draft.objects.create(user=user, version=Problem.objects.get(pk='sum-positive').current,
@@ -94,7 +94,10 @@ def main():
     project = "px-compose-" + uuid.uuid4().hex[:12]
     artifacts = ROOT / "test-results" / project
     artifacts.mkdir(parents=True, mode=0o700)
-    environment = dict(os.environ, PRAXIMESH_PORT="0")
+    with socket.socket() as free_port:
+        free_port.bind(("0.0.0.0", 0))
+        host_port = free_port.getsockname()[1]
+    environment = dict(os.environ, PRAXIMESH_PORT=str(host_port))
     for name in (
         "APP_SECRET_KEY",
         "APP_ALLOWED_HOSTS",
@@ -266,6 +269,10 @@ def main():
         selected = {}
         for problem in json.loads((ROOT / "content/starter.json").read_text())["problems"]:
             selected.setdefault(problem["evaluator"], problem)
+        numerical = json.loads((ROOT / "content/candidates/numpy-attention.json").read_text())[
+            "problems"
+        ][0]
+        selected[numerical["evaluator"]] = numerical
         results = []
         for evaluator, problem in selected.items():
             result = submit(base, fixture, problem["id"], problem["reference"])
@@ -291,6 +298,7 @@ def main():
             "browser_smoke",
             "browser_projects_i18n",
             "browser_object_api",
+            "browser_numpy",
             "browser_coaching",
         ]
         for script in scripts:
@@ -396,7 +404,7 @@ def main():
                 "print(json.dumps(dict(identity=r['identity'],suite=r['suite'],probes=len(r['passed']))))",
             )
         )
-        assert receipt["probes"] >= 129
+        assert receipt["probes"] >= 140
         report["real_isolation"] = receipt
         if options.ai:
             tutor = json.loads(run("inspect", compose("ps", "--quiet", "tutor"), private=True))[0]

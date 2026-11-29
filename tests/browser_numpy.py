@@ -1,0 +1,171 @@
+"""Direct Practice, numerical feedback, real grading, private drafts, and local public tests."""
+
+import json
+import os
+import secrets
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+from browser_community import delete_account, launch_arguments, register
+from browser_editor import fill
+from browser_runtime import launch_chromium
+from browser_specialists import wait_finished
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.practice import Client, download, local_test  # noqa: E402
+
+
+def main():
+    if os.environ.get("BROWSER_JUDGE") != "1":
+        raise RuntimeError("An actual NumPy-capable worker is required.")
+    base = os.environ["BROWSER_URL"].rstrip("/")
+    api = Client(
+        base, ca_file=os.environ.get("BROWSER_CA_FILE"), allow_local_http=base.startswith("http://")
+    )
+    artifact = Path(os.environ["BROWSER_ARTIFACTS"]) / "numpy-browser.json"
+    exercise = json.loads((ROOT / "content/candidates/numpy-attention.json").read_text())[
+        "problems"
+    ][0]
+    slug = exercise["id"]
+    marker = "private-numpy-" + uuid.uuid4().hex
+    answer = exercise["reference"] + "\n# " + marker
+    report = {"passed": False, "jobs": []}
+    with tempfile.TemporaryDirectory(prefix="px-numpy-browser-") as tmp, sync_playwright() as pw:
+        browser = launch_chromium(
+            pw, args=launch_arguments(base, os.environ.get("BROWSER_TEST_SPKI", ""))
+        )
+        context = browser.new_context(locale="zh-CN", viewport={"width": 1280, "height": 900})
+        page = context.new_page()
+        visitor = browser.new_context(
+            locale="en-US", viewport={"width": 320, "height": 800}
+        ).new_page()
+        account = {
+            "username": "attention-" + uuid.uuid4().hex[:12],
+            "password": secrets.token_urlsafe(36),
+            "page": page,
+            "created": False,
+            "deleted": False,
+        }
+        errors = []
+        page.on("pageerror", lambda err: errors.append(type(err).__name__))
+        try:
+            register(account, base)
+            page.goto(base + "/accounts/tokens/")
+            page.locator("#id_label").fill("Numerical practice acceptance")
+            page.locator("#id_days").fill("1")
+            page.locator("#id_can_read_results").check()
+            page.locator("#id_password").fill(account["password"])
+            page.get_by_role("button", name="创建令牌", exact=True).click()
+            token = page.locator(".api-token").inner_text()
+            assert token.startswith("pm_")
+            page.goto(base + "/practice/")
+            filters = page.locator('form:has(select[name="domain"])')
+            for name, value in {
+                "domain": "deep-learning",
+                "topic": "attention-mechanisms",
+                "language": "python",
+                "library": "numpy",
+                "supported": "1",
+            }.items():
+                filters.locator(f'select[name="{name}"]').select_option(value)
+            filters.locator("button").first.click()
+            expect(page.locator(".problem-row")).to_have_count(1)
+            page.locator(".problem-row").click()
+            expect(page.get_by_role("heading", level=1)).to_have_text(exercise["title"])
+            path = "/problems/" + slug + "/"
+            assert page.url.endswith(path)
+            # The actor reaches the editor before visiting Learn.
+            visitor.goto(base + path)
+            expect(visitor.locator("h1")).to_have_text("Scaled dot-product attention with NumPy")
+            assert marker not in visitor.locator("main").inner_text()
+            assert visitor.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            report["direct_filter"] = True
+            report["english_mobile"] = True
+
+            def submit(source, mode):
+                page.goto(base + path)
+                fill(page, source)
+                page.locator(f'button[name="mode"][value="{mode}"]').click()
+                page.wait_for_url("**/submissions/*/")
+                identity = page.url.rstrip("/").rsplit("/", 1)[1]
+                result = wait_finished(api, identity, token)
+                assert not any(
+                    case["name"] in str(result) for case in exercise["tests"] if not case["public"]
+                )
+                assert marker not in str(result)
+                report["jobs"].append(
+                    {
+                        "id": identity,
+                        "mode": mode,
+                        "verdict": result["verdict"],
+                        "formal": result["formal_result"],
+                    }
+                )
+                return result
+
+            public = submit(answer, "run")
+            assert (
+                public["verdict"] == "accepted"
+                and public["result"]["total"] == 2
+                and not public["formal_result"]
+            )
+            page.goto(base + path)
+            expect(page.locator("#source")).to_have_value(answer)
+            visitor.reload()
+            assert marker not in visitor.locator("#source").input_value()
+            wrong = submit(
+                "import numpy as np\n\ndef solve(q, k, v):\n    return q @ k.T", "submit"
+            )
+            assert wrong["verdict"] == "wrong_answer" and wrong["formal_result"]
+            diag = wrong["result"]["public_cases"][0]["numerical"]
+            assert diag == {
+                "expected_shape": [2, 1],
+                "returned_shape": [2, 2],
+                "max_abs_error": None,
+            }
+            page.reload()
+            expect(page.locator(".metric-list").first).to_contain_text("2 × 1")
+            expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
+            private = visitor.request.get(page.url, max_redirects=0)
+            assert private.status == 302 and private.headers["location"].startswith(
+                "/accounts/login/?next="
+            )
+            accepted = submit(answer, "submit")
+            assert accepted["verdict"] == "accepted" and accepted["formal_result"]
+            assert accepted["result"]["passed"] == accepted["result"]["total"] == 7
+            page.goto(base + "/practice/?state=completed&domain=deep-learning")
+            expect(page.locator(".problem-row")).to_have_count(1)
+            expect(page.locator(".problem-row")).to_contain_text(exercise["title"])
+            page.goto(base + "/learn/tutorial-attention-shapes/")
+            expect(page.locator("main")).to_contain_text("1001")
+            directory = Path(tmp) / "practice"
+            download(api, slug, directory)
+            (directory / "solution.py").write_text(answer)
+            local = local_test(
+                directory, os.environ["JUDGE_WASI_BUNDLE"], os.environ["JUDGE_WASI_SHA256"]
+            )
+            assert (
+                local["result"]["verdict"] == "accepted"
+                and local["result"]["total"] == 2
+                and local["formal_result"] is False
+            )
+            report.update(local_public_tests=2, private_draft=True, completed_filter=True)
+            assert not errors
+        finally:
+            if account["created"]:
+                delete_account(account, base)
+            browser.close()
+        report["account_deleted"] = account["deleted"]
+        report["passed"] = True
+        artifact.write_text(json.dumps(report, indent=2) + "\n")
+        print(
+            "NumPy filtering, private editor, numerical feedback, real Run/Submit and local public tests passed."
+        )
+
+
+if __name__ == "__main__":
+    main()

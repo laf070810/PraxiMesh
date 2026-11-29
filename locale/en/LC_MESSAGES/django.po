@@ -3238,3 +3238,23 @@ msgstr "Evaluation environment:"
 
 #~ msgid "讨论、提问与题解"
 #~ msgstr "Discussions, questions and solutions"
+msgid "NumPy 矩阵函数"
+msgstr "NumPy matrix function"
+
+msgid "NumPy 2.5.4 · CPython 3.15.2 / WASI。输入是二维 float64 数组。每用例 128 MiB 线性内存、15 秒总等待、32 KiB 输出。"
+msgstr "NumPy 2.5.4 · CPython 3.15.2 / WASI. Inputs are two-dimensional float64 arrays. Each case allows 128 MiB of linear memory, 15 seconds of wall time and 32 KiB of output."
+
+msgid "预期形状"
+msgstr "Expected shape"
+
+msgid "返回形状"
+msgstr "Returned shape"
+
+msgid "各行长度不一致"
+msgstr "Inconsistent row lengths"
+
+msgid "标量"
+msgstr "Scalar"
+
+msgid "最大绝对误差"
+msgstr "Maximum absolute error"

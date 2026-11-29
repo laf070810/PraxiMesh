@@ -1,5 +1,7 @@
 from judge.agent import python_agent_tools_v1
 from judge.ml import python_ml_linear_v1
+from judge.numpy_arrays import public_diagnostic
+from judge.numpy_wasi import EVALUATOR as NUMPY_EVALUATOR
 from judge.object_api import python_object_api_v1
 from judge.results import LABELS, matches
 from judge.scientific import python_weighted_fit_v1
@@ -7,6 +9,12 @@ from judge.scientific import python_weighted_fit_v1
 
 def python_function_v1(version, source, mode, sandbox, on_case):
     return function_v1(version, source, mode, sandbox.execute, on_case)
+
+
+def numpy_function_v1(version, source, mode, sandbox, on_case):
+    return function_v1(
+        version, source, mode, sandbox.execute_numpy, on_case, diagnostic=public_diagnostic
+    )
 
 
 def javascript_function_v1(version, source, mode, sandbox, on_case):
@@ -19,7 +27,7 @@ def python_stdio_v1(version, source, mode, sandbox, on_case):
     return function_v1(version, source, mode, sandbox.execute_program, on_case, program=True)
 
 
-def function_v1(version, source, mode, execute, on_case, program=False):
+def function_v1(version, source, mode, execute, on_case, program=False, *, diagnostic=None):
     cases = [case for case in version["tests"] if mode == "submit" or case["public"]]
     passed = 0
     elapsed = 0
@@ -41,7 +49,10 @@ def function_v1(version, source, mode, execute, on_case, program=False):
                 else "wrong_answer"
             )
         if case["public"]:
-            feedback.append({"name": case["name"], "verdict": outcome, "label": LABELS[outcome]})
+            row = {"name": case["name"], "verdict": outcome, "label": LABELS[outcome]}
+            if diagnostic is not None and result.verdict == "ok":
+                row["numerical"] = diagnostic(result.value, case["expected"])
+            feedback.append(row)
         if outcome != "accepted":
             verdict = outcome
             break
@@ -59,6 +70,7 @@ def function_v1(version, source, mode, execute, on_case, program=False):
 
 # Reviewed server implementations only; content never chooses an import path.
 EVALUATORS = {
+    NUMPY_EVALUATOR: numpy_function_v1,
     "python-agent-tools-v1": python_agent_tools_v1,
     "python-function-v1": python_function_v1,
     "python-object-api-v1": python_object_api_v1,

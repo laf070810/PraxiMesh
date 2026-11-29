@@ -1,6 +1,7 @@
 """Frozen F to current CPU application upgrade; never enables or queries a GPU."""
 
 import copy
+import hashlib
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -10,11 +11,13 @@ from scripts.deploy_f_acceptance import FRehearsal
 from scripts.production_acceptance import Client
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDED_MIGRATIONS = {
+PREVIOUS_ADDITIONS = {
     ("core", "0004_gpu_resources"),
     ("core", "0005_gpu_admission_environment"),
     ("showcase", "0002_shared_metric_scope"),
 }
+
+ADDED_MIGRATIONS = PREVIOUS_ADDITIONS | {("core", "0006_workerhealth_numpy_ready")}
 
 
 def f_migrations():
@@ -32,7 +35,7 @@ def project_migrations(manifest):
 
 
 def validate_f_upgrade(previous, target):
-    """Only the known F baseline and reviewed three-migration CPU successor."""
+    """Only the known F baseline and reviewed CPU successors."""
     for manifest in (previous, target):
         if (
             type(manifest.get("format")) is not int
@@ -44,8 +47,15 @@ def validate_f_upgrade(previous, target):
     baseline = f_migrations()
     if project_migrations(previous) != baseline:
         raise ValueError("The previous release must match the frozen F migration inventory")
-    expected = set(baseline) | {f"{app}/migrations/{name}.py" for app, name in ADDED_MIGRATIONS}
-    if set(project_migrations(target)) != expected:
+    additions = project_migrations(target).keys() - baseline.keys()
+    expected = [
+        {f"{app}/migrations/{name}.py" for app, name in variant}
+        for variant in (PREVIOUS_ADDITIONS, ADDED_MIGRATIONS)
+    ]
+    if additions not in expected or any(
+        target["source_files"][path] != hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
+        for path in additions
+    ):
         raise ValueError("The target must contain exactly the reviewed post-F migrations")
     if any(target["source_files"].get(path) != digest for path, digest in baseline.items()):
         raise ValueError("An upgrade must preserve the frozen F migration sources")
@@ -181,7 +191,18 @@ class CurrentRehearsal(FRehearsal):
         assert upgraded["release_sha256"] == self.options.manifest_sha256
         assert upgraded["id"] != previous["id"] and upgraded["database"] != previous["database"]
         new_migrations, new_tables = self.schema_state(upgraded)
-        assert new_migrations - old_migrations == ADDED_MIGRATIONS
+        manifest_bytes = (Path(self.options.release) / "release.json").read_bytes()
+        if hashlib.sha256(manifest_bytes).hexdigest() != self.options.manifest_sha256:
+            raise ValueError("The selected target manifest changed during the F rehearsal")
+        target_files = project_migrations(json.loads(manifest_bytes))
+        expected_delta = {
+            (Path(path).parts[0], Path(path).stem)
+            for path in target_files.keys() - f_migrations().keys()
+        }
+        assert (
+            expected_delta in (PREVIOUS_ADDITIONS, ADDED_MIGRATIONS)
+            and new_migrations - old_migrations == expected_delta
+        )
         assert old_migrations <= new_migrations
         assert new_tables == old_tables | {"core_gpudevice"}
         restored = self.snapshot(upgraded, [username, keeper])

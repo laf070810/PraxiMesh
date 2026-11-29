@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "deep-learning",
+      "source_digest": "427447a4ed505bff5e1de0e1626bc329b46ad6c0f1d8583bd8f998b5cefb0ecd",
+      "revision": 1,
+      "fields": {
+        "title": "Deep Learning",
+        "summary": "Practice the tensor operations that represent and select information in neural networks.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "attention-mechanisms",
+      "source_digest": "f0a277052d60906834a612cc9ba9dbae481338d576487dbb05bf05a4e3dfc887",
+      "revision": 1,
+      "fields": {
+        "title": "Attention mechanisms",
+        "summary": "Use query–key similarity to decide how to combine value vectors.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "scaled-dot-product-attention",
+      "source_digest": "758c00fb449570009c8357cfc427c002248d8be617339bb55c51429537dc2142",
+      "revision": 1,
+      "fields": {
+        "title": "Scaled dot-product attention",
+        "summary": "Each query scores every key and forms a weighted sum of value vectors.",
+        "body": "Let Q have n rows and K and V each have m. Q and K share feature width d. V may have a different width p. The score matrix QKᵀ/√d has shape n × m. Normalize over the m keys independently in each row and multiply by V to obtain n × p.",
+        "outcomes": [
+          "Derive the shapes of the weights and output.",
+          "Explain why the normalization is independent for each query."
+        ],
+        "aliases": [
+          "SDPA"
+        ]
+      }
+    },
+    {
+      "id": "tutorial-attention-shapes",
+      "source_digest": "e25afbdf7180c7cdd7007661d2238904b84e22f8620b4b4e064582c2bd30052b",
+      "revision": 1,
+      "fields": {
+        "title": "Trace the shapes in attention",
+        "summary": "Work through one query by hand, then check the softmax axis and numerical stability.",
+        "body": "Take two keys whose values are 2 and 6. A zero query gives two zero dot products, weights of 1/2 each, and output 4. Changing a different query must leave this answer unchanged.\n\nWrite down the intermediate shapes. With 2 queries, 3 keys and 4 components per value, scores have shape 2 × 3 and the output has shape 2 × 4. Keys and values share a row count, but their feature widths can differ.\n\nFor a score row [1000, 1001], subtract 1001 from each entry before exponentiating. This cancels a common factor in the numerator and denominator and avoids exponentiating large scores. Keep a length-one dimension for the row maximum and sum so broadcasting pairs them with the same query.",
+        "outcomes": [
+          "Compute the output for a zero query by hand.",
+          "Check an implementation with rectangular matrices and large scores."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "attention-in-numpy",
+      "source_digest": "e3caa95f6b4a729e223b4880549b84eeffa17127638225de54030b9f799f6690",
+      "revision": 1,
+      "fields": {
+        "title": "From matrix products to NumPy attention",
+        "summary": "Review matrix multiplication and softmax, or go straight to the attention exercise.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    }
+  ],
+  "problems": [
+    {
+      "id": "numpy-scaled-dot-product-attention",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "233ab1e1ba686ae8d9366210e0460165d01c4c95411533b566d7030481d1d296",
+      "fields": {
+        "title": "Scaled dot-product attention with NumPy",
+        "summary": "Combine value vectors for each query and keep the calculation stable for large scores.",
+        "statement": "Implement solve(q, k, v). Each argument is a two-dimensional NumPy float64 array. For query i and key j, divide the dot product of q[i] and k[j] by √d, where d is their feature width. Apply softmax across all keys for each query. Use the resulting weights to form a weighted sum of the corresponding value vectors. Return a two-dimensional NumPy array or a nested list of numbers.\n\nWith q = [[0], [1]], k = [[0], [1]] and v = [[2], [6]], the first query gives the values equal weights, so its result is 4. For the second, the weights are proportional to 1 and e, giving approximately 4.92423431452.",
+        "constraints": "Q is n × d, K is m × d, and V is m × p. Each dimension is between 1 and 8. All entries are finite and lie in [−100, 100]. Return a finite n × p matrix. Both the absolute and relative elementwise tolerances are 1e−9. Use single-head attention without a mask.",
+        "outcomes": [
+          "Compute stable softmax independently for each row.",
+          "Distinguish query count, key count and the two feature widths."
+        ],
+        "hints": [
+          "Write down the shapes of QKᵀ and the output.",
+          "Subtracting the same constant from all scores in a row leaves softmax unchanged.",
+          "Normalize over the keys and keep the reduced dimension so broadcasting stays within each query."
+        ],
+        "tags": [
+          "NumPy",
+          "Attention",
+          "Deep Learning",
+          "numerical stability"
+        ],
+        "changelog": "Version 1 grades single-head scaled dot-product attention in a pinned NumPy/WASI environment.",
+        "examples": [
+          "Two scalar values",
+          "Three keys and different value width"
+        ]
+      }
+    }
+  ]
+}

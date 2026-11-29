@@ -708,6 +708,15 @@ def main():
             flush=True,
         )
         transport = transport_checks(base, http_port, backend_port, context)
+        startup = json.loads((temporary / "receipt.json").read_text())
+        if startup["identity"].get("numpy"):
+            output = run(
+                sys.executable,
+                "tests/browser_numpy.py",
+                env=dict(web_env, BROWSER_ARTIFACTS=str(artifacts)),
+                timeout=300,
+            )
+            (artifacts / "production-numpy-browser.log").write_bytes(output)
         output = run(sys.executable, "tests/browser_smoke.py", env=web_env)
         (artifacts / "production-browser.log").write_bytes(output)
         output = run(

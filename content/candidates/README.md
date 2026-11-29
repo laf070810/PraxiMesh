@@ -1,5 +1,8 @@
-# 候选内容
+# 内容扩展片段
 
-本目录不由默认体验或升级流程导入。`cuda.json` 是引用基础知识 ID 的新增内容片段，尚未完成当前完整 GPU worker 的参考解和错解验收。
+默认目录由 `core.content.load_catalog` 明确列出的已审核片段组合。新增其他文件不会自动发布；已有站点保留原有目录，发布新内容使用原内容流程。
 
-字段、版本及审核边界见 [CUDA 内容契约](../../docs/cuda-contract.md)；组合、检查和硬件验收操作统一见 [GPU 指南](../../docs/deployment/gpu.md#cuda-content)。正式公开授权仍待维护者确认。
+- `cuda.json` 提供线程索引、向量相加和矩阵乘法，对应[CUDA 内容验收](../../docs/acceptance-compose-postgres.md#default-catalog-site)。
+- `numpy-attention.json` 提供深度学习与 Attention 导航、教程、路径和矩阵练习。`numpy-attention-en.json` 的译文绑定原始内容摘要。参见[数值函数契约](../../docs/adr/103-numpy-wasi-functions.md)。
+
+新增题意、参考解、错解和公开/受保护用例的审核要求见[内容规范](../../docs/content.md)。

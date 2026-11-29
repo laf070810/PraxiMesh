@@ -11,7 +11,7 @@
 | 运维有域名、HTTPS、可控升级和故障恢复的长期站点 | [PostgreSQL/HTTPS 发布协调器](production.md) | Caddy、固定镜像与分权数据库。`apply` 安装或切换版本，`recover` 处理发布中断。GPU 使用原节点绑定和四镜像包，AI 可连接 HTTPS 服务。 |
 | 修改页面、课程或评测代码 | [源码开发环境](#development) | 在独立 uv 环境启动 Django，默认使用回环地址和开发 SQLite 数据库。评测器、模型按开发需要配置。 |
 
-这四种入口使用同一套账号、内容版本、学习记录和社区功能。新版本的初始目录含 26 道 CPU 题和 2 道 CUDA 题。CPU 与 GPU 分别报告可用性，可通过 `/health/` 的 `evaluation` 和 `gpu_evaluation` 查看。相应 worker 完成完整检查后，网站才接受该类评测。当前硬件、升级与 Compose 验收范围见[需求追踪](../requirements.md)。
+这四种入口使用同一套账号、内容版本、学习记录和社区功能。当前源码的新安装提供 27 道 CPU 题和 2 道 CUDA 题，含 NumPy Attention。较早的冻结包保留各自的初始目录。CPU 与 GPU 分别报告可用性，可通过 `/health/` 的 `evaluation` 和 `gpu_evaluation` 查看。相应 worker 完成完整检查后，网站才接受该类评测。当前硬件、升级与 Compose 验收范围见[需求追踪](../requirements.md)。
 
 只想在自己的编辑器里练习，可以使用[无设备 CUDA 编译](local-compiler.md)或[单卡公开样例](local-gpu.md)。给已有 PostgreSQL 站点接入专用 GPU 节点，参阅[容器 worker 手册](container-gpu-worker.md)。维护评测器时，再按改动选择[宿主 worker](gpu.md#gpu-worker)和[单卡检查](gpu.md#validation-options)。构建或分发匹配的 Web、CPU worker、GPU worker 与任务镜像，使用[冻结发布包](releases.md#gpu-release)。
 

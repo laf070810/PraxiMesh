@@ -20,7 +20,7 @@ from core.discovery import EVALUATORS, LIBRARIES, RUNTIMES, choices, filter_reso
 from core.forms import ProfileForm, RecoveryForm, RegisterForm, SourceForm
 from core.limits import consume
 from core.models import AccountProfile, Draft, Enrollment, KnowledgeNode, Problem, Submission
-from core.queue import AdmissionError, available, enqueue, gpu_available
+from core.queue import AdmissionError, available, enqueue, gpu_available, worker_available
 from core.resources import GPU_BUDGET_POLICY, reservation_data, reservation_units, usage
 from core.result_evidence import (
     evidence_jobs,
@@ -64,10 +64,13 @@ def problem_cards(user):
     gpu_supported = False
     if any(p.current.data["evaluator"] == "cuda-kernel-v1" for p in problems):
         gpu_supported = gpu_available()
+    numpy_supported = any(
+        p.current.data["evaluator"] == "python-numpy-function-v1" for p in problems
+    ) and worker_available(numpy_required=True)
     return [
         {
             **public_problem(p.current, summary_only=True),
-            **metadata(p.current, gpu_supported=gpu_supported),
+            **metadata(p.current, gpu_supported=gpu_supported, numpy_supported=numpy_supported),
             "version_id": p.current_id,
             "state": "completed" if p.current_id in accepted else attempted.get(p.id, "new"),
         }

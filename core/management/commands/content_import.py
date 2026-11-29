@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
@@ -20,7 +23,17 @@ class Command(BaseCommand):
                 if options["translations"]:
                     from localization.packages import import_translations, load_translations
 
-                    import_translations(load_translations(options["translations"]))
+                    path = Path(options["translations"])
+                    import_translations(load_translations(path))
+                    if (
+                        options["path"] is None
+                        and path.resolve() == (settings.CONTENT_ROOT / "en.json").resolve()
+                    ):
+                        import_translations(
+                            load_translations(
+                                settings.CONTENT_ROOT / "candidates/numpy-attention-en.json"
+                            )
+                        )
         except (ContentError, ValueError, OSError) as exc:
             raise CommandError(str(exc)) from exc
         self.stdout.write("Content imported atomically; existing revisions preserved.")

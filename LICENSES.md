@@ -24,3 +24,5 @@ PRD §13 将代码许可证、题目/教程文字、社区投稿和外部测试/
 可选 Compose 模型镜像保留固定 llama.cpp 来源的 MIT 许可 `/opt/LICENSE.llama.cpp` 与固定 Qwen3-0.6B-GGUF 版本的 Apache-2.0 许可 `/opt/LICENSE.qwen`。源码、权重及许可下载均校验固定摘要，见 `scripts/build_compose_tutor.py`；不改变平台本身的待确认授权状态。
 
 `LicenseRef-Pending-Maintainer-Approval` 是开发状态标记，不是开放许可证。此项不阻止本地研发，但阻止宣称已经完成开源公开发布。
+
+NumPy/WASI format 4 随运行包保留上游 wasi-python 0.1.6 的完整组件许可 `numpy/LICENSES.txt`、固定源清单 `numpy/MANIFEST` 和发行摘要。条目覆盖嵌入的 CPython、NumPy 及其依赖；项目代码和教学内容仍按本页的维护者授权状态处理。[上游发行记录](https://pypi.org/project/wasi-python/0.1.6/)。

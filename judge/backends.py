@@ -35,6 +35,12 @@ def result_environment_label(environment, fingerprint=None):
             return ""
         target = environment["target"]
         return f"CUDA / {target['model']} / {target['driver']} / {profile['id']} / sha256:{fingerprint}"
+    if environment.get("evaluator") == "python-numpy-function-v1":
+        from judge.numpy_wasi import PROFILE
+
+        if environment.get("numpy") != PROFILE:
+            return ""
+        return f"CPython {PROFILE['python']} / NumPy {PROFILE['numpy']} / WASI · Wasmtime {environment['wasmtime']} · sha256:{environment['bundle']}"
     if environment.get("policy") == "wasi-functions-v2":
         return (
             f"CPython {environment['python']} / QuickJS {environment['quickjs']} / WASI · "

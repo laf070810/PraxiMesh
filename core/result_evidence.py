@@ -280,6 +280,20 @@ def verified_evidence(job):
             from core.gpu_evidence import verified
 
             return verified(job)
+        if job.version.data.get("evaluator") == "python-numpy-function-v1":
+            from judge.numpy_arrays import feedback
+            from judge.numpy_wasi import EVALUATOR, PROFILE
+
+            metrics = _verified(job, specialist=True)
+            if (
+                job.environment.get("policy") != "wasi-functions-v2"
+                or job.environment.get("numpy") != PROFILE
+                or EVALUATOR not in job.environment.get("evaluators", [])
+                or getattr(job, "budget_state", "legacy") != "consumed"
+            ):
+                raise InvalidResult("Missing numerical interpreter evidence.")
+            feedback(job.version, job.result, job.mode)
+            return metrics
         if job.version.data.get("evaluator") not in SPECIALISTS:
             return verified_metrics(job)
         metrics = _verified(job, specialist=True)
@@ -309,6 +323,13 @@ def is_formal_evidence(job):
 
 
 def safe_result(job):
+    if job.version.data.get("evaluator") == "python-numpy-function-v1":
+        from judge.numpy_arrays import feedback
+
+        try:
+            return feedback(job.version, job.result, job.mode)
+        except (ValueError, TypeError, KeyError, OverflowError, AttributeError, IndexError):
+            return {}
     if job.version.data.get("evaluator") == "cuda-kernel-v1":
         from core.gpu_evidence import environment_profile, public_feedback
 

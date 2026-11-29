@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ADDED = {
     ("core", "0004_gpu_resources"),
     ("core", "0005_gpu_admission_environment"),
+    ("core", "0006_workerhealth_numpy_ready"),
     ("showcase", "0002_shared_metric_scope"),
 }
 FRAMEWORK_TABLES = {"django_migrations", "django_content_type", "auth_permission"}
@@ -133,6 +134,10 @@ def upgraded_f(owned_pg, tmp_path):
         assert database._signature(item.name) == original
         upgraded = database._signature(target)
         assert set(upgraded["tables"]) - set(original["tables"]) == {"core_gpudevice"}
+        with database.connection(target) as session:
+            assert session.execute(
+                "SELECT count(*) FROM core_workerhealth WHERE numpy_ready"
+            ).fetchone() == (0,)
         projected = project_original_rows(database, target, original, framework_ids)
         assert projected == {
             table: {key: value[key] for key in ("bytes", "sha256")}
@@ -165,7 +170,14 @@ def upgraded_f(owned_pg, tmp_path):
 def test_f_copy_upgrade_preserves_private_rows_and_old_writer_defaults(upgraded_f):
     state = upgraded_f
     item = state.item
+    with item.runtime(state.target, "worker") as worker:
+        assert worker.execute(
+            "INSERT INTO core_workerhealth (id,checked_at,ready,fingerprint) VALUES (%s,now(),true,%s) RETURNING numpy_ready",
+            ("old-worker-" + uuid.uuid4().hex, "a" * 64),
+        ).fetchone() == (False,)
     with item.runtime(state.target, "web") as web:
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            web.execute("UPDATE core_workerhealth SET numpy_ready=true WHERE false")
         # The old INSERT omits the new field and must retain its old public scope.
         row = web.execute(
             "INSERT INTO showcase_sharedresult "

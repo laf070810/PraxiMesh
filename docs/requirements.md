@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。当前发布包提供 26 道 CPU 题和 2 道经独占单卡验收的 CUDA 题。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
+更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。当前源码的新安装提供 27 道 CPU 题和 2 道 CUDA 题。已验收的旧四镜像包 `d95a8bc` 提供 26 道 CPU 题和相同的两道 CUDA 题。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -58,6 +58,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 分批结果
 
+- 2026-11-29 R-02/06/08/16。PRD §2.2 B 的 Attention 学习流程接入真实 NumPy/WASI：使用两个公开例子和五个受保护例子验证参考实现，四个错解分别在形状、归一化方向、缩放或数值稳定性上失败。旧 WASI 运行包保留原题能力。[数值契约](adr/103-numpy-wasi-functions.md)。
 - 2026-11-29 R-09/16。独立 Compose 的公开升级命令已用冻结四镜像包从 `7a12f93` 切到 `d95a8bc`。原地址、原会话、真实 CPU/CUDA 正误评测及本地 AI 通过；两次 SIGKILL 后保留原 worker 和在目标库上完成的账号删除。另一个 CPU 站点通过真实新增索引升级，失败迁移可恢复旧库并继续提交。[原站点维护与切换](acceptance-compose-postgres.md#compose-site-upgrade)。
 - 2026-11-29 R-09。PostgreSQL Compose 已提供跨版本数据库副本迁移命令。相同 schema、实际新增索引、原子迁移失败与错站拒绝均已在冻结镜像上实测。原会话和草稿在目标版本可读写，原备份保留。[副本升级验收](acceptance-compose-postgres.md#upgrade-copy)。
 - 2026-11-29 R-02/09/16：题卡渲染改为公开摘要投影，真实八客户端浏览 p95 从 1.2603 秒降至 0.1768 秒。修复提交 `d95a8bc` 的冻结制品完成两次 24 项 GPU 自检、两题 API、本地模型、在线数据库备份实际恢复、原卷重建及重建后正式提交。当前制品与旧版的结果各自保留。[当前制品](acceptance-compose-postgres.md#current-package)、[HTTPS 负载](acceptance-hosted-ci.md)。

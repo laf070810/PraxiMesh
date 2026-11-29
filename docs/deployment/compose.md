@@ -2,11 +2,11 @@
 
 [部署方案选择](README.md) · 适合个人或小规模自部署；首次启动、AI、端口、数据和日常命令都在本页。
 
-默认入口包含 Web、七种真实 CPU/WASI 评测器、账号和学习记录、项目、社区、组织、挑战及中英界面。可选覆盖文件增加本地 CPU AI 辅导。默认 Compose 不包含 GPU 评测；独立 GPU 容器入口及当前硬件验收状态见[方案选择](README.md)和[需求追踪](../requirements.md)。
+默认入口包含 Web、八种真实 CPU/WASI 评测器（含 NumPy）、账号和学习记录、项目、社区、组织、挑战及中英界面。可选覆盖文件增加本地 CPU AI 辅导。默认 Compose 不包含 GPU 评测；独立 GPU 容器入口及当前硬件验收状态见[方案选择](README.md)和[需求追踪](../requirements.md)。
 
 ## 启动与使用
 
-需要 Linux x86_64 的 Docker Engine、Docker Compose 和可访问固定依赖来源的构建网络。宿主无需 Python、WASI、模型服务或 Docker socket 挂载。基础运行建议留出 3 GiB 可用内存，带 AI 建议 6 GiB；首次构建还需编译工具链、约数 GB 磁盘与下载时间，后续复用 Docker 构建缓存。构建继承宿主的 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY`，不将代理写进运行镜像；代理必须能从构建容器访问。
+需要 Linux x86_64 的 Docker Engine、Docker Compose 和可访问固定依赖来源的构建网络。宿主无需 Python、WASI、模型服务或 Docker socket 挂载。首次从源码构建 NumPy 运行库建议至少留出 4 GiB 可用内存，基础运行建议留出 3 GiB 可用内存，带 AI 建议 6 GiB；首次构建还需编译工具链、约数 GB 磁盘与下载时间，后续复用 Docker 构建缓存。构建继承宿主的 `HTTP_PROXY`、`HTTPS_PROXY`、`ALL_PROXY`、`NO_PROXY`，不将代理写进运行镜像；代理必须能从构建容器访问。
 
 ```sh
 # Web + 真实评测
@@ -26,7 +26,7 @@ docker compose logs -f worker
 curl http://127.0.0.1:8000/health/
 ```
 
-就绪响应包含 `"evaluation": "available"`。探针失败会保留不可用状态并输出具体失败；不跳过检查、不生成假记录，也不在宿主直接运行学员代码。worker 无网络，解释器只通过 WASI 能力接口执行，平台保留预期结果。每次重启重新检查；24 小时 receipt 过期后 worker 退出，Compose 重启并重跑检查，期间新提交关闭。
+就绪响应包含 `"evaluation": "available"`。NumPy 题还会检查 worker 的数值运行库与独立自检结果。旧版格式 3 运行包可继续处理原 CPU 题。探针失败会保留不可用状态并输出具体失败；不跳过检查、不生成假记录，也不在宿主直接运行学员代码。worker 无网络，解释器只通过 WASI 能力接口执行，平台保留预期结果。每次重启重新检查；24 小时 receipt 过期后 worker 退出，Compose 重启并重跑检查，期间新提交关闭。
 
 默认绑定 `0.0.0.0:8000`。端口可用 `PRAXIMESH_PORT=8001` 调整；仅本机使用可设 `PRAXIMESH_BIND=127.0.0.1`。显式设置 `APP_ALLOWED_HOSTS` 时，保留 `127.0.0.1` 供健康检查。部署配置写入本机 `.env`，不要提交。基础配置关闭 Django 调试详情。
 

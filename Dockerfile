@@ -70,14 +70,20 @@ COPY judge/__init__.py judge/wasi_policy.py judge/javascript_bridge.c ./judge/
 COPY vendor ./vendor
 RUN python scripts/build_compose_wasi.py
 
+FROM wasi-build AS numpy-build
+COPY scripts/build_numpy_wasi.py ./scripts/
+COPY judge/wasi.py judge/sandbox.py judge/numpy_wasi.py ./judge/
+RUN python scripts/build_numpy_wasi.py --base /build/wasi --base-sha256 "$(cat /build/wasi.sha256)" --output /build/wasi-numpy \
+    && sha256sum /build/wasi-numpy/manifest.json | cut -d ' ' -f 1 > /build/wasi-numpy.sha256
+
 FROM runtime AS compose-web
-COPY --from=wasi-build /build/wasi.sha256 /opt/praximesh/wasi.sha256
+COPY --from=numpy-build /build/wasi-numpy.sha256 /opt/praximesh/wasi.sha256
 CMD ["python", "-m", "core.selfhost", "web"]
 
 FROM compose-web AS compose-worker
 USER 0:0
 RUN python -m pip install --require-hashes -r requirements-judge.lock
-COPY --from=wasi-build /build/wasi /opt/praximesh/wasi
+COPY --from=numpy-build /build/wasi-numpy /opt/praximesh/wasi
 USER 65532:65532
 CMD ["python", "-m", "core.selfhost", "worker"]
 

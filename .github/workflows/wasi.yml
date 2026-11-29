@@ -23,11 +23,12 @@ jobs:
         run: .venv/bin/playwright install chromium
       - name: Verify browser rendering before building and probing WASI
         run: .venv/bin/python -m tests.browser_runtime
-      - name: Build pinned trusted Python and JavaScript interpreters
+      - name: Build pinned Python, JavaScript and NumPy WASI interpreters
         run: |
           .venv/bin/python scripts/build_wasi.py --output var/wasi-python --workdir "$RUNNER_TEMP/wasi-build" --jobs 4
           curl --fail --location --max-time 60 --output "$RUNNER_TEMP/quickjs.tar.xz" https://bellard.org/quickjs/quickjs-2026-06-04.tar.xz
-          .venv/bin/python scripts/build_functions_wasi.py --python-bundle var/wasi-python --python-sha256 "$(sha256sum var/wasi-python/manifest.json | cut -d ' ' -f 1)" --sdk-archive "$RUNNER_TEMP/wasi-build/wasi-sdk-24.0-x86_64-linux.tar.gz" --quickjs-archive "$RUNNER_TEMP/quickjs.tar.xz" --workdir "$RUNNER_TEMP/functions-build" --output var/wasi-functions
+          .venv/bin/python scripts/build_functions_wasi.py --python-bundle var/wasi-python --python-sha256 "$(sha256sum var/wasi-python/manifest.json | cut -d ' ' -f 1)" --sdk-archive "$RUNNER_TEMP/wasi-build/wasi-sdk-24.0-x86_64-linux.tar.gz" --quickjs-archive "$RUNNER_TEMP/quickjs.tar.xz" --workdir "$RUNNER_TEMP/functions-build" --output var/wasi-functions-base
+          .venv/bin/python scripts/build_numpy_wasi.py --base var/wasi-functions-base --base-sha256 "$(sha256sum var/wasi-functions-base/manifest.json | cut -d ' ' -f 1)" --output var/wasi-functions
           printf 'JUDGE_BACKEND=wasi\n' >> "$GITHUB_ENV"
           printf 'JUDGE_WASI_BUNDLE=%s/var/wasi-functions\n' "$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
           printf 'JUDGE_WASI_SHA256=%s\n' "$(sha256sum var/wasi-functions/manifest.json | cut -d ' ' -f 1)" >> "$GITHUB_ENV"

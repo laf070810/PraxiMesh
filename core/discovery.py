@@ -7,6 +7,7 @@ from core.resources import reservation_units
 
 EVALUATORS = {
     "python-function-v1": _("Python 函数"),
+    "python-numpy-function-v1": _("NumPy 矩阵函数"),
     "python-object-api-v1": _("Python 库/API"),
     "javascript-function-v1": _("JavaScript 函数"),
     "python-stdio-v1": _("Python 完整程序"),
@@ -17,18 +18,20 @@ EVALUATORS = {
 }
 RUNTIMES = {
     "python-wasi": "Python 3.14.9 / WASI",
+    "numpy-wasi": "NumPy 2.5.4 / WASI",
     "javascript-wasi": "JavaScript / QuickJS / WASI",
     "python-gvisor": "Python 3.11.15 / gVisor",
     "cuda-gvisor": "CUDA / NVRTC / gVisor",
 }
 LIBRARIES = {
     "python-stdlib": _("Python 基础标准库"),
+    "numpy": "NumPy",
     "javascript-builtins": _("JavaScript 内置对象"),
     "cuda-device": _("CUDA 设备内置函数"),
 }
 
 
-def metadata(version, *, gpu_supported=None):
+def metadata(version, *, gpu_supported=None, numpy_supported=None):
     evaluator = version.data["evaluator"]
     if evaluator == "cuda-kernel-v1":
         if gpu_supported is None:
@@ -53,6 +56,13 @@ def metadata(version, *, gpu_supported=None):
     if supported and settings.JUDGE_BACKEND == "gvisor":
         runtime = "python-gvisor"
     library = "python-stdlib" if python else "javascript-builtins"
+    if evaluator == "python-numpy-function-v1":
+        from core.queue import worker_available
+
+        runtime, library = "numpy-wasi", "numpy"
+        supported = settings.JUDGE_BACKEND == "wasi" and (
+            worker_available(numpy_required=True) if numpy_supported is None else numpy_supported
+        )
     return {
         "evaluator_label": EVALUATORS.get(evaluator, evaluator),
         "runtime": runtime,

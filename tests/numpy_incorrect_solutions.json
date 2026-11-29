@@ -1,0 +1,20 @@
+{
+  "numpy-scaled-dot-product-attention": [
+    {
+      "mistake": "返回权重而非加权值",
+      "source": "import numpy as np\n\n\ndef solve(q, k, v):\n    scores = (q @ k.T) / np.sqrt(q.shape[1])\n    weights = np.exp(scores - scores.max(axis=1, keepdims=True))\n    return weights / weights.sum(axis=1, keepdims=True)\n"
+    },
+    {
+      "mistake": "沿查询轴归一化",
+      "source": "import numpy as np\n\n\ndef solve(q, k, v):\n    scores = (q @ k.T) / np.sqrt(q.shape[1])\n    weights = np.exp(scores - scores.max(axis=1, keepdims=True))\n    return (weights / weights.sum(axis=0, keepdims=True)) @ v\n"
+    },
+    {
+      "mistake": "遗漏缩放因子",
+      "source": "import numpy as np\n\n\ndef solve(q, k, v):\n    scores = (q @ k.T)\n    weights = np.exp(scores - scores.max(axis=1, keepdims=True))\n    return (weights / weights.sum(axis=1, keepdims=True)) @ v\n"
+    },
+    {
+      "mistake": "直接对大分数取指数",
+      "source": "import numpy as np\n\n\ndef solve(q, k, v):\n    scores = (q @ k.T) / np.sqrt(q.shape[1])\n    weights = np.exp(scores)\n    return (weights / weights.sum(axis=1, keepdims=True)) @ v\n"
+    }
+  ]
+}

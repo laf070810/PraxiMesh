@@ -269,6 +269,7 @@
         "evaluator": {
           "enum": [
             "python-function-v1",
+            "python-numpy-function-v1",
             "javascript-function-v1",
             "python-stdio-v1",
             "python-ml-linear-v1",
@@ -495,7 +496,7 @@
           "if": {
             "properties": {
               "evaluator": {
-                "const": "python-function-v1"
+                "enum": ["python-function-v1", "python-numpy-function-v1"]
               }
             }
           },

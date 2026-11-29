@@ -16,6 +16,7 @@ from pathlib import Path
 # -I intentionally excludes the script directory; add only our trusted package.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from judge import numpy_wasi  # noqa: E402
 from judge.sandbox import GUEST  # noqa: E402
 from judge.stdio import COMPILE_GUEST, PROGRAM_GUEST  # noqa: E402
 from judge.wasi_policy import (  # noqa: E402
@@ -56,9 +57,12 @@ def main():
 
     bundle = Path(sys.argv[1])
     language = sys.argv[3]
-    if language not in {"python", "javascript", "python-compile", "python-stdio"}:
+    if language not in {"python", "javascript", "python-compile", "python-stdio", "python-numpy"}:
         return 70
     module_name = "quickjs.cwasm" if language == "javascript" else "python.cwasm"
+    numerical = language == "python-numpy"
+    if numerical:
+        module_name = numpy_wasi.CACHE
     request = sys.stdin.buffer.read(INPUT + 1)
     if len(request) > INPUT:
         return 70
@@ -89,19 +93,27 @@ def main():
     with tempfile.TemporaryFile() as stdin:
         stdin.write(guest_input)
         stdin.seek(0)
-        with wasmtime.Engine(engine_config()) as engine:
+        with wasmtime.Engine(
+            numpy_wasi.numpy_engine_config() if numerical else engine_config()
+        ) as engine:
             # This native cache is produced from the fixed interpreter by our
             # trusted build, included in the pinned manifest, and verified by
             # the parent. NEVER deserialize a user-provided artifact.
             with wasmtime.Module.deserialize_file(engine, str(bundle / module_name)) as module:
-                with wasmtime.Store(engine) as store:
+                with wasmtime.Store(engine) as store, wasmtime.Linker(engine) as linker:
                     store.set_limits(
-                        memory_size=MEMORY, table_elements=20000, instances=1, tables=1, memories=1
+                        memory_size=MEMORY,
+                        table_elements=100000 if numerical else 20000,
+                        instances=1,
+                        tables=1,
+                        memories=1,
                     )
                     store.set_fuel(JAVASCRIPT_FUEL if language == "javascript" else FUEL)
                     wasi = wasmtime.WasiConfig()
                     wasi.env = []
-                    if language != "javascript":
+                    if numerical:
+                        numpy_wasi.configure_reactor(wasmtime, wasi, linker, bundle)
+                    elif language != "javascript":
                         wrapper = {
                             "python": GUEST,
                             "python-compile": COMPILE_GUEST,
@@ -126,25 +138,28 @@ def main():
                     wasi.stdout_custom = lambda data: capture(data, True)
                     wasi.stderr_custom = lambda data: capture(data, False)
                     store.set_wasi(wasi)
-                    with wasmtime.Linker(engine) as linker:
-                        linker.define_wasi()
-                        instance = linker.instantiate(store, module)
-                        os.write(2, b"R")  # Trusted readiness, never guest stderr.
-                        try:
-                            instance.exports(store)["_start"](store)
-                        except wasmtime.ExitTrap as exc:
-                            if exc.code:
-                                if language == "python-stdio":
-                                    return 75  # ALL nonzero learner exits are runtime errors.
-                                if language == "python-compile":
-                                    return {3: 73, 4: 74}.get(exc.code, 70)
-                                if language == "javascript":
-                                    return {3: 73, 4: 74, 5: 72, 70: 70}.get(exc.code, 75)
-                                return {3: 73, 4: 74}.get(exc.code, 75)
-                        except wasmtime.Trap as exc:
-                            if exc.trap_code == wasmtime.TrapCode.OUT_OF_FUEL:
-                                return 71
+                    linker.define_wasi()
+                    instance = linker.instantiate(store, module)
+                    exports = instance.exports(store)
+                    if numerical:
+                        exports["_initialize"](store)
+                    os.write(2, b"R")
+                    try:
+                        status = exports["run"](store) if numerical else exports["_start"](store)
+                    except wasmtime.ExitTrap as exc:
+                        status = exc.code
+                    except wasmtime.Trap as exc:
+                        if exc.trap_code == wasmtime.TrapCode.OUT_OF_FUEL:
+                            return 71
+                        return 75
+                    if status:
+                        if language == "python-stdio":
                             return 75
+                        if language == "python-compile":
+                            return {3: 73, 4: 74}.get(status, 70)
+                        if language == "javascript":
+                            return {3: 73, 4: 74, 5: 72, 70: 70}.get(status, 75)
+                        return {3: 73, 4: 74}.get(status, 75)
     # No trusted verdict comes from the guest; the controller validates and
     # compares this bounded raw return-value envelope.
     sys.stdout.buffer.write(output)

@@ -38,13 +38,14 @@ def configured_fingerprint():
     ).hexdigest()
 
 
-def worker_available():
+def worker_available(*, numpy_required=False):
     return (
         settings.JUDGE_ENABLED
         and WorkerHealth.objects.filter(
             ready=True,
             checked_at__gte=timezone.now() - timedelta(seconds=30),
             fingerprint=configured_fingerprint(),
+            **({"numpy_ready": True} if numpy_required else {}),
         ).exists()
     )
 
@@ -68,7 +69,10 @@ def available(version=None):
         return supports(version) and gpu_available()
     return (
         (version is None or supports(version))
-        and worker_available()
+        and worker_available(
+            numpy_required=version is not None
+            and version.data.get("evaluator") == "python-numpy-function-v1"
+        )
         and not QueueLock.objects.filter(id=1, pause_token__isnull=False).exists()
     )
 
@@ -88,6 +92,8 @@ def _compatible_pending(pending, devices):
         & ~Q(budget_policy=GPU_BUDGET_POLICY)
         & ~Q(version__data__evaluator=GPU_EVALUATOR)
     )
+    if not worker_available(numpy_required=True):
+        cpu &= ~Q(version__data__evaluator="python-numpy-function-v1")
     gpu = Q(
         evaluation_fingerprint__in=[device.fingerprint for device in devices],
         budget_policy=GPU_BUDGET_POLICY,
@@ -260,7 +266,7 @@ def enqueue(user, version, source, mode):
 
 
 @transaction.atomic
-def claim(fingerprint=None):
+def claim(fingerprint=None, *, numpy_ready=False):
     expire_jobs()
     # PostgreSQL supports SKIP LOCKED; SQLite IMMEDIATE serializes this transaction.
     from django.db import connection
@@ -273,6 +279,8 @@ def claim(fingerprint=None):
         .exclude(version__data__evaluator=GPU_EVALUATOR)
         .order_by("created_at")
     )
+    if not numpy_ready:
+        query = query.exclude(version__data__evaluator="python-numpy-function-v1")
     query = (
         query.select_for_update(of=("self",), skip_locked=True)
         if connection.features.has_select_for_update_skip_locked
