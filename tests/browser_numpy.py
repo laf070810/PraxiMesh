@@ -8,7 +8,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from browser_community import delete_account, launch_arguments, register
+from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
@@ -131,20 +131,7 @@ def main():
             expect(page.locator(".metric-list").first).to_contain_text("2 × 1")
             expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
             private_url = page.url
-            login = visitor.goto(private_url)
-            assert (
-                login
-                and login.status == 200
-                and visitor.url.startswith(base + "/accounts/login/?next=")
-            )
-            original_request = login.request.redirected_from
-            assert original_request and original_request.url == private_url
-            redirect = original_request.response()
-            assert (
-                redirect
-                and redirect.status == 302
-                and redirect.headers["location"].startswith("/accounts/login/?next=")
-            )
+            expect_login_redirect(visitor, base, private_url)
             page.locator(f'main a[href="{path}"]').click()
             page.locator('main a[href="/learn/scaled-dot-product-attention/"]').click()
             page.locator('main a.card[href="/learn/tutorial-attention-shapes/"]').click()

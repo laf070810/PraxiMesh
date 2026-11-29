@@ -119,7 +119,7 @@ sh /absolute/path/to/new-installation/compose.sh up --build -d
 
 沿用同一命令前缀，将末尾替换为 `ps`、`logs --tail 100`、`stop` 或 `up -d`。同版本重启保留原数据库与凭据，不重新导入目录。查看 `http://服务器IP:8000/health/`：`evaluation` 和 `gpu_evaluation` 分别说明 CPU 与 GPU 的当前可用性。GPU worker 使用原配置和任务记录，每次重新启动仍需完整检查；失败保留原状态，不能删除锁或任务记录来强行启动。
 
-GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker` 日志。确认原实例已经退出、设备重新空闲后，可用 `sh /absolute/path/to/new-installation/compose.sh start gpu-worker` 重启原容器；随后仍须等待完整检查与健康状态。不要在它仍运行时重复启动，或通过重新创建安装目录绕过失败。
+GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker` 日志。确认原实例已经退出、设备重新空闲后，可用 `sh /absolute/path/to/new-installation/compose.sh start gpu-worker` 重启原容器。Compose 也可能先启动原来的 `bootstrap` 容器。初始化完成的站点会核对已有数据库和权限，成功退出后才启动 GPU worker。等 `/health/` 的 `gpu_evaluation` 恢复为 `available` 后再提交。[原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
 
 安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
 

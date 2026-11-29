@@ -88,4 +88,10 @@ python scripts/practice.py --server https://your-instance.example status SUBMISS
 
 提交不接受客户端分数、测试结果、用户 ID 或环境指纹。新任务经过与网页相同的队列、版本和待处理额度检查。每账号每分钟最多 60 个已认证 API 请求，每来源地址每分钟最多 120 个认证尝试，正式入队另受现有每分钟 12 次提交额度和待处理任务上限约束。幂等重放不重复占用提交额度。浏览器 Cookie 不能单独授权这些接口，Bearer 令牌也不能替代网页的会话与 CSRF。
 
+<a id="submission-budgets"></a>
+
+查询 `GET /api/v1/submissions/<id>/` 时，`id` 标识这一次提交，`version_id` 和 `source_digest` 标识它使用的题目版本及其内容摘要，`evaluation_fingerprint` 标识评测环境。本人可登录网页，从这次提交的详情查看所交的代码。
+
+`resource_reservation` 给出这一次任务的预算策略、UTC 日期、预约单位数和结算状态。`cpu_budget` 和 `gpu_budget` 是读取时本人账号当天的用量。例如当日 GPU 限额为 1800 秒，已消耗 990 秒、无预约时剩余 810 秒。再消耗 180 秒后，读同一条历史提交也会显示剩余 630 秒。
+
 `formal_result` 仅表示服务器已完成一个有判定结果的正式提交，不等于 Accepted。服务故障、排队、运行中和 Run 均不是有效正式结果。接口返回的通过状态对应真实测试，公开成绩仍需要另行主动分享。

@@ -43,24 +43,29 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 - PRD §12：重大方案先留 RFC、决定更新 ADR；实现与证据同步；整体完成必须覆盖本表全部行及跨模块门槛。
 - PRD §13 的交付方式由维护者确定为先自部署，公开运营和许可证稍后决定。本机验收可选任一经核实空闲的显卡，每个站点绑定自己的物理 UUID。基础环境、正式两题与 GPU API 已有硬件验收，新安装提供对应练习。长期站点目标尚待确定。本地 CPU 模型已通过实际验收。当前 GitHub 仓库公开；公开实例的注册策略及平台、内容的具体授权由维护者另行决定。
 
-## 完整目标仍未通过的门槛
+<a id="remaining-gates"></a>
 
-2026-10-24 在 F 交付后复核 PRD、源码、冻结制品、原始测试与实际升级回执。该次运行代码、迁移、内容和测试与已验收 F 制品一致；差异仅为交付文档。F 清单和载荷重新校验通过，首次安装、七组扩展浏览器与 E→F 升级回执均通过且已清理。此复核不把历史测试当作当前全矩阵重新执行，也不把本地验收外推为公网运营成功。
+## 自部署交付与后续验收
+
+单机站点已经能提供 CPU 和 CUDA 真实判题、本地 AI 及成绩恢复。推荐包的两道 CUDA 题在经典与 containerd 镜像存储上均通过正常 API，学习者可在同一环境比较两份正确实现的计时。两次源码执行前的平台错误、原 worker 恢复及重试均保留在验收记录中。[一键启动](deployment/compose-postgres.md#full-site) · [制品与实测范围](acceptance-compose-postgres.md#current-package)
+
+| 后续事项 | 已验证的部分 | 还需要的条件 |
+| --- | --- | --- |
+| GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。独立临时站点也实际执行过部署 job 的 `status`、`apply`、`recover`，升级并核对了旧站数据。[托管 CI](acceptance-hosted-ci.md) · [本地部署 job](acceptance-f-current.md#runner-upgrade) | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
+| 长期目标站点（§8.2、AC-07） | 本机已验证独立数据库、回环 HTTPS、评测节点、备份恢复、升级与容量样本。[生产部署](deployment/production.md) | 指定长期主机，验证其服务监管、实际容量、证书续期、日志与备份保留，以及故障恢复。 |
+| 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人；若公开运营，还需确定域名、资源、治理和隐私政策。 |
+
+### 较早版本的核验范围
+
+2026-10-24 在题目反馈版交付后复核 PRD、源码、冻结制品、原始测试与实际升级回执。该次运行代码、迁移、内容和测试与已验收 F 制品一致；差异仅为交付文档。F 清单和载荷重新校验通过，首次安装、七组扩展浏览器与 E→F 升级回执均通过且已清理。此复核不把历史测试当作当前全矩阵重新执行，也不把本地验收外推为公网运营成功。
 
 2026-10-24 的后续开发指南增量（`a3e433c`、`9c823d9`）完善 README、AGENTS 和贡献说明，并修改 `scripts/release.py` 及对应测试，使未来源码包可包含 AGENTS，同时接受没有此文件的旧发布包。新虚拟环境中的锁定依赖安装、迁移、内容/译文/项目/挑战导入、健康检查与六个主要页面均实际通过；36 项发布检查及原 F 制品校验通过。应用代码、评测策略、迁移和题库仍与 F 一致；F 固定镜像未重建。证据见 `test-results/onboarding-final.json` 和 `test-results/onboarding-quickstart/result.json`。
 
-2026-11-15 获明确授权后，已实际运行旧 F 应用并完成到当前 CPU 包的整站升级，三项迁移、原数据与成绩保留、权限、HTTPS 浏览器及清理均通过，见[整站升级记录](acceptance-f-current.md)。旧 F 导入和成功升级缺口已关闭；以下项目继续保留。
+2026-11-15 获明确授权后，实际运行了 10 月题目反馈版，并升级到当次 CPU 包，三项迁移、原数据与成绩保留、权限、HTTPS 浏览器及清理均通过，见[整站升级记录](acceptance-f-current.md)。
 
 同日的[独立 GPU 站点验收](acceptance-gpu-site.md)已通过冻结版本的完整 worker 启动、候选队列、两题十四项普通 API、中英四种宽度的真实分享、双账号排名和撤回。CPU→GPU→GPU→CPU 正常流程、实际发布进程中断、原库恢复及开放后的新写入保留均已验证。原预检、控制器退出、OOM 标志和 PostgreSQL 锁冲突的失败与同一站点恢复记录继续保留；新 Compose 的独立结果另行记录，不能互相代替。
 
-| 未完成项 | 当前证据与限制 | 后续完成所需条件 |
-| --- | --- | --- |
-| GPU 题型（§2.2 C、§4.2/4.4、R-16） | [G1](acceptance-g1.md)、[G2](acceptance-g2.md) 有早期单卡正确性与故障实测；当前 worker、持久成绩、健康准入、CUDA 候选内容、编辑和分享已接入。[G42](acceptance-g42.md) 通过统一四镜像制品检查，[G56](acceptance-g56.md) 实现内部完整发布恢复编排，后续真实公共命令已通过。[G57](acceptance-g57.md) 的 77 项真实 PostgreSQL 检查及 [G59](acceptance-g59.md) 的当前 CPU 发布矩阵通过；设备和成绩的模型结果不代表当前 GPU 路径或性能通过。分批实现与原始失败记录保留在下方。 | 2026-11-15 已获维护者重新授权使用 GPU 0，[本地 GPU 命令](deployment/local-gpu.md)两轮完整启动及公开样例已通过。两题正式 API、计时分享、CPU→GPU→GPU→CPU、实际进程中断、原库恢复与新写入保留已通过，公共 `apply/recover` 已接通；新安装默认提供已验收两题，独立 GPU Compose 已通过同版本重建、原地址跨版本升级与中断恢复。长期节点须在其本机验收。[Compose 实测](acceptance-compose-postgres.md#compose-site-upgrade)。 |
-| 专用部署 runner 与 CD（§8.2、R-09） | 主分支 `9efa7b7` 的 GitHub 应用和 WASI 检查均通过。在临时站点执行原始部署 job 的 `status/apply/recover`，旧 F 数据升级成功，恢复后同一数据库的 55 张业务表摘要相同。[托管 CI](acceptance-hosted-ci.md)、[本地部署 job](acceptance-f-current.md#runner-upgrade)。 | 按 [CI 指南](deployment/ci.md)接入受信运维仓库与长期目标节点，设置分支和 environment，再由 GitHub 实际派发状态、发布与恢复操作。部署 runner 只需 CPU。 |
-| 目标站点运维（§8.2/8.4、AC-07） | 本地固定镜像、回环 HTTPS、备份恢复、升级与容量样本已验证；没有指定长期部署目标。 | 在目标主机验收服务监管、容量、公有证书与续期、日志/备份保留和故障恢复。公开运营仍按维护者决定后续处理。 |
-| 开源与公开发布政策（§1、§8.3、§13） | `LICENSES.md` 仍为待确认状态；`SECURITY.md` 尚无正式私密报告渠道和负责人。维护者明确先交付自部署、公开运营及许可证后定。 | 维护者确认代码/内容/投稿授权，以及需要公开运营时的品牌、资源、治理、隐私和安全响应安排。开发者不能代为批准这些事项。 |
-
-2026-10-24 的硬件/运行时查询仅为只读，没有执行 GPU 工作负载或修改共享主机。原始复核见 `test-results/f-completion-external.json` 和 `f-completion-audit.json`。当前不能将完整 PRD 目标标为完成；已确认的自部署功能与制品继续可供本地使用。
+2026-10-24 的硬件/运行时查询仅为只读，没有执行 GPU 工作负载或修改共享主机。原始复核见 `test-results/f-completion-external.json` 和 `f-completion-audit.json`。
 
 2026-10-24 开发指南交付后的只读查询记录在 `test-results/post-onboarding-blockers-1.json`；其中无远端的历史条件已被 2026-10-30 的 GitHub 接入解除。CPU 委派缺口随后由维护者修复，实际限额结果见 `test-results/cpu-controller-restored/result.json`。候选 runsc 的精确驱动版本列表检查见 `test-results/gpu-runtime-preflight/result.json`；后续单卡 CUDA 样例与实际节流已通过，范围及失败修正见 [RFC-018](rfcs/018-gpu-environment-probe.md)。nvproxy 会将受支持的 GPU 调用转交宿主 NVIDIA 驱动，驱动本身仍在信任边界内，详见 [gVisor GPU 官方指南](https://gvisor.dev/docs/user_guide/gpu/)。
 

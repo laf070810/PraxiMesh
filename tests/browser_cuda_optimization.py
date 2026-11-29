@@ -11,7 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import django
-from browser_community import delete_account, launch_arguments, register
+from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
 from browser_practice_history import check_history
 from browser_runtime import launch_chromium
@@ -118,7 +118,7 @@ def run_lab(api, out, browser, password, username, exercise, report):
             visitor.locator(f'a[href="{LESSON}"]').click()
             expect(visitor.locator("h1")).to_have_text("Tile a matrix product in shared memory")
             assert visitor.evaluate("document.documentElement.scrollWidth <= innerWidth")
-            assert guest.request.get(base + comparison, max_redirects=0).status == 302
+            expect_login_redirect(visitor, base, base + comparison)
         report.update(private_comparison=True, displayed_difference_ms=str(difference))
         atomic_json(out / "result.json", report)
         delete_account(account, base)

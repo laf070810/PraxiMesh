@@ -1,8 +1,6 @@
 # 独立临时站点的 GPU 发布验收
 
-更新：2026-11-16。**公共 GPU 发布/恢复命令已通过本页所列临时站点验收。** 独立 GPU Compose、正式题库发布及目标站点仍须分别完成。本文记录 [RFC-026](rfcs/026-gpu-site-hardware-rehearsal.md) 的实际检查；[本地 GPU 公开样例](acceptance-gpu0-startup.md)另有独立结果。
-
-当前进展：内部完整启动、两题正式 API、计时分享、worker 丢失恢复和不同发布包升级的两处协调器中断已通过。`3193c35` 的公共命令首次因外部 Slurm 占用退出并恢复原 CPU 代；之后在重新确认空闲的 GPU 0 上完成成功流程。原失败保留，完整 PostgreSQL/GPU Compose 继续独立验收。
+本页记录发布协调器在独立 PostgreSQL/HTTPS 站点上的真实 GPU 激活、恢复、代际升级与回到 CPU 的结果。11 月 16 日的公开命令已通过本页所列验收。选择单机 Docker Compose 的维护者可直接使用单卡 GPU、CPU 和本地 AI 的[启动手册](deployment/compose-postgres.md#full-site)。对应发布包、题库及备份恢复结果见[Compose 整站记录](acceptance-compose-postgres.md#current-package)，专用长期节点与 GitHub 部署 runner 的进度见[后续验收](requirements.md#remaining-gates)。
 
 <a id="public-command-success"></a>
 
@@ -241,6 +239,6 @@ worker 崩溃验收的首个普通 API 任务因观察端轮询触发限流而�
 
 该提交的[应用 CI](https://github.com/laf070810/PraxiMesh/actions/runs/43727147123)与[完整 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/43727147122)均已成功。
 
-## 待完成的真实范围
+## 本页的验收范围
 
-正式任务中的 worker 丢失、原预约清理、不同发布包升级、首次候选曝光确认丢失及开放前原库恢复均已有上述固定版本的实际结果。公共 `apply/recover` 入口正在独立分支验证，完整 PostgreSQL/GPU Compose 站点仍待实现与验收；仍按[需求追踪](requirements.md)保留未完成项，不从内部流程通过推断所有部署入口均已交付。
+正式任务中的 worker 丢失、原预约清理、不同发布包升级、首次候选曝光确认丢失及开放前原库恢复，均有上述冻结版本的实际结果。公开 `apply`、`recover` 命令的成功与失败回退已分别记录。[公共命令实测](#public-command-success) · [单机 Compose 实测](acceptance-compose-postgres.md#current-package) · [目标主机与部署 runner](requirements.md#remaining-gates)

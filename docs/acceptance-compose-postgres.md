@@ -131,7 +131,11 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 
 从归档启动独立 PostgreSQL、Web 和 CPU worker 后，140 项 WASI 启动检查、真实提交与排空恢复通过。中文和英文访客在 320 和 1440 像素宽度下用键盘检索、按领域与类型筛选、翻页并直接打开教程；题库切换语言后保留精确标签和关键词。浏览器关闭 JavaScript 运行了这四组流程。独立 Caddy HTTPS 站点也通过同样的检索旅程及真实 NumPy 正误提交。8 个并发客户端各轮访问 120 次，空闲与评测运行期间的浏览 p95 分别为 0.1998、0.2211 秒。[原 F 应用升级](acceptance-f-current.md#discovery-upgrade)。
 
-同一四镜像在独立 PostgreSQL、CPU、GPU 和本地 AI 站点完成 140 项 CPU 与 24 项 GPU 启动检查。九项普通 CPU 任务得到预期结果。正式 CUDA API 验收开始前，设备完整进程表出现其他 Slurm 作业，GPU worker 随即隔离退出。原容器和安装保留，暂停时已有 9 项提交、0 项未完成、0 个物理预约。该站点的中英文检索、NumPy 公开 Run 与正式正误提交、真实 CPU 辅导均已通过。8 并发的 120 次组合检索 p95 为 0.2768 秒。两题的 CUDA API、实际重启后的检验及本版物理备份仍待独占窗口。[共享节点分配](deployment/compose-postgres.md#slurm-gpu)。
+同一四镜像在独立 PostgreSQL、CPU、GPU 和本地 AI 站点完成 140 项 CPU 与 24 项 GPU 启动检查。九项普通 CPU 任务得到预期结果。正式 CUDA API 验收开始前，设备完整进程表出现其他 Slurm 作业，GPU worker 隔离退出。暂停时已有 9 项提交、0 项未完成、0 个物理预约。该站点的中英文检索、NumPy 公开 Run 与正式正误提交、真实 CPU 辅导均已通过。8 并发的 120 次组合检索 p95 为 0.2768 秒。[共享节点分配](deployment/compose-postgres.md#slurm-gpu)
+
+GPU 0 空闲后，原 worker 重新通过 24 项启动检查。向量和矩阵两题共得到 2 次正确公开 Run、6 次正确 Submit、6 次错解 Submit。独立恢复的 PostgreSQL 备份保留了 2 个账号、7 份草稿和 23 条提交。停用评测后，CPU 和 GPU 拒绝新任务，队列与物理预约均清空。
+
+收尾检查最初要求一次性初始化服务也保留首次启动时间。Compose 重启原 GPU worker 时会先运行其初始化依赖。这次仍是原容器，原命令正常退出，随后才启动 GPU worker。复查核对了六个容器的完整身份、启动记录与备份摘要，随后清理了临时容器、卷和网络，停用专用 Docker，并确认原 8000 站点的三个服务健康。最初的断言结果和独立复查分别在 `test-results/discovery-2026-11-29/hardware/resumed-result.json` 与 `terminal-closure-20261130/result.json`。
 
 <a id="attention-selfhost-package"></a>
 

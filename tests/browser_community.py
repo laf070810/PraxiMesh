@@ -12,7 +12,7 @@ import secrets
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 from browser_runtime import launch_chromium
 from browser_smoke import editor
@@ -34,6 +34,19 @@ def launch_arguments(base, pin):
     # This exact ephemeral key is the sole test exception, as in browser_smoke.py.
     # Never disable TLS verification for a context or install system trust.
     return ["--ignore-certificate-errors-spki-list=" + pin]
+
+
+def expect_login_redirect(page, base, private_url):
+    """Follow a private link in Chromium and verify both the redirect and its destination."""
+    response = page.goto(private_url)
+    destination = "/accounts/login/?" + urlencode(
+        {"next": private_url.removeprefix(base)}, safe="/"
+    )
+    assert response and response.status == 200 and page.url == base + destination
+    request = response.request.redirected_from
+    assert request and request.url == private_url
+    redirect = request.response()
+    assert redirect and redirect.status == 302 and redirect.headers["location"] == destination
 
 
 def login(page, base, username, password):
