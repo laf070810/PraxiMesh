@@ -159,14 +159,45 @@ def fresh(engine, journal, config):
         connection.finish()
     controller = read_report(engine, service, "transport", time.monotonic() + 5)
     assert controller["completed"] is True and len(controller["cleanup"]) == 1
+    original = journal.load()
     result = journal.recover()
     gone(processes)
     assert journal.load() is None
+    journal.confirm_removed(original, result)
+    replacement_id = None
+    if config["phase"] == "replacement":
+        replacement = RuntimeContainerService(
+            journal.guard,
+            config["job"],
+            config["reservation"],
+            engine=engine,
+            image=config["image"],
+        )
+        replacement.owner, replacement.name = original["owner"], original["name"]
+        try:
+            replacement.start(
+                ["/bin/sleep", "30"], deadline=time.monotonic() + 40, on_tick=lambda: None
+            )
+            replacement_id = replacement.container_id
+            assert replacement_id != original["container_id"]
+            try:
+                journal.confirm_removed(original, result)
+            except SandboxUnavailable:
+                assert replacement.inspect()["running"] and journal.load() is None
+            else:
+                raise AssertionError("Cleanup confirmation accepted a same-name replacement")
+        finally:
+            if replacement.container_id is not None:
+                replacement.stop()
+                replacement.remove()
+        journal.confirm_removed(original, result)
     return {
         "container": service.container_id,
         "result": result,
         "guest_cleanup": controller["cleanup"],
         "process_tree_gone": True,
+        "original_removal_rechecked": True,
+        "same_name_replacement_refused": replacement_id,
         "nonce": status["nonce"],
     }
 

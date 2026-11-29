@@ -48,6 +48,7 @@ class KernelTask:
         self.used = self.finishing = False
         self.fault_observation = False
         self.status = self.record = self.cleanup = None
+        self._removed_record = None
 
     def original_record(self):
         record = self.journal.load()
@@ -69,16 +70,27 @@ class KernelTask:
         return record
 
     def recover(self):
-        if self.original_record() is None:
+        if self._removed_record is not None:
+            self.journal.confirm_removed(self._removed_record, self.cleanup)
             return
-        self.cleanup = self.journal.recover()
+        record = self.original_record()
+        if record is None:
+            return
+        cleanup = self.journal.recover()
         if (
-            self.cleanup is None
-            or self.cleanup.get("removed") is not True
-            or self.cleanup.get("ready") is not False
+            cleanup is None
+            or cleanup.get("removed") is not True
+            or cleanup.get("ready") is not False
+            or (
+                record["container_id"] is not None
+                and cleanup.get("container") != record["container_id"]
+            )
             or self.journal.load() is not None
         ):
             raise SandboxUnavailable("Kernel task cleanup was not confirmed")
+        self.cleanup = cleanup
+        if record["container_id"] is not None:
+            self._removed_record = deepcopy(record)
 
     def run(self, request, *, deadline, on_begin, on_tick):
         if self.used:

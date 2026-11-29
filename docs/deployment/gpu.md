@@ -322,6 +322,10 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 记录在 `test-results/px-container-journal-*/result.json`，应检查每项中断位置、原调用清理、归档、新调用及最终 `passed`；各场景的 `recovery.log` 保留恢复子进程输出。持久记录不是启动 receipt，恢复结果为 `ready: false`；后续生产 worker 仍须完成设备和数据库恢复。该入口不部署常驻 worker。设计见 [ADR-040](../adr/040-durable-container-ownership.md)，初次及当前预算兼容检查分别见 [G24](../acceptance-g24.md)和 [G28](../acceptance-g28.md)。
 
+在 `f663a89` 单卡站点，一次矩阵错解在源码发出前遇到平台故障。原容器已按完整 ID 移除，外层清理再次查找活动记录，遮住了最初异常。初始触发条件仍未知。在同一站点重启原 worker 后，24 项启动检查通过，设备预约经正常恢复释放。原提交保留 `internal_error`，重新提交的错解取得 `wrong_answer`。原始记录与恢复结果分别在 `test-results/cuda-optimization-2026-11-29/hardware/`、`resume1/`。
+
+含修复的 worker 在重复清理时只读核对同一调用的归档、完整容器 ID 和名称，然后继续原异常处理。2026-11-30 的 260 项组件回归、53 项 PostgreSQL 检查通过。真实 CPU 容器的七种中断或恢复场景均复核了原归档，其中一次在同名容器运行时拒绝确认，并在该容器正常清理后重新核对通过。完整记录在 `test-results/px-container-journal-cfb8d46e6dcf/result.json`，其中 `gpu_executed` 为 `false`。修复后的镜像和硬件验收按各自提交记录。[恢复决策](../adr/108-confirm-original-task-cleanup.md)
+
 <a id="container-transport"></a>
 
 ## 不占 GPU 的容器控制通信检查

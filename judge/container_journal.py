@@ -419,6 +419,29 @@ class ContainerJournal:
             "history": history,
         }
 
+    def confirm_removed(self, original, cleanup):
+        """Recheck this invocation's completed cleanup without touching a replacement."""
+        active = self.load()
+        device = self.guard.device_uuid
+        validate_record(original, self.identity, device)
+        history = device + "." + original["arguments"][2] + ".done.json"
+        removed = {**original, "phase": "removed"}
+        if (
+            original["container_id"] is None
+            or type(cleanup) is not dict
+            or cleanup.get("container") != original["container_id"]
+            or cleanup.get("history") != history
+            or cleanup.get("removed") is not True
+            or cleanup.get("ready") is not False
+            or active is not None
+            or self.read(history) != removed
+        ):
+            raise SandboxUnavailable("The original task cleanup can no longer be confirmed")
+        if RecoveryContainer(self, original).inspect() is not None:
+            raise SandboxUnavailable("The removed task container is still present")
+        if self.load() is not None or self.read(history) != removed:
+            raise SandboxUnavailable("Task records changed during cleanup confirmation")
+
     def close(self):
         if self.metadata_fd is not None:
             os.close(self.metadata_fd)

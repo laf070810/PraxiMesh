@@ -1,5 +1,9 @@
 # 变更记录
 
+## GPU 判题失败时保留原错误 · 2026-11-30
+
+- 修复内层已归档原容器时，外层再次清理会遮住最初异常的问题。worker 现在按同一任务的完整容器 ID 和归档复核，再隔离设备。运维人员可以查看原失败位置。[清理与恢复](docs/deployment/gpu.md#container-journal)
+
 ## Docker containerd 发布包 · 2026-11-29
 
 - 新增离线命令 `scripts/release.py for-containerd`。它为经典 CPU 和四镜像制品生成可按 OCI manifest 摘要导入的独立包，逐角色保留原配置、源码、执行契约及所有镜像层。[转换方法](docs/deployment/releases.md#containerd-release)

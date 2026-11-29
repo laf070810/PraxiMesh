@@ -352,6 +352,59 @@ def test_cancelled_begin_sends_no_source_and_recovers(flow):
     assert not source_sent(flow) and "outer-recovered" in flow.events
 
 
+@pytest.mark.parametrize("phase", ["created", "running"])
+def test_outer_error_cleanup_rechecks_the_removed_task_and_preserves_first_failure(
+    flow, monkeypatch, phase
+):
+    def cancel():
+        raise SandboxUnavailable("original prepare failure")
+
+    if phase == "created":
+        start = flow.task.service.start
+
+        def fail_after_create(*args, **kwargs):
+            start(*args, **kwargs)
+            flow.journal.record["phase"] = "created"
+            cancel()
+
+        monkeypatch.setattr(flow.task.service, "start", fail_after_create)
+
+    confirmations = []
+    monkeypatch.setattr(
+        flow.journal,
+        "confirm_removed",
+        lambda record, proof: confirmations.append((record, proof)),
+        raising=False,
+    )
+    with pytest.raises(SandboxUnavailable, match="original prepare failure"):
+        try:
+            flow.run(on_begin=cancel)
+        except SandboxUnavailable:
+            flow.task.recover()
+            raise
+    assert len(confirmations) == 1
+    record, proof = confirmations[0]
+    assert record["phase"] == phase
+    assert record["container_id"] == proof["container"] == flow.task.service.container_id
+    assert flow.events.count("outer-recovered") == 1 and not source_sent(flow)
+
+
+def test_first_cleanup_never_accepts_a_missing_record_for_a_started_task(flow, monkeypatch):
+    def lose_record():
+        flow.journal.record = None
+
+    def unexpected_confirmation(*_args):
+        pytest.fail("No completed cleanup belongs to this task")
+
+    monkeypatch.setattr(flow.journal, "confirm_removed", unexpected_confirmation, raising=False)
+    with pytest.raises(SandboxUnavailable, match="lost its original record"):
+        flow.run(on_begin=lose_record)
+    with pytest.raises(SandboxUnavailable, match="lost its original record"):
+        flow.task.recover()
+    assert flow.task.cleanup is None
+    assert "outer-recovered" not in flow.events and not source_sent(flow)
+
+
 @pytest.mark.parametrize("field", ["owner", "container_id", "device_spec", "phase"])
 def test_changed_record_never_sends_source_or_recovers_replacement(flow, field):
     def replace():

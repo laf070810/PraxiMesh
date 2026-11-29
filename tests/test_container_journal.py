@@ -240,6 +240,77 @@ def test_recovery_binds_lost_create_before_kill_and_archives_after_removal(journ
     )
 
 
+@pytest.mark.parametrize(
+    "change", [None, "missing", "archive", "proof", "active", "returned", "replacement", "daemon"]
+)
+def test_confirm_removed_only_observes_the_same_archived_container(journal, change):
+    service, state = intent(journal)
+    service.container_id = ID
+    service.record_created()
+    original = journal.load()
+    proof = journal.recover()
+    archive = journal.directory / proof["history"]
+    if change == "missing":
+        archive.unlink()
+    elif change == "archive":
+        journal.write(proof["history"], {**original, "phase": "created"})
+    elif change == "proof":
+        proof["container"] = "d" * 64
+    elif change == "active":
+        journal.write(journal.filename, original, create=True)
+    elif change in ("returned", "replacement"):
+        journal.engine.state = state
+        if change == "replacement":
+            state["Id"] = "e" * 64
+    elif change == "daemon":
+        journal.engine.identifier = str(uuid.uuid4())
+    before = len(journal.engine.calls)
+    if change:
+        with pytest.raises(SandboxUnavailable):
+            journal.confirm_removed(original, proof)
+    else:
+        journal.confirm_removed(original, proof)
+    assert all(
+        call[:2] in {("container", "inspect"), ("container", "ls")} or call[0] == "info"
+        for call in journal.engine.calls[before:]
+    )
+    expected_state = state if change in ("returned", "replacement") else None
+    assert journal.engine.state is expected_state
+
+
+@pytest.mark.parametrize("change", ["archive", "active", "daemon"])
+def test_confirm_removed_rechecks_state_after_observing_the_daemon(journal, monkeypatch, change):
+    service, _state = intent(journal)
+    service.container_id = ID
+    service.record_created()
+    original = journal.load()
+    proof = journal.recover()
+    run = journal.engine.run
+    observed = []
+
+    def change_after_lookup(*args, **kwargs):
+        response = run(*args, **kwargs)
+        if args[:2] == ("container", "ls"):
+            observed.append(args)
+            if change == "archive":
+                journal.write(proof["history"], original)
+            elif change == "active":
+                journal.write(journal.filename, original, create=True)
+            else:
+                journal.engine.identifier = str(uuid.uuid4())
+        return response
+
+    monkeypatch.setattr(journal.engine, "run", change_after_lookup)
+    before = len(journal.engine.calls)
+    with pytest.raises(SandboxUnavailable):
+        journal.confirm_removed(original, proof)
+    assert len(observed) == 1
+    assert all(
+        call[0] == "info" or call[:2] in {("container", "inspect"), ("container", "ls")}
+        for call in journal.engine.calls[before:]
+    )
+
+
 @pytest.mark.parametrize("change", ["id", "invocation", "arguments", "security", "privileged"])
 def test_replacement_or_config_drift_never_stops_a_container(journal, change):
     service, state = intent(journal)
