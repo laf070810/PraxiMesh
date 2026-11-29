@@ -1,8 +1,13 @@
 # 变更记录
 
+## 在做题页重新检查评测状态 · 2026-11-30
+
+- 评测器刚启动或维护暂停时，登录用户可以保留编辑器中尚未保存的代码，直接重新检查当前题目的评测状态。CPU、NumPy 和 CUDA 各用自己的准入条件。题目版本变化时，页面会提示保留代码并打开新版。[编辑器说明](docs/editor.md) · [部署排障](docs/deployment/operations.md#problem-readiness)
+
 ## 一条命令启动固定版本 Compose · 2026-11-30
 
 - `scripts/start_compose.py` 为新站按当前 Docker 的镜像存储、CPU 或单卡 CUDA 选择本地冻结包，也支持自建包。已有安装沿用原来的版本与私有配置。新安装从宿主选择自动端口，启用本地 AI 时支持构建专用代理。[启动方法](docs/deployment/compose-postgres.md#full-site)
+- Compose 和构建本地模型的 Buildx 子进程使用同一站点的 Docker 客户端与 socket。公开 Python 基础镜像因个人登录过期而拉取失败时，可对原安装重复启动命令。[构建排障](docs/deployment/compose-postgres.md#首次准备)
 
 ## GPU 判题失败时保留原错误 · 2026-11-30
 

@@ -6,6 +6,12 @@
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
 
+<a id="readiness-upgrade"></a>
+
+## 升级到支持做题页状态重查的 CPU 版本
+
+11 月 30 日，两个独立临时站点从 10 月题目反馈版升级到 `757dd04`。经典 Docker 与 containerd 各复制 58 张表和 33 个序列，分别核对 551 条和 552 条原有业务记录。两个站点均执行四项新增迁移，保留题库目录、原会话、令牌重放、题目反馈、私有记录、成绩与分享范围。升级后的 HTTPS 反馈和 CPU 判题通过，GPU 设备表保持空，测试资源清理通过。原始报告位于 `test-results/readiness-release-2026-11-30/f-upgrade/` 及同目录下的 `native-package/feedback-upgrade/`。
+
 <a id="task-cleanup-upgrade"></a>
 
 ## 升级到评测任务清理修复版
