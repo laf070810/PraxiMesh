@@ -226,6 +226,39 @@ STAGE="$HOME/praximesh-upgrade-$(date -u +%Y%m%dT%H%M%SZ)"
 
 演练归档只包含源备份时点的数据。当前站点后续发生的提交、草稿修改和账号删除仍在原库，站点切换需要维护窗口内的最终快照。[真实升级与故障验收](../acceptance-compose-postgres.md#upgrade-copy)。
 
+<a id="portable-recovery"></a>
+## 从转移到恢复机的文件演练
+
+要在原主机或原安装目录不可用时恢复数据库，在备份时同时保存私有恢复文件。下例从正在运行的固定版本 Compose 站点取在线备份。`SITE` 是原安装目录，`BACKUP` 是原站点之外的新私有目录。
+
+```sh
+BACKUP="$HOME/praximesh-backup-$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -m 700 "$BACKUP"
+.venv/bin/python scripts/compose_postgres_backup.py create \
+  --state "$SITE" --output "$BACKUP/cluster.tar" \
+  --recovery-record "$BACKUP/recovery.json"
+```
+
+需要停机切换前的最终数据时，改在下节的 `freeze` 命令添加 `--recovery-record "$WINDOW/recovery.json"`。它还会保存原库业务表和序列的冻结摘要。维护窗口中可以用相同参数重试。若在线备份中断在两个文件发布之间，保留已有的物理备份，用两个新文件名重新取一组。在线备份保存备份时点的数据，之后发生的修改和账号删除要在恢复计划中另行处理。
+
+将物理备份、同一次操作的 `recovery.json` 和原发布目录中的 `release.json`、`source.tar.gz`、`images.tar` 保存到独立故障域。另行记录命令输出中的备份摘要和 `recovery_record.sha256`，以及目标发布清单的可信摘要。`recovery.json` 含数据库角色密码与应用密钥，应与备份一起加密保管。恢复机上使用私有目录和 `0600` 文件。准备一个私有 rootless Docker，并备好原固定的 PostgreSQL 镜像。
+
+在恢复机上，从包含恢复命令的源码目录执行。各路径均可与原机不同。
+
+```sh
+TRANSFER=/absolute/private/recovery-inputs
+SOURCE="$TRANSFER/source-release"
+TARGET="$SOURCE"  # 同版本恢复。要演练升级，改为目标发布目录及对应摘要。
+DEST_SOCKET="$XDG_RUNTIME_DIR/docker.sock"
+.venv/bin/python scripts/upgrade_compose.py stage \
+  --recovery-record "$TRANSFER/recovery.json" --record-sha256 "$RECORD_SHA256" \
+  --source-release "$SOURCE" --backup "$TRANSFER/cluster.tar" --backup-sha256 "$BACKUP_SHA256" \
+  --release "$TARGET" --sha256 "$TARGET_SHA256" --docker-socket "$DEST_SOCKET" \
+  --output "$HOME/praximesh-restored-copy"
+```
+
+输出目录须尚未存在。`result.json` 记录源和目标版本、迁移、业务计数及已复验的 `cluster.tar`。同版本恢复还报告 `data_sha256`，覆盖表结构、业务行和序列。可以用上文的 `verify --keep-copy` 将输出备份打开为独立卷。该流程保留原始输入，日常站点继续使用自己的数据库、设备和路由。永久接替服务还需核对最后写入点、域名、节点和可选服务的配置。[恢复设计](../adr/104-portable-compose-recovery.md)
+
 <a id="freeze-source"></a>
 ## 维护窗口内冻结原站点
 

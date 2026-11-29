@@ -40,6 +40,18 @@
 
 另用 CPU 包按[首次准备](deployment/compose-postgres.md#首次准备)创建新 PostgreSQL Compose 站点，从生成的 `compose.sh` 启动。监控命令先读到空队列中的零份成绩，两个正式提交分别得到通过和答案错误。排空后读取到两份成绩、零项平台故障，暂停时提交返回 503。恢复后删除合成账号，成绩数回到零。自有项目容器及卷已清理，独立 daemon 已停止。[原 F 到此 CPU 包的 HTTPS 升级](acceptance-f-current.md#worker-observation-upgrade)。
 
+<a id="portable-application-recovery"></a>
+
+### 在另一套 Docker 恢复应用数据
+
+从冻结 CPU 包 `1333890` 创建合成账号、私有草稿和一份真实 accepted，删除第二个账号后，分别制作在线备份和维护窗口中的最终备份。停止来源站点全部服务并移开原安装目录。接收端使用另一套新建的 rootless Docker、独立数据目录、另存的发布包和两组转移文件。两套 Docker 位于同一物理主机。
+
+使用[异地恢复命令](deployment/compose-postgres.md#portable-recovery)，两份备份分别通过集群身份、36 项迁移、角色权限和同版本完整数据核对。最终备份的 59 张业务表、607 行和 33 个序列与来源冻结时相同。错误的恢复文件摘要、备份摘要、集群身份和冻结数据摘要均被拒绝，失败操作使用的容器和卷已清理。
+
+在恢复出的最终卷上，经内部网络启动原版本 Web 和 CPU worker。140 项真实 WASI 检查完成后，原会话能读原草稿和成绩，匿名访问受到限制，已删除账号仍缺席。随后修改草稿，并通过正常 HTTP 入口得到新的正式 accepted。接收端的容器、数据卷和测试 daemon 已清理。
+
+恢复原测试目录后，既有的 `stage --state` 入口也完成了真实副本迁移。为模拟来源故障，演练曾从维护命令之外重启原 PostgreSQL 容器。原站点的 `recover` 按启动身份检查拒绝开放；冻结库与原完整数据摘要一致，接收端的新增写入仅在副本中。来源合成站点经逐个身份核实后退役。两端的证据位于 `test-results/portable-compose-2026-11-29/`。生产路由接替和异机常驻服务仍待现场验收。
+
 <a id="discovery-package"></a>
 
 ## 支持中英检索的自部署制品

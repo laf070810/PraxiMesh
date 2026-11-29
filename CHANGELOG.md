@@ -1,5 +1,9 @@
 # 变更记录
 
+## 固定版本 Compose 的异地恢复 · 2026-11-29
+
+- 在线备份和最终冻结快照可同时导出私有恢复文件。接收端使用备份、恢复文件和冻结发布包，在独立 Docker 恢复数据库并检查角色和迁移。同版本恢复还比较全部业务表和序列。[恢复步骤](docs/deployment/compose-postgres.md#portable-recovery)
+
 ## 默认学习目录的英文内容 · 2026-11-29
 
 - 补齐 36 个知识节点和 18 道练习的英文版本，涵盖算法、统计、JavaScript、类与 API、工具调用和两道 CUDA 题。默认目录的 61 个知识节点及 29 道题现在都支持中英文。已有站点可按原目录选择[译文包](docs/deployment/README.md#catalog-translations)。

@@ -21,6 +21,7 @@ from scripts.compose_postgres_backup import (
     verify_backup,
 )
 from scripts.compose_readiness import public_health, worker_evidence
+from scripts.compose_recovery_record import verify_location, write_record
 from scripts.compose_site_services import SiteServices, command, fingerprint
 from scripts.compose_upgrade_resources import UpgradeError, locked_directory
 from scripts.deploy import atomic_json
@@ -621,5 +622,27 @@ def maintenance(options):
         if options.action == "resume":
             return site.resume_current(options.token)
         if options.action == "freeze":
-            return site.freeze(options.output, options.timeout, options.paused_token)
+            path = getattr(options, "recovery_record", None)
+            if path is not None:
+                verify_location(path)
+                if path.is_relative_to(options.state) or path == options.output / "source.json":
+                    raise UpgradeError(
+                        "Keep the recovery record outside the original installation and source report."
+                    )
+            result = site.freeze(options.output, options.timeout, options.paused_token)
+            if path is not None:
+                record = site.record
+                result["recovery_record"] = write_record(
+                    path,
+                    site.saved,
+                    record["source_release"],
+                    {
+                        **record["backup"],
+                        "site": site.site.spec["site_id"],
+                        "database": site.site.name,
+                        "system_identifier": record["system_identifier"],
+                    },
+                    data_sha256=record["data_sha256"],
+                )
+            return result
         return site.recover()

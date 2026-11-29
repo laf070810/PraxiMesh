@@ -76,12 +76,6 @@ def maintain(role, request):
                 raise ValueError("Runtime CONNECT privileges differ.")
             db._verify_permissions(site.name, connected=access.pop())
         db.freeze(site.name)
-        if role == "source" and request.get("expected_data_sha256"):
-            raw = json.dumps(
-                db._signature(site.name), sort_keys=True, separators=(",", ":")
-            ).encode()
-            if hashlib.sha256(raw).hexdigest() != request["expected_data_sha256"]:
-                raise ValueError("The final snapshot and the restored source data differ.")
         before, pending = migration_state()
         if role == "target":
             if before != request["previous_migrations"]:
@@ -95,10 +89,23 @@ def maintain(role, request):
         if pending:
             raise ValueError("Frozen application and recorded migration state differ.")
         connections.close_all()
+        result = {"database": site.name, "migrations": after}
+        expected_data = request.get(
+            "expected_data_sha256" if role == "source" else "expected_target_data_sha256"
+        )
+        if expected_data or request.get("compare_data"):
+            raw = json.dumps(
+                db._signature(site.name), sort_keys=True, separators=(",", ":")
+            ).encode()
+            result["data_sha256"] = hashlib.sha256(raw).hexdigest()
+            if expected_data and result["data_sha256"] != expected_data:
+                raise ValueError(
+                    "The restored application data differs from the expected snapshot."
+                )
         if role == "target":
             db.grant(site.name)
             db._verify_permissions(site.name, connected=True)
-    return {"database": site.name, "migrations": after}
+    return result
 
 
 if __name__ == "__main__":

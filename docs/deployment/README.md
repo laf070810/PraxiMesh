@@ -130,6 +130,7 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 
 | 任务 | 操作入口 |
 | --- | --- |
+| 原 PostgreSQL 主机不可用，在另一套 Docker 演练恢复 | [准备私有恢复文件与恢复数据库副本](compose-postgres.md#portable-recovery) |
 | Compose 的完整生命周期 | [compose.md](compose.md) |
 | PostgreSQL/HTTPS 安装、发布、升级与中断恢复 | [production.md](production.md) |
 | 监控、排障、数据库备份与恢复演练 | [operations.md](operations.md) |

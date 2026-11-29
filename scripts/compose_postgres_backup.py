@@ -18,6 +18,11 @@ sys.path.insert(0, str(ROOT))
 from core.compose_bootstrap import Bootstrap  # noqa: E402
 from judge.container_journal import private  # noqa: E402
 from judge.container_service import HEX_ID, LocalEngine  # noqa: E402
+from scripts.compose_recovery_record import (  # noqa: E402
+    RecoveryRecordError,
+    verify_location,
+    write_record,
+)
 from scripts.deploy_database import loopback_port, write_private_backup  # noqa: E402
 from scripts.prepare_compose import read_private  # noqa: E402
 from scripts.production_acceptance import POSTGRES  # noqa: E402
@@ -213,9 +218,15 @@ def prepared_installation(state):
     return saved, original, completed
 
 
-def backup(state, output, timeout):
+def backup(state, output, timeout, *, recovery_record=None):
     if not output.is_absolute() or output.is_relative_to(state):
         raise BackupError("Use an absolute original installation and a separate private output.")
+    if recovery_record is not None:
+        verify_location(recovery_record)
+        if recovery_record == output or recovery_record.is_relative_to(state):
+            raise BackupError("Keep the recovery record separate from the backup and installation.")
+        if os.path.lexists(recovery_record):
+            raise BackupError("Choose a new recovery record for this online backup.")
     saved, original, completed = prepared_installation(state)
     from scripts.compose_generation import current_generation
 
@@ -261,7 +272,7 @@ def backup(state, output, timeout):
         current = output.stat(follow_symlinks=False)
         if not os.path.samestat(current, copied) or current.st_mtime_ns != copied.st_mtime_ns:
             raise BackupError("Published backup changed while its digest was read.")
-    return {
+    result = {
         "file": str(output),
         "bytes": copied.st_size,
         "sha256": digest,
@@ -269,6 +280,11 @@ def backup(state, output, timeout):
         "database": site.name,
         "site": site.spec["site_id"],
     }
+    if recovery_record is not None:
+        result["recovery_record"] = write_record(
+            recovery_record, saved, (generation or saved)["release_sha256"], result
+        )
+    return result
 
 
 def recovery_volume(engine, identifier, name):
@@ -435,6 +451,9 @@ def main():
     )
     create.add_argument("--state", type=Path, required=True)
     create.add_argument("--output", type=Path, required=True)
+    create.add_argument(
+        "--recovery-record", type=Path, help="Save the private application settings for this backup"
+    )
     verify = commands.add_parser(
         "verify", help="Restore and read a copy without publishing any ports"
     )
@@ -455,7 +474,12 @@ def main():
         parser.error("Choose a positive backup timeout.")
     try:
         if options.action == "create":
-            result = backup(options.state, options.output, options.timeout)
+            result = backup(
+                options.state,
+                options.output,
+                options.timeout,
+                recovery_record=options.recovery_record,
+            )
         else:
             result = verify_backup(
                 options.docker_socket,
@@ -465,7 +489,7 @@ def main():
                 keep_copy=options.keep_copy,
             )
         print(json.dumps(result))
-    except BackupError as error:
+    except (BackupError, RecoveryRecordError) as error:
         print(error, file=sys.stderr)
         return 1
     except Exception as error:

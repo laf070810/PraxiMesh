@@ -10,6 +10,8 @@ import sys
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +24,7 @@ from scripts.compose_postgres_backup import (  # noqa: E402
     prepared_installation,
     verify_backup,
 )
+from scripts.compose_recovery_record import RecoveryRecordError, load_record  # noqa: E402
 from scripts.compose_upgrade_resources import UpgradeError, UpgradeResources, locked_directory  # noqa: E402
 from scripts.deploy import atomic_json  # noqa: E402
 from scripts.deploy_database import write_private_backup  # noqa: E402
@@ -40,14 +43,28 @@ ISOLATION = (
 )
 
 
-def release_pair(saved, target_directory, target_digest, generation=None):
-    active = generation or saved
-    source_directory = Path(active["release"])
+def verify_releases(source_directory, source_digest, target_directory, target_digest):
     for path in (source_directory, target_directory):
         if not path.is_absolute() or path.resolve() != path:
             raise UpgradeError("Provide the canonical absolute path to each release.")
-    source = verify(source_directory, active["release_sha256"])
-    target = verify(target_directory, target_digest)
+    source = verify(source_directory, source_digest)
+    if (source_directory, source_digest) == (target_directory, target_digest):
+        target = source
+    else:
+        target = verify(target_directory, target_digest)
+    migrations = {
+        p: h for p, h in source["source_files"].items() if "/migrations/" in p and p.endswith(".py")
+    }
+    if not migrations or any(target["source_files"].get(p) != h for p, h in migrations.items()):
+        raise UpgradeError("The target changed or removed a source migration.")
+    return source, target
+
+
+def release_pair(saved, target_directory, target_digest, generation=None):
+    active = generation or saved
+    source, target = verify_releases(
+        Path(active["release"]), active["release_sha256"], target_directory, target_digest
+    )
     spec = validate_spec(saved["bootstrap"])
     if not generation and (spec["source_id"], spec["release_sha256"], spec["wasi_sha256"]) != (
         source["source_id"],
@@ -55,12 +72,92 @@ def release_pair(saved, target_directory, target_digest, generation=None):
         source["judge"]["bundle_sha256"],
     ):
         raise UpgradeError("The source release differs from the prepared installation.")
-    migrations = {
-        p: h for p, h in source["source_files"].items() if "/migrations/" in p and p.endswith(".py")
-    }
-    if not migrations or any(target["source_files"].get(p) != h for p, h in migrations.items()):
-        raise UpgradeError("The target changed or removed a source migration.")
     return source, target
+
+
+@dataclass(repr=False)
+class StageSource:
+    bootstrap: dict
+    web_secret: str
+    directory: Path
+    source_release: dict
+    target_release: dict
+    socket: str
+    provenance: dict
+    confirm: Callable[[], None]
+    cluster: str | None = None
+    frozen_data_sha256: str | None = None
+
+
+def stage_source(options):
+    record_path = getattr(options, "recovery_record", None)
+    if record_path is not None:
+        if options.state is not None:
+            raise UpgradeError(
+                "Choose either the original installation or a portable recovery record."
+            )
+        if not options.record_sha256 or not options.source_release or not options.docker_socket:
+            raise UpgradeError(
+                "Portable recovery requires the record digest, source release and destination socket."
+            )
+        record = load_record(record_path, options.record_sha256)
+        if record["backup_sha256"] != options.backup_sha256:
+            raise UpgradeError("The recovery record was written for a different backup.")
+        source, target = verify_releases(
+            options.source_release, record["release_sha256"], options.release, options.sha256
+        )
+        spec = record["bootstrap"]
+        if record["release_sha256"] == spec["release_sha256"] and (
+            source["source_id"] != spec["source_id"]
+            or source["judge"]["bundle_sha256"] != spec["wasi_sha256"]
+        ):
+            raise UpgradeError("The frozen application differs from its original bootstrap.")
+
+        def confirm_record():
+            load_record(record_path, options.record_sha256)
+
+        return StageSource(
+            bootstrap=spec,
+            web_secret=record["web_secret"],
+            directory=options.source_release,
+            source_release=source,
+            target_release=target,
+            socket=options.docker_socket,
+            provenance={
+                "recovery_record_sha256": options.record_sha256,
+                "source_release": record["release_sha256"],
+            },
+            confirm=confirm_record,
+            cluster=record["system_identifier"],
+            frozen_data_sha256=record["data_sha256"],
+        )
+    if getattr(options, "record_sha256", None) or getattr(options, "source_release", None):
+        raise UpgradeError("Record and source-release options require a recovery record.")
+    saved, original, _ = prepared_installation(options.state)
+    generation = current_generation(options.state, saved)
+    active = generation or saved
+    source, target = release_pair(saved, options.release, options.sha256, generation)
+
+    def confirm_installation():
+        if (
+            prepared_installation(options.state)[1] != original
+            or current_generation(options.state, saved) != generation
+        ):
+            raise UpgradeError("The source installation changed during migration.")
+
+    return StageSource(
+        bootstrap=saved["bootstrap"],
+        web_secret=saved["web_secret"],
+        directory=Path(active["release"]),
+        source_release=source,
+        target_release=target,
+        socket=options.docker_socket or saved["socket"],
+        provenance={
+            "installation_sha256": hashlib.sha256(original).hexdigest(),
+            "source_release": active["release_sha256"],
+        },
+        confirm=confirm_installation,
+    )
 
 
 def start_database(resources, restored, timeout):
@@ -149,30 +246,33 @@ def run_migrations(resources, pg, role, image, request, timeout):
 
 def stage(options, *, expected_data_sha256=None):
     state, output = options.state, options.output
-    if output.is_relative_to(state) or not options.backup.is_absolute() or options.timeout <= 0:
+    if (
+        (state and output.is_relative_to(state))
+        or not options.backup.is_absolute()
+        or options.timeout <= 0
+    ):
         raise UpgradeError(
             "Use a separate private output, an absolute backup and a positive timeout."
         )
-    saved, original, _ = prepared_installation(state)
-    generation = current_generation(state, saved)
-    active = generation or saved
-    source, target = release_pair(saved, options.release, options.sha256, generation)
-    spec = saved["bootstrap"]
     if not re.fullmatch("[a-f0-9]{64}", options.backup_sha256):
         raise UpgradeError("Provide the trusted SHA-256 of the source backup.")
+    origin = stage_source(options)
+    source, target, spec = origin.source_release, origin.target_release, origin.bootstrap
+    if expected_data_sha256 and origin.frozen_data_sha256 not in {None, expected_data_sha256}:
+        raise UpgradeError("The recorded frozen source data digest differs.")
     with locked_directory(output, create=True) as locked:
-        resources = UpgradeResources(output, locked, options.docker_socket or saved["socket"])
+        resources = UpgradeResources(output, locked, origin.socket)
         engine = resources.engine
         inputs = {
-            "installation_sha256": hashlib.sha256(original).hexdigest(),
-            "source_release": active["release_sha256"],
+            **origin.provenance,
             "target_release": options.sha256,
             "source_backup": options.backup_sha256,
             "site": spec["site_id"],
         }
         atomic_json(output / "inputs.json", inputs)
-        for manifest, directory in ((source, Path(active["release"])), (target, options.release)):
-            imported_images(engine, manifest, directory)
+        imported_images(engine, source, origin.directory)
+        if (origin.directory, inputs["source_release"]) != (options.release, options.sha256):
+            imported_images(engine, target, options.release)
         pending = output / "candidate.partial.tar"
         try:
             restored = verify_backup(
@@ -186,18 +286,27 @@ def stage(options, *, expected_data_sha256=None):
             expected_db = f"px_{spec['instance']}_{spec['generation']}"
             if restored["site"] != spec["site_id"] or restored["database"] != expected_db:
                 raise UpgradeError("The backup belongs to a different Compose installation.")
+            if origin.cluster is not None and restored["system_identifier"] != origin.cluster:
+                raise UpgradeError(
+                    "The restored PostgreSQL cluster differs from the recovery record."
+                )
             pg = start_database(resources, restored, options.timeout)
             request = {
                 "spec": spec,
-                "web_secret": saved["web_secret"],
+                "web_secret": origin.web_secret,
                 "system_identifier": restored["system_identifier"],
             }
-            if expected_data_sha256 is not None:
-                request["expected_data_sha256"] = expected_data_sha256
+            if expected_data_sha256 or origin.frozen_data_sha256:
+                request["expected_data_sha256"] = expected_data_sha256 or origin.frozen_data_sha256
+            compare_data = origin.cluster is not None and inputs["source_release"] == options.sha256
+            if compare_data:
+                request["compare_data"] = True
             before = run_migrations(
                 resources, pg, "source", source["images"]["web"], request, options.timeout
             )
             request["previous_migrations"] = before["migrations"]
+            if compare_data:
+                request["expected_target_data_sha256"] = before["data_sha256"]
             after = run_migrations(
                 resources, pg, "target", target["images"]["web"], request, options.timeout
             )
@@ -228,11 +337,7 @@ def stage(options, *, expected_data_sha256=None):
                 raise UpgradeError(
                     "The migrated backup did not preserve the expected site and data."
                 )
-            if (
-                prepared_installation(state)[1] != original
-                or current_generation(state, saved) != generation
-            ):
-                raise UpgradeError("The source installation changed during migration.")
+            origin.confirm()
         finally:
             resources.cleanup()
         # Only the independently restored bytes get a published name. Both links
@@ -256,6 +361,8 @@ def stage(options, *, expected_data_sha256=None):
             "counts": {k: verified[k] for k in ("users", "drafts", "submissions", "problems")},
             "live_cutover": False,
         }
+        if compare_data:
+            result["data_sha256"] = after["data_sha256"]
         atomic_json(output / "result.json", result)
         pending.unlink()
         directory_fd = os.open(output, os.O_RDONLY | os.O_DIRECTORY)
@@ -272,7 +379,13 @@ def main():
     upgrade = commands.add_parser(
         "stage", help="Migrate a physical backup into a new verified archive"
     )
-    upgrade.add_argument("--state", required=True, type=Path)
+    source_options = upgrade.add_mutually_exclusive_group(required=True)
+    source_options.add_argument("--state", type=Path)
+    source_options.add_argument("--recovery-record", type=Path)
+    upgrade.add_argument("--record-sha256", help="Trusted SHA-256 of the private recovery record")
+    upgrade.add_argument(
+        "--source-release", type=Path, help="Copied original frozen release directory"
+    )
     upgrade.add_argument("--backup", required=True, type=Path)
     upgrade.add_argument("--backup-sha256", required=True)
     upgrade.add_argument("--release", required=True, type=Path)
@@ -293,6 +406,9 @@ def main():
         help="Drain and stop the original services and take a verified final database snapshot",
     )
     freeze.add_argument("--state", type=Path, required=True)
+    freeze.add_argument(
+        "--recovery-record", type=Path, help="Save portable settings for the final snapshot"
+    )
     freeze.add_argument(
         "--output", type=Path, required=True, help="New private directory outside the installation"
     )
@@ -341,7 +457,7 @@ def main():
                 UpgradeResources(options.output, locked).cleanup()
             result = {"cleaned": True}
         print(json.dumps(result))
-    except UpgradeError as error:
+    except (UpgradeError, RecoveryRecordError) as error:
         print(str(error), file=sys.stderr)
         return 1
     except Exception as error:

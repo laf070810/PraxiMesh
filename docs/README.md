@@ -31,6 +31,7 @@
 - [RFC-043：默认 CUDA 教学目录](rfcs/043-default-cuda-catalog.md)、[ADR-099](adr/099-reviewed-default-catalog.md) — 真实硬件评审包的完整摘要、首次安装和显式内容发布
 - [ADR-098：固定实际 Compose 配置](adr/098-frozen-compose-model.md) — 准备时解析私有模型，避免宿主变量覆盖固定镜像与配置
 - [ADR-100：Compose PostgreSQL 物理备份](adr/100-compose-database-backup.md) — 原集群、私有备份与隔离恢复演练
+- [ADR-104 异地数据库恢复](adr/104-portable-compose-recovery.md)记录如何让独立 Docker 使用转移过来的物理备份、私有恢复文件和冻结包核验应用数据。
 - [ADR-101：独立 Compose 的跨版本数据库副本](adr/101-compose-upgrade-copy.md) — 冻结应用迁移、权限与切换边界
 - [ADR-102：独立 Compose 的站点切换与恢复](adr/102-compose-site-release.md) — 最终快照、代际数据卷、设备锁与曝光后的恢复方向
 - [PostgreSQL Compose 验收](acceptance-compose-postgres.md) — CPU/AI 与单卡 GPU 同版本重建、两题正式 API、数据保留及原失败记录
