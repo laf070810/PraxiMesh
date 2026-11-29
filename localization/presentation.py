@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+from django.db.models import OuterRef
 from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
@@ -36,29 +37,39 @@ def _locale(locale):
     return (locale or get_language() or "zh-hans").split("-")[0]
 
 
-def _apply(data, row, locale, source_digest, *, fields=None):
+def _keywords(data):
+    return " ".join(
+        [
+            data.get("title", ""),
+            data.get("summary", ""),
+            *data.get("aliases", ()),
+            *data.get("tags", ()),
+        ]
+    )
+
+
+def _visible_english(model, owner):
+    # The latest revision can withdraw a translation. Filtering before ordering would revive it.
+    latest = model.objects.filter(locale="en", **{owner: OuterRef(owner)}).order_by("-revision")
+    return model.objects.filter(published=True, pk=latest.values("pk")[:1])
+
+
+def _apply(data, translation, locale, source_digest, *, fields=None):
     if fields is not None:
         data = {key: data[key] for key in fields}
     result = deepcopy(data)
-    translated = bool(row and row.published)
+    translated = locale == "en" and translation is not None
     if translated:
         translated_fields = (
-            row.fields
+            translation
             if fields is None
-            else {key: value for key, value in row.fields.items() if key in data}
+            else {key: value for key, value in translation.items() if key in data}
         )
         result.update({key: value for key, value in translated_fields.items() if key != "examples"})
         if "examples" in translated_fields:
             for case, name in zip(result["examples"], translated_fields["examples"], strict=True):
                 case["name"] = name
-    result["source_search"] = " ".join(
-        [
-            data.get("title", ""),
-            data.get("summary", ""),
-            *data.get("aliases", []),
-            *data.get("tags", []),
-        ]
-    )
+    result["source_search"] = _keywords(data)
     result.update(
         content_language="en" if translated else "zh-hans",
         translation_fallback=locale == "en" and not translated,
@@ -70,34 +81,87 @@ def _apply(data, row, locale, source_digest, *, fields=None):
 def localized_node(node, locale=None):
     language = _locale(locale)
     checksum = digest(node.data)
-    row = (
-        KnowledgeTranslation.objects.filter(
-            snapshot__node=node, snapshot__source_digest=checksum, locale="en"
-        )
-        .order_by("-revision")
+    translation = (
+        _visible_english(KnowledgeTranslation, "snapshot_id")
+        .filter(snapshot__node=node, snapshot__source_digest=checksum)
+        .values_list("fields", flat=True)
         .first()
         if language == "en"
         else None
     )
-    return _apply(node.data, row, language, checksum)
+    return _apply(node.data, translation, language, checksum)
+
+
+def _search_text(item, translation):
+    return " ".join((item["id"], item["source_search"], _keywords(translation or {}))).casefold()
+
+
+def localized_graph(nodes, *, searchable=False):
+    language = _locale(None)
+    sources = [(node, digest(node.data)) for node in nodes]
+    translations = {}
+    if language == "en" or searchable:
+        rows = _visible_english(KnowledgeTranslation, "snapshot_id").filter(
+            snapshot__source_digest__in=[checksum for _, checksum in sources]
+        )
+        translations = {
+            (node_id, checksum): fields
+            for node_id, checksum, fields in rows.values_list(
+                "snapshot__node_id", "snapshot__source_digest", "fields"
+            )
+        }
+    graph = {}
+    for node, checksum in sources:
+        translation = translations.get((node.pk, checksum))
+        item = _apply(node.data, translation, language, checksum)
+        if searchable:
+            item["search_text"] = _search_text(item, translation)
+        graph[node.pk] = item
+    return graph
+
+
+def _problem_data(version, translation, language, *, summary_only):
+    if summary_only:
+        # Catalogs need display metadata; constructing examples also checks every protected case.
+        result = _apply(
+            version.data, translation, language, version.digest, fields=PROBLEM_CARD_FIELDS
+        )
+    else:
+        result = _apply(public_problem(version), translation, language, version.digest)
+    result["difficulty_label"] = DIFFICULTIES.get(result["difficulty"], result["difficulty"])
+    return result
 
 
 def localized_problem(version, locale=None, *, summary_only=False):
     language = _locale(locale)
-    row = (
-        ProblemTranslation.objects.filter(version=version, locale="en")
-        .order_by("-revision")
+    translation = (
+        _visible_english(ProblemTranslation, "version_id")
+        .filter(version=version)
+        .values_list("fields", flat=True)
         .first()
         if language == "en"
         else None
     )
-    if summary_only:
-        # Catalogs need display metadata; constructing examples also checks every protected case.
-        result = _apply(version.data, row, language, version.digest, fields=PROBLEM_CARD_FIELDS)
-    else:
-        result = _apply(public_problem(version), row, language, version.digest)
-    result["difficulty_label"] = DIFFICULTIES.get(result["difficulty"], result["difficulty"])
-    return result
+    return _problem_data(version, translation, language, summary_only=summary_only)
+
+
+def localized_problem_cards(versions, *, searchable=False):
+    language = _locale(None)
+    translations = {}
+    if language == "en" or searchable:
+        rows = _visible_english(ProblemTranslation, "version_id").filter(
+            version_id__in=[version.pk for version in versions]
+        )
+        translations = dict(rows.values_list("version_id", "fields"))
+    for version in versions:
+        translation = translations.get(version.pk)
+        item = _problem_data(version, translation, language, summary_only=True)
+        if searchable:
+            item["search_text"] = _search_text(item, translation)
+            item["search_tags"] = set(version.data["tags"]) | set(
+                (translation or {}).get("tags", ())
+            )
+        yield version, item
 
 
 def runtime_description(version=None):

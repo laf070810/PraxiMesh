@@ -733,6 +733,12 @@ def main():
         (artifacts / "production-community-browser.log").write_bytes(output)
         output = run(sys.executable, "tests/browser_i18n.py", env=web_env)
         (artifacts / "production-i18n-browser.log").write_bytes(output)
+        output = run(
+            sys.executable,
+            "tests/browser_discovery.py",
+            env=dict(web_env, BROWSER_ARTIFACTS=str(artifacts)),
+        )
+        (artifacts / "production-discovery-browser.log").write_bytes(output)
         output = run(sys.executable, "tests/browser_projects_i18n.py", env=web_env)
         (artifacts / "production-projects-i18n-browser.log").write_bytes(output)
         output = run(

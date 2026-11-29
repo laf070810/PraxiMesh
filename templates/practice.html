@@ -1,6 +1,11 @@
 {% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "练习题库 · PraxiMesh" %}{% endblock %}
 {% block content %}<section class="page-heading"><p class="eyebrow">{% translate "PRACTICE / 练习题库" %}</p><h1>{% translate "选一个问题，动手解决。" %}</h1><p>{% translate "从题目直接开始。需要时，再回到知识。" %}</p></section>
 <section class="section compact"><form method="get" class="filters" aria-label="{% translate '筛选题目' %}"><label class="search-label">{% translate "搜索" %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate '题目、知识点或标签' %}"></label>
+<label>{% translate "标签" %}
+  <select name="tag"><option value="">{% translate "所有标签" %}</option>
+    {% for tag in tag_choices %}<option value="{{ tag }}"{% if request.GET.tag == tag %} selected{% endif %}>{{ tag }}</option>{% endfor %}
+  </select>
+</label>
 <label>{% translate "领域" %}<select name="domain"><option value="">{% translate "所有领域" %}</option>{% for n in nodes %}{% if n.kind == 'domain' %}<option value="{{ n.id }}" {% if request.GET.domain == n.id %}selected{% endif %}>{{ n.title }}{% if n.translation_fallback %} · {% translate "中文原文" %}{% endif %}</option>{% endif %}{% endfor %}</select></label>
 <label>{% translate "知识点" %}<select name="concept"><option value="">{% translate "所有知识点" %}</option>{% for n in nodes %}{% if n.kind == 'concept' %}<option value="{{ n.id }}" {% if request.GET.concept == n.id %}selected{% endif %}>{{ n.title }}{% if n.translation_fallback %} · {% translate "中文原文" %}{% endif %}</option>{% endif %}{% endfor %}</select></label>
 <label>{% translate "主题" %}<select name="topic"><option value="">{% translate "所有主题" %}</option>{% for n in nodes %}{% if n.kind == 'topic' %}<option value="{{ n.id }}" {% if request.GET.topic == n.id %}selected{% endif %}>{{ n.title }}{% if n.translation_fallback %} · {% translate "中文原文" %}{% endif %}</option>{% endif %}{% endfor %}</select></label>

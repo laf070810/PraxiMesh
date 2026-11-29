@@ -17,6 +17,8 @@
 
 ## 制品与部署范围
 
+2026-11-29，NumPy Attention 自部署交付的主分支提交 `9efa7b7001c354dc21abe4256a4e98ffe3006de4` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46230959468)及[真实 WASI、发布与恢复验收](https://github.com/laf070810/PraxiMesh/actions/runs/46230959478)。后者完成 HTTPS 浏览器流程、冻结 CPU 包构建与导入、迁移失败和中断恢复。本机四镜像 GPU 与旧 F 升级的制品身份见[自部署验收](acceptance-compose-postgres.md#current-package)。
+
 `immutable-release` 按工作流配置保留七天。2026-11-11 查询时，它已不在该次运行的制品列表中；`real-wasi-acceptance` 报告仍列出。历史成功记录不能替代实际部署所需的完整发布包和独立确认的 manifest 摘要；需要部署时，应准备仍可取得且完成验证的制品，按[发布指南](deployment/releases.md)操作。
 
 这些工作流运行在一次性 GitHub 托管节点。独占 GPU 和旧 F 应用升级已在独立站点完成实测。专用部署 runner 的访问限制、目标站点发布、恢复与长期运维仍需要目标环境。[需求追踪](requirements.md)。

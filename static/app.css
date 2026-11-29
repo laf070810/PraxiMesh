@@ -1434,6 +1434,11 @@ footer .brand {
     font-size: 12px;
   }
 }
+@media (max-width: 360px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     scroll-behavior: auto !important;

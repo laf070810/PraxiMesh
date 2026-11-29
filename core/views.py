@@ -16,7 +16,15 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from coaching.export import export_user_data as export_coaching
 from community.services import export_user_data as export_community
 from core.content import digest
-from core.discovery import EVALUATORS, LIBRARIES, RUNTIMES, choices, filter_resources, metadata
+from core.discovery import (
+    EVALUATORS,
+    KNOWLEDGE_KINDS,
+    LIBRARIES,
+    RUNTIMES,
+    choices,
+    filter_resources,
+    metadata,
+)
 from core.forms import ProfileForm, RecoveryForm, RegisterForm, SourceForm
 from core.limits import consume
 from core.models import AccountProfile, Draft, Enrollment, KnowledgeNode, Problem, Submission
@@ -31,7 +39,12 @@ from judge.backends import result_environment_label
 from learning.models import Bookmark, TutorialReading
 from learning.services import export_user_data as export_learning
 from localization.presentation import VERDICTS as LABELS
-from localization.presentation import localized_node, localized_public_cases
+from localization.presentation import (
+    localized_graph,
+    localized_node,
+    localized_problem_cards,
+    localized_public_cases,
+)
 from localization.presentation import localized_problem as public_problem
 from organizations.export import export_user_data as export_organizations
 from practice_api.models import AccessToken
@@ -40,8 +53,8 @@ from showcase.services import SharingError, result_metrics
 from showcase.services import export_user_data as export_showcase
 
 
-def graph():
-    return {node.id: localized_node(node) for node in KnowledgeNode.objects.filter(published=True)}
+def graph(*, searchable=False):
+    return localized_graph(KnowledgeNode.objects.filter(published=True), searchable=searchable)
 
 
 def states(user):
@@ -56,25 +69,30 @@ def states(user):
     return {key: "attempted" for key in tried}, accepted
 
 
-def problem_cards(user):
+def problem_cards(user, *, searchable=False):
     attempted, accepted = states(user)
-    problems = [
-        p for p in Problem.objects.filter(published=True).select_related("current") if p.current
+    versions = [
+        p.current
+        for p in Problem.objects.filter(published=True, current__isnull=False).select_related(
+            "current"
+        )
     ]
     gpu_supported = False
-    if any(p.current.data["evaluator"] == "cuda-kernel-v1" for p in problems):
+    if any(version.data["evaluator"] == "cuda-kernel-v1" for version in versions):
         gpu_supported = gpu_available()
     numpy_supported = any(
-        p.current.data["evaluator"] == "python-numpy-function-v1" for p in problems
+        version.data["evaluator"] == "python-numpy-function-v1" for version in versions
     ) and worker_available(numpy_required=True)
     return [
         {
-            **public_problem(p.current, summary_only=True),
-            **metadata(p.current, gpu_supported=gpu_supported, numpy_supported=numpy_supported),
-            "version_id": p.current_id,
-            "state": "completed" if p.current_id in accepted else attempted.get(p.id, "new"),
+            **card,
+            **metadata(version, gpu_supported=gpu_supported, numpy_supported=numpy_supported),
+            "version_id": version.pk,
+            "state": "completed"
+            if version.pk in accepted
+            else attempted.get(version.problem_id, "new"),
         }
-        for p in problems
+        for version, card in localized_problem_cards(versions, searchable=searchable)
     ]
 
 
@@ -94,8 +112,32 @@ def home(request):
 
 @require_GET
 def learn(request):
-    nodes = graph()
-    return render(request, "learn.html", {"nodes": nodes.values()})
+    query = request.GET.get("q", "")[:100].strip().casefold()
+    domain = request.GET.get("domain", "")
+    kind = request.GET.get("kind", "")
+    nodes = graph(searchable=bool(query)).values()
+    context = {
+        "nodes": nodes,
+        "domains": [node for node in nodes if node["kind"] == "domain"],
+        "kinds": KNOWLEDGE_KINDS,
+        "page": None,
+    }
+    if query or domain or kind:
+        matches = [
+            node
+            for node in nodes
+            if (not query or query in node["search_text"])
+            and (not kind or node["kind"] == kind)
+            and (
+                not domain
+                or domain in node["domains"]
+                or (node["kind"] == "domain" and node["id"] == domain)
+            )
+        ]
+        for node in matches:
+            node["kind_label"] = KNOWLEDGE_KINDS[node["kind"]]
+        context["page"] = Paginator(matches, 12).get_page(request.GET.get("page"))
+    return render(request, "learn.html", context)
 
 
 @require_GET
@@ -166,16 +208,23 @@ def enroll(request, slug):
 
 @require_GET
 def practice(request):
-    nodes = graph()
-    cards = problem_cards(request.user)
+    query = request.GET.get("q", "")[:100].strip().casefold()
+    nodes = graph(searchable=bool(query))
+    cards = problem_cards(request.user, searchable=True)
+    tag = request.GET.get("tag", "")
+    tag_choices = {name for card in cards for name in card["tags"]}
+    if tag and any(tag in card["search_tags"] for card in cards):
+        tag_choices.add(tag)
     options = {
         "evaluator_choices": choices(cards, "evaluator", EVALUATORS),
         "runtime_choices": choices(cards, "runtime", RUNTIMES),
         "library_choices": choices(cards, "library", LIBRARIES),
         "has_gpu": any(card["resource_kind"] == "gpu" for card in cards),
+        "tag_choices": sorted(tag_choices, key=lambda name: (name.casefold(), name)),
     }
     cards = filter_resources(cards, request.GET)
-    query = request.GET.get("q", "")[:100].strip().casefold()
+    if tag:
+        cards = [card for card in cards if tag in card["search_tags"]]
     domain = request.GET.get("domain", "")
     topic = request.GET.get("topic", "")
     concept = request.GET.get("concept", "")
@@ -193,16 +242,8 @@ def practice(request):
         cards = [
             p
             for p in cards
-            if query
-            in " ".join(
-                [
-                    p["title"],
-                    p["summary"],
-                    p["source_search"],
-                    *p["tags"],
-                    *[nodes[c]["title"] + " " + nodes[c]["source_search"] for c in p["concepts"]],
-                ]
-            ).casefold()
+            if query in p["search_text"]
+            or any(query in nodes[c]["search_text"] for c in p["concepts"])
         ]
     if concept:
         cards = [p for p in cards if concept in p["concepts"]]

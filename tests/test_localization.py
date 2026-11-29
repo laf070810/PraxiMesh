@@ -12,6 +12,7 @@ from django.core.management import call_command
 from django.db import connection
 from django.template.loader import get_template
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.utils import translation
 
 from core.content import ContentError, digest, import_package, public_problem
@@ -120,6 +121,64 @@ def test_js_and_form_feedback_are_english(english, en_client, user):
     assert "New password" in en_client.get("/accounts/recover/").content.decode()
 
 
+@pytest.mark.parametrize("locale", ["zh-hans", "en"])
+def test_learn_searches_current_bilingual_aliases_across_domains(english, client, locale):
+    for domain in ("machine-learning", "numerical"):
+        response = client.get(
+            "/learn/",
+            {"q": "INNER PRODUCT", "kind": "concept", "domain": domain},
+            HTTP_ACCEPT_LANGUAGE=locale,
+        )
+        assert [node["id"] for node in response.context["page"]] == ["vectors"]
+        assert response.context["page"][0]["content_language"] == locale
+    response = client.get("/learn/", {"q": "内积", "kind": "concept"}, HTTP_ACCEPT_LANGUAGE=locale)
+    assert [node["id"] for node in response.context["page"]] == ["vectors"]
+    assert not client.get("/learn/?q=Inner+product&kind=tutorial").context["page"]
+    assert not client.get("/learn/?q=Inner+product&domain=programming").context["page"]
+
+
+@pytest.mark.parametrize("locale", ["zh-hans", "en"])
+def test_practice_exact_tags_compose_with_search_and_locale(english, client, locale):
+    def filtered(**params):
+        return client.get("/practice/", params, HTTP_ACCEPT_LANGUAGE=locale).context
+
+    assert [p["id"] for p in filtered(tag="Shapes")["page"]] == ["transpose"]
+    assert {p["id"] for p in filtered(tag="形状")["page"]} == {"matrix-product", "transpose"}
+    assert [p["id"] for p in filtered(tag="Matrices", q="交换")["page"]] == ["transpose"]
+    assert not filtered(tag="Matrice")["page"]
+    assert not filtered(tag="Shapes", domain="programming")["page"]
+
+
+def test_discovery_never_revives_withdrawn_search_terms(english, client):
+    package = copy.deepcopy(english)
+    node = next(n for n in package["nodes"] if n["id"] == "vectors")
+    problem = next(p for p in package["problems"] if p["id"] == "transpose")
+    for record in (node, problem):
+        record.update(revision=2, published=False)
+    import_translations(dict(package, nodes=[node], problems=[problem]))
+    assert not client.get("/learn/?q=Inner+product").context["page"]
+    response = client.get("/practice/", {"tag": "Shapes"}, HTTP_ACCEPT_LANGUAGE="en")
+    assert not response.context["page"]
+    assert "Shapes" not in response.context["tag_choices"]
+    assert {p["id"] for p in client.get("/practice/", {"tag": "形状"}).context["page"]} == {
+        "matrix-product",
+        "transpose",
+    }
+
+
+def test_bilingual_practice_batches_exact_source_translations(english, en_client):
+    with CaptureQueriesContext(connection) as queries:
+        page = en_client.get("/practice/", {"q": "Inner product"}).context["page"]
+    assert "dot-product" in {card["id"] for card in page}
+    for table in ("localization_knowledgetranslation", "localization_problemtranslation"):
+        assert sum(f'FROM "{table}"' in query["sql"] for query in queries) == 1
+
+    Problem.objects.filter(pk="dot-product").update(published=False)
+    assert not en_client.get("/practice/", {"tag": "Vectors"}).context["page"]
+    KnowledgeNode.objects.filter(pk="tutorial-functions").update(published=False)
+    assert not en_client.get("/learn/", {"q": "tutorial-functions"}).context["page"]
+
+
 def test_exact_translation_keeps_problem_identity_and_private_tests(english, en_client):
     version = Problem.objects.get(pk="sum-positive").current
     original = copy.deepcopy(version.data)
@@ -163,6 +222,10 @@ def test_fallback_is_per_object_and_old_translations_never_cover_new_sources(
     assert localized_problem(Problem.objects.get(pk="sum-positive").current, "en")[
         "translation_fallback"
     ]
+    assert not en_client.get("/practice/", {"tag": "Iteration"}).context["page"]
+    assert not en_client.get(
+        "/learn/", {"q": "Functions and return values", "kind": "concept"}
+    ).context["page"]
     old = ProblemVersion.objects.get(problem_id="sum-positive", revision=problem["revision"] - 1)
     assert localized_problem(old, "en")["title"] == "Sum only positive values"
 

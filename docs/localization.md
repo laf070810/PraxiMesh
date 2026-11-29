@@ -15,13 +15,16 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-`content/en.json` 包含 20 个知识节点与 10 道题：原 Python 到数值计算路径的 8 道题，以及线性模型训练和加权拟合。其余内容按对象显示“中文原文”，详情页明确说明该版本没有英文译文；这不表示剩余内容已完成英文翻译。用户的帖子、评论、私有笔记、源代码及历史导出不自动翻译。
+默认目录包含 25 个知识节点与 11 道题的英文内容。`content/en.json` 覆盖基础目录的 20 个节点和 10 道题，`content/candidates/numpy-attention-en.json` 补上 Attention 的 5 个节点和练习。缺少译文的条目显示“中文原文”。用户的帖子、评论、私有笔记、源代码及历史导出保留各自的语言。
 
 ```sh
+# 首次在新建空库发布完整默认目录及两份译文
 python manage.py migrate
-python manage.py content_import content/starter.json --translations content/en.json
-# 或仅更新已经存在的源版本对应的译文：
+python manage.py content_import --translations content/en.json
+
+# 已有站点仅更新已发布且版本匹配的译文，按实际目录选择对应文件
 python manage.py translation_import content/en.json
+python manage.py translation_import content/candidates/numpy-attention-en.json
 ```
 
 这些命令只供可信维护者/数据库 owner 使用。Web 对以下表只有 SELECT 权限，worker 不需要新权限：
@@ -33,6 +36,8 @@ python manage.py translation_import content/en.json
 授权应先检查当前数据库已记录的 localization 迁移，兼容旧代数据库恢复；不能对尚不存在的表直接 GRANT。`content_import --translations` 将源包与译文包导入放在同一事务，译文无效则源包变更一起回滚。
 
 知识快照由稳定 node ID、canonical digest、源数据构成。迁移只保存升级时实际存在的知识内容；导入前后分别保存旧、新快照。不能据此声称恢复了以前从未记录的知识版本。题目继续使用原 ProblemVersion，其 data、digest、历史提交和评测规则不因翻译而改变。
+
+两种界面都能检索当前源文本以及对应的已发布英文名称、别名和简介。题库的精确标签选项按当前界面显示；切换语言时保留已选标签。译文标签可独立增减。源版本更新或最新译文撤回后，旧译文的词条和标签立即退出当前目录。
 
 翻译包格式为 `schema_version: 1`、`locale: "en"`、`nodes` 和 `problems` 数组。每个节点条目含 `id`、`source_digest`、正整数 `revision` 和 `fields`；题目还必须含 `source_revision`。翻译 revision 追加，正文与摘要不可覆盖。可用相同 revision/相同正文和 `published: false` 撤回译文；撤回最新译文后回退中文，不自动恢复更早译文。包中缺席的条目不受影响。
 

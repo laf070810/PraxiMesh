@@ -1,0 +1,95 @@
+"""Guest discovery through the public Learn and Practice forms, with JavaScript disabled."""
+
+import json
+import os
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+from browser_community import launch_arguments
+from browser_runtime import launch_chromium
+from playwright.sync_api import expect, sync_playwright
+
+
+def journey(page, base, language, width, artifacts):
+    page.goto(base + "/learn/")
+    form = page.locator("form.filters")
+    form.locator('[name="domain"]').select_option("machine-learning")
+    form.locator('[name="kind"]').select_option("concept")
+    field = form.get_by_role("searchbox")
+    field.fill("Inner product" if language == "zh-hans" else "内积")
+    field.press("Enter")
+    result = page.locator("main a.card")
+    expect(result).to_have_count(1)
+    expect(result).to_have_attribute("href", "/learn/vectors/")
+    expect(result.get_by_role("heading")).to_have_text(
+        "向量与点积" if language == "zh-hans" else "Vectors and the dot product"
+    )
+    assert page.locator("body").evaluate("(e) => e.scrollWidth <= innerWidth")
+    if width == 320:
+        search_box = field.bounding_box()
+        domain_box = form.locator('[name="domain"]').bounding_box()
+        assert abs(search_box["width"] - domain_box["width"]) <= 1
+    page.screenshot(path=str(artifacts / f"discovery-{language}-{width}.png"), full_page=True)
+    result.click()
+    expect(page.locator('main a[href="/problems/dot-product/"]')).to_be_visible()
+
+    page.goto(base + "/learn/?domain=programming")
+    first = set(page.locator("main a.card").evaluate_all("(links) => links.map(a => a.href)"))
+    page.locator("main nav.pagination a").last.click()
+    assert parse_qs(urlsplit(page.url).query) == {"domain": ["programming"], "page": ["2"]}
+    second = set(page.locator("main a.card").evaluate_all("(links) => links.map(a => a.href)"))
+    assert len(first) == 12 and second and first.isdisjoint(second)
+    page.goto(base + "/learn/?kind=tutorial&q=tutorial-attention-shapes")
+    page.locator('main a[href="/learn/tutorial-attention-shapes/"]').click()
+    expect(page.locator("article .article-body")).to_be_visible()
+    page.goto(base + "/learn/?kind=tutorial&q=absent-discovery-entry")
+    expect(page.locator("main .empty")).to_be_visible()
+    page.locator("main .empty a").click()
+    expect(page.locator('main a[href="/learn/python-to-numerical/"]')).to_be_visible()
+
+    page.goto(base + "/practice/")
+    form = page.locator("form.filters")
+    tag = "形状" if language == "zh-hans" else "Shapes"
+    form.locator('[name="tag"]').select_option(tag)
+    form.get_by_role("searchbox").fill("交换")
+    form.get_by_role("searchbox").press("Enter")
+    expect(page.locator("a.problem-row")).to_have_count(1)
+    expect(page.locator("a.problem-row")).to_have_attribute("href", "/problems/transpose/")
+    switch = page.locator("form:has(#language-select)")
+    other = "en" if language == "zh-hans" else "zh-hans"
+    switch.get_by_role("combobox").select_option(other)
+    switch.get_by_role("button").click()
+    expect(page.locator("html")).to_have_attribute("lang", other)
+    expect(form.locator('[name="tag"]')).to_have_value(tag)
+    expect(page.locator("a.problem-row")).to_have_attribute("href", "/problems/transpose/")
+
+
+def main():
+    base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
+    artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
+    artifacts.mkdir(parents=True, exist_ok=True)
+    report = artifacts / "discovery.json"
+    result = {"passed": False, "https": base.startswith("https://"), "checks": []}
+    report.write_text(json.dumps(result))
+    with sync_playwright() as playwright:
+        browser = launch_chromium(
+            playwright, args=launch_arguments(base, os.environ.get("BROWSER_TEST_SPKI", ""))
+        )
+        try:
+            for language in ("zh-hans", "en"):
+                for width in (320, 1440):
+                    with browser.new_context(
+                        locale=language,
+                        java_script_enabled=False,
+                        viewport={"width": width, "height": 900},
+                    ) as context:
+                        journey(context.new_page(), base, language, width, artifacts)
+                        result["checks"].append({"language": language, "width": width})
+            result["passed"] = True
+        finally:
+            browser.close()
+            report.write_text(json.dumps(result))
+
+
+if __name__ == "__main__":
+    main()

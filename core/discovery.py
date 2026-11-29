@@ -5,6 +5,14 @@ from django.utils.translation import gettext_lazy as _
 
 from core.resources import reservation_units
 
+KNOWLEDGE_KINDS = {
+    "domain": _("领域"),
+    "topic": _("主题"),
+    "concept": _("知识点"),
+    "tutorial": _("教程"),
+    "path": _("学习路径"),
+}
+
 EVALUATORS = {
     "python-function-v1": _("Python 函数"),
     "python-numpy-function-v1": _("NumPy 矩阵函数"),

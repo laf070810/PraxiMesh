@@ -3258,3 +3258,37 @@ msgstr "Scalar"
 
 msgid "最大绝对误差"
 msgstr "Maximum absolute error"
+
+msgid "筛选知识"
+msgstr "Filter learning content"
+
+msgid "搜索知识"
+msgstr "Search learning content"
+
+msgid "名称、别名或简介"
+msgstr "Title, alias or summary"
+
+msgid "所有类型"
+msgstr "All types"
+
+msgid "学习路径"
+msgstr "Learning path"
+
+#, python-format
+msgid "知识检索结果（%(total)s）"
+msgstr "Learning content results (%(total)s)"
+
+msgid "知识条目分页"
+msgstr "Learning content pages"
+
+msgid "没有找到匹配的知识条目"
+msgstr "No matching learning content"
+
+msgid "浏览全部知识"
+msgstr "Browse all learning content"
+
+msgid "标签"
+msgstr "Tag"
+
+msgid "所有标签"
+msgstr "All tags"
