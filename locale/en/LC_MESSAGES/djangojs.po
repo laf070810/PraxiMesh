@@ -147,3 +147,15 @@ msgstr "Possible syntax structure error; full CUDA checks require isolated compi
 
 msgid "未发现代码结构错误；CUDA 类型、头文件和设备能力仍需隔离编译检查。"
 msgstr "No structure errors found; CUDA types, headers and device support still require isolated compilation."
+
+msgid "评测暂不可用。"
+msgstr "Evaluation is temporarily unavailable."
+
+msgid "正在检查评测状态…"
+msgstr "Checking evaluation status…"
+
+msgid "这道题已更新或下线。请先复制当前代码，再打开题库。"
+msgstr "This problem has changed or is no longer available. Copy your code before opening the practice library."
+
+msgid "暂时无法核对评测状态，请稍后重试。"
+msgstr "Could not check evaluation status. Try again in a moment."

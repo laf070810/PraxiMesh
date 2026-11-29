@@ -4,7 +4,69 @@ const editor = document.querySelector("#editor-form");
 if (editor) {
   const status = document.querySelector("#editor-status");
   const source = document.querySelector("#source");
+  const notice = document.querySelector("#judge-notice");
+  const judgeMessage = document.querySelector("#judge-message");
+  const draftHint = document.querySelector("#judge-draft-hint");
+  const recheck = notice?.querySelector("[data-readiness-url]");
+  const grading = [...editor.querySelectorAll('button[name="mode"]')];
+  let ready = grading.some((button) => !button.disabled);
+  let checking = false;
+  let sending = false;
   let dirty = false;
+
+  function updateButtons() {
+    grading.forEach((button) => {
+      button.disabled = !ready || checking || sending;
+    });
+    if (recheck) recheck.disabled = checking || sending;
+  }
+  function showReadiness(message, available, showDraftHint = true) {
+    ready = available;
+    judgeMessage.textContent = message;
+    draftHint.hidden = available || !showDraftHint;
+    notice.classList.toggle("warning", !available);
+    notice.hidden = false;
+    updateButtons();
+  }
+  if (recheck) {
+    recheck.parentElement.hidden = false;
+    recheck.addEventListener("click", async () => {
+      checking = true;
+      updateButtons();
+      judgeMessage.textContent = gettext("正在检查评测状态…");
+      try {
+        const response = await fetch(recheck.dataset.readinessUrl, {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+          mode: "same-origin",
+          redirect: "error",
+          signal: globalThis.AbortSignal?.timeout?.(10000),
+        });
+        const outdated = gettext("这道题已更新或下线。请先复制当前代码，再打开题库。");
+        if (response.status === 404) {
+          showReadiness(outdated, false, false);
+          return;
+        }
+        if (!response.ok || response.redirected) throw new Error();
+        const data = await response.json();
+        if (
+          !Number.isSafeInteger(data.version_id) ||
+          typeof data.available !== "boolean" ||
+          typeof data.message !== "string"
+        ) throw new Error();
+        if (String(data.version_id) !== editor.elements.version.value) {
+          showReadiness(outdated, false, false);
+        } else {
+          showReadiness(data.message, data.available);
+        }
+      } catch {
+        showReadiness(gettext("暂时无法核对评测状态，请稍后重试。"), false);
+      } finally {
+        checking = false;
+        updateButtons();
+      }
+    });
+  }
   source.addEventListener("input", () => {
     dirty = true;
     status.textContent = gettext("尚未保存");
@@ -25,6 +87,8 @@ if (editor) {
     if (!draft) data.set("mode", button.value);
     const buttons = [...editor.querySelectorAll("button")];
     const previous = buttons.map((b) => b.disabled);
+    sending = true;
+    updateButtons();
     buttons.forEach((b) => {
       b.disabled = true;
     });
@@ -39,10 +103,18 @@ if (editor) {
           credentials: "same-origin",
         },
       );
-      if (!response.headers.get("content-type")?.includes("application/json")) {
+      const isJson = response.headers.get("content-type")?.includes("application/json");
+      const body = isJson ? await response.json().catch(() => null) : null;
+      if (!draft && response.status === 503 && notice) {
+        const reason = typeof body?.error === "string" && body.error;
+        showReadiness(reason || gettext("评测暂不可用。"), false, !reason);
+        status.textContent = dirty ? gettext("尚未保存") : "";
+        return;
+      }
+      if (response.redirected || response.status === 401 || response.status === 403) {
         throw new Error(gettext("登录可能已过期。请先保留代码，再刷新并登录。"));
       }
-      const body = await response.json();
+      if (!body) throw new Error(gettext("操作失败，请稍后重试。"));
       if (!response.ok) throw new Error(body.error || gettext("操作失败，请稍后重试。"));
       dirty = source.value !== sentSource;
       if (draft)
@@ -61,6 +133,8 @@ if (editor) {
       buttons.forEach((b, i) => {
         b.disabled = previous[i];
       });
+      sending = false;
+      updateButtons();
     }
   });
 }

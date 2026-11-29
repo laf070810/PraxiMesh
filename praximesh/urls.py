@@ -21,6 +21,7 @@ urlpatterns = [
     path("learn/<slug:slug>/enroll/", views.enroll, name="enroll"),
     path("practice/", views.practice, name="practice"),
     path("problems/<slug:slug>/", views.problem_detail, name="problem"),
+    path("problems/<slug:slug>/readiness/", views.problem_readiness, name="problem_readiness"),
     path(
         "problems/<slug:slug>/history/", submission_history.problem_history, name="problem_history"
     ),

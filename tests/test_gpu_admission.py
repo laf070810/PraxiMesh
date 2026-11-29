@@ -295,6 +295,28 @@ def test_health_does_not_report_gpu_as_cpu(gpu_ready, client):
     assert health["evaluation"] == "unavailable" and health["gpu_evaluation"] == "available"
 
 
+def test_problem_readiness_follows_public_version_device_and_pause(
+    gpu_ready, version, client, settings
+):
+    path = f"/problems/{version.problem_id}/readiness/"
+
+    def check(ready, message):
+        response = client.get(path, HTTP_ACCEPT_LANGUAGE="en")
+        assert response.status_code == 200 and "no-store" in response.headers["Cache-Control"]
+        assert response.json() == {"version_id": version.pk, "available": ready, "message": message}
+
+    check(True, "Evaluation is ready.")
+    queue.pause_admission(uuid.uuid4())
+    check(False, "CUDA evaluation is temporarily unavailable.")
+    assert client.get(f"/problems/{version.problem_id}/").context["judge_available"] is False
+    settings.JUDGE_GPU_DEVICES = ()
+    check(False, "CUDA evaluation is not enabled on this site.")
+    assert client.post(path).status_code == 405
+    version.problem.published = False
+    version.problem.save(update_fields=["published"])
+    assert client.get(path).status_code == 404 and not Submission.objects.exists()
+
+
 @pytest.mark.parametrize("error", [FileNotFoundError, PermissionError])
 def test_unavailable_packaged_policy_closes_gpu_without_breaking_cpu(
     cpu_ready,

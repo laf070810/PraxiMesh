@@ -86,7 +86,7 @@ def test_default_catalog_direct_filters_translations_and_hidden_cases(client, ex
 
 
 @pytest.mark.django_db
-def test_only_a_fresh_matching_numerical_worker_can_admit_or_claim(settings, user):
+def test_only_a_fresh_matching_numerical_worker_can_admit_or_claim(settings, user, client):
     settings.JUDGE_BACKEND = "wasi"
     settings.JUDGE_ENABLED = True
     call_command("content_import")
@@ -97,6 +97,8 @@ def test_only_a_fresh_matching_numerical_worker_can_admit_or_claim(settings, use
         id="test-wasi", ready=True, fingerprint=fp, checked_at=timezone.now()
     )
     assert queue.available(cpu) and not queue.available(p)
+    assert client.get(f"/problems/{cpu.problem_id}/readiness/").json()["available"]
+    assert not client.get(f"/problems/{p.problem_id}/readiness/").json()["available"]
     with pytest.raises(queue.AdmissionError):
         queue.enqueue(user, p, "def solve(): pass", "submit")
     state.numpy_ready = True
@@ -109,6 +111,7 @@ def test_only_a_fresh_matching_numerical_worker_can_admit_or_claim(settings, use
     assert not queue.available(p)
     state.fingerprint = fp
     state.save()
+    assert client.get(f"/problems/{p.problem_id}/readiness/").json()["available"]
     job = queue.enqueue(user, p, "def solve(): pass", "submit")
     assert queue.claim(fp, numpy_ready=False) is None
     assert queue.claim(fp, numpy_ready=True).pk == job.pk

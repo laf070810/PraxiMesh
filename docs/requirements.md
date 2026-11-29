@@ -8,6 +8,8 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 R-03、R-07 和 R-16 的当前源码支持题目与相关教程双向访问、查看本题历次运行与提交，以及比较自己在同版本、同评测环境下的正确 CUDA 成绩。双语「CUDA 矩阵乘法优化实验」引导学习者在原矩阵题上提交直接累加和共享内存分块两种实现。[使用说明](editor.md#practice-history)
 
+R-07 的题目页可以就地复查该版本的评测状态。NumPy 题使用数值 worker 的就绪条件，CUDA 题使用独立的设备准入条件。学习者等待服务恢复时可以保留尚未保存的代码。[编辑器与评测状态验收](acceptance-editor.md#readiness)
+
 R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同版恢复和跨版本数据库演练，两次均通过冻结应用核对了 14 份原始 CUDA 结果。[跨镜像存储恢复](acceptance-compose-postgres.md#portable-image-stores)
 
 | 要求 | 交付与验收依据 | 当前状态 |

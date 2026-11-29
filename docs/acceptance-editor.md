@@ -1,6 +1,14 @@
 # 浏览器编辑器与页面对齐验收
 
-日期：2026-10-31。设计：[RFC-020](rfcs/020-browser-editor.md)、[ADR-021](adr/021-browser-editor.md)。使用和构建说明集中在 [编辑器指南](editor.md)。本轮在维护者要求的不占 GPU 范围内进行。
+浏览器编辑器最初于 2026-10-31 验收。使用和构建说明见[编辑器指南](editor.md)，设计见 [RFC-020](rfcs/020-browser-editor.md) 与 [ADR-021](adr/021-browser-editor.md)。
+
+<a id="readiness"></a>
+
+## 在做题页重新检查评测状态
+
+2026-11-30，在有真实 WASI 数值 worker 的临时站点暂停准入，打开 NumPy 题并输入代码。按「重新检查评测状态」只向服务器发送 GET 请求。恢复准入后，原页面启用运行和提交，编辑区仍保留相同的未保存代码。浏览器随后通过公开 Run、正式错解和正确 Submit，核对了私有草稿与完成状态，最后删除合成账号。本次中英文界面共核对 232 组布局，覆盖 320、390、768、1440 像素。另在关闭 GPU 的独立站点确认 CUDA 提示和提交按钮状态，中英文各覆盖三个宽度。浏览器记录在 `test-results/readiness-web-2026-11-30/` 和 `test-results/px-gpu-results-164eb152f2dd/result.json`。[运行方法](editor.md)
+
+第二次演练在页面已经允许提交后才暂停准入。运行样例得到实际 HTTP 503，编辑器保留输入并关闭运行与提交。中断一次状态请求后，页面仍可编辑。恢复准入并重查后，同一份代码可以保存，随后取得真实评测结果。结果在 `paused-after-opening/numpy-browser.json`。
 
 <a id="practice-history"></a>
 

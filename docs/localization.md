@@ -2,12 +2,13 @@
 
 界面支持 `zh-hans` 和 `en`，URL 和内容稳定 ID 不因语言变化。页首语言表单使用 POST 和 CSRF；选项保存在 HttpOnly、SameSite=Lax 的 cookie 中，生产环境还启用 Secure。没有 cookie 时采用受支持的浏览器语言，否则回退中文。
 
-界面目录为 `locale/en/LC_MESSAGES/django.po` 和 `djangojs.po`。JS 使用同源 `/jsi18n/`；不放宽 CSP。维护命令：
+界面目录为 `locale/en/LC_MESSAGES/django.po` 和 `djangojs.po`。JS 使用同源 `/jsi18n/`。在仓库根目录提取当前源码中的字符串，并编译这两份目录。
 
 ```sh
-python manage.py makemessages -l en --no-location --no-wrap
-python manage.py makemessages -l en -d djangojs --no-location --no-wrap
-python manage.py compilemessages
+python manage.py makemessages -l en --no-location --no-wrap --ignore=var --ignore=test-results --ignore=node_modules
+python manage.py makemessages -l en -d djangojs --no-location --no-wrap --ignore=var --ignore=test-results --ignore=node_modules
+msgfmt --check-format -o locale/en/LC_MESSAGES/django.mo locale/en/LC_MESSAGES/django.po
+msgfmt --check-format -o locale/en/LC_MESSAGES/djangojs.mo locale/en/LC_MESSAGES/djangojs.po
 python -m pytest tests/test_localization.py
 ```
 
@@ -15,7 +16,7 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-当前源码的默认目录含 61 个知识节点（其中 8 条学习路径）和 29 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+当前源码的默认目录含 63 个知识节点（其中 9 条学习路径）和 29 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
 
 | 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
 | --- | --- | ---: | ---: |
@@ -23,14 +24,15 @@ python -m pytest tests/test_localization.py
 | `en-paths.json` | 基础目录其余教程、路径和练习 | 30 | 16 |
 | `candidates/cuda-en.json` | CUDA 学习路径、线程索引、向量加法与矩阵乘法 | 6 | 2 |
 | `candidates/numpy-attention-en.json` | NumPy Attention | 5 | 1 |
+| `candidates/cuda-optimization-en.json` | CUDA 矩阵分块教程与优化路径 | 2 | 0 |
 
 ```sh
-# 在新建空库发布当前默认目录及四份英文包
+# 在新建空库发布当前默认目录及五份英文包
 python manage.py migrate
 python manage.py content_import --translations content/en.json
 ```
 
-已有站点只需发布与本机题库匹配的译文。默认目录会选择四份包；命令显式指定源内容文件或其他译文时只导入所选内容。Compose 与源码安装的操作集中在[已有站点补充译文](deployment/README.md#catalog-translations)。
+已有站点只需发布与本机题库匹配的译文。默认目录会选择五份包。命令显式指定源内容文件或其他译文时只导入所选内容。Compose 与源码安装的操作集中在[已有站点补充译文](deployment/README.md#catalog-translations)。
 
 这些命令只供可信维护者/数据库 owner 使用。Web 对以下表只有 SELECT 权限，worker 不需要新权限：
 

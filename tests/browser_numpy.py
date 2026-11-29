@@ -1,12 +1,16 @@
 """Direct Practice, numerical feedback, real grading, private drafts, and local public tests."""
 
+import argparse
 import json
 import os
 import secrets
+import stat
+import subprocess
 import sys
 import tempfile
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
@@ -19,7 +23,66 @@ sys.path.insert(0, str(ROOT))
 from scripts.practice import Client, download, local_test  # noqa: E402
 
 
+def check_readiness(page, base, path, directory, source):
+    directory = directory.resolve(strict=True)
+    assert directory.parent == Path(tempfile.gettempdir()).resolve()
+    assert (
+        directory.name.startswith("praximesh-browser-") and directory.stat().st_uid == os.getuid()
+    )
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    assert os.environ.get("DATABASE_URL") == "" and os.environ["PRAXIMESH_MODE"] == "local"
+    assert Path(os.environ["SQLITE_PATH"]).resolve(strict=True) == directory / "app.sqlite3"
+    assert urlsplit(base).hostname == "127.0.0.1" and urlsplit(base).scheme == "http"
+    token = str(uuid.uuid4())
+
+    def admission(action):
+        result = subprocess.check_output(
+            [sys.executable, str(ROOT / "manage.py"), "judge_admission", action, "--token", token],
+            cwd=ROOT,
+        )
+        return json.loads(result)["admission"]
+
+    button = page.get_by_role("button", name="重新检查评测状态")
+    submit = page.locator('button[name="mode"][value="submit"]')
+    expect(submit).to_be_enabled()
+    fill(page, source)
+    assert admission("pause") == "paused"
+    try:
+        with page.expect_response(base + path + "submit/") as rejected:
+            page.locator('button[name="mode"][value="run"]').click()
+        assert rejected.value.status == 503
+        expect(submit).to_be_disabled()
+        expect(page.locator("#source")).to_have_value(source)
+        with page.expect_response(base + path + "readiness/") as pending:
+            button.press("Enter")
+        assert pending.value.request.method == "GET" and pending.value.request.post_data is None
+        assert pending.value.json()["available"] is False
+        expect(page.locator("#judge-message")).to_have_text("NumPy 评测暂不可用。")
+        readiness_url = base + path + "readiness/"
+        page.route(readiness_url, lambda route: route.abort())
+        try:
+            button.press("Enter")
+            expect(page.locator("#judge-message")).to_have_text(
+                "暂时无法核对评测状态，请稍后重试。"
+            )
+            expect(submit).to_be_disabled()
+        finally:
+            page.unroute(readiness_url)
+    finally:
+        assert admission("resume") == "open"
+    button.press("Enter")
+    expect(submit).to_be_enabled()
+    expect(page.locator("#judge-message")).to_have_text("评测已就绪。")
+    expect(page.locator("#source")).to_have_value(source)
+    expect(page.locator("#editor-status")).to_have_text("尚未保存")
+    page.get_by_role("button", name="保存草稿", exact=True).click()
+    expect(page.locator("#editor-status")).to_have_text("草稿已私密保存")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--temporary-site", type=Path)
+    options = parser.parse_args()
     if os.environ.get("BROWSER_JUDGE") != "1":
         raise RuntimeError("An actual NumPy-capable worker is required.")
     base = os.environ["BROWSER_URL"].rstrip("/")
@@ -85,6 +148,9 @@ def main():
             assert visitor.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
             report["direct_filter"] = True
             report["english_mobile"] = True
+            if options.temporary_site:
+                check_readiness(page, base, path, options.temporary_site, answer)
+                report["readiness_preserved_unsaved_source"] = True
 
             def submit(source, mode):
                 page.goto(base + path)

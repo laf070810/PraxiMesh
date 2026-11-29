@@ -3374,3 +3374,30 @@ msgstr "Choose two different submissions."
 
 msgid "两次提交须在同一题目版本及评测环境下正确通过正式评测，并具有完整的 CUDA 计时。"
 msgstr "Choose two accepted CUDA submissions with verified timings for the same problem version and evaluation environment."
+
+msgid "评测已就绪。"
+msgstr "Evaluation is ready."
+
+msgid "评测暂不可用。"
+msgstr "Evaluation is temporarily unavailable."
+
+msgid "CUDA 评测暂不可用。"
+msgstr "CUDA evaluation is temporarily unavailable."
+
+msgid "此站点未启用 CUDA 评测。"
+msgstr "CUDA evaluation is not enabled on this site."
+
+msgid "NumPy 评测暂不可用。"
+msgstr "NumPy evaluation is temporarily unavailable."
+
+msgid "你可以继续编辑和保存草稿。"
+msgstr "You can still edit and save your draft."
+
+msgid "你可以继续编辑，登录后可保存草稿。"
+msgstr "You can still edit. Log in to save your draft."
+
+msgid "重新检查评测状态"
+msgstr "Recheck evaluation status"
+
+msgid "保存草稿后刷新本页可重新检查评测状态。"
+msgstr "Save your draft and reload this page to check evaluation status again."

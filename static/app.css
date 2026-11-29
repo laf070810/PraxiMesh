@@ -605,6 +605,9 @@ form.card > p,
   color: #69531f;
   border-radius: 0;
 }
+.judge-check-action {
+  margin-top: 8px;
+}
 .sidebar {
   font-size: 14px;
   border-left: 1px solid var(--line);

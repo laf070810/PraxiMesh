@@ -209,7 +209,7 @@ def main():
                             "NumPy browser acceptance requires a verified numerical WASI bundle."
                         )
                     if identity.get("numpy"):
-                        run("tests/browser_numpy.py", timeout=300)
+                        run("tests/browser_numpy.py", "--temporary-site", temporary, timeout=300)
                     if options.numpy:
                         return
                 if options.gpu_results:

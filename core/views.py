@@ -276,6 +276,31 @@ def current_problem(slug):
     return problem
 
 
+def assessment_status(version):
+    ready = available(version)
+    if ready:
+        message = gettext("评测已就绪。")
+    elif version.data["evaluator"] == CUDA_EVALUATOR:
+        from core.gpu_admission import configured
+
+        if settings.JUDGE_ENABLED and configured():
+            message = gettext("CUDA 评测暂不可用。")
+        else:
+            message = gettext("此站点未启用 CUDA 评测。")
+    elif version.data["evaluator"] == "python-numpy-function-v1":
+        message = gettext("NumPy 评测暂不可用。")
+    else:
+        message = gettext("评测暂不可用。")
+    return {"version_id": version.pk, "available": ready, "message": message}
+
+
+@require_GET
+def problem_readiness(request, slug):
+    response = JsonResponse(assessment_status(current_problem(slug).current))
+    response["Cache-Control"] = "no-store"
+    return response
+
+
 @require_GET
 def problem_detail(request, slug):
     from localization.presentation import runtime_description
@@ -298,6 +323,7 @@ def problem_detail(request, slug):
         ),
         key=lambda n: (-len(concepts.intersection(n["concepts"])), n["title"], n["id"]),
     )
+    status = assessment_status(problem.current)
     return render(
         request,
         "problem.html",
@@ -313,7 +339,8 @@ def problem_detail(request, slug):
             "submit_units": reservation_units(problem.current, "submit"),
             "concepts": [nodes[c] for c in data["concepts"] if c in nodes],
             "tutorials": tutorials,
-            "judge_available": available(problem.current),
+            "judge_available": status["available"],
+            "judge_message": status["message"],
             "runtime_description": runtime_description(problem.current),
             "bookmarked": request.user.is_authenticated
             and Bookmark.objects.filter(user=request.user, problem=problem).exists(),

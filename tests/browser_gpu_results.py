@@ -39,7 +39,7 @@ def main():
     from django.conf import settings
     from django.contrib.auth import get_user_model
     from django.urls import reverse
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
 
     from core.models import GPUDevice
     from tests.gpu_evidence_fixtures import job_fixture, version_fixture
@@ -232,6 +232,16 @@ def main():
                         assert "CPU 练习额度" not in body and "CPU practice budget" not in body
                         assert page.locator('button[name="mode"][value="run"]').is_disabled()
                         assert page.locator('button[name="mode"][value="submit"]').is_disabled()
+                        recheck = page.locator("[data-readiness-url]")
+                        with page.expect_response(
+                            address + recheck.get_attribute("data-readiness-url")
+                        ):
+                            recheck.press("Enter")
+                        expect(page.locator("#judge-message")).to_have_text(
+                            "此站点未启用 CUDA 评测。"
+                            if language == "zh-hans"
+                            else "CUDA evaluation is not enabled on this site."
+                        )
                         assert page.evaluate(
                             "document.documentElement.scrollWidth <= innerWidth + 1"
                         )
