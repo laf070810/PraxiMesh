@@ -12,6 +12,8 @@
 
 需要让学员运行 CUDA 时，可在独占单卡上启动[完整 PostgreSQL Compose](compose-postgres.md)。它会建立专用 GPU 评测 worker，无需注册 GitHub runner。使用协调器的站点也已验证真实单卡提交、GPU 发布、恢复和回到 CPU 版本。[硬件验收](../acceptance-gpu-site.md#public-command-success)。
 
+专用 `praximesh-judge` runner 用于验收可选的 CPU Python gVisor 后端。它从本仓库默认分支检出手工派单对应的提交，checkout 后不在工作副本保存 Git 凭据。为该节点使用限制访问的受信源码仓库或 runner 组，并将 `judge-acceptance` environment 的允许分支设为受保护的默认分支。部署主机的配置和凭据只供 `praximesh-deploy` 使用。两项任务的接单和结果分别核验。[GitHub 手工派单](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) · [自托管 runner 的访问边界](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners) · [CPU Python 验收环境](gvisor.md)
+
 需要从 GitHub 发起目标站点发布时，才需要下文的部署 runner。它运行预装的协调器，GPU 仍由站点的评测 worker 使用。托管 CI 本身使用 CPU。
 
 本地已用工作流指定的 `/srv/praximesh/` 路径和原始 job 命令，在独立 HTTPS 站点先发布 10 月 24 日题目反馈版，再升级到当前 CPU 包，最后执行 `recover`。恢复后数据库、业务记录与当前代均已核对，CPU 判题可用。交付自部署版本可以直接使用 Compose 或手工协调器。需要 GitHub 发起发布时，再按下文注册并从目标 runner 实际接单。[本地发布与恢复实测](../acceptance-f-current.md#runner-upgrade)。
