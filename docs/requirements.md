@@ -58,6 +58,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 分批结果
 
+- 2026-11-29 R-09。PostgreSQL Compose 已提供跨版本数据库副本迁移命令。相同 schema、实际新增索引、原子迁移失败与错站拒绝均已在冻结镜像上实测。原会话和草稿在目标版本可读写，原备份保留。[副本升级验收](acceptance-compose-postgres.md#upgrade-copy)。
 - 2026-11-29 R-02/09/16：题卡渲染改为公开摘要投影，真实八客户端浏览 p95 从 1.2603 秒降至 0.1768 秒。修复提交 `d95a8bc` 的冻结制品完成两次 24 项 GPU 自检、两题 API、本地模型、在线数据库备份实际恢复、原卷重建及重建后正式提交。当前制品与旧版的结果各自保留。[当前制品](acceptance-compose-postgres.md#current-package)、[HTTPS 负载](acceptance-hosted-ci.md)。
 - 2026-11-29 R-09/16：默认 28 题的新版四镜像站点通过两次独占 GPU 完整启动、公开验收 CLI、普通 CPU/GPU 提交、本地 AI、原暂停恢复和离线关闭。独立恢复的 PostgreSQL 物理备份与原库 55 张业务表、575 条记录、33 个序列相同；站点接替、独立 Compose 跨版本维护和目标 runner 仍待完成。[整站](acceptance-compose-postgres.md#default-catalog-site)与[备份恢复演练](acceptance-compose-postgres.md#physical-backup)。
 - 同批 CPU 包从原 F 版本完成真实两代 HTTPS/WASI 升级。58 张表的 550 条记录及 33 个序列通过复制核对，原目录、私有数据与成绩保留。三个新增迁移、升级后新提交、权限与清理通过。[旧 F 整站升级](acceptance-f-current.md)。

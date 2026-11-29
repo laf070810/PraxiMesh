@@ -1,0 +1,296 @@
+"""Upgrade a verified prepared Compose database copy using its original and target Web images."""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from core.compose_bootstrap import validate_spec  # noqa: E402
+from scripts.compose_postgres_backup import (  # noqa: E402
+    POSTGRES,
+    copy_cluster,
+    prepared_installation,
+    verify_backup,
+)
+from scripts.compose_upgrade_resources import UpgradeError, UpgradeResources, locked_directory  # noqa: E402
+from scripts.deploy import atomic_json  # noqa: E402
+from scripts.deploy_database import write_private_backup  # noqa: E402
+from scripts.prepare_compose import imported_images  # noqa: E402
+from scripts.release import sha256, verify  # noqa: E402
+
+BRIDGE = Path(__file__).with_name("compose_upgrade_database.py")
+ISOLATION = (
+    "--pull=never",
+    "--read-only",
+    "--cap-drop=ALL",
+    "--security-opt=no-new-privileges",
+    "--tmpfs=/tmp:rw,nosuid,nodev,noexec,mode=1777",
+    "--memory=512m",
+    "--pids-limit=128",
+)
+
+
+def release_pair(saved, target_directory, target_digest):
+    source_directory = Path(saved["release"])
+    for path in (source_directory, target_directory):
+        if not path.is_absolute() or path.resolve() != path:
+            raise UpgradeError("Provide the canonical absolute path to each release.")
+    source = verify(source_directory, saved["release_sha256"])
+    target = verify(target_directory, target_digest)
+    spec = validate_spec(saved["bootstrap"])
+    if (spec["source_id"], spec["release_sha256"], spec["wasi_sha256"]) != (
+        source["source_id"],
+        saved["release_sha256"],
+        source["judge"]["bundle_sha256"],
+    ):
+        raise UpgradeError("The source release differs from the prepared installation.")
+    migrations = {
+        p: h for p, h in source["source_files"].items() if "/migrations/" in p and p.endswith(".py")
+    }
+    if not migrations or any(target["source_files"].get(p) != h for p, h in migrations.items()):
+        raise UpgradeError("The target changed or removed a source migration.")
+    return source, target
+
+
+def start_database(resources, restored, timeout):
+    resources.volume_users(restored["container"])
+    args = [
+        *ISOLATION,
+        "--network=none",
+        "--user=postgres",
+        "--volumes-from",
+        restored["container"],
+        "--stop-signal=SIGINT",
+        "--entrypoint=timeout",
+    ]
+    cmd = [
+        "-s",
+        "INT",
+        "-k",
+        "5",
+        str(4 * timeout + 150),
+        "postgres",
+        "-D",
+        restored["pgdata"],
+        "-c",
+        "listen_addresses=127.0.0.1",
+        "-c",
+        "unix_socket_directories=/tmp",
+    ]
+    pg = resources.create("postgres", POSTGRES, args, cmd)
+    resources.volume_users(restored["container"], pg)
+    resources.engine.run("start", pg)
+    deadline = time.monotonic() + min(60, timeout)
+    while time.monotonic() < deadline:
+        if not resources.inspect("postgres")["State"]["Running"]:
+            break
+        response = resources.engine.run(
+            "exec", pg, "pg_isready", "-q", "-h", "127.0.0.1", check=False
+        )
+        if response.returncode == 0:
+            return pg
+        time.sleep(0.25)
+    raise UpgradeError("The isolated PostgreSQL copy did not open.")
+
+
+def run_migrations(resources, pg, role, image, request, timeout):
+    args = [
+        *ISOLATION,
+        "--interactive",
+        "--network=container:" + pg,
+        "--user=65532:65532",
+        "--entrypoint=timeout",
+    ]
+    cmd = ["-s", "TERM", "-k", "5", str(timeout), "python", "-c", BRIDGE.read_text(), role]
+    identifier = resources.create(role, image, args, cmd)
+    engine = resources.engine
+    with tempfile.TemporaryDirectory(prefix="px-upgrade-client-") as client:
+        engine.check_socket()
+        result = subprocess.run(
+            [
+                "docker",
+                "--config",
+                client,
+                "--host",
+                "unix://" + str(engine.path),
+                "start",
+                "--attach",
+                "--interactive",
+                identifier,
+            ],
+            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+            input=json.dumps(request).encode(),
+            capture_output=True,
+            timeout=timeout + 15,
+        )
+        engine.check_socket()
+    end = resources.inspect(role)["State"]
+    if result.returncode or end["Status"] != "exited" or end["ExitCode"] != 0:
+        raise UpgradeError(f"The frozen {role} application failed its database migration check.")
+    if len(result.stdout) > 256 * 1024:
+        raise UpgradeError("Frozen application returned an invalid migration report.")
+    return json.loads(result.stdout)
+
+
+def stage(options):
+    state, output = options.state, options.output
+    if output.is_relative_to(state) or not options.backup.is_absolute() or options.timeout <= 0:
+        raise UpgradeError(
+            "Use a separate private output, an absolute backup and a positive timeout."
+        )
+    saved, original, _ = prepared_installation(state)
+    source, target = release_pair(saved, options.release, options.sha256)
+    spec = saved["bootstrap"]
+    if not re.fullmatch("[a-f0-9]{64}", options.backup_sha256):
+        raise UpgradeError("Provide the trusted SHA-256 of the source backup.")
+    with locked_directory(output, create=True) as locked:
+        resources = UpgradeResources(output, locked, options.docker_socket or saved["socket"])
+        engine = resources.engine
+        inputs = {
+            "installation_sha256": hashlib.sha256(original).hexdigest(),
+            "source_release": saved["release_sha256"],
+            "target_release": options.sha256,
+            "source_backup": options.backup_sha256,
+            "site": spec["site_id"],
+        }
+        atomic_json(output / "inputs.json", inputs)
+        for manifest, directory in ((source, Path(saved["release"])), (target, options.release)):
+            imported_images(engine, manifest, directory)
+        pending = output / "candidate.partial.tar"
+        try:
+            restored = verify_backup(
+                engine.path,
+                options.backup,
+                options.backup_sha256,
+                options.timeout,
+                keep_copy=True,
+                observe_copy=resources.observe_restore,
+            )
+            expected_db = f"px_{spec['instance']}_{spec['generation']}"
+            if restored["site"] != spec["site_id"] or restored["database"] != expected_db:
+                raise UpgradeError("The backup belongs to a different Compose installation.")
+            pg = start_database(resources, restored, options.timeout)
+            request = {
+                "spec": spec,
+                "web_secret": saved["web_secret"],
+                "system_identifier": restored["system_identifier"],
+            }
+            before = run_migrations(
+                resources, pg, "source", source["images"]["web"], request, options.timeout
+            )
+            request["previous_migrations"] = before["migrations"]
+            after = run_migrations(
+                resources, pg, "target", target["images"]["web"], request, options.timeout
+            )
+            if before["database"] != expected_db or after["database"] != expected_db:
+                raise UpgradeError("Frozen application checked a different database.")
+            resources.inspect("postgres")
+            resources.volume_users(restored["container"], pg)
+            write_private_backup(
+                pending,
+                lambda dest: copy_cluster(engine, pg, spec["database"], options.timeout, dest),
+            )
+            candidate_digest = sha256(pending)
+            verified = verify_backup(engine.path, pending, candidate_digest, options.timeout)
+            fields = (
+                "database",
+                "site",
+                "system_identifier",
+                "users",
+                "drafts",
+                "submissions",
+                "problems",
+            )
+            if (
+                any(verified[k] != restored[k] for k in fields)
+                or restored["migrations"] != len(before["migrations"])
+                or verified["migrations"] != len(after["migrations"])
+            ):
+                raise UpgradeError(
+                    "The migrated backup did not preserve the expected site and data."
+                )
+            if prepared_installation(state)[1] != original:
+                raise UpgradeError("The source installation changed during migration.")
+        finally:
+            resources.cleanup()
+        # Only the independently restored bytes get a published name. Both links
+        # remain identifiable if the process dies before the receipt is committed.
+        archive = output / "cluster.tar"
+        locked()
+        if sha256(pending) != candidate_digest:
+            raise UpgradeError("Migrated archive changed after independent verification.")
+        os.link(pending, archive)
+        result = {
+            **inputs,
+            "stage": "migrated-copy",
+            "backup": str(archive),
+            "sha256": candidate_digest,
+            "bytes": archive.stat().st_size,
+            "system_identifier": verified["system_identifier"],
+            "database": expected_db,
+            "source_migrations": len(before["migrations"]),
+            "target_migrations": len(after["migrations"]),
+            "added_migrations": [v for v in after["migrations"] if v not in before["migrations"]],
+            "counts": {k: verified[k] for k in ("users", "drafts", "submissions", "problems")},
+            "live_cutover": False,
+        }
+        atomic_json(output / "result.json", result)
+        pending.unlink()
+        directory_fd = os.open(output, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory_fd)
+        finally:
+            os.close(directory_fd)
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    upgrade = commands.add_parser(
+        "stage", help="Migrate a physical backup into a new verified archive"
+    )
+    upgrade.add_argument("--state", required=True, type=Path)
+    upgrade.add_argument("--backup", required=True, type=Path)
+    upgrade.add_argument("--backup-sha256", required=True)
+    upgrade.add_argument("--release", required=True, type=Path)
+    upgrade.add_argument("--sha256", required=True, help="Trusted SHA-256 of target release.json")
+    upgrade.add_argument(
+        "--docker-socket", help="Private recovery daemon (default: installation daemon)"
+    )
+    upgrade.add_argument("--timeout", type=int, default=900)
+    cleanup = commands.add_parser(
+        "cleanup", help="Remove only this stage's recorded disposable containers and volume"
+    )
+    for command in (upgrade, cleanup):
+        command.add_argument(
+            "--output", type=Path, required=True, help="Absolute private stage directory"
+        )
+    options = parser.parse_args()
+    try:
+        if options.action == "stage":
+            result = stage(options)
+        else:
+            with locked_directory(options.output) as locked:
+                UpgradeResources(options.output, locked).cleanup()
+            result = {"cleaned": True}
+        print(json.dumps(result))
+    except UpgradeError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except Exception as error:
+        print(f"Compose upgrade {options.action} failed ({type(error).__name__}).", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

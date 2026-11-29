@@ -179,9 +179,9 @@ def copy_cluster(engine, identifier, database, timeout, target):
         raise BackupError("PostgreSQL physical backup did not finish.")
 
 
-def backup(state, output, timeout):
-    if state.resolve() != state or not output.is_absolute() or output.is_relative_to(state):
-        raise BackupError("Use an absolute original installation and a separate private output.")
+def prepared_installation(state):
+    if not state.is_absolute() or state.resolve() != state:
+        raise BackupError("Use the original absolute private installation directory.")
     private(state.lstat(), directory=True)
     original = read_private(state / "installation.json")
     completed = json.loads(read_private(state / "prepared.json"))
@@ -192,6 +192,13 @@ def backup(state, output, timeout):
         or completed != {"schema": 1, "installation": hashlib.sha256(original).hexdigest()}
     ):
         raise BackupError("The original completed installation is required.")
+    return saved, original, completed
+
+
+def backup(state, output, timeout):
+    if not output.is_absolute() or output.is_relative_to(state):
+        raise BackupError("Use an absolute original installation and a separate private output.")
+    saved, original, completed = prepared_installation(state)
     engine = LocalEngine(saved["socket"])
     if (
         engine.verify()["ID"] != saved["engine_id"]
@@ -267,12 +274,14 @@ def recovery_volume(engine, identifier, name):
 
 
 @contextmanager
-def verification_command(engine, client, arguments, keep_copy):
+def verification_command(engine, client, arguments, keep_copy, observe_copy=None):
     docker = ["docker", "--config", client, "--host", "unix://" + str(engine.path)]
     if not keep_copy:
         yield [*docker, "run", "--rm", *arguments], {}
         return
     name = "px-pg-restore-" + uuid.uuid4().hex
+    if observe_copy:
+        observe_copy(name, None, None)
     print("Creating isolated recovery container " + name, file=sys.stderr, flush=True)
     created = engine.run(
         "create",
@@ -290,6 +299,8 @@ def verification_command(engine, client, arguments, keep_copy):
     if state["Status"] != "created":
         raise BackupError("The new recovery container was already started.")
     kept = {"container": identifier, "volume": volume, "pgdata": "/var/lib/postgresql/data/cluster"}
+    if observe_copy:
+        observe_copy(name, identifier, volume)
     print(f"Recovery container {identifier}, volume {volume}", file=sys.stderr, flush=True)
     try:
         yield [*docker, "start", "--attach", "--interactive", identifier], kept
@@ -333,7 +344,7 @@ def verification_result(result):
     return report
 
 
-def verify_backup(socket, path, digest, timeout, *, keep_copy=False):
+def verify_backup(socket, path, digest, timeout, *, keep_copy=False, observe_copy=None):
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise BackupError("Provide the trusted lowercase SHA-256 of the backup.")
     engine = LocalEngine(socket)
@@ -374,7 +385,10 @@ def verify_backup(socket, path, digest, timeout, *, keep_copy=False):
             "verify-backup",
             digest,
         ]
-        with verification_command(engine, client, arguments, keep_copy) as (command, kept):
+        with verification_command(engine, client, arguments, keep_copy, observe_copy) as (
+            command,
+            kept,
+        ):
             result = subprocess.run(
                 command,
                 env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},

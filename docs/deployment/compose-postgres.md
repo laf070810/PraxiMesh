@@ -176,6 +176,29 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
 
 若报告镜像缺少备份或验证工具，可在安装所属的 PostgreSQL 容器检查 `sh "$SITE/compose.sh" exec -T postgres pg_basebackup --version`；验证端还需同一固定镜像中的 `pg_verifybackup` 和 `pg_waldump`。一次中断可能留下私有 `.partial` 文件，成功的创建操作会拒绝覆盖已有备份。宿主私有安装目录、可选 GPU 状态及 AI 凭据卷应另行保留。将副本接替现有站点前，还须处理备份之后的新增数据和账号删除。[独立演练结果](../acceptance-compose-postgres.md#physical-backup)。
 
+<a id="upgrade-copy"></a>
+## 在数据库副本上演练升级
+
+要在升级前检查旧数据、Django 迁移和数据库权限，准备原安装目录、原安装记录所指的发布包、原备份及摘要，以及目标发布包和独立确认的摘要。选用能按发布清单镜像 ID 加载制品的私有 rootless Docker，备好固定的 PostgreSQL 镜像。原站点可以继续使用或保持关闭，演练不需要显卡。
+
+```sh
+STAGE="$HOME/praximesh-upgrade-$(date -u +%Y%m%dT%H%M%SZ)"
+.venv/bin/python scripts/upgrade_compose.py stage \
+  --state "$SITE" --backup "$BACKUP" --backup-sha256 "$BACKUP_SHA256" \
+  --release "$TARGET_RELEASE" --sha256 "$TARGET_SHA256" \
+  --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --output "$STAGE"
+```
+
+成功后，`$STAGE/cluster.tar` 是已迁移的私有 PostgreSQL 备份，`$STAGE/result.json` 记录其 SHA-256、两个发布摘要、实际新增的迁移和保留的数据量。命令先让旧 Web 镜像核对原迁移，再让目标 Web 镜像迁移副本并按目标版本重新授权。产出的归档经 PostgreSQL 原生校验和独立启动后才发布。即使目标发布没有新增迁移，两代应用和实际权限也会检查。可沿用上面的 `verify` 命令再次读取结果。
+
+每次传入新的输出目录。命令异常退出时保留原目录，可执行下面的清理命令，再用新的目录重试。清理核对原目录、文件锁、daemon、容器 ID 和卷引用。遇到无法确认的对象会报告错误。
+
+```sh
+.venv/bin/python scripts/upgrade_compose.py cleanup --output "$STAGE"
+```
+
+演练归档只包含源备份时点的数据。当前站点后续发生的提交、草稿修改和账号删除仍在原库，站点切换需要维护窗口内的最终快照。[真实升级与故障验收](../acceptance-compose-postgres.md#upgrade-copy)。
+
 ## 新库初始化失败时
 
 先查看本次安装的 `sh "$SITE/compose.sh" logs --tail 50 bootstrap postgres`。若第一步迁移报告 `auth_user` 不存在，核对实际使用的 Web 镜像。以下检查使用已校验的发布目录、其中的不可变 Web 镜像 ID，以及这次安装所用的 Docker socket。
