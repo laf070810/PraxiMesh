@@ -49,7 +49,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 协调器在维护窗口排空任务、备份/恢复到候选库、迁移、验证真实正确与错误提交，再开放服务。升级期间会返回维护页；候选可能接收用户写入后，恢复保留当前库，避免回退旧快照丢失新写入或恢复已删除账号。
 
-中英检索的 CPU 制品来自 `f16d707`。GPU 全功能启动示例使用已通过两题真实提交的 `e20d5f3`。GitHub 托管 runner 运行应用与 WASI 检查。从 GitHub 操作长期站点时，需要在受信运维仓库接入专用部署 runner。目标主机的证书续期、容量和常驻服务仍需现场验收。公开运营和项目许可证由维护者后续确定。[制品与实测范围](../acceptance-compose-postgres.md#current-package)、[CI 与部署 runner](ci.md)。
+当前 CPU 制品来自 `1333890`，提供中英检索、固定版本题面和只读队列指标。GPU 全功能启动示例使用已通过两题真实提交的 `e20d5f3`。GitHub 托管 runner 运行应用与 WASI 检查。从 GitHub 操作长期站点时，需要在受信运维仓库接入专用部署 runner。目标主机的证书续期、容量和常驻服务仍需现场验收。公开运营和项目许可证由维护者后续确定。[制品与实测范围](../acceptance-compose-postgres.md#current-package)、[CI 与部署 runner](ci.md)。
 
 <a id="development"></a>
 

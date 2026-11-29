@@ -41,4 +41,4 @@ CPU 的预约单位是可信评测调用次数的上界，不是运行时长或�
 
 CPU 的“当前环境支持”表示所选评测后端支持该契约。GPU 还需要当前环境、策略和设备通过准入检查，默认设备允许列表为空。新安装的默认目录含两道 CUDA 题，按 CUDA 语言或整卡秒数可以筛选。worker 就绪前和评测暂停时仍可阅读题目、编辑和保存草稿。
 
-挑战定义与证据规则见 [RFC-012](rfcs/012-challenges-achievements-and-discovery.md)。两道 CUDA 题的运行记录见[单卡站点验收](acceptance-compose-postgres.md#current-package)。
+挑战定义与证据规则见 [RFC-012](rfcs/012-challenges-achievements-and-discovery.md)。两道 CUDA 题的运行记录见[单卡站点验收](acceptance-compose-postgres.md#attention-selfhost-package)。

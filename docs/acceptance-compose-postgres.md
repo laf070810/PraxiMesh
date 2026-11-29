@@ -21,6 +21,26 @@
 分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
 <a id="current-package"></a>
+<a id="worker-observation-package"></a>
+
+## 评测心跳、运维指标与固定版本题面
+
+应用提交 `1333890` 的两个发布包包含相同的 1,087 个源码文件，每个文件均已同 Git 对象逐字节核对。两个包使用相同的 Web 和 CPU worker 镜像，保留 27 道 CPU 题和 2 道 CUDA 题。项目、挑战和私有课程采用固定题目版本的样例与评分规则。使用新心跳判断的 worker 在启动时重新验证评测策略。
+
+| 格式 | 本机发布目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| CPU | `var/releases/2026-11-29-worker-observation-cpu-1` | `074b25c5b40951d9a03f2cc9cff445fdf242e87be89588633d619fe7e9dc005a` |
+| 四镜像 | `var/releases/2026-11-29-worker-observation-four-image-1` | `71e4fcacea9ec6ed002514724dd132d6300d0fbac8d248ffc182028d096e8ed3` |
+
+在独立数据库和真实 WASI worker 上，向未来偏移一小时的 CPU 心跳使评测返回 503，提交数保持为零。使用原 worker 发布新心跳并恢复原暂停后，普通题正确与错误 Submit、NumPy 正确 Submit 均得到预期结果。监控命令已在受限 Web 数据库角色的 PostgreSQL 只读会话运行。十万条合成历史的本机样本中，预热之后连续 20 次采集的中位耗时为 23.4 ms，p95 为 25.7 ms。[指标定义](deployment/operations.md#judge-metrics)。
+
+四镜像已完成归档核验、导入和十项无设备预检。首次预检所用的新 daemon 尚无固定 PostgreSQL 镜像，创建测试数据库时停止，自有资源已回收。向原 daemon 拉取仓库锁定的镜像后，同一发布包的预检通过。新四镜像的真实 CUDA 提交仍待独占单卡验收。全功能安装示例目前使用[已通过两题正式提交的版本](#attention-selfhost-package)。
+
+从该归档启动独立 Web、CPU worker 和 PostgreSQL 后，140 项真实 WASI 启动检查、公开 Run、正式错解与正确解、浏览器学习流程均通过。Web 容器以只读数据库会话执行监控命令，在排空暂停、恢复和删除合成账号后分别读到 1、2、0 项已完成 CPU 任务。测试使用的数据库卷已清理。
+
+另用 CPU 包按[首次准备](deployment/compose-postgres.md#首次准备)创建新 PostgreSQL Compose 站点，从生成的 `compose.sh` 启动。监控命令先读到空队列中的零份成绩，两个正式提交分别得到通过和答案错误。排空后读取到两份成绩、零项平台故障，暂停时提交返回 503。恢复后删除合成账号，成绩数回到零。自有项目容器及卷已清理，独立 daemon 已停止。[原 F 到此 CPU 包的 HTTPS 升级](acceptance-f-current.md#worker-observation-upgrade)。
+
+<a id="discovery-package"></a>
 
 ## 支持中英检索的自部署制品
 

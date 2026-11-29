@@ -17,6 +17,8 @@
 
 ## 制品与部署范围
 
+固定版本题面提交 `3ec38fb` 与评测监控提交 `1333890` 的应用及内容检查已通过。后者的包内验收会用 Web 角色的只读数据库会话核对排空、恢复和删除账号后的队列指标。本机同提交的冻结包已实际完成旧 F 升级和 PostgreSQL Compose 安装。可按提交分别查看[题面应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46249691091)、[题面 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46249691078)、[评测监控应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46251625245)、[评测监控 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46251625216)和[本机制品验收](acceptance-compose-postgres.md#worker-observation-package)。
+
 2026-11-29，NumPy Attention 自部署交付的主分支提交 `9efa7b7001c354dc21abe4256a4e98ffe3006de4` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46230959468)及[真实 WASI、发布与恢复验收](https://github.com/laf070810/PraxiMesh/actions/runs/46230959478)。后者完成 HTTPS 浏览器流程、冻结 CPU 包构建与导入、迁移失败和中断恢复。本机四镜像 GPU 与旧 F 升级的制品身份见[自部署验收](acceptance-compose-postgres.md#attention-selfhost-package)。
 
 中英检索提交 `f16d707` 的[五项应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46236850903)均通过。[同提交的 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46236850898)通过隔离与评测回归，随后在 HTTPS 的 NumPy 浏览器脚本失败。该次注释只定位到测试模块。本机用相同提交重放完整 HTTPS 流程成功，包含公开 Run、数值错解、正式通过和本地公开测试。首次托管失败的具体断言仍未确认。`16b2543` 补充了受版本校验的子进程失败行定位，[托管复测](https://github.com/laf070810/PraxiMesh/actions/runs/46240175527)已通过该 HTTPS 步骤。

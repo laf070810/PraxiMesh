@@ -111,12 +111,14 @@ export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
 
 新构建的 GPU 元数据另声明 `worker_configuration: generation-pair-v1`，对应[代际配置发布](container-gpu-worker.md#generation-configuration)中遇到未完成切换即拒绝读取的协议。校验器接受未声明此字段的旧包，但不会将旧镜像视为支持内部配置发布。声明必须匹配已归档的协议源码范围；不要修改旧清单补字段。
 
-导入后的无设备应用检查使用新的独立数据库和 Compose 项目：
+导入后的无设备检查使用新的独立数据库和 Compose 项目。它在所选 daemon 上以 `--pull=never` 启动 PostgreSQL。首次使用新的镜像存储时，先向同一个 `DOCKER_HOST` 拉取仓库锁定摘要的 PostgreSQL 镜像。
 
 ```sh
+PG_IMAGE=$(.venv/bin/python -c 'from scripts.production_acceptance import POSTGRES; print(POSTGRES)') &&
+docker --host "$DOCKER_HOST" pull "$PG_IMAGE" &&
 .venv/bin/python scripts/container_worker_acceptance.py \
-  --docker-socket "/run/user/$(id -u)/docker.sock" \
-  --release var/releases/gpu-candidate --sha256 "$RELEASE_SHA256"
+  --docker-socket "${DOCKER_HOST#unix://}" \
+  --release var/releases/gpu-candidate --sha256 "$RELEASE_SHA256" &&
 .venv/bin/python scripts/release_acceptance.py \
   --release var/releases/gpu-candidate --sha256 "$RELEASE_SHA256" \
   --output-directory test-results/gpu-release-acceptance
