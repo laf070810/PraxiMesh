@@ -8,6 +8,8 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
+在新的仓库克隆中，用 `uv sync --frozen --no-dev` 安装启动工具的锁定依赖。站点的 Web、评测器和模型均在容器内运行。
+
 在本机，推荐的冻结包位于 `var/releases/`。新站提供 63 个双语知识节点和 29 道双语题，包括 CUDA 矩阵分块优化实验。启动工具根据所选 Docker 的实际镜像存储及是否启用 GPU，选取固定目录并校验内置摘要。另一台主机需先复制对应包的 `release.json`、`source.tar.gz` 和 `images.tar` 到同名目录。Git 克隆提供源码。四种包的目录、摘要与实测范围见[当前自部署制品](../acceptance-compose-postgres.md#current-package)，自行构建见[发布指南](releases.md)。
 
 在本机默认的 rootless Docker 上，一条命令即可准备并启动 PostgreSQL、Web 和 CPU 评测：
@@ -20,6 +22,8 @@ SITE="$HOME/praximesh-cpu-site"
 使用其他私有 daemon 时加 `--docker-socket /absolute/path/to/docker.sock`。自建包同时指定 `--release /absolute/path/to/release --sha256 可信清单摘要`。重复执行相同命令会核对已有安装所记录的当前版本与配置。已安装站点的升级使用[维护窗口与版本切换](#apply-release)。
 
 加 `--ai` 选择本地 CPU 模型；加 `--gpu GPU-完整物理UUID` 选择 GPU。GPU 准备会读取真实设备元数据并创建原私有锁及任务记录目录，不能在其他账号使用此卡时执行。`--port` 改端口，`--bind 127.0.0.1` 可仅绑定回环。默认在新库导入冻结发布包自带的目录。含 NumPy 的发布包提供 27 道 CPU 题和 2 道 CUDA 题。应用源码 `d95a8bc` 的冻结包提供 26 道 CPU 题和 2 道 CUDA 题。较早的发布包（如应用源码 `7b4fb25`）默认提供 26 道 CPU 题。`--empty` 只建结构，供维护者另行发布内容。
+
+首次使用 `--ai` 会编译固定版本的 llama.cpp，并下载约 640 MB 的 Qwen 模型。若网络需要代理，在运行启动命令的终端导出 `HTTPS_PROXY`，按需设置 `HTTP_PROXY`、`ALL_PROXY`、`NO_PROXY` 或对应小写变量。一键入口只把已设置的变量名交给 tutor 的构建步骤，Docker 在构建时取值。运行容器和私有 Compose 模型均不保存这些值。代理地址需要能从构建容器访问。[Docker 构建代理说明](https://docs.docker.com/build/building/variables/#proxy-arguments)
 
 如需先准备再启动，使用 `scripts/prepare_compose.py` 并显式提供发布目录、摘要、状态目录和 Docker socket。它核对完整归档、镜像角色、原 daemon 与配置协议，生成私有凭据及固定项目的 `compose.sh`。返回的 `start_command` 可在准备后单独执行。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
@@ -42,7 +46,9 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
-PostgreSQL 默认由 Docker 分配回环端口，Web 通过容器网络连接数据库。同一主机运行多个 rootless daemon 时，若启动报 `RootlessKit PortManager.AddPort` 和 `address already in use`，可在**新安装首次准备**时加 `--postgres-port 15432` 指定一个空闲端口。数据库仍只监听宿主的 `127.0.0.1`，Web 的 `--port` 独立配置。重放准备时沿用原端口。
+使用一键入口新建站点时，PostgreSQL 默认由宿主内核选取一个空闲回环端口。Web 默认使用 8000，也可用 `--port 0` 让宿主分配。两个实际端口写入私有安装记录，重复同一命令会沿用它们。使用固定端口可指定 `--port 8010 --postgres-port 15432`。Web 在容器网络内部连接 PostgreSQL。
+
+通过只准备命令创建的安装，以及较早以零值保存的端口，继续使用原 Docker 动态映射。在同一主机上运行多个 rootless daemon 时，它们可能为不同站点选到同一个宿主端口。遇到 `RootlessKit PortManager.AddPort` 和 `address already in use` 时，核对原容器的状态及已监听端口，再通过原安装的 `compose.sh start web` 或 `compose.sh start postgres` 重试对应服务。
 
 <a id="image-store"></a>
 ### 准备时找不到已导入的镜像 ID

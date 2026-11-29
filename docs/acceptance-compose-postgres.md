@@ -22,7 +22,13 @@
 
 同一站点还通过真实 NumPy、本地 AI、双语浏览器及停用评测后的准入检查。恢复的备份含 2 个账号、7 份草稿和 27 条提交，包括最初矩阵尝试的四条记录。临时站点容器与卷已清理，原 8000 站点的三个服务身份、启动及健康与验收前一致。记录位于 `test-results/cuda-optimization-2026-11-29/resume1/` 和该目录上层的 `audit.json`。
 
+Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 12 项内容检查与首次跨账号正确提交通过，第二个账号的向量 Submit 在源码执行前返回 `internal_error`。正常启动原 worker 后，24 项启动检查通过并释放原预约。验收逐条复核之前的 13 份成绩，按正常入口单独重试了这一份向量程序。两种矩阵实现在同一评测环境下均通过 6 项测试，批次中位数分别为 58.847 和 10.927 ms。实际模型请求、NumPy、CPU/GPU 离线准入与独立备份恢复通过；备份保留 2 个账号、7 份草稿、24 条提交及原平台错误。原 8000 服务身份与健康核对通过，临时站点资源已清理。原始故障、各次续验和最后审计均保存在 `test-results/containerd-release-2026-11-29/`。
+
 在另一套空白 Docker 29 containerd 上，用 `scripts/start_compose.py` 首次启动 CPU 站点，实际提交正确程序并读回终态。再次执行相同命令后，Web、CPU worker、PostgreSQL 的完整容器 ID 和启动时间一致，两份私有成绩逐行比对一致，跨账号读取返回 404。最初的验收客户端误在只返回状态和 verdict 的接口读取 ID，随后在原站点按已记录的提交 ID 完成核对。结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/one-command-native/closure.json`。
+
+带本地 AI 的一键启动在经典 Docker 上实际编译了固定的 llama.cpp。首次构建未取到终端代理，下载模型时报网络不可达。修复后，同一安装通过构建代理下载并校验了模型和许可证。Web 自动端口随后遇到共用主机上的其他服务；重试按原五个容器成功启动，原私有文件一致。浏览器通过显式输入预览、真实模型推理、正式成绩保留与删除测试账号。构建代理值未出现在存储的 Compose 模型、容器环境和最终镜像历史中。该次现场记录为 `test-results/gpu-repeat-cleanup-release-2026-11-30/local-tutor-build-finish/result.json`。
+
+在同一主机并行运行多个 rootless daemon 时，旧动态端口映射先后与正在监听的 32768–32770 冲突。两套原安装分别在 32771、32772 继续运行，容器 ID 和数据库保持一致。随后的新站在首次准备时向宿主分配端口，Web 实际发布在 56677，PostgreSQL 在 35661。原地址可读取真实评测健康和题面，第二次启动保留两个端口及原容器。77 项组件与真实套接字测试还检查了准备期间的端口占用、显式端口和旧零值安装。原始记录在 `test-results/gpu-repeat-cleanup-release-2026-11-30/automatic-host-ports/result.json`。
 
 <a id="portable-image-stores"></a>
 

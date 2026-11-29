@@ -448,14 +448,10 @@ def compose_launcher(
     return ("#!/bin/sh\nset -eu\n" + guard + "exec " + shlex.join(command) + ' "$@"\n').encode()
 
 
-def validate_state_path(state):
+def validate_site_options(options):
+    state = options.state
     if not state.is_absolute() or state.resolve() != state or ":" in str(state):
         raise ValueError("Use a canonical absolute private installation path without colons")
-
-
-def prepare(options):
-    state = options.state
-    validate_state_path(state)
     ipaddress.IPv4Address(options.bind)
     if not 0 <= options.port <= 65535 or options.gpu and not GPU_UUID.fullmatch(options.gpu):
         raise ValueError("Choose a valid port and an explicit full physical GPU UUID")
@@ -471,6 +467,11 @@ def prepare(options):
         }
     ):
         raise ValueError("Web and PostgreSQL require different ports on this address")
+
+
+def prepare(options):
+    state = options.state
+    validate_site_options(options)
     release, contents = frozen_release(options.release, options.sha256)
     if options.gpu and "gpu" not in release:
         raise ValueError("GPU preparation requires the verified four-image release")

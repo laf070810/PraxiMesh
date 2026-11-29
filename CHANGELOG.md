@@ -2,7 +2,7 @@
 
 ## 一条命令启动固定版本 Compose · 2026-11-30
 
-- `scripts/start_compose.py` 为新站按当前 Docker 的镜像存储、CPU 或单卡 CUDA 选择本地冻结包，也支持自建包。已有安装沿用原来的版本与私有配置。[启动方法](docs/deployment/compose-postgres.md#full-site)
+- `scripts/start_compose.py` 为新站按当前 Docker 的镜像存储、CPU 或单卡 CUDA 选择本地冻结包，也支持自建包。已有安装沿用原来的版本与私有配置。新安装从宿主选择自动端口，启用本地 AI 时支持构建专用代理。[启动方法](docs/deployment/compose-postgres.md#full-site)
 
 ## GPU 判题失败时保留原错误 · 2026-11-30
 

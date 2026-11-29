@@ -148,7 +148,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 - 跨版本副本用 `scripts/upgrade_compose.py stage`。旧镜像核对真实迁移历史，目标镜像迁移并重授最小权限，独立重新打开产出的物理备份。容器内固定维护程序通过私有标准输入接收配置。清理须绑定原目录、锁、daemon、完整容器 ID 和恢复卷，不接管同名替代。站点曝光还须核对最终冻结快照和实际 worker。[操作与恢复](docs/deployment/compose-postgres.md#upgrade-copy)。
 - 原地址切换使用 `scripts/upgrade_compose.py apply/recover`。维护记录绑定原安装锁、暂停、最终快照和两代具体容器。目标只读 GPU 配置共用原节点锁与 journal。保存曝光决定后恢复仅走目标卷。测试旧会话、评测、已删除账号和中断边界；真实 CUDA 必须得到独占卡授权。日常排空重建后的 `resume` 须检查实际 worker 启动与新鲜环境，避免用旧心跳放行。见 [ADR-102](docs/adr/102-compose-site-release.md)。
 - 使用 `stage --recovery-record` 时，源信息只从经核对摘要的私有文件和转移的冻结包读取。备份、集群、原初始化和选定发布须匹配。演练覆盖原目录不可用、同版本数据与序列对照、旧会话、删除记录及新正式提交；输出报告只含核对结果。[ADR-104](docs/adr/104-portable-compose-recovery.md)
-- 一条命令启动固定版站点使用 `scripts/start_compose.py`。新安装按实际 Docker 存储和显式 GPU UUID 选择经独立摘要确认的本地制品，已有安装取原记录中的当前代。启动只执行正常准备生成的私有 `compose.sh`；准备失败保留现场。更新推荐包时核对两种存储的清单及实际启动，将硬件成绩记到对应版本。[启动说明](docs/deployment/compose-postgres.md#full-site)
+- 一条命令启动固定版站点使用 `scripts/start_compose.py`。新安装按实际 Docker 存储和显式 GPU UUID 选择经独立摘要确认的本地制品，已有安装取原记录中的当前代。启动只执行正常准备生成的私有 `compose.sh`。零值端口新建时向宿主分配，重试时取原记录。AI 构建用固定 tutor 覆盖经标准输入传递代理名称，验证运行环境、持久模型和镜像历史中的隐私边界。准备失败保留现场。更新推荐包时核对两种存储的清单及实际启动，将硬件成绩记到对应版本。[启动说明](docs/deployment/compose-postgres.md#full-site)
 - Compose 实际模型在准备时由空白客户端和最小环境解析，私有保存为 `compose.json`；固定启动脚本显式传原项目与 daemon。不能仅依靠 `.env` 防止宿主变量覆盖镜像。模型含角色凭据，不打印完整内容；派生配置的重新生成不授权重建数据库、改设备锁或清理未知文件，见 [ADR-098](docs/adr/098-frozen-compose-model.md)。
 - 重型 WASI/worker 验收按资源预算串行安排，避免争用造成假超时。长进程须跟踪原进程或工具句柄；观察超时不代表进程结束，不据此重复启动。
 - CI 结果绑定确切提交。失败位置摘要使用 `scripts/ci_diagnostics.py`，只从该提交的原始 Git 对象解析已有测试定义，不执行源码，不采用工作区、替换对象或参数/异常正文。系统依赖诊断使用 `scripts/ci_install_diagnostics.py`，仅在内存中分类并输出固定注释，不额外上传原始安装日志。保留原安装和 pytest 失败状态；本地通过不能替代远端失败定位。操作和诊断统一见 [CI 指南](docs/deployment/ci.md)。

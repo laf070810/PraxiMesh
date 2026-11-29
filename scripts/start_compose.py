@@ -3,8 +3,10 @@
 import argparse
 import json
 import os
+import socket
 import subprocess
 import sys
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +19,7 @@ from scripts.prepare_compose import (  # noqa: E402
     add_site_arguments,
     prepare,
     read_private,
-    validate_state_path,
+    validate_site_options,
 )
 
 # Digests for the published f663a89 application in each supported image store.
@@ -27,17 +29,22 @@ PACKAGES = {
     "cpu-oci": "f5b6bb0b67ec5b159e4811c0169b8b63bbc2ee54552c791c9324a0c983701068",
     "four-image-oci": "fe9352d36d4af643b6dd0c97e892e71aa56d1e0670a4cd4124b14efc10f5b7bd",
 }
+PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
 
 class StartupInputError(ValueError):
     """An operator-facing message about the published release or the selected image store."""
 
 
-def select_release(options):
-    validate_state_path(options.state)
-    if os.path.lexists(options.state):
-        private(options.state.lstat(), directory=True)
-        saved = json.loads(read_private(options.state / "installation.json"))
+def saved_installation(state):
+    if os.path.lexists(state):
+        private(state.lstat(), directory=True)
+        return json.loads(read_private(state / "installation.json"))
+    return None
+
+
+def select_release(options, saved):
+    if saved is not None:
         active = current_generation(options.state, saved) or saved
         return Path(active["release"]), active["release_sha256"]
 
@@ -65,6 +72,29 @@ def select_release(options):
     return path, digest
 
 
+@contextmanager
+def selected_ports(options, saved):
+    # Each rootless daemon has its own port allocator. The host kernel sees
+    # listeners from all daemons, including services outside this installation.
+    used = {options.port, options.postgres_port}
+    with ExitStack() as sockets:
+        for field, address in (("port", options.bind), ("postgres_port", "127.0.0.1")):
+            if getattr(options, field) != 0:
+                continue
+            if saved is not None:
+                setattr(options, field, saved.get(field, 0))
+                continue
+            while True:
+                listener = sockets.enter_context(socket.socket(socket.AF_INET, socket.SOCK_STREAM))
+                listener.bind((address, 0))
+                selected = listener.getsockname()[1]
+                if selected not in used:
+                    break
+            used.add(selected)
+            setattr(options, field, selected)
+        yield
+
+
 def health_url(launcher, bind, requested_port):
     published = subprocess.check_output(["sh", str(launcher), "port", "web", "8000"], text=True)
     address, _, port = published.strip().rpartition(":")
@@ -76,6 +106,21 @@ def health_url(launcher, bind, requested_port):
         )
     host = "127.0.0.1" if bind == "0.0.0.0" else bind
     return f"http://{host}:{port}/health/"
+
+
+def start_services(launcher, *, ai):
+    command = ["sh", str(launcher)]
+    args = [name for key in PROXY_NAMES for name in (key, key.lower()) if os.environ.get(name)]
+    up = ["up", "--build", "--detach"]
+    if ai and args:
+        # Compose resolves these names for this build. The frozen site model and
+        # the service environments never need to store the proxy values.
+        overlay = {"services": {"tutor": {"build": {"args": dict.fromkeys(args)}}}}
+        subprocess.run(
+            [*command, "--file", "-", *up], input=json.dumps(overlay).encode(), check=True
+        )
+    else:
+        subprocess.run([*command, *up], check=True)
 
 
 def main(argv=None):
@@ -90,11 +135,14 @@ def main(argv=None):
     if (options.release is None) != (options.sha256 is None):
         parser.error("--release and --sha256 must be supplied together")
     try:
+        validate_site_options(options)
+        saved = saved_installation(options.state)
         if options.release is None:
-            options.release, options.sha256 = select_release(options)
-        result = prepare(options)
+            options.release, options.sha256 = select_release(options, saved)
+        with selected_ports(options, saved):
+            result = prepare(options)
         launcher = Path(result["state"]) / "compose.sh"
-        subprocess.run(["sh", str(launcher), "up", "--build", "--detach"], check=True)
+        start_services(launcher, ai=options.ai)
         url = health_url(launcher, options.bind, options.port)
     except StartupInputError as error:
         print(error, file=sys.stderr)
