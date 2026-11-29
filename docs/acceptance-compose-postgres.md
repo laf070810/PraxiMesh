@@ -2,6 +2,16 @@
 
 更新于 2026-11-29。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
+<a id="portable-image-stores"></a>
+
+## 在 Docker 29 默认存储恢复经典发布包的数据
+
+2026-11-29 将经典存储上 `dfde1c5` 合成站点的物理备份和私有恢复文件复制到独立的 rootless Docker 29.10.1 接收端。接收端启用 containerd 镜像存储，两套 Docker 位于同一台物理机。原包、等价的源版本 OCI 包及目标包均先按独立摘要核验。
+
+同版恢复逐表、逐序列比对通过，数据摘要为 `e4ae8ed5d05b8ec8f59cccd5212152273a647a3f63e98b3094955e87cf235187`。另一轮在同一目标存储上用原版核对数据库，再升级到 `f663a89`。两个输出备份均重新打开，各保留 2 个账号、7 份草稿、23 条提交和原有目录。通过对应冻结应用的 Web 角色读取 14 份历史 CUDA 结果，逐份与原站点访问私有 API 得到的题目版本、环境、正式成绩和性能字段一致。恢复过程未映射 GPU。
+
+不同源码的包冒充原版，以及跨版本换存储时缺少等价原版的输入，都在创建阶段目录前被拒绝。接收端的测试卷、容器和专用 daemon 已清理。结果在 `test-results/containerd-release-2026-11-29/portable-cross-store/result.json`。[恢复步骤](deployment/compose-postgres.md#portable-recovery)
+
 ## 11 月 29 日复查
 
 原测试站点的六个容器与两个卷仍可按原 ID 和标签核对，数据库记录的物理预约、未完成提交均为零。原安装位于 `/tmp`，复查时私有安装文件、bootstrap 绑定、GPU 配置及原设备锁已缺失。保留原容器、卷与历史结果。该站点无法提供原安装重启的成功记录。

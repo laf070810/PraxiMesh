@@ -96,3 +96,92 @@ def test_portable_stage_only_uses_transferred_files(tmp_path, original, monkeypa
     path.write_bytes(path.read_bytes() + b" ")
     with pytest.raises(RecoveryRecordError, match="trusted digest"):
         origin.confirm()
+
+
+def storage_variants():
+    classic = {
+        "format": 2,
+        "platform": "linux/amd64",
+        "source_id": "a" * 64,
+        "source_files": {"manage.py": "b" * 64},
+        "judge": {"policy_sha256": "c" * 64},
+        "gpu": {"contracts": {"worker": "e" * 64}},
+        "payloads": {"source.tar.gz": {"sha256": "f" * 64, "bytes": 128}},
+        "images": {
+            r: "sha256:" + str(i) * 64
+            for i, r in enumerate(("web", "worker", "gpu_worker", "gpu_task"))
+        },
+    }
+    native = {
+        **classic,
+        "format": 4,
+        "image_configs": classic["images"].copy(),
+        "images": {r: "sha256:" + str(i + 4) * 64 for i, r in enumerate(classic["images"])},
+    }
+    return classic, native
+
+
+@pytest.mark.parametrize("back_to_classic", [False, True])
+def test_portable_restore_selects_identical_application_for_destination(tmp_path, back_to_classic):
+    source, target = storage_variants()
+    if back_to_classic:
+        source, target = target, source
+    opts = SimpleNamespace(
+        source_release=tmp_path / "source", release=tmp_path / "target", sha256="d" * 64
+    )
+    assert upgrade_compose.portable_source_runtime(opts, source, "a" * 64, target) == (
+        target,
+        opts.release,
+        opts.sha256,
+    )
+
+
+@pytest.mark.parametrize(
+    "field", ["platform", "source_id", "source_files", "judge", "gpu", "payloads", "image_configs"]
+)
+def test_portable_restore_rejects_non_equivalent_source_before_engine_access(
+    monkeypatch, tmp_path, field
+):
+    classic, native = storage_variants()
+    altered = {**native, field: {}}
+    if field == "payloads":
+        altered[field] = {"source.tar.gz": {"sha256": "f" * 64, "bytes": 129}}
+    opts = SimpleNamespace(
+        source_release=tmp_path / "classic",
+        release=tmp_path / "target",
+        sha256="a" * 64,
+        source_runtime_release=tmp_path / "runtime",
+        source_runtime_sha256="d" * 64,
+    )
+    monkeypatch.setattr(upgrade_compose, "verify", lambda p, d: altered)
+    with pytest.raises(upgrade_compose.UpgradeError, match="original frozen application"):
+        upgrade_compose.portable_source_runtime(opts, classic, "b" * 64, native)
+
+
+def test_cross_store_upgrade_requires_verified_runtime_of_original_version(monkeypatch, tmp_path):
+    source, runtime = storage_variants()
+    target = {**runtime, "source_id": "9" * 64}
+    opts = SimpleNamespace(
+        source_release=tmp_path / "classic", release=tmp_path / "target", sha256="e" * 64
+    )
+    with pytest.raises(upgrade_compose.UpgradeError, match="destination image store"):
+        upgrade_compose.portable_source_runtime(opts, source, "b" * 64, target)
+    opts.source_runtime_release = tmp_path / "native-source"
+    with pytest.raises(upgrade_compose.UpgradeError, match="digest together"):
+        upgrade_compose.portable_source_runtime(opts, source, "b" * 64, target)
+    opts.source_runtime_sha256 = "c" * 64
+    checked = []
+
+    def verify(path, digest):
+        checked.append((path, digest))
+        return runtime
+
+    monkeypatch.setattr(upgrade_compose, "verify", verify)
+    assert upgrade_compose.portable_source_runtime(opts, source, "b" * 64, target) == (
+        runtime,
+        opts.source_runtime_release,
+        opts.source_runtime_sha256,
+    )
+    assert checked == [(opts.source_runtime_release, opts.source_runtime_sha256)]
+    with pytest.raises(upgrade_compose.UpgradeError, match="same Docker image store"):
+        upgrade_compose.portable_source_runtime(opts, source, "b" * 64, source)

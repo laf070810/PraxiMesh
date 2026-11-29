@@ -29,7 +29,7 @@ from scripts.compose_upgrade_resources import UpgradeError, UpgradeResources, lo
 from scripts.deploy import atomic_json  # noqa: E402
 from scripts.deploy_database import write_private_backup  # noqa: E402
 from scripts.prepare_compose import imported_images  # noqa: E402
-from scripts.release import sha256, verify  # noqa: E402
+from scripts.release import image_configs, sha256, verify  # noqa: E402
 
 BRIDGE = Path(__file__).with_name("compose_upgrade_database.py")
 ISOLATION = (
@@ -58,6 +58,44 @@ def verify_releases(source_directory, source_digest, target_directory, target_di
     if not migrations or any(target["source_files"].get(p) != h for p, h in migrations.items()):
         raise UpgradeError("The target changed or removed a source migration.")
     return source, target
+
+
+def same_frozen_application(first, second):
+    """Both manifests have already passed full source, role and layer verification."""
+    return (
+        all(
+            first[name] == second[name]
+            for name in ("platform", "source_id", "source_files", "judge")
+        )
+        and first["payloads"]["source.tar.gz"] == second["payloads"]["source.tar.gz"]
+        and first.get("gpu") == second.get("gpu")
+        and image_configs(first) == image_configs(second)
+    )
+
+
+def portable_source_runtime(options, source, source_sha256, target):
+    directory = getattr(options, "source_runtime_release", None)
+    digest = getattr(options, "source_runtime_sha256", None)
+    if bool(directory) != bool(digest):
+        raise UpgradeError("Supply the source runtime release and its trusted digest together.")
+    if directory is not None:
+        if not directory.is_absolute() or directory.resolve() != directory:
+            raise UpgradeError("Provide the canonical absolute path to the source runtime release.")
+        runtime = verify(directory, digest)
+        if not same_frozen_application(source, runtime):
+            raise UpgradeError(
+                "The source runtime does not contain the original frozen application."
+            )
+        if (runtime["format"] in (3, 4)) != (target["format"] in (3, 4)):
+            raise UpgradeError("The source runtime and target need the same Docker image store.")
+        return runtime, directory, digest
+    if source is target or (source["format"] in (3, 4)) == (target["format"] in (3, 4)):
+        return source, options.source_release, source_sha256
+    if same_frozen_application(source, target):
+        return target, options.release, options.sha256
+    raise UpgradeError(
+        "Provide the original application's release for the destination image store."
+    )
 
 
 def release_pair(saved, target_directory, target_digest, generation=None):
@@ -116,22 +154,36 @@ def stage_source(options):
         def confirm_record():
             load_record(record_path, options.record_sha256)
 
+        runtime, directory, runtime_sha256 = portable_source_runtime(
+            options, source, record["release_sha256"], target
+        )
+        provenance = {
+            "recovery_record_sha256": options.record_sha256,
+            "source_release": record["release_sha256"],
+        }
+        if runtime_sha256 != record["release_sha256"]:
+            provenance["source_runtime_release"] = runtime_sha256
         return StageSource(
             bootstrap=spec,
             web_secret=record["web_secret"],
-            directory=options.source_release,
-            source_release=source,
+            directory=directory,
+            source_release=runtime,
             target_release=target,
             socket=options.docker_socket,
-            provenance={
-                "recovery_record_sha256": options.record_sha256,
-                "source_release": record["release_sha256"],
-            },
+            provenance=provenance,
             confirm=confirm_record,
             cluster=record["system_identifier"],
             frozen_data_sha256=record["data_sha256"],
         )
-    if getattr(options, "record_sha256", None) or getattr(options, "source_release", None):
+    if any(
+        getattr(options, name, None)
+        for name in (
+            "record_sha256",
+            "source_release",
+            "source_runtime_release",
+            "source_runtime_sha256",
+        )
+    ):
         raise UpgradeError("Record and source-release options require a recovery record.")
     saved, original, _ = prepared_installation(options.state)
     generation = current_generation(options.state, saved)
@@ -271,7 +323,10 @@ def stage(options, *, expected_data_sha256=None):
         }
         atomic_json(output / "inputs.json", inputs)
         imported_images(engine, source, origin.directory)
-        if (origin.directory, inputs["source_release"]) != (options.release, options.sha256):
+        if (origin.directory, inputs.get("source_runtime_release", inputs["source_release"])) != (
+            options.release,
+            options.sha256,
+        ):
             imported_images(engine, target, options.release)
         pending = output / "candidate.partial.tar"
         try:
@@ -298,7 +353,10 @@ def stage(options, *, expected_data_sha256=None):
             }
             if expected_data_sha256 or origin.frozen_data_sha256:
                 request["expected_data_sha256"] = expected_data_sha256 or origin.frozen_data_sha256
-            compare_data = origin.cluster is not None and inputs["source_release"] == options.sha256
+            compare_data = origin.cluster is not None and (
+                inputs["source_release"] == options.sha256
+                or same_frozen_application(source, target)
+            )
             if compare_data:
                 request["compare_data"] = True
             before = run_migrations(
@@ -385,6 +443,14 @@ def main():
     upgrade.add_argument("--record-sha256", help="Trusted SHA-256 of the private recovery record")
     upgrade.add_argument(
         "--source-release", type=Path, help="Copied original frozen release directory"
+    )
+    upgrade.add_argument(
+        "--source-runtime-release",
+        type=Path,
+        help="Optional equivalent source application packaged for the destination image store",
+    )
+    upgrade.add_argument(
+        "--source-runtime-sha256", help="Trusted digest of that source runtime release"
     )
     upgrade.add_argument("--backup", required=True, type=Path)
     upgrade.add_argument("--backup-sha256", required=True)

@@ -3,6 +3,7 @@
 ## Docker containerd 发布包 · 2026-11-29
 
 - 新增离线命令 `scripts/release.py for-containerd`。它为经典 CPU 和四镜像制品生成可按 OCI manifest 摘要导入的独立包，逐角色保留原配置、源码、执行契约及所有镜像层。[转换方法](docs/deployment/releases.md#containerd-release)
+- 异地恢复支持源机与接收机使用不同镜像存储。原始恢复文件继续绑定原包，接收机核对冻结应用等价后，可恢复同版数据库或继续升级。[备份恢复](docs/deployment/compose-postgres.md#portable-recovery)
 
 ## CUDA 矩阵乘法优化实验 · 2026-11-29
 
