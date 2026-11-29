@@ -135,3 +135,40 @@ def test_unconfirmed_source_restart_cannot_become_an_acknowledged_startup():
     with pytest.raises(UpgradeError, match="new startup"):
         site.start_original(role)
     assert json.loads(json.dumps(site.record))["starts"][role] == {"previous": "before"}
+
+
+def test_resume_current_keeps_pause_if_original_worker_exits_during_observation():
+    service = SiteMaintenance.__new__(SiteMaintenance)
+    service.record = None
+    identifiers = {r: (str(i) * 64) for i, r in enumerate(("web", "worker", "postgres"), 1)}
+
+    def container(role, running=True):
+        return {
+            "Id": identifiers[role],
+            "State": {"Running": running, "StartedAt": "actual"},
+            "Config": {},
+            "HostConfig": {},
+            "Mounts": [],
+        }
+
+    inv = {r: container(r) for r in identifiers}
+    observed = []
+    service.services = SimpleNamespace(
+        inventory=lambda: inv,
+        snapshot=SiteServices.snapshot,
+        inspect=lambda i: next(v for v in inv.values() if v["Id"] == i),
+    )
+    service.web_gate = lambda info, action, *args: (
+        observed.append(action) or {"token": "original", "admission": "paused"}
+    )
+
+    def wait(roles, inspect, token, starts):
+        assert token == "original" and roles == starts == ["worker"]
+        assert inspect("worker")["Id"] == identifiers["worker"]
+        inv["worker"] = container("worker", False)
+        inspect("worker")
+
+    service.observe_workers = wait
+    with pytest.raises(UpgradeError, match="current Compose service"):
+        service.resume_current("original")
+    assert observed == ["status"]

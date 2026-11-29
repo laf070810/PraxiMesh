@@ -395,6 +395,17 @@ class ComposeRelease:
             ):
                 raise UpgradeError("The candidate effective OOM settings changed.")
             runtime = value | {"HostConfig": host | {"OomKillDisable": False, "OomScoreAdj": 0}}
+            if role == "tutor":
+                # Docker replaces the initial short-ID hostname with the network
+                # peer's hostname when this service joins the original Web namespace.
+                web = self.member("web")
+                if (
+                    self.target.model["services"][role].get("network_mode") != "service:web"
+                    or host["NetworkMode"] != "container:" + web["Id"]
+                    or value["Config"]["Hostname"] != web["Config"]["Hostname"]
+                ):
+                    raise UpgradeError("The tutor did not inherit its recorded Web network peer.")
+                runtime = runtime | {"Config": value["Config"] | {"Hostname": value["Id"][:12]}}
         if (
             value["Id"] != record["id"]
             or self.target.snapshot(runtime)["runtime"] != record["runtime"]

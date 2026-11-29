@@ -2,7 +2,7 @@
 
 更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。当前发布包提供 26 道 CPU 题和 2 道经独占单卡验收的 CUDA 题。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
 
-GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。Compose 跨版本维护和目标主机仍待完成，范围见[Compose 验收](acceptance-compose-postgres.md)。
+GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
 ## 功能要求
 
@@ -19,7 +19,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 | R-13 社区、榜单与活动 | 版本题解、讨论/评论、题目反馈/错误报告/修订建议、举报审核申诉、撤回、自愿可比榜单、成就及挑战 | 既有社区、挑战和版本反馈已验收；G20 接入逐条确认的 GPU 计时分享、同版本同环境分榜及撤回，数据/权限/中英界面通过非 GPU 验证；冻结版本的两题真实 GPU 计时、双账号分榜、中英四种宽度和撤回已验收；完整部署仍待完成 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 中英界面、20 节点/10 题英文和明确回退已验证；F 反馈中英界面及英文移动页通过镜像/HTTPS 浏览器 |
 | R-15 多阶段/本地工具 | 项目阶段与总进度、本地公开测试、认证提交工具，官方评分仍由可信 worker 产生 | 四阶段项目、WASI 本地工具、令牌 API 和幂等提交已通过真实全链路；G18 接入 CUDA 公开包下载与远程提交，[G63](acceptance-g63.md) 接入真实无设备隔离编译及中断恢复，[G64](acceptance-g64.md) 补齐独立公开任务协议，[G65](acceptance-g65.md) 整理共用启动流程，[G66](acceptance-g66.md) 接通内部本地执行与原操作恢复，[G67](acceptance-g67.md) 接入固定控制入口和有界管道；[G68](acceptance-g68.md) 补齐宿主原状态和外层容器登记/恢复组件，[G69](acceptance-g69.md) 接通完整管道调用、成功退出与内部终态联合确认、公开 CLI 和双镜像构建；[GPU 0 实测](acceptance-gpu0-startup.md)已通过两轮完整启动及两题公开样例 |
-| R-16 专业评测 | GPU、ML、科学计算、Agent 的实际运行、明确指标和限制、可比环境 | 三类 CPU/WASI 契约、指标、租约、资源预约和本人进度已集成；GPU 宿主 worker、持久成绩、学习证据、健康准入与独立路由已接通并做非 GPU 验证，部分早期 CUDA 正确性/故障已有实测；G19 已注册 CUDA 内容契约并提供候选、组合及 API 验收工具；本地完整启动与公开样例已实测；冻结版本的正式 worker、两题十四项 API/性能、实际浏览器分享及旧版 CPU→GPU→CPU 已通过；公共发布命令及实际中断恢复已通过，两道 CUDA 题已纳入新安装的默认目录，GPU Compose 同版本重建通过，跨版本维护和目标站点继续验收 |
+| R-16 专业评测 | GPU、ML、科学计算、Agent 的实际运行、明确指标和限制、可比环境 | 三类 CPU/WASI 契约、指标、租约、资源预约和本人进度已集成；GPU 宿主 worker、持久成绩、学习证据、健康准入与独立路由已接通并做非 GPU 验证，部分早期 CUDA 正确性/故障已有实测；G19 已注册 CUDA 内容契约并提供候选、组合及 API 验收工具；本地完整启动与公开样例已实测；冻结版本的正式 worker、两题十四项 API/性能、实际浏览器分享及旧版 CPU→GPU→CPU 已通过；公共发布命令及实际中断恢复已通过，两道 CUDA 题已纳入新安装的默认目录，GPU Compose 同版本重建、跨版本维护及中断恢复通过，长期目标站点待验收 |
 | R-17 生态 | 自愿公开主页/作品、博客、组织课程和角色、第三方题库来源/命名空间/审核/版本/撤回 | 博客、课程、组织角色及独立审核发布/撤回已集成；C4 镜像浏览器、B2→C 升级与 C5 HTTPS 已验证 |
 | R-18 智能学习 | 分层提示、诊断、个性化路径/复习、综合证据、可选真实 AI 辅导 | 私有目标与版本计划、多维证据、诊断、预览后发送已集成；真实 CPU 模型及关闭状态的浏览器已验证；默认不启动模型，选择 Compose AI 覆盖文件可直接启用 |
 
@@ -47,7 +47,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 | 未完成项 | 当前证据与限制 | 后续完成所需条件 |
 | --- | --- | --- |
-| GPU 题型（§2.2 C、§4.2/4.4、R-16） | [G1](acceptance-g1.md)、[G2](acceptance-g2.md) 有早期单卡正确性与故障实测；当前 worker、持久成绩、健康准入、CUDA 候选内容、编辑和分享已接入。[G42](acceptance-g42.md) 通过统一四镜像制品检查，[G56](acceptance-g56.md) 实现内部完整发布恢复编排，后续真实公共命令已通过。[G57](acceptance-g57.md) 的 77 项真实 PostgreSQL 检查及 [G59](acceptance-g59.md) 的当前 CPU 发布矩阵通过；设备和成绩的模型结果不代表当前 GPU 路径或性能通过。分批实现与原始失败记录保留在下方。 | 2026-11-15 已获维护者重新授权使用 GPU 0，[本地 GPU 命令](deployment/local-gpu.md)两轮完整启动及公开样例已通过。两题正式 API、计时分享、CPU→GPU→GPU→CPU、实际进程中断、原库恢复与新写入保留已通过，公共 `apply/recover` 已接通；新安装默认提供已验收两题，独立 GPU Compose 已通过同版本重建，继续验证跨版本维护和目标主机，范围见[站点记录](acceptance-gpu-site.md#public-command-success)。 |
+| GPU 题型（§2.2 C、§4.2/4.4、R-16） | [G1](acceptance-g1.md)、[G2](acceptance-g2.md) 有早期单卡正确性与故障实测；当前 worker、持久成绩、健康准入、CUDA 候选内容、编辑和分享已接入。[G42](acceptance-g42.md) 通过统一四镜像制品检查，[G56](acceptance-g56.md) 实现内部完整发布恢复编排，后续真实公共命令已通过。[G57](acceptance-g57.md) 的 77 项真实 PostgreSQL 检查及 [G59](acceptance-g59.md) 的当前 CPU 发布矩阵通过；设备和成绩的模型结果不代表当前 GPU 路径或性能通过。分批实现与原始失败记录保留在下方。 | 2026-11-15 已获维护者重新授权使用 GPU 0，[本地 GPU 命令](deployment/local-gpu.md)两轮完整启动及公开样例已通过。两题正式 API、计时分享、CPU→GPU→GPU→CPU、实际进程中断、原库恢复与新写入保留已通过，公共 `apply/recover` 已接通；新安装默认提供已验收两题，独立 GPU Compose 已通过同版本重建、原地址跨版本升级与中断恢复。长期节点须在其本机验收。[Compose 实测](acceptance-compose-postgres.md#compose-site-upgrade)。 |
 | 专用部署 runner 与 CD（§8.2、R-09） | 当前冻结包源提交 `d95a8bc` 的 GitHub 应用和 WASI 检查均通过。在临时站点执行原始部署 job 的 `status/apply/recover`，旧 F 数据升级成功，恢复后同一数据库的 55 张业务表摘要相同。[托管 CI](acceptance-hosted-ci.md)、[本地部署 job](acceptance-f-current.md#runner-upgrade)。 | 按 [CI 指南](deployment/ci.md)接入受信运维仓库与长期目标节点，设置分支和 environment，再由 GitHub 实际派发状态、发布与恢复操作。部署 runner 只需 CPU。 |
 | 目标站点运维（§8.2/8.4、AC-07） | 本地固定镜像、回环 HTTPS、备份恢复、升级与容量样本已验证；没有指定长期部署目标。 | 在目标主机验收服务监管、容量、公有证书与续期、日志/备份保留和故障恢复。公开运营仍按维护者决定后续处理。 |
 | 开源与公开发布政策（§1、§8.3、§13） | `LICENSES.md` 仍为待确认状态；`SECURITY.md` 尚无正式私密报告渠道和负责人。维护者明确先交付自部署、公开运营及许可证后定。 | 维护者确认代码/内容/投稿授权，以及需要公开运营时的品牌、资源、治理、隐私和安全响应安排。开发者不能代为批准这些事项。 |
@@ -58,7 +58,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 分批结果
 
-- 2026-11-29 R-09/16。独立 Compose 的 `freeze/recover` 已在 CPU 和独占 GPU 站点上实测，GPU 恢复重新完成 24 项自检和普通 CUDA 提交。CPU 跨版本 `apply` 在原地址保留原会话、草稿和成绩，并通过含新增索引的实际目标版本。[维护与版本切换验收](acceptance-compose-postgres.md#compose-site-upgrade)。
+- 2026-11-29 R-09/16。独立 Compose 的公开升级命令已用冻结四镜像包从 `7a12f93` 切到 `d95a8bc`。原地址、原会话、真实 CPU/CUDA 正误评测及本地 AI 通过；两次 SIGKILL 后保留原 worker 和在目标库上完成的账号删除。另一个 CPU 站点通过真实新增索引升级，失败迁移可恢复旧库并继续提交。[原站点维护与切换](acceptance-compose-postgres.md#compose-site-upgrade)。
 - 2026-11-29 R-09。PostgreSQL Compose 已提供跨版本数据库副本迁移命令。相同 schema、实际新增索引、原子迁移失败与错站拒绝均已在冻结镜像上实测。原会话和草稿在目标版本可读写，原备份保留。[副本升级验收](acceptance-compose-postgres.md#upgrade-copy)。
 - 2026-11-29 R-02/09/16：题卡渲染改为公开摘要投影，真实八客户端浏览 p95 从 1.2603 秒降至 0.1768 秒。修复提交 `d95a8bc` 的冻结制品完成两次 24 项 GPU 自检、两题 API、本地模型、在线数据库备份实际恢复、原卷重建及重建后正式提交。当前制品与旧版的结果各自保留。[当前制品](acceptance-compose-postgres.md#current-package)、[HTTPS 负载](acceptance-hosted-ci.md)。
 - 2026-11-29 R-09/16：默认 28 题的新版四镜像站点通过两次独占 GPU 完整启动、公开验收 CLI、普通 CPU/GPU 提交、本地 AI、原暂停恢复和离线关闭。独立恢复的 PostgreSQL 物理备份与原库 55 张业务表、575 条记录、33 个序列相同；站点接替、独立 Compose 跨版本维护和目标 runner 仍待完成。[整站](acceptance-compose-postgres.md#default-catalog-site)与[备份恢复演练](acceptance-compose-postgres.md#physical-backup)。

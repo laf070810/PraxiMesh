@@ -1,4 +1,4 @@
-"""Upgrade a verified prepared Compose database copy using its original and target Web images."""
+"""Rehearse database migrations, maintain a prepared Compose site, and recover its selected release."""
 
 import argparse
 import hashlib
@@ -303,7 +303,8 @@ def main():
         help="Preserve an existing admission pause belonging to the operator",
     )
     recover = commands.add_parser(
-        "recover", help="Restore the original site from its pending maintenance operation"
+        "recover",
+        help="Restore the source before cutover or finish the selected target after cutover",
     )
     recover.add_argument("--state", type=Path, required=True)
     apply = commands.add_parser(
@@ -322,11 +323,16 @@ def main():
     )
     apply.add_argument("--paused-token", type=lambda v: str(uuid.UUID(v)))
     apply.add_argument("--timeout", type=int, default=900)
+    resume = commands.add_parser(
+        "resume", help="Resume a drained current site after checking each actual worker startup"
+    )
+    resume.add_argument("--state", required=True, type=Path)
+    resume.add_argument("--token", required=True, type=lambda value: str(uuid.UUID(value)))
     options = parser.parse_args()
     try:
         if options.action == "stage":
             result = stage(options)
-        elif options.action in {"freeze", "recover", "apply"}:
+        elif options.action in {"freeze", "recover", "apply", "resume"}:
             from scripts.compose_site_maintenance import maintenance
 
             result = maintenance(options)

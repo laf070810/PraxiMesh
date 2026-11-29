@@ -1,6 +1,6 @@
 # PostgreSQL 与 GPU Compose
 
-适合在单机新建固定版本的站点。PostgreSQL、Web 和 CPU/WASI worker 独立运行；准备时选择 `--gpu` 和 `--ai` 可同时提供 CUDA 评测和本地 CPU 辅导。Web 默认监听 `0.0.0.0:8000`，使用 HTTP。启用全部服务、同版本重建和重建后的 CPU/CUDA 正式提交均已实测。[验收记录](../acceptance-compose-postgres.md)。
+适合在单机新建固定版本的站点。PostgreSQL、Web 和 CPU/WASI worker 独立运行；准备时选择 `--gpu` 和 `--ai` 可同时提供 CUDA 评测和本地 CPU 辅导。Web 默认监听 `0.0.0.0:8000`，使用 HTTP。已实测全功能启动、同版本重建、跨版本切换，以及中断恢复后的正常使用。[验收记录](../acceptance-compose-postgres.md)。
 
 已有站点可直接查看[排空与重建](#maintenance)、[备份与恢复演练](#database-backup)或[跨版本切换](#apply-release)。需要域名、HTTPS、受控跨版本升级及失败恢复的长期站点，选择[发布协调器](production.md)。各方案的用途见[部署方案选择](README.md)。
 
@@ -130,10 +130,10 @@ sh "$SITE/compose.sh" down && sh "$SITE/compose.sh" up -d
 sh "$SITE/compose.sh" ps
 ```
 
-待 Web 启动后，使用 `sh "$SITE/compose.sh" exec -T web python manage.py judge_admission status` 查看状态。原暂停仍生效，`/health/` 会显示评测暂不可用。等到 `worker_available` 为真，若启用了 GPU，还须等待 `gpu_worker_available` 为真。随后用原 UUID 恢复。
+待 Web 启动后，使用 `sh "$SITE/compose.sh" exec -T web python manage.py judge_admission status` 查看状态。原暂停仍生效，`/health/` 会显示评测暂不可用。使用下列命令核对新容器的真实启动、心跳和评测环境，并用原 UUID 恢复。短时间内重建时，旧容器最后一次心跳可能仍在新鲜期内，核对实际启动可避免提前放开队列。
 
 ```sh
-sh "$SITE/compose.sh" exec -T web python manage.py judge_admission resume \
+.venv/bin/python scripts/upgrade_compose.py resume --state "$SITE" \
   --token "$(cat "$TOKEN_FILE")"
 ```
 
@@ -235,7 +235,7 @@ TARGET_SHA256=目标发布清单的可信SHA256
 
 `apply` 可以从运行的站点开始，也可以接续同一目录的 `freeze`。已有运维暂停时须同时提供原 `--paused-token "$TOKEN"`。工具停止原服务、撤销运行角色连接并取得最终快照，在独立副本上迁移和重授权限，然后在原地址启动新代。应用版本升级保留原目录内容、会话、成绩、草稿及可选的本地 AI 凭据。维护期间原地址会暂时断开。GPU 和 CPU 候选使用正常队列验证正确及错误提交，再开放 Web。
 
-命令中断后，使用完全相同的 `apply` 参数继续该次升级，或执行 `.venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"`。在选择新卷前，`recover` 恢复原版本。选定新卷后，`recover` 继续该版本，新 Web 接收的写入和删除会保留。端点开放后可检查原 URL 的 `/health/`，再用原账号核对历史及私有草稿。原先由运维人员暂停的评测继续保持暂停。
+命令中断后，使用完全相同的 `apply` 参数继续该次升级，或执行 `.venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"`。在选择新卷前，`recover` 恢复原版本。选定新卷后，`recover` 继续该版本，新 Web 接收的写入和删除会保留。端点开放后可检查原 URL 的 `/health/`，再用原账号核对历史及私有草稿。原先由运维人员暂停的评测继续保持暂停。运行命令须保留已登记的原容器身份；遇到丢失或同名替代时，保留操作目录和两个卷供核查。
 
 `$WINDOW/source.json` 标识最终备份，`$WINDOW/release.json` 记录实际生效的版本、端口和验证结果。日常启停继续用同一条 `sh "$SITE/compose.sh" ...`。保留安装目录中各代的配置、原发布包、旧数据库卷、新卷及其停止的恢复容器。它们分别用于核对数据和服务身份。新代运行中的数据库可继续通过[正常备份入口](#database-backup)导出。
 

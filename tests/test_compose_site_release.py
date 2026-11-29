@@ -274,3 +274,55 @@ def test_apply_retry_on_current_release_requires_the_original_completed_receipt(
     receipt.write_text(json.dumps(record))
     with pytest.raises(UpgradeError):
         op.apply(options)
+
+
+@pytest.mark.parametrize("change", ["none", "hostname", "network", "other"])
+def test_first_tutor_start_only_inherits_the_original_web_hostname(change):
+
+    ids = {"web": "1" * 64, "tutor": "2" * 64}
+    created = {}
+    for role, identifier in ids.items():
+        created[role] = {
+            "Id": identifier,
+            "State": {"Status": "created", "Running": False, "StartedAt": "original"},
+            "HostConfig": {
+                "OomScoreAdj": 0,
+                "OomKillDisable": False,
+                "NetworkMode": "container:" + ids["web"] if role == "tutor" else "private",
+            },
+            "Config": {"Hostname": identifier[:12], "Domainname": ""},
+            "Mounts": [],
+        }
+    now = copy.deepcopy(created)
+    for obj in now.values():
+        obj["State"].update(Running=True, Status="running", StartedAt="new")
+        obj["HostConfig"].update(OomScoreAdj=200, OomKillDisable=None)
+    now["tutor"]["Config"]["Hostname"] = now["web"]["Config"]["Hostname"]
+    if change == "hostname":
+        now["tutor"]["Config"]["Hostname"] = "unrelated"
+    if change == "network":
+        now["tutor"]["HostConfig"]["NetworkMode"] = "container:" + "3" * 64
+    if change == "other":
+        now["tutor"]["Config"]["Domainname"] = "unrelated"
+    op = ComposeRelease.__new__(ComposeRelease)
+    op.op = {
+        "members": {r: SiteServices.snapshot(i) for r, i in created.items()},
+        "oom": {
+            "engine": str(uuid.uuid4()),
+            "socket": [1, 2],
+            "peer": [210, 1001, 1001],
+            "start_ticks": 313,
+            "oom_score_adj": 200,
+            "version": "1",
+        },
+    }
+    op.target = SimpleNamespace(
+        snapshot=SiteServices.snapshot,
+        model={"services": {"tutor": {"network_mode": "service:web"}}},
+        inspect=lambda i: now["web"] if i == ids["web"] else now["tutor"],
+    )
+    if change == "none":
+        assert op.member("tutor") == now["tutor"]
+    else:
+        with pytest.raises(UpgradeError):
+            op.member("tutor")

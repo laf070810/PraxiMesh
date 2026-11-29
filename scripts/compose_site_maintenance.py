@@ -139,7 +139,9 @@ class SiteMaintenance:
         return found
 
     def gate(self, action, *args, timeout=25):
-        info = self.original("web")
+        return self.web_gate(self.original("web"), action, *args, timeout=timeout)
+
+    def web_gate(self, info, action, *args, timeout=25):
         if not info["State"]["Running"]:
             raise UpgradeError("Original Web service must be running for this admission command.")
         raw = command(
@@ -424,15 +426,18 @@ class SiteMaintenance:
         roles = [r for r in ("worker", "gpu-worker") if members.get(r, {}).get("running")]
         if not roles or not self.record["stops"]:
             return
+        self.observe_workers(roles, self.original, self.record["token"], self.record["starts"])
+
+    def observe_workers(self, roles, inspect, token, starts):
         # A running service that was never stopped gets only the regular heartbeat
         # window. A new startup keeps the deadline measured from its real start.
         observed = {}
         evidence = {}
         for r in roles:
-            info = self.original(r)
+            info = inspect(r)
             start = datetime.fromisoformat(info["State"]["StartedAt"].replace("Z", "+00:00"))
             observed[r] = (info["Id"], info["State"]["StartedAt"])
-            if r in self.record["starts"]:
+            if r in starts:
                 budget = STARTUP_SECONDS if r == "gpu-worker" else 300
                 elapsed = (datetime.now(UTC) - start).total_seconds()
                 if elapsed < 0:
@@ -442,7 +447,7 @@ class SiteMaintenance:
                 deadline = FRESH_SECONDS
             end = time.monotonic() + deadline
             while True:
-                info = self.original(r)
+                info = inspect(r)
                 if (
                     not info["State"]["Running"]
                     or (info["Id"], info["State"]["StartedAt"]) != observed[r]
@@ -451,28 +456,52 @@ class SiteMaintenance:
                         "Original worker exited or restarted during readiness checks."
                     )
                 with self.database() as (db, _, _):
-                    evidence[r] = worker_evidence(
-                        self.services, r, info, db, self.site.name, self.record["token"]
-                    )
+                    evidence[r] = worker_evidence(self.services, r, info, db, self.site.name, token)
                 if evidence[r]:
                     break
                 if time.monotonic() >= end:
                     raise UpgradeError("Original worker has not regained readiness.")
                 time.sleep(1)
-        gate = self.gate("status")
+        gate = self.web_gate(inspect("web"), "status")
         for r in roles:
-            info = self.original(r)
+            info = inspect(r)
             with self.database() as (db, _, _):
-                confirmation = worker_evidence(
-                    self.services, r, info, db, self.site.name, self.record["token"]
-                )
+                confirmation = worker_evidence(self.services, r, info, db, self.site.name, token)
             if (
                 not gate["gpu_worker_available" if r == "gpu-worker" else "worker_available"]
                 or confirmation != evidence[r]
-                or self.original(r)["State"]["StartedAt"] != observed[r][1]
+                or inspect(r)["State"]["StartedAt"] != observed[r][1]
                 or (info["Id"], info["State"]["StartedAt"]) != observed[r]
             ):
                 raise UpgradeError("Original worker startup changed at the end of recovery.")
+
+    def resume_current(self, token):
+        if self.record:
+            raise UpgradeError("Finish the recorded maintenance before resuming the current site.")
+        members = {r: self.services.snapshot(v) for r, v in self.services.inventory().items()}
+
+        def inspect(role):
+            original = members[role]
+            value = self.services.inspect(original["id"])
+            if self.services.snapshot(value) != original or not original["running"]:
+                raise UpgradeError(
+                    "A current Compose service stopped, changed or restarted during resume."
+                )
+            return value
+
+        gate = self.web_gate(inspect("web"), "status")
+        if gate["token"] != token:
+            raise UpgradeError("The current site does not hold the requested admission pause.")
+        roles = [r for r in ("worker", "gpu-worker") if r in members]
+        inspect("postgres")
+        self.observe_workers(roles, inspect, token, roles)
+        inspect("postgres")
+        status = self.web_gate(inspect("web"), "resume", "--token", token)
+        return {
+            "site": self.site.spec["site_id"],
+            "admission": status["admission"],
+            "health": public_health(inspect("web"), self.saved["bind"]),
+        }
 
     def recover(self):
         if not self.record:
@@ -585,6 +614,8 @@ def maintenance(options):
 
             op = ComposeRelease(site)
             return op.apply(options) if options.action == "apply" else op.recover()
+        if options.action == "resume":
+            return site.resume_current(options.token)
         if options.action == "freeze":
             return site.freeze(options.output, options.timeout, options.paused_token)
         return site.recover()
