@@ -29,6 +29,7 @@ from judge.agent_probes import PROBES, PROBLEM, REFERENCE
 from judge.agent_runtime import AgentRuntime, EpisodeBudget
 from judge.backends import configured_sandbox
 from judge.sandbox import DockerSandbox, SandboxUnavailable
+from judge.wasi import WasiSandbox
 
 REAL = pytest.mark.skipif(
     os.environ.get("RUN_SANDBOX_TESTS") != "1" or os.environ.get("JUDGE_BACKEND") != "wasi",
@@ -221,6 +222,17 @@ def test_fixed_budget_reservations_are_not_claimed_as_measured_fuel():
 def test_agent_rejects_gvisor_without_launching_it():
     with pytest.raises(SandboxUnavailable, match="WASI"):
         AgentRuntime(DockerSandbox("python@sha256:" + "a" * 64))
+
+
+def test_agent_turn_checks_its_base_runtime_before_launch(tmp_path, monkeypatch):
+    sandbox = WasiSandbox(tmp_path, "a" * 64)
+    checked = []
+    monkeypatch.setattr(
+        sandbox, "verify_bundle", lambda *, verify_numpy: checked.append(verify_numpy)
+    )
+    with pytest.raises(SandboxUnavailable, match="preflight"):
+        AgentRuntime(sandbox).execute("def act(obs, state): return {}", {}, None, EpisodeBudget())
+    assert checked == [False]
 
 
 @REAL

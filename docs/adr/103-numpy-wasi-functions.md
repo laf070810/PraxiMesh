@@ -2,6 +2,8 @@
 
 2026-11-29 接受。[NumPy Attention 需求与验收](../rfcs/044-numpy-attention.md)。
 
+启动时校验完整制品，每次数值调用再次校验数值运行库。普通 Python 及 Agent 工具调用逐次校验自己的基础运行库和 Wasmtime。Agent 独立驱动只启动标准库 Python。原有的每回合 5 秒与每场景 20 秒限制继续生效。
+
 CPU 与 GPU 同时冷启动时，原 CPU 容器在 321.8 秒完成全部 140 项检查。发布工具按冻结源码识别包含数值探针的 CPU 套件，给启动观察和新 PostgreSQL Compose 的健康检查预留 10 分钟。此前的 CPU 套件沿用 5 分钟。每次开放仍要求本次启动的完整回执和新鲜心跳。每道题的执行时限、GPU 的启动时限和 GPU 提交预约独立计算。
 
 在原 CPU 发布包基础上增加 format 4。基础 CPython 3.14.9 和 QuickJS 继续执行原有练习；数值函数由单独的 CPython 3.15.2 / NumPy 2.5.4 reactor 执行。两者使用同一个锁定的 Wasmtime 50.0.1。构建器校验 PyPI 的 wasi-python 0.1.6 wheel、便携模块、库、上游清单与整份第三方许可，使用本机构建的 native cache。Web 镜像只需要发布标识。旧 format 3 可在同一应用上继续运行基础题。[上游发行文件](https://pypi.org/project/wasi-python/0.1.6/)、[上游 reactor ABI](https://claygendron.github.io/wasi-python/how-to/embed-from-other-languages/)。

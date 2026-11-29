@@ -29,6 +29,7 @@ from judge.gpu_device_lock import DeviceLock  # noqa: E402
 from scripts.build_container_worker import build_worker  # noqa: E402
 from scripts.configure_container_worker import create_json  # noqa: E402
 from scripts.deploy_database import worker_privileges  # noqa: E402
+from scripts.deploy_web import available_loopback_port  # noqa: E402
 from scripts.production_acceptance import POSTGRES  # noqa: E402
 
 
@@ -171,7 +172,7 @@ def main():
                 "--mount",
                 f"type=volume,src={volume},dst=/var/lib/postgresql/data",
                 "--publish",
-                "127.0.0.1::5432",
+                f"127.0.0.1:{available_loopback_port()}:5432",
                 POSTGRES,
             )
             .stdout.decode()

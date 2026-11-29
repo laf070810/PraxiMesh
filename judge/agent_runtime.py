@@ -82,7 +82,8 @@ class AgentRuntime:
         ).encode()
         if len(payload) > PROFILE["input_bytes"]:
             raise SandboxUnavailable("Agent request exceeds the fixed protocol limit.")
-        self.sandbox.verify_bundle()
+        # Agent turns launch only the base Python driver and its standard library.
+        self.sandbox.verify_bundle(verify_numpy=False)
         if not hasattr(self.sandbox, "runtime_digest"):
             raise SandboxUnavailable("WASI preflight is required before agent execution.")
         with self.sandbox.runtime_file.open("rb") as library:
