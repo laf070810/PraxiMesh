@@ -134,14 +134,19 @@ def main():
             assert private.status == 302 and private.headers["location"].startswith(
                 "/accounts/login/?next="
             )
+            page.locator(f'main a[href="{path}"]').click()
+            page.locator('main a[href="/learn/scaled-dot-product-attention/"]').click()
+            page.locator('main a.card[href="/learn/tutorial-attention-shapes/"]').click()
+            expect(page.locator("main")).to_contain_text("1001")
+            page.locator(f'.exercise-links a[href="{path}"]').click()
+            expect(page.locator("h1")).to_have_text(exercise["title"])
+            report["tutorial_round_trip"] = True
             accepted = submit(answer, "submit")
             assert accepted["verdict"] == "accepted" and accepted["formal_result"]
             assert accepted["result"]["passed"] == accepted["result"]["total"] == 7
             page.goto(base + "/practice/?state=completed&domain=deep-learning")
             expect(page.locator(".problem-row")).to_have_count(1)
             expect(page.locator(".problem-row")).to_contain_text(exercise["title"])
-            page.goto(base + "/learn/tutorial-attention-shapes/")
-            expect(page.locator("main")).to_contain_text("1001")
             directory = Path(tmp) / "practice"
             download(api, slug, directory)
             (directory / "solution.py").write_text(answer)

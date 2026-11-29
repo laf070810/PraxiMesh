@@ -172,8 +172,9 @@ def test_complete_startup_uses_existing_worker_grants(startup):
 
 def test_upgrade_preserves_old_slot_but_requires_full_startup_environment(settings):
     target = [("core", "0004_gpu_resources")]
-    latest = [("core", "0005_gpu_admission_environment")]
+    admission_schema = [("core", "0005_gpu_admission_environment")]
     executor = MigrationExecutor(connection)
+    latest = executor.loader.graph.leaf_nodes()
     executor.migrate(target)
     try:
         old = executor.loader.project_state(target).apps.get_model("core", "GPUDevice")
@@ -189,17 +190,21 @@ def test_upgrade_preserves_old_slot_but_requires_full_startup_environment(settin
             job_id=job,
             reservation_token=token,
         )
-        MigrationExecutor(connection).migrate(latest)
-        settings.JUDGE_ENABLED = True
-        settings.JUDGE_GPU_DEVICES = (identifier,)
-        current = GPUDevice.objects.get(pk=identifier)
+        executor = MigrationExecutor(connection)
+        executor.migrate(admission_schema)
+        model = executor.loader.project_state(admission_schema).apps.get_model("core", "GPUDevice")
+        current = model.objects.get(pk=identifier)
         assert current.environment == {}
         assert (current.owner_token, current.job_id, current.reservation_token) == (
             owner,
             job,
             token,
         )
-        assert current.state == "reserved" and not gpu_admission.candidates()
+        assert current.state == "reserved"
+        MigrationExecutor(connection).migrate(latest)
+        settings.JUDGE_ENABLED = True
+        settings.JUDGE_GPU_DEVICES = (identifier,)
+        assert not gpu_admission.candidates()
         assert queue.admission_state()["gpu_reserved"] == 1
     finally:
         MigrationExecutor(connection).migrate(latest)
