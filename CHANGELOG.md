@@ -1,5 +1,9 @@
 # 变更记录
 
+## 本题提交历史与 CUDA 计时比较 · 2026-11-29
+
+- 题目页可直接打开相关教程和本人在这道题的历次运行与提交。两次正确 CUDA 正式提交的题目版本和评测环境相同时，可以选一次作为基准，比较批次中位数并查看各自的代码。[操作说明](docs/editor.md#practice-history)
+
 ## 固定版本 Compose 的异地恢复 · 2026-11-29
 
 - CPU 和单卡全功能示例现使用同一提交 `dfde1c5` 的发布包。新站首次启动即有 61 个双语知识节点和 29 道双语题，GPU 1 已通过两道 CUDA 题的实际评测。[安装与验收范围](docs/acceptance-compose-postgres.md#current-package)

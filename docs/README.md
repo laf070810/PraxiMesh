@@ -5,6 +5,7 @@
 **运行与部署从[统一部署指南](deployment/README.md)开始**：方案选择、Compose、PostgreSQL/HTTPS、源码开发、AI、运维和构建验收均集中在 `docs/deployment/`。下方保留设计与历史验收索引。
 
 - [阶段计划与安全发布门槛](plan.md)
+- [从题目查看教程、私有历史和 CUDA 计时](editor.md#practice-history)。[设计与成绩比较规则](adr/105-private-practice-history.md)
 - [完整 PRD 需求追踪](requirements.md)列出当前自部署版本的功能与验收进度。
 - [RFC-025：宿主与 guest 的设备编号](rfcs/025-nvproxy-guest-device-identity.md)、[ADR-080](adr/080-nvproxy-guest-device-identity.md) — 实际 GPU 资源检查误拒绝的修复与验证边界
 - [GPU 0 启动检查与修复](acceptance-gpu0-startup.md) — 真实失败、独立诊断及回归范围

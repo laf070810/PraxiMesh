@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "比较我的 CUDA 计时" %} · PraxiMesh{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <a class="crumb" href="{% url 'problem_history' problem_id %}">{% translate "← 我的本题提交" %}</a>
+  <h1>{% translate "比较我的 CUDA 计时" %}</h1>
+  {% if error %}<p>{{ error }}</p>
+  {% else %}<p>{{ problem.title }}{% include "localization/badge.html" with content=problem %} · v{{ baseline.version.revision }}</p>{% endif %}
+</section>
+{% if not error %}
+<section class="section compact">
+  <h2>{% translate "控制器批次往返时间中位数" %}</h2>
+  <dl class="timing-pair">
+    <div>
+      <dt>{% translate "基准提交" %}</dt><dd><strong>{{ baseline_timing.score_ms }} ms</strong>
+        <a href="{% url 'submission' baseline.pk %}">{{ baseline.created_at|date:"Y-m-d H:i:s" }} UTC</a></dd>
+    </div>
+    <div>
+      <dt>{% translate "所选提交" %}</dt><dd><strong>{{ candidate_timing.score_ms }} ms</strong>
+        <a href="{% url 'submission' candidate.pk %}">{{ candidate.created_at|date:"Y-m-d H:i:s" }} UTC</a></dd>
+    </div>
+  </dl>
+  <p>{% if difference < 0 %}{% blocktranslate with ms=difference_ms %}所选提交比基准短 {{ ms }} ms。{% endblocktranslate %}
+  {% elif difference > 0 %}{% blocktranslate with ms=difference_ms %}所选提交比基准长 {{ ms }} ms。{% endblocktranslate %}
+  {% else %}{% translate "两次计时在 0.001 ms 的显示精度下相同。" %}{% endif %}</p>
+  <p class="muted">{% translate "两次正式提交均通过全部正确性检查，使用相同的题目版本和评测环境。计时包含通信与同步开销。" %}</p>
+  <a href="{% url 'problem_history' problem_id %}?baseline={{ baseline.pk }}">{% translate "用此基准选择另一份成绩" %}</a>
+</section>
+{% endif %}
+{% endblock %}

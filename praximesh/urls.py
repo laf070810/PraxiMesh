@@ -2,7 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
 
-from core import views
+from core import submission_history, views
 
 urlpatterns = [
     path("challenges/", include("challenges.urls")),
@@ -21,10 +21,18 @@ urlpatterns = [
     path("learn/<slug:slug>/enroll/", views.enroll, name="enroll"),
     path("practice/", views.practice, name="practice"),
     path("problems/<slug:slug>/", views.problem_detail, name="problem"),
+    path(
+        "problems/<slug:slug>/history/", submission_history.problem_history, name="problem_history"
+    ),
     path("problems/<slug:slug>/draft/", views.save_draft, name="draft"),
     path("problems/<slug:slug>/submit/", views.submit, name="submit"),
     path("drafts/<int:draft_id>/", views.draft_detail, name="draft_detail"),
     path("submissions/<uuid:job_id>/", views.submission_detail, name="submission"),
+    path(
+        "submissions/<uuid:job_id>/compare/<uuid:other_id>/",
+        submission_history.compare_submissions,
+        name="compare_submissions",
+    ),
     path("api/submissions/<uuid:job_id>/", views.submission_status, name="submission_status"),
     path("me/", views.dashboard, name="dashboard"),
     path("accounts/register/", views.register, name="register"),

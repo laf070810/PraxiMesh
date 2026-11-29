@@ -36,6 +36,7 @@ from core.result_evidence import (
     safe_result,
 )
 from judge.backends import result_environment_label
+from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from learning.models import Bookmark, TutorialReading
 from learning.services import export_user_data as export_learning
 from localization.presentation import VERDICTS as LABELS
@@ -78,7 +79,7 @@ def problem_cards(user, *, searchable=False):
         )
     ]
     gpu_supported = False
-    if any(version.data["evaluator"] == "cuda-kernel-v1" for version in versions):
+    if any(version.data["evaluator"] == CUDA_EVALUATOR for version in versions):
         gpu_supported = gpu_available()
     numpy_supported = any(
         version.data["evaluator"] == "python-numpy-function-v1" for version in versions
@@ -288,6 +289,15 @@ def problem_detail(request, slug):
         if draft:
             source = draft.source
     nodes = graph()
+    concepts = set(data["concepts"])
+    tutorials = sorted(
+        (
+            n
+            for n in nodes.values()
+            if n["kind"] == "tutorial" and concepts.intersection(n["concepts"])
+        ),
+        key=lambda n: (-len(concepts.intersection(n["concepts"])), n["title"], n["id"]),
+    )
     return render(
         request,
         "problem.html",
@@ -297,11 +307,12 @@ def problem_detail(request, slug):
             "source": source,
             "cpu_budget": usage(request.user) if request.user.is_authenticated else None,
             "gpu_budget": usage(request.user, policy=GPU_BUDGET_POLICY)
-            if request.user.is_authenticated and data["evaluator"] == "cuda-kernel-v1"
+            if request.user.is_authenticated and data["evaluator"] == CUDA_EVALUATOR
             else None,
             "run_units": reservation_units(problem.current, "run"),
             "submit_units": reservation_units(problem.current, "submit"),
-            "concepts": [nodes[c] for c in data["concepts"]],
+            "concepts": [nodes[c] for c in data["concepts"] if c in nodes],
+            "tutorials": tutorials,
             "judge_available": available(problem.current),
             "runtime_description": runtime_description(problem.current),
             "bookmarked": request.user.is_authenticated
@@ -387,15 +398,15 @@ def submit(request, slug):
 @login_required
 def submission_detail(request, job_id):
     job = get_object_or_404(
-        Submission.objects.select_related("version"), id=job_id, user=request.user
+        Submission.objects.select_related("version__problem"), id=job_id, user=request.user
     )
     result = safe_result(job)
+    parent = job.version.problem
+    current_available = parent.published and parent.current_id is not None
     try:
-        result_metrics(job)
+        metrics = result_metrics(job)
     except SharingError:
-        shareable = False
-    else:
-        shareable = job.version.problem.published and job.version.problem.current_id is not None
+        metrics = None
     return render(
         request,
         "submission.html",
@@ -410,7 +421,11 @@ def submission_detail(request, job_id):
             ),
             "public_cases": localized_public_cases(job.version, result),
             "reservation": reservation_data(job),
-            "shareable": shareable,
+            "shareable": metrics is not None and current_available,
+            "can_compare": metrics is not None
+            and job.version.data.get("evaluator") == CUDA_EVALUATOR,
+            "current_available": current_available,
+            "is_current": current_available and parent.current_id == job.version_id,
         },
     )
 

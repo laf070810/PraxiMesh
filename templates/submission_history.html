@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load i18n localized %}
+{% block title %}{% blocktranslate with title=problem.title %}我的提交 · {{ title }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <a class="crumb" href="{% url 'dashboard' %}">{% translate "← 我的学习" %}</a>
+  <h1>{{ problem.title }}{% include "localization/badge.html" with content=problem %}</h1>
+  <p>{% translate "我的本题提交" %}</p>
+  {% if current_available %}<a href="{% url 'problem' problem.id %}">{% translate "查看当前题目 →" %}</a>{% endif %}
+</section>
+<section class="section compact">
+  {% if baseline %}
+    <h2>{% translate "选择要与基准比较的提交" %}</h2>
+    <p>{% translate "基准提交" %} · <a href="{% url 'submission' baseline.pk %}">v{{ baseline.version.revision }} · {{ baseline.created_at|date:"Y-m-d H:i:s" }} UTC</a> · {{ baseline_timing.score_ms }} ms</p>
+    <p><a href="{% url 'problem_history' problem.id %}">{% translate "查看全部本题提交" %}</a></p>
+  {% endif %}
+  {% if rows %}
+    <ol class="attempt-list" aria-label="{% translate '我的本题提交' %}">
+    {% for row in rows %}<li>
+      <div>
+        <a href="{% url 'submission' row.job.pk %}"><time datetime="{{ row.job.created_at|date:'c' }}">{{ row.job.created_at|date:"Y-m-d H:i:s" }} UTC</time></a>
+        <p>{{ row.job.get_mode_display }} · v{{ row.job.version.revision }} · {% if row.job.status == "finished" %}{{ row.job|result_text }}{% else %}{{ row.job.get_status_display }}{% endif %}</p>
+      </div>
+      {% if row.timing %}<div class="attempt-timing">
+        <span>{% blocktranslate with ms=row.timing.score_ms %}批次中位数 {{ ms }} ms{% endblocktranslate %}</span>
+        {% if baseline %}{% if row.comparable %}<a href="{% url 'compare_submissions' baseline.pk row.job.pk %}">{% translate "与基准比较" %}</a>{% endif %}
+        {% else %}<a href="{% url 'problem_history' problem.id %}?baseline={{ row.job.pk }}">{% translate "设为基准" %}</a>{% endif %}
+      </div>{% endif %}
+    </li>{% endfor %}
+    </ol>
+  {% elif baseline %}<p class="notice">{% translate "此版本在该评测环境中还没有其他正确的正式提交。" %}</p>
+  {% else %}<p class="notice">{% translate "你还没有这道题的运行或提交记录。" %}</p>{% endif %}
+  {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="{% translate '历史分页' %}">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}{% if baseline %}&amp;baseline={{ baseline.pk }}{% endif %}">{% translate "上一页" %}</a>{% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}{% if baseline %}&amp;baseline={{ baseline.pk }}{% endif %}">{% translate "下一页" %}</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,141 @@
+"""Owner-only practice history and comparisons of verified CUDA timings."""
+
+from decimal import Decimal
+from uuid import UUID
+
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext
+from django.views.decorators.http import require_GET
+
+from core.models import Problem, Submission
+from judge.gpu_contract import EVALUATOR
+from localization.presentation import localized_problem
+from showcase.services import SharingError, result_metrics
+
+
+def gpu_timing(job):
+    if job.version.data.get("evaluator") != EVALUATOR or job.verdict != "accepted":
+        return None
+    try:
+        return result_metrics(job)
+    except SharingError:
+        return None
+
+
+def same_conditions(first, second):
+    return (
+        first.version_id == second.version_id
+        and first.evaluation_fingerprint == second.evaluation_fingerprint
+        and first.environment == second.environment
+    )
+
+
+def comparison_error(request, problem_id, message):
+    return render(
+        request, "submission_compare.html", {"problem_id": problem_id, "error": message}, status=400
+    )
+
+
+@require_GET
+@login_required
+def problem_history(request, slug):
+    problem = get_object_or_404(Problem.objects.select_related("current"), pk=slug)
+    jobs = (
+        Submission.objects.filter(user=request.user, version__problem=problem)
+        .select_related("version")
+        .defer("source")
+        .order_by("-created_at", "-pk")
+    )
+    current_available = problem.published and problem.current_id is not None
+    baseline = None
+    timing = None
+    if "baseline" in request.GET:
+        try:
+            identifier = UUID(request.GET["baseline"])
+        except ValueError:
+            raise Http404 from None
+        baseline = get_object_or_404(jobs, pk=identifier)
+        timing = gpu_timing(baseline)
+        if timing is None:
+            return comparison_error(
+                request, slug, gettext("请选择有完整计时的正确 CUDA 正式提交作为基准。")
+            )
+        title_version = baseline.version
+        jobs = jobs.filter(
+            version_id=baseline.version_id,
+            evaluation_fingerprint=baseline.evaluation_fingerprint,
+            status=Submission.Status.FINISHED,
+            mode=Submission.Mode.SUBMIT,
+            verdict="accepted",
+        ).exclude(pk=baseline.pk)
+    elif current_available:
+        title_version = problem.current
+    else:
+        latest = jobs.first()
+        if latest is None:
+            raise Http404
+        title_version = latest.version
+
+    page = Paginator(jobs, 20).get_page(request.GET.get("page"))
+    rows = []
+    for job in page:
+        score = gpu_timing(job)
+        rows.append(
+            {
+                "job": job,
+                "timing": score,
+                "comparable": baseline is not None
+                and score is not None
+                and same_conditions(baseline, job),
+            }
+        )
+    return render(
+        request,
+        "submission_history.html",
+        {
+            "problem": localized_problem(title_version, summary_only=True),
+            "current_available": current_available,
+            "page": page,
+            "rows": rows,
+            "baseline": baseline,
+            "baseline_timing": timing,
+        },
+    )
+
+
+@require_GET
+@login_required
+def compare_submissions(request, job_id, other_id):
+    jobs = Submission.objects.filter(user=request.user).select_related("version").defer("source")
+    first = get_object_or_404(jobs, pk=job_id)
+    second = get_object_or_404(jobs, pk=other_id)
+    problem_id = first.version.problem_id
+    if first.pk == second.pk:
+        return comparison_error(request, problem_id, gettext("请选择两次不同的提交。"))
+    first_score, second_score = gpu_timing(first), gpu_timing(second)
+    if first_score is None or second_score is None or not same_conditions(first, second):
+        return comparison_error(
+            request,
+            problem_id,
+            gettext(
+                "两次提交须在同一题目版本及评测环境下正确通过正式评测，并具有完整的 CUDA 计时。"
+            ),
+        )
+    difference = second_score["score_us"] - first_score["score_us"]
+    return render(
+        request,
+        "submission_compare.html",
+        {
+            "problem_id": problem_id,
+            "problem": localized_problem(first.version, summary_only=True),
+            "baseline": first,
+            "candidate": second,
+            "baseline_timing": first_score,
+            "candidate_timing": second_score,
+            "difference": difference,
+            "difference_ms": format(Decimal(abs(difference)).scaleb(-3), ".3f"),
+        },
+    )

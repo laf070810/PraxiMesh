@@ -34,6 +34,7 @@ def main():
     django.setup()
     from browser_cuda_editor import check_cuda_editor
     from browser_gpu_showcase import check_gpu_showcase, prepare_gpu_showcase
+    from browser_practice_history import check_history
     from browser_runtime import launch_chromium
     from django.conf import settings
     from django.contrib.auth import get_user_model
@@ -70,6 +71,7 @@ def main():
         "closed_practice_checks": [],
         "cuda_editor_checks": [],
         "discovery_checks": [],
+        "history_checks": [],
         "sources": {
             name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
             for name in (
@@ -92,6 +94,10 @@ def main():
                 "localization/presentation.py",
                 "tests/gpu_evidence_fixtures.py",
                 "tests/browser_gpu_results.py",
+                "tests/browser_practice_history.py",
+                "core/submission_history.py",
+                "templates/submission_history.html",
+                "templates/submission_compare.html",
                 "tests/browser_cuda_editor.py",
                 "frontend/editor.js",
                 "frontend/editor-worker.js",
@@ -152,6 +158,24 @@ def main():
                         ),
                     )
                     login(page, user.username)
+                    attention = reverse("problem", args=["numpy-scaled-dot-product-attention"])
+                    tutorial = reverse("node", args=["tutorial-attention-shapes"])
+                    page.goto(address + attention)
+                    page.locator(f'a[href="{tutorial}"]').press("Enter")
+                    page.locator(f'a[href="{attention}"]').press("Enter")
+                    assert page.url == address + attention
+                    pair = showcase_fixtures[language]
+                    for width in (320, 1440):
+                        check_history(
+                            page,
+                            address,
+                            version.problem_id,
+                            pair["own"].pk,
+                            pair["private"].pk,
+                            ["2.346", "0.100"],
+                            width,
+                        )
+                        record["history_checks"].append({"language": language, "width": width})
                     for width in (390, 768, 1440):
                         page.set_viewport_size({"width": width, "height": 900})
                         for kind, job in jobs.items():

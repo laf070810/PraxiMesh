@@ -3292,3 +3292,85 @@ msgstr "Tag"
 
 msgid "所有标签"
 msgstr "All tags"
+
+msgid "我的本题提交"
+msgstr "My submissions for this problem"
+
+msgid "相关教程"
+msgstr "Related tutorials"
+
+msgid "题目已下线。你仍可查看本次题意、代码和结果。"
+msgstr "This problem has been withdrawn. You can still read the original task, your code and your result."
+
+msgid "提交历史与比较"
+msgstr "Submission history and comparisons"
+
+msgid "以这次计时为基准"
+msgstr "Use this timing as a baseline"
+
+#, python-format
+msgid "我的提交 · %(title)s"
+msgstr "My submissions · %(title)s"
+
+msgid "选择要与基准比较的提交"
+msgstr "Choose a submission to compare with your baseline"
+
+msgid "基准提交"
+msgstr "Baseline submission"
+
+msgid "查看全部本题提交"
+msgstr "View all my submissions for this problem"
+
+#, python-format
+msgid "批次中位数 %(ms)s ms"
+msgstr "Median batch time %(ms)s ms"
+
+msgid "与基准比较"
+msgstr "Compare with baseline"
+
+msgid "设为基准"
+msgstr "Set as baseline"
+
+msgid "此版本在该评测环境中还没有其他正确的正式提交。"
+msgstr "You have no other accepted submissions for this version in the same evaluation environment."
+
+msgid "你还没有这道题的运行或提交记录。"
+msgstr "You have not run or submitted a solution to this problem yet."
+
+msgid "比较我的 CUDA 计时"
+msgstr "Compare my CUDA timings"
+
+msgid "← 我的本题提交"
+msgstr "← My submissions for this problem"
+
+msgid "控制器批次往返时间中位数"
+msgstr "Median controller batch round-trip time"
+
+msgid "所选提交"
+msgstr "Selected submission"
+
+#, python-format
+msgid "所选提交比基准短 %(ms)s ms。"
+msgstr "The selected submission took %(ms)s ms less per batch than the baseline."
+
+#, python-format
+msgid "所选提交比基准长 %(ms)s ms。"
+msgstr "The selected submission took %(ms)s ms more per batch than the baseline."
+
+msgid "两次计时在 0.001 ms 的显示精度下相同。"
+msgstr "The two timings are equal to the displayed precision of 0.001 ms."
+
+msgid "两次正式提交均通过全部正确性检查，使用相同的题目版本和评测环境。计时包含通信与同步开销。"
+msgstr "Both submissions passed all correctness checks for the same problem version and evaluation environment. Timings include communication and synchronization."
+
+msgid "用此基准选择另一份成绩"
+msgstr "Compare another submission with this baseline"
+
+msgid "请选择有完整计时的正确 CUDA 正式提交作为基准。"
+msgstr "Choose an accepted CUDA submission with verified timing as your baseline."
+
+msgid "请选择两次不同的提交。"
+msgstr "Choose two different submissions."
+
+msgid "两次提交须在同一题目版本及评测环境下正确通过正式评测，并具有完整的 CUDA 计时。"
+msgstr "Choose two accepted CUDA submissions with verified timings for the same problem version and evaluation environment."

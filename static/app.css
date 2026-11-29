@@ -1058,6 +1058,43 @@ form.card > p,
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.attempt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attempt-list li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.attempt-list p,
+.timing-pair dd {
+  margin: 0;
+}
+.attempt-timing,
+.timing-pair dd {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+.timing-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+}
+.timing-pair > div {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.timing-pair dd strong {
+  font-size: 1.5rem;
+}
 table {
   border-collapse: collapse;
   width: 100%;
