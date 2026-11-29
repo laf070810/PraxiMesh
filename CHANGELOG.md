@@ -2,6 +2,7 @@
 
 ## 固定版本 Compose 的异地恢复 · 2026-11-29
 
+- CPU 和单卡全功能示例现使用同一提交 `dfde1c5` 的发布包。新站首次启动即有 61 个双语知识节点和 29 道双语题，GPU 1 已通过两道 CUDA 题的实际评测。[安装与验收范围](docs/acceptance-compose-postgres.md#current-package)
 - 在线备份和最终冻结快照可同时导出私有恢复文件。接收端使用备份、恢复文件和冻结发布包，在独立 Docker 恢复数据库并检查角色和迁移。同版本恢复还比较全部业务表和序列。[恢复步骤](docs/deployment/compose-postgres.md#portable-recovery)
 
 ## 默认学习目录的英文内容 · 2026-11-29

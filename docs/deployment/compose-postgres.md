@@ -8,13 +8,13 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
-本机的冻结制品保存在 `var/releases/`。下方两个示例都使用 `1333890` 的固定发布包，包含中英检索、固定版本题面和运维指标。CPU 包已通过真实 Compose 安装，以及从 2026 年 10 月 24 日题目反馈版（阶段 F）升级的验收。四镜像包已在物理 GPU 1 上通过两道 CUDA 题的 14 项 API 检查、NumPy 练习、本地 AI 辅导和备份恢复。[各版本实测范围](../acceptance-compose-postgres.md#current-package)。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
+本机的冻结制品保存在 `var/releases/`。下方两个示例都使用 `dfde1c5` 的固定发布包，首次初始化包含完整的中英文学习目录、固定版本题面与运维指标。CPU 包已通过真实 Compose 安装，以及从 2026 年 10 月 24 日题目反馈版（阶段 F）升级的验收。四镜像包已在物理 GPU 1 上通过两道 CUDA 题的 14 项 API 检查、英文浏览器提交、NumPy 练习、本地 AI 辅导与备份恢复。[各版本实测范围](../acceptance-compose-postgres.md#current-package)。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
 
 ```sh
 SITE="$HOME/praximesh-cpu-site"
 .venv/bin/python scripts/prepare_compose.py \
-  --release "$PWD/var/releases/2026-11-29-worker-observation-cpu-1" \
-  --sha256 074b25c5b40951d9a03f2cc9cff445fdf242e87be89588633d619fe7e9dc005a \
+  --release "$PWD/var/releases/2026-11-29-complete-catalog-cpu-1" \
+  --sha256 eebb6878a7b8c2a74a27b6bc634dd08a95de103d11e2b3557a57ee0660c0299d \
   --state "$SITE" \
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}"
 ```
@@ -33,8 +33,8 @@ SITE="$HOME/praximesh-site"
 GPU_INDEX=1  # 换成刚确认空闲的物理卡索引
 GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 .venv/bin/python scripts/prepare_compose.py \
-  --release "$PWD/var/releases/2026-11-29-worker-observation-four-image-1" \
-  --sha256 71e4fcacea9ec6ed002514724dd132d6300d0fbac8d248ffc182028d096e8ed3 \
+  --release "$PWD/var/releases/2026-11-29-complete-catalog-four-image-1" \
+  --sha256 60a1fa334095f3c0d7d8aea19791bbf06e0bee2f07f292f0d9bceb7b0838f8cb \
   --state "$SITE" --port 8010 --postgres-port 15432 \
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --gpu "$GPU_UUID" --ai &&
 sh "$SITE/compose.sh" up --build -d

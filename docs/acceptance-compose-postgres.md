@@ -21,6 +21,25 @@
 分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
 <a id="current-package"></a>
+<a id="complete-catalog-package"></a>
+
+## 默认双语目录与可转移的恢复文件
+
+`dfde1c5` 的两种发布格式由同一个 Git 提交构建，1,093 个归档文件均与该提交的内容逐一一致。新建目录含 61 个双语知识节点和 29 道双语练习。已有站点升级时保留原目录，可以单独选取匹配的译文。
+
+| 格式 | 本机发布目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| CPU | `var/releases/2026-11-29-complete-catalog-cpu-1` | `eebb6878a7b8c2a74a27b6bc634dd08a95de103d11e2b3557a57ee0660c0299d` |
+| 四镜像 | `var/releases/2026-11-29-complete-catalog-four-image-1` | `60a1fa334095f3c0d7d8aea19791bbf06e0bee2f07f292f0d9bceb7b0838f8cb` |
+
+四镜像已通过完整导入与十项无设备预检。包内 CPU worker 通过 140 项真实 WASI 探针，浏览器完成双语目录、英文正式提交、项目、检索和本地练习工具流程。由 10 月 24 日题目反馈版升级到此 CPU 包的临时 HTTPS 站点保留了原会话、私有数据与真实成绩。[升级记录](acceptance-f-current.md#complete-catalog-upgrade)
+
+在经完整进程清单与 NVML 核对后选定的物理 GPU 1 上，全功能 Compose 站点完成 24 个 GPU 启动阶段。向量加法及矩阵乘法产生 14 份终态响应，两次公开 Run 和六次正式 Submit 获接受，六次正式错解得到 wrong_answer。匿名和跨账号查询私有成绩分别返回 401 和 404。两种语言的浏览器、真实 NumPy 提交、本地模型请求和停止两类 worker 后的准入关闭通过。
+
+物理备份与同次生成的私有恢复文件被复制到另一套独立 Docker。来源 daemon 停止后，新的恢复卷重新打开，核对了 2 个用户、7 份草稿和 23 份提交。其中全部 14 份 CUDA 结果的任务、源码摘要、评测环境和 verdict 均与原响应相符，物理预约为零，默认英文内容仍有 61 个节点和 29 道题。恢复端未映射显卡，两套 Docker 位于同一物理主机。通过冻结应用的 Web 数据库角色重建 14 份本人可见的结果，题目版本、正式成绩标记和性能字段逐份与原来需要认证的 API 响应一致。
+
+原 8000 站点的三个容器和镜像 ID 一致，Web 和辅导服务的启动时间未变。CPU worker 的重启次数从 9 增到 10，21:19（北京时间）记录到 WASI 凭证过期或不匹配的诊断，复查时已正常提供评测。最初要求三个启动时间均相同的检查报告了这一差异，原始结果已保留。验收证据保存在 `test-results/complete-catalog-release-2026-11-29/`，操作见[完整站点启动](deployment/compose-postgres.md#full-site)和[异地恢复](deployment/compose-postgres.md#portable-recovery)。
+
 <a id="worker-observation-package"></a>
 
 ## 评测心跳、运维指标与固定版本题面
@@ -34,7 +53,7 @@
 
 在独立数据库和真实 WASI worker 上，向未来偏移一小时的 CPU 心跳使评测返回 503，提交数保持为零。使用原 worker 发布新心跳并恢复原暂停后，普通题正确与错误 Submit、NumPy 正确 Submit 均得到预期结果。监控命令已在受限 Web 数据库角色的 PostgreSQL 只读会话运行。十万条合成历史的本机样本中，预热之后连续 20 次采集的中位耗时为 23.4 ms，p95 为 25.7 ms。[指标定义](deployment/operations.md#judge-metrics)。
 
-四镜像已完成归档核验、导入和十项无设备预检。首次预检所用的新 daemon 尚无固定 PostgreSQL 镜像，创建测试数据库时停止，自有资源已回收。向原 daemon 拉取仓库锁定的镜像后，同一发布包的预检通过。同一四镜像现已在物理 GPU 1（RTX 3090）通过真实验收，完整站点使用[当前发布包的启动示例](deployment/compose-postgres.md#full-site)。
+四镜像已完成归档核验、导入和十项无设备预检。首次预检所用的新 daemon 尚无固定 PostgreSQL 镜像，创建测试数据库时停止，自有资源已回收。向原 daemon 拉取仓库锁定的镜像后，同一发布包的预检通过。同一四镜像随后在物理 GPU 1（RTX 3090）通过真实验收，结果见下节。
 
 从该归档启动独立 Web、CPU worker 和 PostgreSQL 后，140 项真实 WASI 启动检查、公开 Run、正式错解与正确解、浏览器学习流程均通过。Web 容器以只读数据库会话执行监控命令，在排空暂停、恢复和删除合成账号后分别读到 1、2、0 项已完成 CPU 任务。测试使用的数据库卷已清理。
 

@@ -6,6 +6,12 @@
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
 
+<a id="complete-catalog-upgrade"></a>
+
+## 题目反馈版升级到完整双语目录版本
+
+在临时 HTTPS 站点启动 2026 年 10 月 24 日的原始 Web 和判题镜像，写入合成账号、私有草稿、版本反馈及真实成绩，再升级到 `dfde1c5` 的 CPU 发布包。数据库复制核对了 58 张业务表、550 行和 33 个序列，随后运行四项新增迁移。原会话、私有导出、令牌、正式成绩和分享范围保留，升级后可以继续提交。已有站点沿用原目录；完整的 61 个英文节点和 29 道英文题由新建站点的初始化单独验证。演练进程已退出，自有容器和数据库卷已清理。报告位于 `test-results/complete-catalog-release-2026-11-29/f-upgrade/deployment-acceptance.json`。
+
 <a id="worker-observation-upgrade"></a>
 
 ## 旧 F 到评测心跳与运维指标版本

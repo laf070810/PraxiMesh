@@ -17,6 +17,8 @@
 
 ## 制品与部署范围
 
+完整双语目录的提交 `ff970a1` 已通过[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46261085471)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46261085503)。当前自部署包固定在 `dfde1c5`，其 GitHub 记录分别见[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46265403415)和[真实 WASI、发布与中断恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46265403445)。设备选择、两题 CUDA 提交和在独立 Docker 中恢复 GPU 成绩的实测见[当前自部署制品](acceptance-compose-postgres.md#current-package)。
+
 固定版本题面提交 `3ec38fb` 与评测监控提交 `1333890` 的应用及内容检查已通过。后者的包内验收会用 Web 角色的只读数据库会话核对排空、恢复和删除账号后的队列指标。本机同提交的冻结包已实际完成旧 F 升级和 PostgreSQL Compose 安装。可按提交分别查看[题面应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46249691091)、[题面 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46249691078)、[评测监控应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46251625245)、[评测监控 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46251625216)和[本机制品验收](acceptance-compose-postgres.md#worker-observation-package)。
 
 2026-11-29，NumPy Attention 自部署交付的主分支提交 `9efa7b7001c354dc21abe4256a4e98ffe3006de4` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46230959468)及[真实 WASI、发布与恢复验收](https://github.com/laf070810/PraxiMesh/actions/runs/46230959478)。后者完成 HTTPS 浏览器流程、冻结 CPU 包构建与导入、迁移失败和中断恢复。本机四镜像 GPU 与旧 F 升级的制品身份见[自部署验收](acceptance-compose-postgres.md#attention-selfhost-package)。

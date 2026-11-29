@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。交付源码 `1333890` 的新安装提供 27 道 CPU 题和 2 道 CUDA 题。Learn 可直接检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
+更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。交付源码 `dfde1c5` 的新安装提供双语的 27 道 CPU 题和 2 道 CUDA 题。Learn 可直接检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -12,7 +12,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 当前 29 题、206 个用例、79 个针对性错解。含原有 [26 道 CPU 题](acceptance-e.md)、[NumPy Attention](acceptance-numpy-attention.md)及[两道硬件验收的 CUDA 题](acceptance-compose-postgres.md#gpu-compose)。默认发布锁定完整内容包摘要 |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | `1333890` 的四镜像包已在 GPU 1 完成 24 项启动检查、两道 CUDA 题的正常提交、本地 AI、离线准入及[独立 Compose 备份恢复](acceptance-compose-postgres.md#current-package)。CPU 包已通过[真实 F 升级](acceptance-f-current.md#worker-observation-upgrade)。两组备份还能在源站关闭、原目录不可用时[恢复到另一套 Docker 并真实判题](acceptance-compose-postgres.md#portable-application-recovery)。托管检查与部署命令见 [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | `dfde1c5` 四镜像包已在 GPU 1 完成 24 项启动检查、两道 CUDA 题的正常提交、本地 AI、离线准入及[包含 14 份真实 CUDA 成绩的恢复演练](acceptance-compose-postgres.md#current-package)。CPU 包已通过[从 10 月 24 日题目反馈版升级](acceptance-f-current.md#complete-catalog-upgrade)。两组备份还能在源站关闭、原目录不可用时[恢复到另一套 Docker 并真实判题](acceptance-compose-postgres.md#portable-application-recovery)。托管检查与部署命令见 [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | B1 已实现并通过 PG/WASI、浏览器与镜像升级验证 |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
