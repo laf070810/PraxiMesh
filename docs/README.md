@@ -25,6 +25,7 @@
 - [RFC-039：退出期间的当前查询身份](rfcs/039-terminating-task-sampled-identities.md)、[ADR-093](adr/093-terminating-task-sampled-identities.md) — 维护故障的原实例确认、查询内句柄和退出后完整空清单
 - [RFC-040：首次 GPU 曝光确认丢失](rfcs/040-initial-gpu-exposure-acknowledgement.md)、[ADR-094](adr/094-initial-gpu-exposure-acknowledgement.md) — 首次发布中断沿原实例续跑，已退出对象仍执行原库完整恢复
 - [RFC-041：统一 CPU/GPU 发布命令](rfcs/041-public-gpu-deployment-entry.md)、[ADR-095](adr/095-public-gpu-deployment-dispatch.md) — 公共 CPU/GPU 分派、数据库前原绑定检查与真实命令验收
+- [RFC-044：真实 NumPy Attention 练习](rfcs/044-numpy-attention.md) — 深度学习题目的运行环境、内容与验收
 - [RFC-042：完整 GPU Compose 站点](rfcs/042-complete-gpu-compose-site.md)、[ADR-096](adr/096-postgres-compose-application-entry.md) — 固定版本准备与独立 PostgreSQL 入口；CPU/AI 和独占 GPU 同版本重建、原地址跨版本维护均已验证
 - [ADR-097：Compose PostgreSQL 初始化](adr/097-compose-postgres-bootstrap.md) — 独立初始化服务与持久安装阶段，复用原有数据库最小权限
 - [RFC-043：默认 CUDA 教学目录](rfcs/043-default-cuda-catalog.md)、[ADR-099](adr/099-reviewed-default-catalog.md) — 真实硬件评审包的完整摘要、首次安装和显式内容发布
