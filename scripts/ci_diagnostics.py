@@ -139,6 +139,39 @@ def report_failures(path, root, revision):
     return int(failed)
 
 
+def run_browser_check(check):
+    """Keep only the failing line inside this trusted child module."""
+    try:
+        check()
+    except Exception as error:
+        output = os.environ.get("PRAXIMESH_BROWSER_FAILURE_LINE")
+        if output:
+            line = None
+            traceback = error.__traceback__
+            while traceback:
+                if traceback.tb_frame.f_code.co_filename == check.__code__.co_filename:
+                    line = traceback.tb_lineno
+                traceback = traceback.tb_next
+            if line:
+                try:
+                    with Path(output).open("x", encoding="ascii") as target:
+                        target.write(f"{line}\n")
+                except (OSError, ValueError):
+                    pass
+        raise
+
+
+def attach_browser_failure_line(error, path):
+    """Read the private per-invocation marker, independently of the browser's output."""
+    try:
+        with path.open("rb") as stream:
+            value = stream.read(8)
+    except OSError:
+        return
+    if re.fullmatch(rb"[1-9][0-9]{0,5}\n", value):
+        error.browser_check_line = int(value)
+
+
 def https_failure_locations(error, root, revision):
     """Report the in-process check and browser module, without reading error text or logs."""
     if not COMMIT.fullmatch(revision):
@@ -182,7 +215,12 @@ def https_failure_locations(error, root, revision):
         and isinstance(command[1], str)
         and re.fullmatch(r"browser_[a-z_]+\.py", Path(command[1]).name)
     ):
-        child = location(command[1], 1)
+        line = getattr(error, "browser_check_line", 1)
+        if type(line) is not int:
+            line = 1
+        child = location(command[1], line)
+        if not child and line != 1:
+            child = location(command[1], 1)
         if child and child not in locations:
             locations.append(child)
     return locations

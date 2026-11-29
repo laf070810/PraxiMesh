@@ -33,7 +33,7 @@ def git(root, *arguments):
 def test_https_browser_failure_exposes_only_the_committed_module(repository):
     root, _ = repository
     browser = root / "tests/browser_example.py"
-    browser.write_text("# Public browser check\n")
+    browser.write_text("# Public browser check\n# A later assertion\n")
     git(root, "add", "--", "tests/browser_example.py")
     git(root, "commit", "-qm", "Browser fixture")
     revision = git(root, "rev-parse", "HEAD")
@@ -43,8 +43,45 @@ def test_https_browser_failure_exposes_only_the_committed_module(repository):
     assert ci_diagnostics.https_failure_locations(error, root, revision) == [
         ("tests/browser_example.py", 1)
     ]
+    marker = root / "test-results/child-line"
+    marker.write_bytes(b"2\n")
+    ci_diagnostics.attach_browser_failure_line(error, marker)
+    assert ci_diagnostics.https_failure_locations(error, root, revision) == [
+        ("tests/browser_example.py", 2)
+    ]
+    marker.write_bytes(b"999999\n")
+    ci_diagnostics.attach_browser_failure_line(error, marker)
+    assert ci_diagnostics.https_failure_locations(error, root, revision) == [
+        ("tests/browser_example.py", 1)
+    ]
     browser.write_text("# Changed local file\n")
     assert ci_diagnostics.https_failure_locations(error, root, revision) == []
+
+
+def test_child_failure_file_only_records_the_real_assertion_line(tmp_path, monkeypatch):
+    marker = tmp_path / "browser.line"
+    monkeypatch.setenv("PRAXIMESH_BROWSER_FAILURE_LINE", str(marker))
+
+    def fail():
+        raise RuntimeError("private output")
+
+    with pytest.raises(RuntimeError, match="private output"):
+        ci_diagnostics.run_browser_check(fail)
+    assert marker.read_text() == f"{fail.__code__.co_firstlineno + 1}\n"
+    marker.write_bytes(b"existing file")
+    with pytest.raises(RuntimeError, match="private output"):
+        ci_diagnostics.run_browser_check(fail)
+    assert marker.read_bytes() == b"existing file"
+
+
+@pytest.mark.parametrize("contents", [None, b"0\n", b"2\nprivate", b"9999999\n"])
+def test_incomplete_child_location_keeps_the_original_failure(tmp_path, contents):
+    marker = tmp_path / "child-line"
+    if contents is not None:
+        marker.write_bytes(contents)
+    error = subprocess.CalledProcessError(1, ["browser"])
+    ci_diagnostics.attach_browser_failure_line(error, marker)
+    assert not hasattr(error, "browser_check_line")
 
 
 def test_https_assertion_maps_to_the_in_process_check(monkeypatch):

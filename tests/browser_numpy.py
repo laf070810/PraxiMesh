@@ -184,4 +184,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    from scripts.ci_diagnostics import run_browser_check
+
+    run_browser_check(main)

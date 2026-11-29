@@ -712,16 +712,24 @@ def main():
         transport = transport_checks(base, http_port, backend_port, context)
         startup = json.loads((temporary / "receipt.json").read_text())
         if startup["identity"].get("numpy"):
-            output = run(
-                sys.executable,
-                "tests/browser_numpy.py",
-                env=dict(
-                    web_env,
-                    BROWSER_ARTIFACTS=str(artifacts),
-                    BROWSER_CA_FILE=str(temporary / "ca.pem"),
-                ),
-                timeout=300,
-            )
+            from scripts.ci_diagnostics import attach_browser_failure_line
+
+            failure_line = temporary / "numpy-browser.line"
+            try:
+                output = run(
+                    sys.executable,
+                    "tests/browser_numpy.py",
+                    env=dict(
+                        web_env,
+                        BROWSER_ARTIFACTS=str(artifacts),
+                        BROWSER_CA_FILE=str(temporary / "ca.pem"),
+                        PRAXIMESH_BROWSER_FAILURE_LINE=str(failure_line),
+                    ),
+                    timeout=300,
+                )
+            except subprocess.CalledProcessError as error:
+                attach_browser_failure_line(error, failure_line)
+                raise
             (artifacts / "production-numpy-browser.log").write_bytes(output)
         output = run(sys.executable, "tests/browser_smoke.py", env=web_env)
         (artifacts / "production-browser.log").write_bytes(output)
