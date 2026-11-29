@@ -84,6 +84,23 @@ def test_explicit_base_catalog_can_add_path_translations_without_republishing(ca
     assert KnowledgeTranslation.objects.count() == 50 and ProblemTranslation.objects.count() == 26
 
 
+def test_compose_translation_batch_rolls_back_if_second_source_is_missing(catalog):
+    from scripts.compose_translations import TranslationUpdateError, import_packages
+
+    root = settings.CONTENT_ROOT
+    with pytest.raises(TranslationUpdateError, match="Unknown knowledge source"):
+        import_packages([root / "en-paths.json", root / "candidates/cuda-en.json"])
+    assert not KnowledgeTranslation.objects.exists()
+    assert not ProblemTranslation.objects.exists()
+    for _ in range(2):
+        assert import_packages([root / "en.json", root / "en-paths.json"]) == {
+            "nodes": 50,
+            "problems": 26,
+        }
+    assert KnowledgeTranslation.objects.count() == 50
+    assert ProblemTranslation.objects.count() == 26
+
+
 def test_all_templates_compile_and_catalogs_are_real():
     for path in (settings.BASE_DIR / "templates").rglob("*.html"):
         get_template(str(path.relative_to(settings.BASE_DIR / "templates")))

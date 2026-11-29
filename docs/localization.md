@@ -15,17 +15,22 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-默认目录包含 25 个知识节点与 11 道题的英文内容。`content/en.json` 覆盖基础目录的 20 个节点和 10 道题，`content/candidates/numpy-attention-en.json` 补上 Attention 的 5 个节点和练习。缺少译文的条目显示“中文原文”。用户的帖子、评论、私有笔记、源代码及历史导出保留各自的语言。
+当前源码的默认目录含 61 个知识节点（其中 8 条学习路径）和 29 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+
+| 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
+| --- | --- | ---: | ---: |
+| `en.json` | 基础目录的首批译文 | 20 | 10 |
+| `en-paths.json` | 基础目录其余教程、路径和练习 | 30 | 16 |
+| `candidates/cuda-en.json` | CUDA 学习路径、线程索引、向量加法与矩阵乘法 | 6 | 2 |
+| `candidates/numpy-attention-en.json` | NumPy Attention | 5 | 1 |
 
 ```sh
-# 首次在新建空库发布完整默认目录及两份译文
+# 在新建空库发布当前默认目录及四份英文包
 python manage.py migrate
 python manage.py content_import --translations content/en.json
-
-# 已有站点仅更新已发布且版本匹配的译文，按实际目录选择对应文件
-python manage.py translation_import content/en.json
-python manage.py translation_import content/candidates/numpy-attention-en.json
 ```
+
+已有站点只需发布与本机题库匹配的译文。默认目录会选择四份包；命令显式指定源内容文件或其他译文时只导入所选内容。Compose 与源码安装的操作集中在[已有站点补充译文](deployment/README.md#catalog-translations)。
 
 这些命令只供可信维护者/数据库 owner 使用。Web 对以下表只有 SELECT 权限，worker 不需要新权限：
 
@@ -52,3 +57,7 @@ python manage.py translation_import content/candidates/numpy-attention-en.json
 英文脚本沿用 `BROWSER_URL`、`BROWSER_TEST_SPKI` 的约束：自签例外仅允许回环 HTTPS 的明确临时 SPKI，不关闭上下文 TLS 校验或安装系统信任。receipt 只记录步骤、布尔结果和失败行号；不保存凭证、恢复码或私有代码。`scripts/browser_acceptance.py` 在一次性数据库中运行中文 smoke、社区、英文个人流程和只读项目页面；`--judge` 还实际执行三种契约的 CLI 提交及自愿分享。
 
 项目目录与阶段页面提供英文界面，计划和阶段说明目前保留中文并明确标注。阶段题目按其固定版本选择译文，不能借用当前另一版本的译文。`tests/browser_projects_i18n.py` 检查四个阶段及原文回退，只读浏览验收不代表项目评测或完成证据已通过。
+
+2026-11-29 在独立的 `1333890` PostgreSQL Compose 站点中，先保存私有草稿并取得真实 CPU 正式成绩，再导入两份新增译文。故意改错第二个包的源摘要时，数据库完整回滚；Web 角色写译文也被拒绝。有效导入后重复一次，两轮得到相同的译文数据。61 个知识节点与 29 道题的中英文页面共 180 次请求均通过，英文浏览器完成 320 像素 CUDA 阅读、语言切换和真实 CPU 正式提交。原会话可读取原成绩，知识快照、题目版本、草稿和成绩的逐表摘要及四个服务的容器与启动时间均一致。最终脚本已在第二个新站点重放，记录位于 `test-results/catalog-english-2026-11-29-final/frozen-compose.json`。
+
+SQLite 的两条 Compose 导入命令也在独立卷上实测。使用 `1333890` 的 Web 镜像与对应 WASI 清单摘要，导入后节点和题目的英文数量由 25、11 增至 61、29。另一次使用本机旧缓存镜像 `87e8ee78dce8` 新建空库时，Django 迁移未创建 `django_content_type` 表，启动停在译文导入之前。原 8000 站点继续提供 CPU 评测。SQLite 记录位于 `test-results/catalog-english-sqlite-2026-11-29/sqlite-compose.json`。

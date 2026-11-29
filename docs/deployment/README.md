@@ -83,6 +83,34 @@ uv sync --frozen
 
 本地小模型的能力有限，输出可能错误。所有 AI 提示都先预览、再由用户确认发送，源码默认不发送；AI 没有正式评分权限。`local_coaching_server.py` 是有时限的模型验收工具，不是常驻生产模型服务。
 
+<a id="catalog-translations"></a>
+
+## 给已有站点补充英文内容
+
+当前源码初始化新站点时会发布全部 61 个知识节点和 29 道题的英文内容。已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。运维人员应按本机目录选择文件。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。[文件与源内容对照](../localization.md)
+
+**固定版本 PostgreSQL Compose** 使用原安装的启动脚本。将 `SITE` 指向该站点的私有安装目录，在仓库根目录运行：
+
+```sh
+SITE=/absolute/path/to/existing-installation
+sh "$SITE/compose.sh" run --rm --no-deps -T \
+  --volume "$PWD/content:/translations:ro" bootstrap \
+  python - en-paths.json candidates/cuda-en.json < scripts/compose_translations.py
+```
+
+命令通过站点原有的初始化服务检查数据库身份和权限，同一事务验证并写入所选文件，每条译文都须匹配已存在的源版本。输出 `{"nodes": 36, "problems": 18}` 表示这两个包中的全部条目已处理。任一包校验失败时整批回滚，可以修正选择后重试。服务可继续运行。浏览器切为 English 后，可在 Learn 搜索 `Indexing GPU threads`，或在 Practice 打开矩阵乘法题。
+
+**默认 SQLite Compose** 沿用原项目和卷，每次导入一个包。若原部署启用了 AI，两条命令均使用原来的 Compose 文件组合。
+
+```sh
+docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
+  web python -m core.selfhost manage translation_import /translations/en-paths.json
+docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
+  web python -m core.selfhost manage translation_import /translations/candidates/cuda-en.json
+```
+
+**源码部署** 在原数据库 owner 的环境运行 `python manage.py translation_import content/en-paths.json`，已有 CUDA 内容时对 `content/candidates/cuda-en.json` 再运行一次。每个文件独立成事务。已有站点补译文只需使用这些入口；全量 `content_import` 会重新发布目录并撤回包中缺席的官方条目。
+
 ## 更新、迁移与容易混淆的地方
 
 | 操作或疑问 | 应采用的路径 |

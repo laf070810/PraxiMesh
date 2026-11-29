@@ -43,6 +43,7 @@
 - GPU 候选队列检查在 `core/deployment_gpu_check.py` 和 `scripts/deploy_gpu_check.py`，固定程序只能经普通准入与原 GPU worker 执行。保存原启动/操作/指纹，超时保留原提交且不刷新期限；成绩通过后先持久确认，再单独清理，响应丢失不能重新入队。清理仅删除精确自有、全部终态且无任何物理预约的测试记录。不得把清理成功或持久 verified 阶段当作新启动就绪。新增应用源码会改变 worker 契约，旧包核验不授予新命令能力；按[候选检查入口](docs/deployment/container-gpu-worker.md#candidate-verification)区分实际数据库/文件/进程与合成设备、成绩及 Docker 模型。
 - GPU 原代停止/冻结在 `scripts/deploy_gpu_quiescence.py`：绑定完整发布代和服务名，先排空再停止原 GPU worker；等待停止不持设备/队列行锁，确认退出后持原设备锁复查 journal 和全部登记对象，再停止 Web/CPU worker。`freeze_gpu` 须持排空事务直到 CONNECT 撤销和 runtime 会话终止，仅暂时允许本次精确 owner 后端，事务关闭后不允许任何目标库会话。重试重新检查，不缓存排空、不自动解冻或清预约；按[冻结检查](docs/deployment/container-gpu-worker.md#database-freeze)分别验证模型、实际文件/进程和 PostgreSQL。
 - 界面字符串使用 Django 翻译，维护 `.po` 和编译后的 `.mo`；内容译文绑定准确的源版本。缺少译文明确回退，不能借用另一版本文本。
+- 官方目录的新增译文按原始片段分包，保留已发布的翻译修订。验证默认完整目录和显式选择的旧内容包。已有安装补译文使用[独立翻译导入](docs/deployment/README.md#catalog-translations)，检查源摘要、历史成绩、错误回滚与重复导入。
 - Learn 和 Practice 的中英检索只读已发布的当前知识快照与题目版本。最新译文撤回后，其关键词及标签也须撤回。原文与译文可以有不同数量的标签，按实际文本匹配；用 `scripts/browser_acceptance.py --interface` 核对组合筛选、翻页和切换语言。
 - GPU 候选协议 v2 将轮次 UUID 与暂停 token 分开；新启动只可在原轮 verified/cleaned 后建立新轮，同一操作/启动不得换轮刷新预算。恢复清理继续用旧轮 UUID，不能以新轮跳过待恢复任务；达到上限保留历史并拒绝继续。冻结源码协议与私有 schema 必须匹配，不改写旧记录，见[轮次决策](docs/adr/068-gpu-candidate-verification-rounds.md)。
 - 连续候选准备在 `scripts/deploy_gpu_candidate.py`，绑定完整代、原操作与规范归档路径，持久串接配置/服务/预检/启动和两类队列检查。恢复先处理原库 CPU/GPU 工作、核对原恢复记录，再清理旧轮和建立新尝试；不得先切库或跳过失败清理。verified 仍须重查 CPU/GPU 就绪以及轮次的设备/运行契约，不是曝光许可；检查见[候选准备](docs/deployment/container-gpu-worker.md#candidate-preparation)。
