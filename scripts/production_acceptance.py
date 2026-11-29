@@ -739,7 +739,7 @@ def main():
             env=dict(web_env, **moderator_credentials),
         )
         (artifacts / "production-community-browser.log").write_bytes(output)
-        output = run(sys.executable, "tests/browser_i18n.py", env=web_env)
+        output = run(sys.executable, "tests/browser_i18n.py", "--complete-catalog", env=web_env)
         (artifacts / "production-i18n-browser.log").write_bytes(output)
         output = run(
             sys.executable,

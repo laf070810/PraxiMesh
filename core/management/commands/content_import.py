@@ -29,11 +29,14 @@ class Command(BaseCommand):
                         options["path"] is None
                         and path.resolve() == (settings.CONTENT_ROOT / "en.json").resolve()
                     ):
-                        import_translations(
-                            load_translations(
-                                settings.CONTENT_ROOT / "candidates/numpy-attention-en.json"
+                        for supplement in (
+                            "en-paths.json",
+                            "candidates/cuda-en.json",
+                            "candidates/numpy-attention-en.json",
+                        ):
+                            import_translations(
+                                load_translations(settings.CONTENT_ROOT / supplement)
                             )
-                        )
         except (ContentError, ValueError, OSError) as exc:
             raise CommandError(str(exc)) from exc
         self.stdout.write("Content imported atomically; existing revisions preserved.")

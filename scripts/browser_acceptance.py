@@ -229,7 +229,7 @@ def main():
                     )
                 finally:
                     cleanup_moderator(run, env, credentials)
-                run("tests/browser_i18n.py", timeout=300)
+                run("tests/browser_i18n.py", "--complete-catalog", timeout=300)
                 run("tests/browser_projects_i18n.py", timeout=300)
                 if options.judge:
                     run("tests/browser_practice.py", timeout=300)

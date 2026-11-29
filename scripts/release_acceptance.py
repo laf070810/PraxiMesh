@@ -423,8 +423,11 @@ def main():
                     "CLI acceptance requires the matching verified local WASI bundle"
                 )
             with (artifacts / f"release-{script}.log").open("wb") as log:
+                arguments = [sys.executable, f"tests/{script}.py"]
+                if script == "browser_i18n" and "content/en-paths.json" in manifest["source_files"]:
+                    arguments.append("--complete-catalog")
                 subprocess.run(
-                    [sys.executable, f"tests/{script}.py"],
+                    arguments,
                     cwd=ROOT,
                     env=browser_env,
                     stdout=log,

@@ -37,6 +37,53 @@ def en_client(client):
     translation.deactivate()
 
 
+def test_default_english_catalog_covers_every_published_source(catalog, en_client):
+    call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
+    nodes = KnowledgeNode.objects.filter(published=True)
+    versions = [
+        problem.current
+        for problem in Problem.objects.filter(published=True).select_related("current")
+    ]
+    assert nodes.count() == 61 and len(versions) == 29
+    for node in nodes:
+        data = localized_node(node, "en")
+        assert (data["content_language"], data["source_digest"]) == ("en", digest(node.data)), (
+            node.pk
+        )
+    for version in versions:
+        data = localized_problem(version, "en")
+        assert (data["content_language"], data["source_digest"]) == ("en", version.digest), (
+            version.problem_id
+        )
+        originals = public_problem(version)["examples"]
+        for example, original in zip(data["examples"], originals, strict=True):
+            assert example == {**original, "name": example["name"]}
+    results = en_client.get("/practice/", {"tag": "Shapes", "q": "收缩"}).context["page"]
+    assert [(card["id"], card["title"]) for card in results] == [
+        ("matrix-product", "Multiply matrices with compatible shapes")
+    ]
+    page = en_client.get("/learn/", {"q": "Indexing GPU threads", "kind": "concept"}).context[
+        "page"
+    ]
+    assert [node["id"] for node in page] == ["gpu-thread-indexing"]
+
+
+def test_explicit_base_catalog_can_add_path_translations_without_republishing(catalog, en_client):
+    root = settings.CONTENT_ROOT
+    call_command("content_import", str(root / "starter.json"), translations=str(root / "en.json"))
+    versions = dict(Problem.objects.values_list("id", "current_id"))
+    assert "cuda-vector-add" not in versions
+    assert en_client.get("/problems/argmax-first/").context["problem"]["translation_fallback"]
+    call_command("translation_import", str(root / "en-paths.json"))
+    call_command("translation_import", str(root / "en-paths.json"))
+    assert dict(Problem.objects.values_list("id", "current_id")) == versions
+    assert (
+        en_client.get("/problems/argmax-first/").context["problem"]["title"]
+        == "Find the first maximum"
+    )
+    assert KnowledgeTranslation.objects.count() == 50 and ProblemTranslation.objects.count() == 26
+
+
 def test_all_templates_compile_and_catalogs_are_real():
     for path in (settings.BASE_DIR / "templates").rglob("*.html"):
         get_template(str(path.relative_to(settings.BASE_DIR / "templates")))

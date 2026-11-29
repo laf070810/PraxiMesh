@@ -1,0 +1,929 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "algorithm-patterns",
+      "source_digest": "144d12c2e93ac2c266d2f3404c82e73747048a1647aa16e76e47dd56a6ff135c",
+      "revision": 1,
+      "fields": {
+        "title": "Algorithms for sequences and graphs",
+        "summary": "Use invariants, stacks and queues to organize the steps of an algorithm.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "numerical-modeling",
+      "source_digest": "6fe24c6a95e4f3572627a2107a05446fd900d62de06106c66613b347a4492513",
+      "revision": 1,
+      "fields": {
+        "title": "Statistics and numerical modeling",
+        "summary": "Describe data, measure errors, update parameters and approximate integrals.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "extrema-selection",
+      "source_digest": "76070851f9109c4e8c46db00baf8da22070f9e8ebfcf86011d065509b637499b",
+      "revision": 1,
+      "fields": {
+        "title": "Finding extrema and breaking ties",
+        "summary": "A maximum value and the position where it occurs answer different questions.",
+        "body": "Argmax returns a position where a sequence reaches its maximum. If several positions tie, the choice between them is part of the specification.\nFor example, the maximum of [-2, 5, 5] is 5, and its first occurrence has index 1. While scanning, update the index only when the new value is strictly larger. This preserves the first occurrence.\nFor a nonempty list, the first element is a valid starting candidate even when every value is negative. Starting the maximum at 0 would fail on that input. Indices start at 0.",
+        "outcomes": [
+          "Distinguish a maximum from its index and implement a specified tie-breaking rule."
+        ],
+        "aliases": [
+          "Argmax"
+        ]
+      }
+    },
+    {
+      "id": "prefix-sums",
+      "source_digest": "b8cd472fdb3c632fc4511ea0cb5d6dd7c6e5cb5b5628996a927d96367d74d5f7",
+      "revision": 1,
+      "fields": {
+        "title": "Prefix sums and half-open intervals",
+        "summary": "A single cumulative sum turns a range query into a difference of two prefixes.",
+        "body": "Set prefix[0] = 0 and let prefix[i] be the sum of the first i elements. An input of length n has n+1 prefix values.\nThe half-open interval [left, right) includes left and excludes right. Its sum is prefix[right] - prefix[left].\nFor [3, -2, 5], the prefixes are [0, 3, 1, 6]. The sum over [1, 3) is 6 - 3 = 3. The interval [i, i) is empty and has sum 0.\nThis works with negative values. Processing n elements and q queries takes O(n+q) time. Changes to the input between queries require updating the affected prefixes.",
+        "outcomes": [
+          "Compute half-open range sums from n+1 prefix values."
+        ],
+        "aliases": [
+          "Prefix sum"
+        ]
+      }
+    },
+    {
+      "id": "two-pointers",
+      "source_digest": "b6d48a3edf0502dff89fb0d30d781674626ddc279504b40ff3a850ac197d4d1f",
+      "revision": 1,
+      "fields": {
+        "title": "Merging sorted sequences with two pointers",
+        "summary": "Choose the smallest remaining element at each step and preserve repeated values.",
+        "body": "In two nondecreasing sequences, the smaller of the two current heads can go next in the merged sequence. Track the consumed prefix of each sequence with its own index.\nMerging [1, 3, 3] with [2, 3] gives [1, 2, 3, 3, 3]. Each occurrence of an equal value contributes an element to the output.\nWhen one sequence runs out, append the remaining tail of the other. The two indices advance O(n+m) times in total.\nTwo pointers track two positions. In this merge both move forward.",
+        "outcomes": [
+          "Merge two sorted sequences, including repeated values and the remaining tail."
+        ],
+        "aliases": [
+          "Two pointers"
+        ]
+      }
+    },
+    {
+      "id": "stacks",
+      "source_digest": "3af42a12f440ab4c6ff74d2cda1c98cf92174a9f92d210da60ad207931dcd000",
+      "revision": 1,
+      "fields": {
+        "title": "Stacks and nested structures",
+        "summary": "Close the most recently opened task first.",
+        "body": "A stack is last in, first out. Push each opening bracket. A closing bracket must match the top of the stack, which you then pop.\nIn ([)], the opening and closing counts match for each bracket type, but the nesting is invalid. A running count loses the identity of the most recent unmatched opening bracket.\nReject a closing bracket if the stack is empty or its type differs from the top. At the end the stack must be empty. The empty string is valid.\nA Python list supports stack operations with append and pop() and requires no recursion.",
+        "outcomes": [
+          "Use a stack to check the nesting of several bracket types."
+        ],
+        "aliases": [
+          "Stack"
+        ]
+      }
+    },
+    {
+      "id": "breadth-first-search",
+      "source_digest": "9624fc89e7d8b3f49288facc55a280c088aab910678ca507e7c69b1c588ff2b3",
+      "revision": 1,
+      "fields": {
+        "title": "Breadth-first search and shortest distances",
+        "summary": "Explore an unweighted graph one distance layer at a time.",
+        "body": "Each edge in an unweighted graph costs one step. Breadth-first search uses a first-in, first-out queue. It processes distance 0, then distances 1, 2 and so on.\nSet the source distance to 0 and mark the other vertices undiscovered. When you first discover a neighbor, set its distance to the current distance plus 1 and mark it immediately. This avoids duplicate queue entries from cycles, parallel edges and self-loops.\nHere graph[u] lists directed edges out of u. Follow only the listed directions. Use -1 for an unreachable vertex.\nA depth-first traversal can first reach a vertex by a longer path. In Python you can implement a queue with a list and an advancing read index to avoid repeatedly removing the first element.",
+        "outcomes": [
+          "Compute single-source distances in a directed unweighted graph, including cycles and unreachable vertices."
+        ],
+        "aliases": [
+          "BFS",
+          "Breadth-first search"
+        ]
+      }
+    },
+    {
+      "id": "matrix-multiplication",
+      "source_digest": "5b7fa3c038b4eb41e588181cb304c0654711d0499f883b58cc3dcba3dc02d3e9",
+      "revision": 1,
+      "fields": {
+        "title": "Matrix multiplication and the contraction dimension",
+        "summary": "The dot product of a row and a column gives one entry of the product.",
+        "body": "If A has shape m×k and B has shape k×n, the product C has shape m×n. Its entry C[i][j] is the sum of A[i][t] * B[t][j] for t from 0 through k-1.\nFor example, [[1, 2]] times [[3], [4]] gives [[11]], still a two-dimensional matrix. Elementwise multiplication computes a different operation.\nThe inner dimensions must agree on k. The sizes m, k and n can differ. Reversing the operands generally changes the product and can even leave it undefined.\nLabel the three dimensions before choosing loop bounds. Rectangular test cases reveal mistakes such as using m for k that square cases can hide.",
+        "outcomes": [
+          "Multiply matrices with compatible shapes."
+        ],
+        "aliases": [
+          "Matrix multiplication"
+        ]
+      }
+    },
+    {
+      "id": "population-statistics",
+      "source_digest": "7dc3d11e09071706405cd56dd9e20582aa9163843b7e182f28b9050795b75c16",
+      "revision": 1,
+      "fields": {
+        "title": "Population mean and variance",
+        "summary": "Variance measures squared deviations from the mean with a specified denominator.",
+        "body": "For n values, the mean is μ = sum(x)/n. Here the population variance is var = sum((x-μ)^2)/n. Its denominator is n.\nFor [1, 2, 3], the mean is 2 and the population variance is 2/3. A single value has variance 0. This definition of the mean requires nonempty input.\nA two-pass calculation first finds the mean, then sums the squared deviations. The alternative E[x²] - E[x]² can suffer severe cancellation when large values are close together.\nThe standard deviation is the square root of the variance and has different units. Check which quantity the caller expects.",
+        "outcomes": [
+          "Distinguish population variance, sample variance and standard deviation.",
+          "Avoid subtracting nearly equal large squares when computing a small variance."
+        ],
+        "aliases": [
+          "Population variance"
+        ]
+      }
+    },
+    {
+      "id": "regression-metrics",
+      "source_digest": "7cdf1a270989c5804bf3c288a4cd9132d12782efdf01f64f9a88cec4e38c2a39",
+      "revision": 1,
+      "fields": {
+        "title": "Mean absolute error and mean squared error",
+        "summary": "Pair each prediction with its target before aggregating errors.",
+        "body": "Predictions and targets must have the same length and correspond element by element. For e[i] = prediction[i] - actual[i], MAE = mean(abs(e)) and MSE = mean(e²).\nWith targets [0, 0] and predictions [-2, 2], the mean signed error is 0, while MAE = 2 and MSE = 4. Opposite errors can cancel in a signed mean.\nMSE gives greater weight to large errors and has squared target units. MAE retains the original units. A useful threshold depends on the modeling task.\nThis function evaluates a given set of predictions. Training a model or establishing generalization to new data requires separate work.",
+        "outcomes": [
+          "Compute MAE and MSE over the samples without cancellation between opposite signs."
+        ],
+        "aliases": [
+          "Mean absolute error",
+          "Mean squared error"
+        ]
+      }
+    },
+    {
+      "id": "gradient-descent",
+      "source_digest": "2823555a50f14b5e621fa29c721405c45e226c2ae5c64f663fc6230f45aee0cf",
+      "revision": 1,
+      "fields": {
+        "title": "One gradient step for squared loss",
+        "summary": "Derive the gradient from the loss before updating the parameter.",
+        "body": "Consider prediction = w*x with no intercept and L(w) = sum((w*x[i]-y[i])²)/n. Its derivative is g = 2*sum(x[i]*(w*x[i]-y[i]))/n.\nFor learning rate rate, one update gives w_new = w - rate*g. This loss has no factor of 1/2. Changing the loss definition changes the gradient.\nFor x = [1, 2], y = [2, 4] and w = 0, the gradient is -10. A learning rate of 0.1 gives w_new = 1.\nA large learning rate can increase the loss. The exercise checks one update. Convergence and choosing an optimal learning rate involve further steps.",
+        "outcomes": [
+          "Derive the gradient of the specified squared loss and make one scalar update."
+        ],
+        "aliases": [
+          "Gradient descent"
+        ]
+      }
+    },
+    {
+      "id": "trapezoidal-integration",
+      "source_digest": "2718c76b7dee677c3c75b7a31067d5b7d5a332d90e9fb8593122f698cdeb9e99",
+      "revision": 1,
+      "fields": {
+        "title": "Trapezoidal integration of samples",
+        "summary": "Give each interval its own width.",
+        "body": "For strictly increasing sample positions x and corresponding values y, the trapezoidal approximation is sum((x[i+1]-x[i])*(y[i]+y[i+1])/2) over adjacent pairs.\nSamples can be unevenly spaced. Multiply each interval's width by the average of its two endpoint heights. A common step size can be factored out only for equal spacing.\nFor x = [0, 1, 3] and y = [0, 2, 2], the result is 1 + 4 = 5. Heights below the horizontal axis contribute negative area.\nThe rule integrates the piecewise linear interpolant exactly. For an unknown underlying function the result is an approximation, since samples alone leave its behavior between them undetermined.",
+        "outcomes": [
+          "Compute the signed trapezoidal integral of unevenly spaced samples."
+        ],
+        "aliases": [
+          "Trapezoidal rule"
+        ]
+      }
+    },
+    {
+      "id": "tutorial-sequence-patterns",
+      "source_digest": "adae7399f190de60c5c533ef10e54462d1d5f107ccc08bd340d1ff86aca83808",
+      "revision": 1,
+      "fields": {
+        "title": "From a single scan to batch queries",
+        "summary": "Three problems illustrate what to track, how to handle ties and where an interval ends.",
+        "body": "What does the candidate represent?\nTo find the index of the maximum, keep a position. Start with the first element and update only when the new value is strictly larger. This handles both negative values and ties.\n\nWhich endpoint belongs to the interval?\nFor [3, -2, 5], prefix is [0, 3, 1, 6]. The interval [1, 3) contains -2 and 5, so prefix[3] - prefix[1] = 3. An empty interval has equal endpoints, giving a difference of 0.\n\nWhat does each step consume?\nWhen merging two sorted sequences, select one of the two current heads. Two equal values still represent two occurrences. A set would lose this information. After the main loop, check for an unconsumed tail.\n\nTry small cases first\nFor selection, try all-negative inputs and tied maxima. For sums, try an empty interval on a list with negative values. For merging, include repeated values and an empty input. Tests at the size limit check whether the implementation finishes within the budget. They cannot certify an asymptotic bound.\n\nAll three patterns can use Python's built-in lists. It is good practice to preserve the caller's input. The grader checks the specified return value.",
+        "outcomes": [
+          "State an invariant for selection, range sums and sorted merging."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "tutorial-stack-and-queue",
+      "source_digest": "c548df8f006b02dac10a0d4377f145030ba83b55d82bccffd6782478c6f3b4a5",
+      "revision": 1,
+      "fields": {
+        "title": "Choosing a stack or a queue",
+        "summary": "Let the required processing order guide the choice of data structure.",
+        "body": "Close the most recently opened bracket\nTrace ([{}]) by pushing each opening bracket. On reading }, check that the top is {. Reject a closing bracket that comes first, and reject unmatched opening brackets left at the end. Counts alone miss mismatched nesting.\n\nExpand the nearest vertices first\nFor shortest paths in an unweighted graph, a first-in, first-out queue processes one layer at a time. Record the distance when adding a vertex to the queue. Waiting until it is removed can enqueue a vertex repeatedly when edges are duplicated.\n\nFollow the given directions\nFor graph = [[1], []], there is only the edge 0 → 1. Starting at 1 leaves 0 unreachable. Follow the directed adjacency list as given.\n\nCompare the two orders\nA stack explores the most recently found branch first. A queue finishes the current distance layer first. Both traverse graphs, but a depth-first traversal may first discover a longer path.\n\nBefore coding, draw a cycle, an isolated vertex and two paths of different lengths to the same vertex. Mark the expected distances by hand. The empty bracket string is valid. The graph in the exercise has at least one vertex.",
+        "outcomes": [
+          "Choose a stack for nesting order and a queue for distance layers."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "tutorial-statistics-to-gradient",
+      "source_digest": "09c818f14249093eab626c73e826c0cc7978ab48ff20bf93c0bcc660dba1be6a",
+      "revision": 1,
+      "fields": {
+        "title": "From descriptive statistics to a parameter update",
+        "summary": "Make the conventions for averages, errors and derivatives explicit.",
+        "body": "Choose the denominator\nThe population variance of all n given values divides by n. The common n-1 denominator gives a different statistic, the sample variance. A single value has population variance 0.\n\nKeep individual errors until you choose a metric\nSubtract each target from its prediction. For MAE take absolute values before averaging. For MSE square the errors first. Errors [-2, 2] cancel in a signed mean even though both predictions are wrong.\n\nWrite the loss before differentiating\nFor the model w*x with no intercept, L = mean((w*x-y)^2). Differentiating the square contributes a factor of 2. Differentiating w*x contributes x. Divide the sum by the sample count and use the same original w in every term before making the update.\n\nInterpret a single update\nA zero learning rate leaves the parameter unchanged, and a zero input feature contributes nothing to the gradient. A large step can overshoot the optimum. The exercise checks one update. Choosing the rate and testing generalization are separate tasks.\n\nLoops and arithmetic suffice. When values are large and close together, compute deviations from their mean to avoid subtracting two large, nearly equal squares.",
+        "outcomes": [
+          "Implement population statistics, regression metrics and one parameter update using their respective formulas."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "tutorial-shapes-and-intervals",
+      "source_digest": "2a5f45be067324de1c91df4fb950836bb4e430059a8ab30e206a3c2c1b8615c0",
+      "revision": 1,
+      "fields": {
+        "title": "Label shapes and intervals before coding",
+        "summary": "In matrix products and numerical integration, each index has a particular meaning.",
+        "body": "Trace the shared dimension in a matrix product\nWrite down A with shape m×k and B with shape k×n. C then has shape m×n. Each entry is the dot product of one row of A and one column of B. Elementwise multiplication gives a different result. Try a 2×3 matrix times a 3×2 matrix to check the loop bounds.\n\nSum over intervals\nWith n sample points there are n-1 adjacent intervals. Each width is x[i+1] - x[i]. Use the mean of the two endpoint heights, keeping the negative contribution from negative heights.\n\nUse only the stated assumptions\nRectangular matrices and unevenly spaced samples are valid inputs. The exercises exclude incompatible shapes and repeated sample positions, so no extra error return type is needed.\n\nIdentify what the approximation integrates\nThe trapezoidal formula integrates the straight-line interpolation between samples exactly. The samples leave the true curve between them undetermined. Numerical comparisons allow the stated tolerance and still require the correct structure, shape and finite values.",
+        "outcomes": [
+          "Choose multiplication bounds from matrix shapes and integrate using the actual interval widths."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "sequence-to-graph",
+      "source_digest": "5cacddb2af10c81fdf0b5e15359435f017b58a93113cd0af2a24300afa993a48",
+      "revision": 1,
+      "fields": {
+        "title": "From sequence invariants to graph search",
+        "summary": "Five exercises and two tutorials develop patterns for selection, ranges, merging and search.",
+        "body": "Start here if you know functions, lists and loops. Begin with a single scan and two moving positions, then work with a stack, a queue and shortest distances in a directed graph.\nAllow about 10–30 minutes per exercise. Jump between steps freely or revisit a prerequisite when needed. Path progress counts accepted formal submissions for the current version of each exercise. Reading marks track reading separately.",
+        "outcomes": [
+          "Choose a data structure using the invariant and processing order a problem requires."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "statistics-to-models",
+      "source_digest": "1bb9287dbf23a3823951966c824915126bda1d6fc905ec456cc562be704fe374",
+      "revision": 1,
+      "fields": {
+        "title": "From numerical structures to simple models",
+        "summary": "Five exercises and two tutorials connect matrices, statistics, errors, gradients and integration.",
+        "body": "This path assumes familiarity with vectors, matrices and basic arithmetic. Turn precise mathematical definitions into testable functions using just Python, without NumPy or a machine learning framework.\nStart with matrices and integration, or with statistics and parameter updates. All steps are open and each exercise takes about 10–30 minutes. The gradient exercise checks one update. Training and evaluating a complete model are separate tasks.",
+        "outcomes": [
+          "Explain the shapes, denominators, errors and approximation assumptions in a numerical formula."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "javascript-basics",
+      "source_digest": "ea7d08a0eef8d8fc391a868c6c8190e19b5ddd9001fc5e281769d33460af5869",
+      "revision": 1,
+      "fields": {
+        "title": "Data processing in JavaScript",
+        "summary": "Work with arrays, strings and numbers in synchronous functions.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "javascript-values",
+      "source_digest": "ca704915071a24242377d359da1b0e43826eb17cc4a99ecae829c7e97ac0d851",
+      "revision": 1,
+      "fields": {
+        "title": "The JavaScript JSON function contract",
+        "summary": "Choose return types and numeric ranges that fit a synchronous call.",
+        "body": "In this path, a global JavaScript function named solve accepts JSON data as arguments and returns a JSON value.\n\nfunction solve(values) { return values.length; }\n\nThe runtime provides no Node.js, browser DOM or network APIs. Submit a function without module imports. It must return synchronously. The contract excludes Promise, undefined, BigInt, nonfinite numbers, circular objects and unsafe integers. Keep integer arithmetic within the range accepted by Number.isSafeInteger.\n\nArrays preserve element order. An object maps string keys to values. A Map is useful for counting internally and can be converted to a JSON object before returning. The grader checks the returned value. Local variable names and coding style do not affect the score.",
+        "outcomes": [
+          "Implement a synchronous JavaScript function that accepts and returns JSON values.",
+          "Distinguish arrays, objects and Map from return values that cannot be serialized as JSON."
+        ],
+        "aliases": [
+          "JavaScript JSON function"
+        ]
+      }
+    },
+    {
+      "id": "javascript-arrays-guide",
+      "source_digest": "e89578a994db1cde88a5a2d76669dec02f7481cc6088090abc32bce95cd65a3a",
+      "revision": 1,
+      "fields": {
+        "title": "Working with adjacent array elements",
+        "summary": "Use a scan to identify runs or compute fixed-width windows.",
+        "body": "An array element has both a value and a position. A run consists of consecutive equal values. If the same value occurs again after an interruption, it starts a new run. Keep the previous value and the current count. Emit the completed run at each change and emit the final run after the scan.\n\nA window of width k contains exactly k consecutive elements. For an array of length n, there are n-k+1 complete windows when k ≤ n and none when k > n. Decide where each window begins and ends before choosing between direct summation and a sliding sum. Specify the result for empty input.\n\nIn JavaScript, for...of visits values and an indexed for loop is convenient when positions matter. Check the first and last elements and the empty input before reducing repeated work. These exercises do not award a complexity score.",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "javascript-mapping-guide",
+      "source_digest": "ea449f3a2ed59e751b23c94147561ef7aee2b9f00b20cdbd1a5bf8f6a892ad1c",
+      "revision": 1,
+      "fields": {
+        "title": "Counting string keys reliably",
+        "summary": "Preserve the original text and account for inherited object properties.",
+        "body": "String keys are case-sensitive. Chinese text and emoji are valid strings. Preserve the supplied strings unless the task calls for case conversion or splitting.\n\nAn ordinary object inherits from Object.prototype. An expression such as counts[key] || 0 can mistake an inherited property for an existing count. A Map supports these keys directly. Count with has, get and set, then return a JSON object using Object.fromEntries(map). Another option is Object.create(null).\n\nFor [\"A\", \"a\", \"A\"], keep two keys with counts 2 and 1 respectively. The comparison ignores object key order.",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "javascript-data-path",
+      "source_digest": "c9d4a455a9b7201e38bdbf7bec804e190a5e5d497ab1ca6d8fee480b631ff1e9",
+      "revision": 1,
+      "fields": {
+        "title": "From JavaScript arrays to reliable counts and averages",
+        "summary": "Use runs, label counts and sliding windows to practice testable data-processing contracts.",
+        "body": "The exercises use synchronous JavaScript functions. You can skip a tutorial or start with any exercise. Python and JavaScript share concepts such as sequences, mappings and statistics. Each exercise specifies its own language and runtime contract.",
+        "outcomes": [
+          "Complete three data-processing tasks under a specified JSON contract."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "explicit-state-machines",
+      "source_digest": "11d9cabb0438dff45a0e47bd592cea2ad2866c206dd5037adb4b5f0abb562227",
+      "revision": 1,
+      "fields": {
+        "title": "Explicit state and step-by-step decisions",
+        "summary": "Carry information between steps as bounded data and choose the next action from the previous result.",
+        "body": "Local variables from a finished call cannot carry progress into a later one. When each round runs in a fresh environment, return an explicit state value for the next call to receive.\n\nConsider three stages of ledger processing. In listed you have requested the directory. In reading you are fetching records one by one. Submitting the report ends the task. State can store the phase, the IDs, the next index and the totals so far.\n\nUse the last tool result to update the totals before selecting the next action. This order includes the final record. A phase in your state describes your own progress. The environment independently tracks which records were read, even if state contains read_all=True.\n\nGraph search also maintains relationships between a queue, the visited vertices and the next step. This exercise uses the same idea of an invariant across a sequence of function calls.",
+        "outcomes": [
+          "Represent progress across calls with phases and running totals.",
+          "Update state from actual tool results and count each record exactly once."
+        ],
+        "aliases": [
+          "Explicit state machine"
+        ]
+      }
+    },
+    {
+      "id": "capability-bounded-tools",
+      "source_digest": "c06ac6c91a670b167b9182733de1cba51de65d6e1b23cb379c88b9a12b184650",
+      "revision": 1,
+      "fields": {
+        "title": "Tool permissions and verified results",
+        "summary": "Trace the requested action, its actual result and whether it completes the goal.",
+        "body": "The environment exposes a fixed set of tools. Each tool has specified arguments and preconditions. Your program requests an action, and the environment checks its permissions and whether it succeeds.\n\nThe ledger exercise exposes three tools for listing IDs, reading records and submitting a report. You must list the IDs before reading any of them and read every record before submitting. The environment tracks the actions it executed and computes the correct report independently. A returned success=True or a claim that all records were read cannot satisfy those checks.\n\nThe trace records arguments, actual results and costs in execution order. It shows how the program reached the goal, including the required reads that a final number alone cannot demonstrate. An agent in this exercise is a step-by-step program in a controlled environment. It needs no external language model.",
+        "outcomes": [
+          "Request actions with the specified arguments and preconditions.",
+          "Distinguish a program's claim of success from a result verified by its environment."
+        ],
+        "aliases": [
+          "Capability-bounded tools"
+        ]
+      }
+    },
+    {
+      "id": "tutorial-ledger-tool-loop",
+      "source_digest": "5d54a70ae787dbecfbb3ab4e3c65d556eb1e34a990781642dbea664c601411e0",
+      "revision": 1,
+      "fields": {
+        "title": "Reading, updating state and choosing the next action",
+        "summary": "Trace a single ledger record over three rounds to see how feedback, state and termination fit together.",
+        "body": "Suppose the ledger has one record, A, with amount 12 and approval granted. The first call to act(observation, None) has no tool result yet.\n\nRound 1. Return {'tool': 'list_records', 'args': {}, 'state': {'phase': 'listed'}}. In the next round, observation['last_result'] is {'ids': ['A']}.\n\nRound 2. Request read_record with args equal to {'id': 'A'} and record in state that you are waiting for a read. The result {'id': 'A', 'amount': 12, 'approved': True} arrives in the next observation. The amount is available only after the tool has read the record.\n\nRound 3. Add the approved amount 12 to your total and add 1 to the count. Request submit_report with args equal to {'total': 12, 'count': 1}. The returned state can be None. The environment saves and checks the report, then ends the episode without another call to act.\n\nFor several records, store the IDs, next index, total and count in state. On receiving a read result, update the totals according to approved, then decide whether to request another record. An approved negative amount reduces the total. An approved zero amount still increments the count.\n\nFour records take one listing, four reads and one report, using all six rounds. Listing twice uses up a round. Reading every record is a precondition, including unapproved records.\n\nThe loop uses an ordinary Python function and JSON data. It needs no language model, network requests or third-party libraries. A public run shows the trace produced by the environment. Formal grading also checks the same logic on other records.",
+        "outcomes": [
+          "Choose each action from the preceding tool result.",
+          "Read four records and submit a correct report within six rounds."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "functions-to-tool-workflows",
+      "source_digest": "fc1249fac730826818cee105ad0f2a1baa9afbcd246e3fcc30bba4d91dd12cb2",
+      "revision": 1,
+      "fields": {
+        "title": "From dictionary totals to tool workflows",
+        "summary": "Apply the accumulator from word counting to a ledger task that carries state between rounds.",
+        "body": "Start here if you know Python functions, lists and dictionaries. This path follows the word-count exercise in From Python foundations to numerical computation. If you have already done it, go straight to the new tutorial.\n\nReview dictionary accumulators, follow the read–update–act loop, then produce the controlled ledger report. Allow about 25–45 minutes. The goal is an explainable state machine that follows the tool contract. Formal progress comes from the verified report and actions.",
+        "outcomes": [
+          "Turn the accumulators of a single scan into JSON state carried between rounds.",
+          "Complete a verifiable task with a fixed set of tools and a bounded number of rounds."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "object-api-contracts",
+      "source_digest": "dee93568765b1a657c629f166c77ba82b3eb90b63022e38fcd5731faa5ff2507",
+      "revision": 1,
+      "fields": {
+        "title": "Object state and API contracts",
+        "summary": "Treat construction, method calls, returns, exceptions and state changes as parts of the interface.",
+        "body": "A function call maps inputs to an output. With a stateful object, an earlier operation also affects later ones. Give each instance its own state unless the interface explicitly specifies sharing.\n\nAn interface contract specifies constructor and method arguments, successful return values, exceptions and the state after a failure. For example, put on a full queue must raise OverflowError and preserve the elements already there. Returning an error string would give the caller a different interface.\n\nInterleave calls on two instances to detect data accidentally stored in a shared class attribute. Call the object again after an error to check whether it changed state before checking the boundary. A finite set of behavior tests does not prove behavior for every input or an asymptotic complexity bound.",
+        "outcomes": [
+          "Track object state through construction and a sequence of method calls.",
+          "Distinguish instance state, shared class state and exceptions specified by the API."
+        ],
+        "aliases": [
+          "Object API Contract"
+        ]
+      }
+    },
+    {
+      "id": "tutorial-object-interfaces",
+      "source_digest": "d9ea09f435372f75af6740c20652523c814376f09d48a43d26ffc845dbc5ad00",
+      "revision": 1,
+      "fields": {
+        "title": "From a function result to an object interface",
+        "summary": "Use a small counter to trace instance state, then plan behavior checks for a queue.",
+        "body": "What belongs to an instance?\nclass Counter:\n    def __init__(self, initial):\n        self.value = initial\n    def add(self, amount):\n        self.value += amount\n        return self.value\n\na = Counter(1)\nb = Counter(10)\nCalling a.add(2) returns 3. The value of b.value remains 10. Each object's self.value belongs to that instance. A shared class attribute could mix their data.\n\nSpecify failure behavior\nWhen a bounded queue is full, put must raise the specified exception while retaining the previous elements. After the error, inspect the size and the front to check that the state was preserved.\n\nOrder the operations\nStart with an empty instance. Insert two different values, peek at the front, then remove the values and check their order. Test an empty queue, a full queue, duplicate elements, interleaved instances and a queue reused after draining it. peek and get can return the same value. Only get removes it.\n\nChoose an implementation\nUse a list, a standard-library container or indices you maintain yourself. The exercise checks observable interface behavior. Timings from a few small cases cannot establish an asymptotic bound. You can go straight to the exercise.",
+        "outcomes": [
+          "Turn an interface specification into sequences that cover success, failure and multiple instances."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "python-object-api-path",
+      "source_digest": "64cf8e4f0c0428c55028d481fe6286be5cf464c708b7fe007f86356e62ceb9d5",
+      "revision": 1,
+      "fields": {
+        "title": "Python objects and testable interfaces",
+        "summary": "Use instance state and exception contracts to build bounded queues that can be used side by side.",
+        "body": "This path contains one tutorial and one stateful API exercise. You can open the exercise directly. Progress counts formal acceptance. Reading and a single accepted submission each provide only limited evidence of mastery.",
+        "outcomes": [],
+        "aliases": []
+      }
+    }
+  ],
+  "problems": [
+    {
+      "id": "argmax-first",
+      "source_digest": "ded65b0b338adc4742a106bd066d9cc18fdb76765c43a6bd727cc76f1f115e64",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Find the first maximum",
+        "summary": "Handle ties and lists of negative numbers.",
+        "statement": "Implement solve(values). Return the zero-based integer index of the first occurrence of the largest element.",
+        "constraints": "values is a nonempty list of 1–1000 integers in [-1000000, 1000000]. If several elements tie for the maximum, return the smallest index. Aim for one scan. Grading checks the return value and does not certify asymptotic complexity.",
+        "outcomes": [
+          "Find the index of the first maximum."
+        ],
+        "hints": [
+          "Use the first element as the initial candidate so an all-negative input works.",
+          "Keep the existing candidate when the values tie."
+        ],
+        "tags": [
+          "Lists",
+          "Maximum",
+          "Tie-breaking"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Tied maxima",
+          "A single element"
+        ]
+      }
+    },
+    {
+      "id": "range-sums",
+      "source_digest": "4ccd3263a7e84c51d34f4704da1ed7ec7cba4e7240a44436d3916ad7e0410514",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Answer a batch of half-open range sums",
+        "summary": "Reuse cumulative sums once the right endpoint is clear.",
+        "statement": "Implement solve(values, queries). Each pair [left, right] describes the half-open interval [left, right). Return a list of its sums in the order the queries were supplied.",
+        "constraints": "values contains 0–1000 integers in [-1000, 1000]. queries contains 0–1000 pairs of integers with 0 ≤ left ≤ right ≤ len(values). An empty interval sums to 0. With no queries, return []. Aim for O(n+q) time for n values and q queries. The grader checks the return values without certifying complexity.",
+        "outcomes": [
+          "Answer half-open range queries using differences of prefix sums."
+        ],
+        "hints": [
+          "Keep prefix[0] = 0 so the same formula works for intervals starting at zero.",
+          "The interval excludes the element at index right."
+        ],
+        "tags": [
+          "Prefix sums",
+          "Intervals",
+          "Half-open intervals"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Nonempty and empty intervals",
+          "A valid query on an empty list"
+        ]
+      }
+    },
+    {
+      "id": "merge-sorted",
+      "source_digest": "c640b3028e94d00f07b38eccbe6e074091e18d4e09505a8842d37dd0c511667d",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Merge two sorted sequences",
+        "summary": "Keep every occurrence and include the remaining tail.",
+        "statement": "Implement solve(left, right). Merge the two nondecreasing lists of integers and return a nondecreasing list. Preserve each input element and its multiplicity, including repeated equal values.",
+        "constraints": "Each list has length 0–500 and contains integers in [-1000, 1000] in nondecreasing order. If both are empty, return []. Two pointers can achieve O(n+m) time. Grading checks the returned values without testing asymptotic complexity or requiring a newly allocated object.",
+        "outcomes": [
+          "Merge sorted sequences, including repeated elements and their remaining tails."
+        ],
+        "hints": [
+          "The smaller of the two current elements can go next in the output.",
+          "When the main loop ends, one list may still have elements left."
+        ],
+        "tags": [
+          "Two pointers",
+          "Sorted merge",
+          "Duplicates"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Merging repeated values",
+          "Two empty lists"
+        ]
+      }
+    },
+    {
+      "id": "balanced-brackets",
+      "source_digest": "2748e836dc41559c4f2ffb539b82af436a74d1f6624f755c72038a2ea390e8e0",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Check bracket nesting",
+        "summary": "Pair brackets in the correct order as well as in the correct numbers.",
+        "statement": "Implement solve(text). Return the boolean True if the parentheses (), square brackets [] and braces {} are correctly paired by type and properly nested. Return False otherwise. The empty string is valid.",
+        "constraints": "text contains 0–2000 characters drawn from ()[]{}. Return a boolean. Integer 0 or 1 and strings are invalid return types. All inputs use the six specified characters, and only the returned value is graded.",
+        "outcomes": [
+          "Distinguish balanced bracket counts from valid nesting."
+        ],
+        "hints": [
+          "Each closing bracket must match the most recent unmatched opening bracket.",
+          "After the scan, check for opening brackets still awaiting a match."
+        ],
+        "tags": [
+          "Stacks",
+          "Strings",
+          "Brackets"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Valid nesting",
+          "Mismatched types"
+        ]
+      }
+    },
+    {
+      "id": "shortest-distances",
+      "source_digest": "19661d358ca03e011a414798180c73417627a82c21a2acedce67af447a3a4cdf",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Find shortest distances in a directed graph",
+        "summary": "Expand one layer at a time and mark unreachable vertices.",
+        "statement": "Implement solve(graph, start). Return a list giving the minimum number of edges from start to each vertex. graph[u] lists the vertices reachable from u in one directed step. Every edge costs 1. The distance to start itself is 0. Use -1 for each unreachable vertex.",
+        "constraints": "Vertices are numbered 0 through n-1, with 1 ≤ n ≤ 100. start is a valid vertex. The adjacency lists contain at most 1000 entries in total, all valid integer vertex indices. Parallel edges, self-loops, cycles and isolated vertices are allowed. Return a list of n integers. Aim for O(n+e) time. Grading checks the result without certifying complexity.",
+        "outcomes": [
+          "Compute single-source shortest distances in a directed unweighted graph."
+        ],
+        "hints": [
+          "Set a vertex's distance when you discover it to avoid repeated queue entries from cycles or parallel edges.",
+          "A first-in, first-out queue reaches the shorter-distance layers first."
+        ],
+        "tags": [
+          "Graphs",
+          "BFS",
+          "Shortest distances"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Branches and an unreachable vertex",
+          "One vertex"
+        ]
+      }
+    },
+    {
+      "id": "matrix-product",
+      "source_digest": "1b970c7496a67d70d2fe3b1f05c2b999532b42508546bc105b3116f8cc414f40",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Multiply matrices with compatible shapes",
+        "summary": "Sum over the shared dimension to produce the output rows and columns.",
+        "statement": "Implement solve(a, b) and return the matrix product a×b. For a of shape m×k and b of shape k×n, return an m×n matrix of integers. result[i][j] is the dot product of row i of a and column j of b.",
+        "constraints": "Both inputs are nonempty rectangular matrices with compatible shapes. The dimensions m, k and n are each in [1, 20] and all elements are integers in [-100, 100]. Return a list of lists even for a single output element. Object identity is not graded.",
+        "outcomes": [
+          "Implement matrix multiplication using the three dimensions m, k and n."
+        ],
+        "hints": [
+          "The number of output rows comes from a and the number of columns comes from b.",
+          "Sum over the number of columns of a, which equals the number of rows of b."
+        ],
+        "tags": [
+          "Matrices",
+          "Dot product",
+          "Shapes"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Rectangular matrices",
+          "Single-element matrices"
+        ]
+      }
+    },
+    {
+      "id": "population-stats",
+      "source_digest": "b1d70a1216d32a8463194d6dac305376fd1428d49bd2c8befb47197004284da8",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Compute the population mean and variance",
+        "summary": "Choose the population denominator and avoid cancellation for large values.",
+        "statement": "Implement solve(values). Return a dictionary with exactly the keys mean and variance. mean is the arithmetic mean μ. For n values, variance is sum((x-μ)^2)/n. Use the population denominator n and return the squared-deviation statistic without taking its square root.",
+        "constraints": "values has length 1–1000 and contains finite integers or floating-point numbers in [-1000000, 1000000]. A single value has variance 0. Return finite integers or floats. The stated numerical tolerance applies.",
+        "outcomes": [
+          "Compute population mean and variance for a single value and for data with a large common offset."
+        ],
+        "hints": [
+          "Compute the mean first, then add the squared deviations from it.",
+          "Subtracting two nearly equal large squares can lose a small variance."
+        ],
+        "tags": [
+          "Statistics",
+          "Mean",
+          "Population variance"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Three consecutive values",
+          "One number"
+        ]
+      }
+    },
+    {
+      "id": "regression-errors",
+      "source_digest": "4c0f010ccf5b1d7d3e1c629c29187e2a35de23538a21e141c92162675379e444",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Compute MAE and MSE",
+        "summary": "Measure errors without cancellation between opposite signs.",
+        "statement": "Implement solve(actual, predicted). Return a dictionary with exactly the keys mae and mse. For e[i] = predicted[i] - actual[i], set mae = mean(abs(e)) and mse = mean(e^2). Divide both sums by the number of samples.",
+        "constraints": "actual and predicted have the same length, between 1 and 1000. They contain finite integers or floats in [-1000, 1000] and correspond by index. Both outputs must be finite. Integers and floats are accepted within the stated tolerance.",
+        "outcomes": [
+          "Compute mean absolute error and mean squared error over paired samples."
+        ],
+        "hints": [
+          "Take the absolute value or the square of each error before averaging.",
+          "Positive and negative errors can give a zero signed mean even for inaccurate predictions."
+        ],
+        "tags": [
+          "Regression",
+          "MAE",
+          "MSE"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Errors of different sizes",
+          "Perfect predictions"
+        ]
+      }
+    },
+    {
+      "id": "gradient-step",
+      "source_digest": "6642f9f98e51fd1ce9ab1c2152c77fbf5ca97a216a0133de32c32c6e992a7cb0",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Take one gradient step for squared loss",
+        "summary": "Use the specified loss to update a single scalar parameter.",
+        "statement": "Implement solve(xs, ys, weight, rate). Use prediction = weight*x with no intercept and L(weight) = sum((weight*xs[i]-ys[i])^2)/n with no factor of 1/2. Compute g = 2*sum(xs[i]*(weight*xs[i]-ys[i]))/n and return weight - rate*g. Use the original weight in every term of the gradient.",
+        "constraints": "xs and ys have the same length, between 1 and 1000. Their elements and weight are finite numbers in [-100, 100]. rate is finite and in [0, 1]. Return a finite scalar integer or float within the stated tolerance. Perform exactly one update. The loss need not decrease after this step.",
+        "outcomes": [
+          "Make one update to a linear model with no intercept using the specified loss."
+        ],
+        "hints": [
+          "The square contributes a factor of 2, and differentiating weight*x contributes a factor of x.",
+          "Use the sample count as the denominator of the mean loss. There is no additional division by 2."
+        ],
+        "tags": [
+          "Gradients",
+          "Squared loss",
+          "Parameter updates"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Starting from zero",
+          "Zero gradient"
+        ]
+      }
+    },
+    {
+      "id": "trapezoid-samples",
+      "source_digest": "b047c0775911c29f5659763b88f4318e77d39dbe6d21f8d20fae2282b3f242cf",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Integrate unevenly spaced samples",
+        "summary": "Use the width of each interval and keep the sign of its area.",
+        "statement": "Implement solve(xs, ys). Return the sum of (xs[i+1]-xs[i])*(ys[i]+ys[i+1])/2 for i from 0 through n-2. This is the signed integral of the linear interpolation between adjacent samples. Negative heights contribute negative area.",
+        "constraints": "xs and ys have the same length, between 2 and 501. All values are finite and in [-1000, 1000]. xs is strictly increasing and may be unevenly spaced. Return a finite scalar integer or float within the stated tolerance. The task covers only the sampled interval and requires no exact integral of an unknown underlying function.",
+        "outcomes": [
+          "Compute a signed trapezoidal approximation over uneven intervals."
+        ],
+        "hints": [
+          "There are n-1 intervals between n samples.",
+          "Use the actual width of each interval. The sample positions can have unequal spacings."
+        ],
+        "tags": [
+          "Numerical integration",
+          "Trapezoidal rule",
+          "Uneven spacing"
+        ],
+        "changelog": "Version 1 defines the input and output, with public examples, protected boundary cases and tests at the stated limits.",
+        "examples": [
+          "Uneven intervals",
+          "Crossing the horizontal axis"
+        ]
+      }
+    },
+    {
+      "id": "js-run-length",
+      "source_digest": "6920f9a91f5f76802b236915ab33a928e800ae6ac18ede04cfa9803ff2c97725",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Count runs of equal values",
+        "summary": "Group adjacent values and return the length of each run.",
+        "statement": "Implement solve(values). Compress consecutive equal integers into [value, count] pairs and return them in their original order as an array of arrays. When the same value appears again after a different value, begin a new group.",
+        "constraints": "values contains 0–1000 integers in [-10000, 10000]. For an empty array return []. Grading compares the returned value. Input mutation and runtime rankings are outside this task.",
+        "outcomes": [
+          "Return each adjacent group and its run length."
+        ],
+        "hints": [
+          "Extend the current run only if the next value matches its immediate predecessor.",
+          "Emit the final group after the scan. Empty input produces no groups."
+        ],
+        "tags": [
+          "JavaScript",
+          "Arrays",
+          "Run length"
+        ],
+        "changelog": "Version 1 defines the synchronous JSON function, with public examples, protected boundary cases and tests at the stated size limits.",
+        "examples": [
+          "Adjacent groups",
+          "Empty input"
+        ]
+      }
+    },
+    {
+      "id": "js-label-count",
+      "source_digest": "96d154bd1f2642ea46074b59bf51c0013c9088df58787c827f5468d24bedcaff",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Count string labels exactly",
+        "summary": "Count labels while preserving case and names that are also object properties.",
+        "statement": "Implement solve(values). Return an object mapping each original string label to its number of occurrences. Case matters. Preserve labels intact, without splitting, normalizing or filtering them. Key order is immaterial.",
+        "constraints": "values contains 0–1000 labels, each 0–20 Unicode code points long. Labels may be empty or contain Chinese text, emoji or property names such as __proto__. Return {} for an empty input array. Include only keys that occur in the input.",
+        "outcomes": [
+          "Count labels while preserving case and special property names."
+        ],
+        "hints": [
+          "Inherited properties on an ordinary object do not represent labels you have counted.",
+          "You can count in a Map and convert it to a JSON object before returning."
+        ],
+        "tags": [
+          "JavaScript",
+          "Mappings",
+          "Unicode"
+        ],
+        "changelog": "Version 1 defines the synchronous JSON function, with public examples, protected boundary cases and tests at the stated size limits.",
+        "examples": [
+          "Preserving case",
+          "Empty input"
+        ]
+      }
+    },
+    {
+      "id": "js-window-mean",
+      "source_digest": "2cf2043eb07a15a109b542630ecadf6a8d82cc4fa25924d3aeab91d7c305a27e",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Average each complete window",
+        "summary": "Compute a mean for every contiguous window of the specified width.",
+        "statement": "Implement solve(values, width). Return the mean of each consecutive window of exactly width elements in order of increasing left endpoint. Omit partial windows at either end.",
+        "constraints": "values contains 0–1000 integers in [-1000, 1000]. width is an integer from 1 to 1000. If width exceeds the array length, return []. Finite floating-point results are compared using the stated absolute and relative tolerances. NaN and infinities are invalid.",
+        "outcomes": [
+          "Compute the average of each complete fixed-width window."
+        ],
+        "hints": [
+          "For n elements and width ≤ n, the result has n-width+1 entries.",
+          "When a window moves one position, add the incoming value and remove the outgoing one."
+        ],
+        "tags": [
+          "JavaScript",
+          "Sliding windows",
+          "Mean"
+        ],
+        "changelog": "Version 1 defines the synchronous JSON function, with public examples, protected boundary cases and tests at the stated size limits.",
+        "examples": [
+          "Complete windows",
+          "Width exceeds input length"
+        ]
+      }
+    },
+    {
+      "id": "sensor-analysis-report",
+      "source_digest": "3233f28ffb24b3b3facb17b5e8bb15626afd58fc107019530ee8a2e5208a9d1f",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Build a sensor readings report",
+        "summary": "Combine range sums, population statistics and integration of uneven samples in a complete program.",
+        "statement": "Write a Python program that reads a single JSON object with times, values and queries from standard input. times[i] is a sample time and values[i] is its reading. Write one JSON object to standard output with exactly four keys. range_sums lists the sums of values[left:right] in query order. mean is the arithmetic mean of all readings. variance is the population variance sum((value-mean)^2)/n. integral is the signed trapezoidal integral of the linear interpolation between adjacent samples, sum((times[i+1]-times[i])*(values[i]+values[i+1])/2). Use the actual time difference for each interval and preserve negative contributions.",
+        "constraints": "All inputs are valid. There are 1 ≤ n = len(times) = len(values) ≤ 100 samples. times contains strictly increasing integers in [0, 10000], possibly with unequal spacing. values contains integers in [-1000, 1000]. There are 0–100 queries of the form [left, right] with 0 ≤ left ≤ right ≤ n, representing [left, right). An empty interval sums to 0. With no queries, range_sums is []. For a single sample the mean is its reading, and the variance and integral are both 0. Inputs exclude empty samples and repeated or decreasing times. The entirety of stdout must be a single JSON object, with optional surrounding whitespace and no explanatory text. All numeric results must be finite. Integers and floats are compared with absolute and relative tolerances of 1e-9.",
+        "outcomes": [
+          "Connect the input conventions of the three components in a program that parses JSON, computes a report and writes JSON.",
+          "Compute population variance, half-open range sums and a signed integral on uneven samples, including single samples and empty intervals."
+        ],
+        "hints": [
+          "Write the three components as functions of lists, then connect them to input and output in the main program.",
+          "Integration uses indices 0 through n-2. At n=1 there are no adjacent intervals, so the sum is 0.",
+          "Divide the population variance by n and exclude the right endpoint of each range query."
+        ],
+        "tags": [
+          "Multi-stage project",
+          "Program integration",
+          "Standard I/O",
+          "Numerical statistics"
+        ],
+        "changelog": "Version 1 defines a complete JSON standard-I/O program on a finite discrete input domain. Cases cover uneven sampling, single samples, empty query lists and intervals, and the size limits.",
+        "examples": [
+          "Uneven samples and half-open intervals",
+          "One sample and an empty interval"
+        ]
+      }
+    },
+    {
+      "id": "approved-ledger-report",
+      "source_digest": "ec60d1cbd4a09adf0954b57a57161f30308c5eb0c66ecc123be032eb951cff6c",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Report approved ledger entries using tools",
+        "summary": "Read each record from the environment, carry totals between calls and submit a report within six rounds.",
+        "statement": "Implement act(observation, state). You can access the ledger only through its tools. Read all records, then report the sum of the amounts of approved records as total and their number as count. Amounts are integers in the smallest currency unit. The approved flag determines whether a record counts, whatever the sign of its amount.\n\nEach round starts a fresh Python environment. Global variables, local variables and module objects are discarded between calls. Your returned state becomes the second argument to the next call. The initial state is None.\n\nobservation contains exactly task, last_result and remaining_turns. task is the fixed task description. last_result starts as None and thereafter contains the actual result of the preceding tool action. remaining_turns includes the current round.\n\nReturn a dictionary with exactly tool, args and state. Request one tool per round.\n1. list_records takes args = {} and returns {'ids': [record_id, ...]}. List the IDs before reading.\n2. read_record takes exactly {'id': listed_id} and returns {'id': ID, 'amount': integer_amount, 'approved': boolean}. The environment tracks the IDs actually read.\n3. submit_report takes exactly {'total': integer_total, 'count': integer_count}. Submitting requires that you have listed the IDs and actually read every record. The environment saves the report, checks it independently and ends the episode. There are no further calls to act.\n\nRead unapproved records as well. Include approved negative amounts in the sum and count approved zero amounts. If no records are approved, submit total=0 and count=0. Printing text, returning a bare report, adding a success field or claiming completion in state cannot perform the required actions.\n\nIn public example 1 the amounts are 125, -20, 999 and 0, with approval flags True, True, False and True. After reading all four, submit {'total': 105, 'count': 3}. Public example 2 has a single unapproved record with amount -7. Read it, then submit {'total': 0, 'count': 0}. Both examples require the actual reads.",
+        "constraints": "An episode has 1–4 records. Each ID is unique within the episode and contains 1–32 ASCII letters, digits, underscores or hyphens. Directory order is unspecified. Each amount is an integer in [-100000, 100000] and approved is a boolean. The report requires integer total in [-400000, 400000] and integer count in [0, 4]. Booleans are invalid for these integer fields. Inputs have all required fields and unique IDs.\n\nstate is JSON data of at most 1024 bytes in UTF-8 JSON, with nesting depth at most 6 and at most 128 nodes. Strings have at most 128 characters and dictionary keys at most 32. Numbers must be finite with absolute value at most 10^9. None, booleans, lists and dictionaries with string keys are allowed. State carries progress and grants no tool permissions.\n\nEach episode allows at most 6 rounds and a total tool cost of 7. A list or read costs 1 and a report costs 2. The limits are 5 seconds per round, 20 seconds per episode and 6 cumulative seconds of driver CPU time. Repeated actions also consume the budget. An invalid tool or arguments, or exceeding a limit, cannot pass. Source is limited to 20000 characters. No network, third-party libraries or external language model is needed. The environment resets between episodes and grades the actual tool trace and report.",
+        "outcomes": [
+          "Track the read position, total amount and count in explicit JSON state.",
+          "Follow the tool preconditions by listing IDs, reading every record and then submitting.",
+          "Handle approval, the sign of the amount and the count separately, including their integer limits."
+        ],
+        "hints": [
+          "Use listed and reading phases. Begin reading after receiving the directory, and update the totals after receiving a record.",
+          "Store ids, next, total and count in state. Global variables are recreated on every round.",
+          "Use approved to update the total and count, even for zero or negative amounts.",
+          "Process the last read result before submitting. Four records use exactly six rounds."
+        ],
+        "tags": [
+          "Controlled tools",
+          "State machines",
+          "Integer accumulation",
+          "CPU agent"
+        ],
+        "changelog": "Initial release specifying the three tool signatures, required reads, explicit state and six-round limit. Cases cover approval and signed amounts, no approved records, four records, and integer and ID limits.",
+        "examples": [
+          "Approved negative and zero amounts",
+          "One unapproved record"
+        ]
+      }
+    },
+    {
+      "id": "bounded-queue-api",
+      "source_digest": "4e225e97b0f9cdc69f4273d5023f312524ea459cb9251ada0b8326133a6a3215",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Implement a bounded queue API",
+        "summary": "Give callers independent queue instances, FIFO order and predictable exceptions.",
+        "statement": "Implement the Python class BoundedQueue.\n\nBoundedQueue(capacity) creates an empty queue of that capacity. Each instance owns its data.\nput(value) appends an integer and returns None. If full, raise OverflowError and preserve the queue.\nget() removes and returns the earliest inserted element. If empty, raise IndexError and preserve the queue.\npeek() returns the front element and leaves it in place. If empty, raise IndexError and preserve the queue.\nsize() returns the current element count as an integer.\n\nA scenario can call one instance repeatedly or interleave calls on several instances. Only the specified built-in exception type is checked. The message can vary. Define the class without reading stdin or printing results. The grader checks this observable behavior and allows any internal container. It does not measure asymptotic complexity.",
+        "constraints": "capacity is an integer from 1 to 8. value is an integer in [-1000000, 1000000]. A scenario has 2–64 construction or method operations and at most 8 instances. Instance names are unique at construction and calls use existing instances and the listed methods. Object state resets between scenarios. In the examples, value indicates a return value and raises names an expected exception type.",
+        "outcomes": [
+          "Implement a bounded FIFO queue as a class.",
+          "Keep instances independent and preserve their state when an operation fails."
+        ],
+        "hints": [
+          "Write down the contents and length after each method succeeds or fails.",
+          "Keep capacity and data on each instance. Check for an empty or full queue before changing it.",
+          "Interleave operations on two capacities. Constructing a new queue must preserve the existing one's contents."
+        ],
+        "tags": [
+          "Python",
+          "API",
+          "Queues",
+          "Instance state",
+          "Exceptions"
+        ],
+        "changelog": "Version 1 introduces the stateful object API, including multiple instances, capacity boundaries, state after errors and a 64-operation sequence.",
+        "examples": [
+          "FIFO order and a peek that preserves the front",
+          "State after empty and full queue errors"
+        ]
+      }
+    }
+  ]
+}

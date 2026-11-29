@@ -1,5 +1,6 @@
 """English browser workflow. Uses only HTTP actions and deletes its synthetic account."""
 
+import argparse
 import json
 import os
 import secrets
@@ -13,6 +14,13 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--complete-catalog",
+        action="store_true",
+        help="Expect the complete English practice and knowledge catalog.",
+    )
+    options = parser.parse_args()
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
     arguments = launch_arguments(base, os.environ.get("BROWSER_TEST_SPKI", ""))
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
@@ -60,13 +68,39 @@ def main():
             assert "全非正数" not in page.locator("main").inner_text()
             page.screenshot(path=str(artifacts / "english-problem.png"), full_page=True)
             page.goto(base + "/problems/argmax-first/")
-            expect(
-                page.get_by_text(
-                    "No English translation is available for this version. The Chinese original is shown below.",
-                    exact=True,
+            if options.complete_catalog:
+                expect(
+                    page.get_by_role("heading", name="Find the first maximum", exact=True)
+                ).to_be_visible()
+                page.set_viewport_size({"width": 320, "height": 800})
+                page.goto(base + "/learn/cuda-kernel-path/")
+                expect(
+                    page.get_by_role("heading", name="CUDA indexing and operators", exact=True)
+                ).to_be_visible()
+                page.locator('main a[href="/problems/cuda-matrix-product/"]').first.click()
+                expect(
+                    page.get_by_role(
+                        "heading", name="Multiply row-major matrices in CUDA", exact=True
+                    )
+                ).to_be_visible()
+                expect(page.locator(".problem-statement")).to_contain_text("block=(16,16,1)")
+                expect(page.locator(".problem-statement")).to_contain_text(
+                    "Two rows with a three-term reduction"
                 )
-            ).to_be_visible()
-            receipt["language_switch_exact_source_and_fallback"] = True
+                assert page.locator("body").evaluate(
+                    "(element) => element.scrollWidth <= innerWidth"
+                )
+                page.screenshot(path=str(artifacts / "english-cuda-phone.png"))
+                page.set_viewport_size({"width": 1280, "height": 720})
+                receipt["language_switch_exact_source_and_complete_catalog"] = True
+            else:
+                expect(
+                    page.get_by_text(
+                        "No English translation is available for this version. The Chinese original is shown below.",
+                        exact=True,
+                    )
+                ).to_be_visible()
+                receipt["language_switch_exact_source_and_fallback"] = True
 
             receipt["phase"] = "english_registration_and_editor"
             page.goto(base + "/accounts/register/")

@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "gpu-computing",
+      "source_digest": "1a4d472864fa3fdb25428dba9421deef775300ae8b9bf9b662e85a121c516ba8",
+      "revision": 1,
+      "fields": {
+        "title": "GPU programming",
+        "summary": "Start writing device kernels with explicit thread mapping and data layout.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "cuda-kernels",
+      "source_digest": "94b08fcb43e1a3cf7f79822df23748373c4a3a197334d7defadc06788e7df2b5",
+      "revision": 1,
+      "fields": {
+        "title": "CUDA device kernels",
+        "summary": "Practice indexing, bounds checks and per-element output on bounded inputs.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    },
+    {
+      "id": "gpu-thread-indexing",
+      "source_digest": "5a1e2ddce41ed82c68299cac5ab7e7aaea688ef59e59d4ab9d4255ca202327cc",
+      "revision": 1,
+      "fields": {
+        "title": "Indexing GPU threads",
+        "summary": "Map a thread block and a position within it to a unique data position.",
+        "body": "The one-dimensional global index is blockIdx.x * blockDim.x + threadIdx.x. Rounding the grid size up creates threads beyond the end of the data. Check the bounds before accessing memory. In two dimensions, compute the row and column separately. Assign each valid output to a single thread so the result is independent of block execution order.",
+        "outcomes": [
+          "Explain the difference between a coordinate within a block and a global coordinate.",
+          "Guard accesses when the dimensions are not multiples of the block size."
+        ],
+        "aliases": [
+          "GPU thread indexing"
+        ]
+      }
+    },
+    {
+      "id": "row-major-indexing",
+      "source_digest": "fff5e2b79acd10d8fc2e3fb0bbb204281e4429e496329c2f67370f5efa9dd7fe",
+      "revision": 1,
+      "fields": {
+        "title": "Row-major indexing",
+        "summary": "Map a matrix coordinate to a flat array using the row width.",
+        "body": "Element (r, c) of an m×n row-major matrix is at r*n+c. In matrix multiplication, the row width of A is k, and the row widths of B and C are n. Compute each offset with its own stride. Rectangular matrices expose errors that square matrices can hide. Dimensions and layout belong to the input contract across languages and devices.",
+        "outcomes": [
+          "Compute each contiguous offset from the number of columns of that matrix.",
+          "Use rectangular matrices to check strides and the reduction dimension."
+        ],
+        "aliases": [
+          "Row-major indexing"
+        ]
+      }
+    },
+    {
+      "id": "tutorial-cuda-indexing",
+      "source_digest": "49fe60601a3281097af9c64ff13559177f9320831d07f179a8654caafa1464ab",
+      "revision": 1,
+      "fields": {
+        "title": "From indices to CUDA kernels",
+        "summary": "Check every output before comparing timings.",
+        "body": "Submit an extern \"C\" __global__ void solve(...) device function. The platform allocates memory, passes arguments and launches the kernel. Submit device code without a main function or host CUDA calls.\n\nThe vector exercise uses one-dimensional blocks of 256 threads. Compute the global position and check i < n. The matrix exercise uses 16×16 blocks with x for columns and y for rows. Check row < m and column < n separately. During the reduction, use the respective row widths of A and B.\n\nInputs are converted to float32. Matrix multiplication accumulates in float with fused multiply-add disabled. Optimizations must keep the results within the stated tolerance. The platform resets outputs before each launch. Every invocation must produce its own values independently of earlier output, thread execution order or uninitialized data.\n\nRun executes the public examples. A formal Submit also checks protected cases and repeated batches. Timings include controller communication and synchronization. Measuring kernel-only time or speedup over another device would require a different measurement. Check the problem version and environment before comparing results. When a GPU worker is unavailable, you can still read the task, edit code and save drafts. Formal acceptance requires an available worker.",
+        "outcomes": [
+          "Read the kernel ABI and determine which output each thread must write.",
+          "Distinguish public runs, formal correctness checks and performance measurements."
+        ],
+        "aliases": []
+      }
+    },
+    {
+      "id": "cuda-kernel-path",
+      "source_digest": "ea41c7226cd2dac4496231438094bdb1c6132690a972ef2c993d73e67944e400",
+      "revision": 1,
+      "fields": {
+        "title": "CUDA indexing and operators",
+        "summary": "Start with vector addition and continue to matrix multiplication, or jump directly to either exercise.",
+        "body": "",
+        "outcomes": [],
+        "aliases": []
+      }
+    }
+  ],
+  "problems": [
+    {
+      "id": "cuda-vector-add",
+      "source_digest": "b3173d705a215b8c3f76ddc8f375e614e7cd3657bff9e09c235971734247f4ce",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Add two vectors in CUDA",
+        "summary": "Assign one output element to each in-bounds thread.",
+        "statement": "Implement extern \"C\" __global__ void solve(const float* a, const float* b, float* out, int n). For each 0 ≤ i < n, write out[i] = a[i] + b[i]. The two input vectors have equal length and contain float32 values. The platform allocates the output array. Preserve both inputs. When n=0, do not read or write any element. Launch dimensions are block=(256,1,1) and grid=(max(1,ceil(n/256)),1,1).",
+        "constraints": "0 ≤ n ≤ 4096. Inputs are finite numbers in [-10000, 10000] and are converted to float32. Submit only device source and keep the solve argument order, extern \"C\" and __global__. Omit main, file access and network calls. UTF-8 source may occupy at most 20000 bytes. The compiler is NVRTC in C++17 mode with fused multiply-add disabled. Write every valid output on every call. The math.isclose check requires absolute error ≤ max(1e-5, 1e-5*max(abs(actual),abs(expected))).",
+        "outcomes": [
+          "Map a one-dimensional thread index to the correct element.",
+          "Handle empty inputs and the tail of a partially filled block."
+        ],
+        "hints": [
+          "threadIdx.x gives a position within its block. Combine it with blockIdx.x and blockDim.x.",
+          "Rounding up the block count can leave threads past the end. Check the bounds before accessing either array."
+        ],
+        "tags": [
+          "CUDA",
+          "float32",
+          "GPU"
+        ],
+        "changelog": "Version 1 specifies the device function ABI and float32 comparison, with public examples and tests across block boundaries and at the stated limits.",
+        "examples": [
+          "Four elements",
+          "Empty vectors"
+        ]
+      }
+    },
+    {
+      "id": "cuda-matrix-product",
+      "source_digest": "2cc626a9ef1cb1077c6ffbbd5207c775a356b2c231084bfbd496aecec876e7d3",
+      "source_revision": 1,
+      "revision": 1,
+      "fields": {
+        "title": "Multiply row-major matrices in CUDA",
+        "summary": "Use two-dimensional thread indices to multiply rectangular matrices.",
+        "statement": "Implement extern \"C\" __global__ void solve(const float* a, const float* b, float* out, int m, int n, int k). A has shape m×k and B has shape k×n. The arrays are row-major. Write C = A×B into out with shape m×n. For each output, out[row*n+column] is the sum of A[row*k+t]*B[t*n+column] for t from 0 through k-1. Launch dimensions are block=(16,16,1) and grid=(ceil(n/16),ceil(m/16),1). x indexes columns and y indexes rows. The platform handles allocation, copying and launch. Preserve both inputs.",
+        "constraints": "The integers m, n and k are each in [1, 64] and can all differ. Inputs are finite and in [-10000, 10000] before conversion to float32. The reference visits t in increasing order and rounds each multiplication and addition separately in float32. The math.isclose check requires absolute error ≤ max(1e-5, 1e-5*max(abs(actual),abs(expected))). Submit at most 20000 UTF-8 bytes of device source. Keep the specified entry point and argument order. Omit main and dependencies on external headers. NVRTC uses C++17 with fused multiply-add disabled. Compute every valid output independently on each invocation, without using a previous output as the initial accumulator.",
+        "outcomes": [
+          "Map two-dimensional threads to matrix outputs.",
+          "Distinguish the three dimensions and compute row-major offsets correctly.",
+          "Perform a reduction within the specified floating-point semantics and tolerance."
+        ],
+        "hints": [
+          "A has row stride k. Both B and C have row stride n.",
+          "The reduction has length k. The output has m rows and n columns.",
+          "Check rectangular inputs and block boundaries before trying optimizations such as shared memory."
+        ],
+        "tags": [
+          "CUDA",
+          "float32",
+          "GPU"
+        ],
+        "changelog": "Version 1 specifies the device function ABI and float32 comparison, with public examples and tests across block boundaries and at the stated limits.",
+        "examples": [
+          "Two rows with a three-term reduction",
+          "Single-element fractional product"
+        ]
+      }
+    }
+  ]
+}
