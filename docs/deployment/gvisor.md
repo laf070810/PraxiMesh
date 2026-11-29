@@ -28,4 +28,4 @@ export JUDGE_ENABLED=1
 
 Web 配置同一 `JUDGE_IMAGE` 与 `JUDGE_ENABLED=1`。worker 需 24 小时内的匹配检查记录；过期或任何执行/清理异常会停止接收工作。工作节点启动配置示例见 `deploy/praximesh-worker.service.example`。重新运行检查前先停 worker，不伪造/手改 receipt。修改判题策略或镜像后必须重测。
 
-完整浏览器判题验收：在测试实例和专用 worker 都可用时设置 `BROWSER_JUDGE=1`，运行 `tests/browser_smoke.py`。它必须分别收到真实正确解通过和错误解失败，不能注入假状态。该流程已在 WASI 后端实际通过；gVisor 因本机无 runsc 仍未执行。可用 `scripts/browser_acceptance.py --judge` 创建并清理隔离测试实例。
+在测试实例和专用 worker 都可用时，设置 `BROWSER_JUDGE=1` 运行 `tests/browser_smoke.py`，核对真实正确解和错解。也可使用 `scripts/browser_acceptance.py --judge` 创建并清理隔离测试实例。CPU/WASI 已通过这组浏览器流程。CPU Python gVisor 适配器仍待在为它注册了 `runsc` 的专用节点上完成验收。已交付单卡 CUDA 站点使用自己的运行时和启动检查，结果记录在[单卡站点验收](../acceptance-compose-postgres.md#current-package)。

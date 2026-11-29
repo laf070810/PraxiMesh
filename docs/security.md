@@ -1,6 +1,6 @@
 # 自部署版本威胁模型
 
-修订：2026-10-24。WASI、PostgreSQL 最小权限与回环 HTTPS 已有真实验收；C 的实际验证见 [C 验收](acceptance-c.md)，D 挑战增量已通过 PG、HTTPS、固定镜像和 C→D 升级验证。gVisor、真实 GPU 和公开运营环境仍待验收。
+更新于 2026-11-30。独立站点已验证 CPU/WASI、PostgreSQL 最小权限、HTTPS，以及使用 gVisor 隔离的单卡 CUDA 评测和故障恢复。可选的 CPU Python gVisor 后端有独立的目标节点验收流程。长期站点的网络、服务监管和数据保留策略待目标环境确定。[推荐版本实测](acceptance-compose-postgres.md#current-package) · [CPU Python gVisor 后端](deployment/gvisor.md) · [长期站点范围](requirements.md#remaining-gates)
 
 | 资产/威胁 | 控制与边界 | 验证 |
 | --- | --- | --- |
@@ -12,6 +12,7 @@
 | 密码、恢复码和会话 | Django Argon2、一次性恢复码哈希、密码验证与轮换、生产 Secure/HttpOnly cookie、无第三方脚本 | 恢复码重复使用/旧会话失效测试 |
 | 登录/注册/提交滥用 | 共享数据库的时间窗口限流；主体 HMAC；每用户 2 个活跃任务，全局 100；注册生产默认关 | 限流/队列测试；上线需反向代理全局连接和请求速率控制 |
 | worker 崩溃、迟到结果 | 原子领取、租约 token、过期转 internal_error、条件写终态；不自动重复执行 | 租约抢占、终态不能被旧 worker 覆写；WASI 驱动 OS alarm 和父进程死亡 SIGKILL 已实测 |
+| CUDA 任务中断或设备被其他作业占用 | 可信 GPU worker 持有站点的设备锁与物理预约，核对 NVIDIA 进程清单。失去设备归属时隔离设备，由原 worker 处理保留的任务记录。宿主驱动属于信任边界 | 独立单卡的正确解、错解、设备清理和原 worker 恢复均有[实测记录](acceptance-gpu-site.md#containerd-recovery) |
 | 内容/依赖供应链 | Schema/引用/DAG/不可变修订；JSON 无动态执行；依赖锁和 hash；漏洞审计；镜像/解释器/标准库/运行时摘要；受保护审核 | 内容测试、CI、真实参考解/变体检查 |
 | 专业结果伪造、额度绕过 | ML 留出评分、独立科学拟合基准、Agent 真实工具轨迹；统一正式证据校验；事务内预约、有效租约消费、幂等请求和执行前失败释放 | 真参考/错解、严格结果结构、PostgreSQL 并发与 API 测试；不以客户端自报结果计分 |
 | 组织越权与内容接管 | 定向邀请、本人接受、不可变课程修订、独立审核摘要；维护通道发布，官方与组织归属共用锁；Web 对正式内容只读 | 跨账号和角色检查、真实 PostgreSQL 最小权限、课程/包保留与删除测试 |
@@ -22,7 +23,7 @@
 
 gVisor 的配置名不能证明运行时二进制可信。安装由主机维护者从官方源完成，记录二进制版本/校验值，内核和 Docker 同时受维护。当前检查验证 runtime 注册、资源能力、有效容器配置及探针；不声称能够证明没有运行时漏洞、硬件侧信道或宿主管理员恶意行为。
 
-`sandbox_check` 仅在所有真实探针完成（gVisor 还须确认没有遗留容器）后写 24 小时的本机检查记录。worker 检查对应镜像/运行时/策略和新鲜度，定期更新心跳；Web 仅向符合配置的活跃 worker 排队。执行异常或清理失败时 worker 停止接收任务，标记平台故障。本机已产出 WASI 检查记录；gVisor 仍因无 runsc/CPU quota 被拒绝。两者的通过记录不能互用。
+`sandbox_check` 在 CPU 后端的全部探针通过后写入 24 小时有效的本机检查记录。CPU worker 核对对应镜像、运行时和策略，定期更新心跳。可选的 CPU gVisor 后端还会确认评测容器已经清理。CUDA 使用独立的 GPU worker 和就绪记录，完成 24 项启动检查并发布设备状态后，Web 才接受该环境的提交。故障后原设备预约可跨任务终态保留，直到原 worker 完成恢复。[WASI 启动检查](deployment/wasi.md) · [GPU worker 恢复](deployment/compose-postgres.md#gpu-worker-recovery)
 
 WASI 固定解释器和标准库只读挂载；原生预编译 cache 属于可信制品，不接受用户上传。每次执行检查制品文件及 Wasmtime 动态库摘要，拒绝额外文件、符号链接、可被其他用户写入的目录和运行中库变更。Python SDK/Wasmtime 安全公告须持续跟进；检查不能证明不存在运行时漏洞或侧信道。
 
