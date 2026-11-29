@@ -130,6 +130,43 @@ def test_numerical_bundle_publication_never_replaces_an_existing_directory(tmp_p
     assert (output / "manifest.json").read_text() == "first" and not source.exists()
 
 
+def test_nfs_publication_links_manifest_last_and_preserves_concurrent_files(tmp_path, monkeypatch):
+    from scripts.build_numpy_wasi import publish_with_links
+
+    source, output = tmp_path / "built", tmp_path / "published"
+    library = source / "numpy" / "library"
+    library.parent.mkdir(parents=True)
+    library.write_bytes(b"verified library")
+    (source / "manifest.json").write_text("verified manifest")
+    real_link = os.link
+
+    def introduce_conflict(src, dst):
+        if src == library:
+            dst.write_bytes(b"another file")
+        real_link(src, dst)
+
+    monkeypatch.setattr(os, "link", introduce_conflict)
+    with pytest.raises(FileExistsError):
+        publish_with_links(source, output)
+    assert (output / "numpy/library").read_bytes() == b"another file"
+    assert not (output / "manifest.json").exists() and library.is_file()
+    with pytest.raises(FileExistsError):
+        publish_with_links(source, output)
+
+    clean = tmp_path / "fresh"
+
+    def check_order(src, dst):
+        assert not (clean / "manifest.json").exists()
+        if src.name == "manifest.json":
+            assert (clean / "numpy/library").samefile(library)
+        real_link(src, dst)
+
+    monkeypatch.setattr(os, "link", check_order)
+    publish_with_links(source, clean)
+    assert not source.exists()
+    assert (clean / "manifest.json").read_text() == "verified manifest"
+
+
 def test_legacy_bundle_does_not_dispatch_numerical_code(tmp_path, monkeypatch):
     sandbox = WasiSandbox(tmp_path, "a" * 64)
     monkeypatch.setattr(sandbox, "verify_bundle", lambda **kwargs: {"format": 3})

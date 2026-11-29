@@ -30,6 +30,8 @@ curl --fail --location --max-time 60 --output /tmp/praximesh-quickjs.tar.xz http
 
 ## NumPy Attention 的运行包
 
+用于全功能站点时，基础包应来自当前的 CPython 构建流程，包含标准库字节码。旧的无字节码基础包在 Agent 题的单次 CPU 限额下可能超时。在 NFS 上构建时，工具会独占创建目标目录，将已验证的文件逐个硬链接过去，最后发布 `manifest.json`。已有目录和文件将保留。
+
 当前 Docker Compose 构建会在上述 format 3 基础上加入 NumPy。源码安装或制作新发布包时，在已经核验的基础目录旁构建 format 4：
 
 ```sh

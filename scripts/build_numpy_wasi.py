@@ -2,12 +2,14 @@
 
 import argparse
 import ctypes
+import errno
 import hashlib
 import importlib.metadata
 import json
 import os
 import platform
 import shutil
+import stat
 import sys
 import tempfile
 import zipfile
@@ -26,16 +28,53 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def publish_with_links(source, output):
+    """Publish a verified bundle on filesystems without no-replace directory renames."""
+    output.mkdir(mode=0o700)
+    created = [(output, output.lstat())]
+    manifest = source / "manifest.json"
+    try:
+        for path in sorted(source.rglob("*")):
+            if path == manifest:
+                continue
+            destination = output / path.relative_to(source)
+            if path.is_dir():
+                destination.mkdir(mode=0o755)
+                created.append((destination, destination.lstat()))
+                destination.chmod(0o755)
+            else:
+                os.link(path, destination)
+                created.append((destination, path.lstat()))
+        output.chmod(0o755)
+        # Readers require this manifest. Every payload already names the same
+        # inode verified in staging, and no link can replace an existing entry.
+        os.link(manifest, output / manifest.name)
+    except BaseException:
+        for path, original in reversed(created):
+            try:
+                if os.path.samestat(original, path.lstat()):
+                    if stat.S_ISDIR(original.st_mode):
+                        path.rmdir()
+                    else:
+                        path.unlink()
+            except OSError:
+                # Preserve foreign entries, replaced paths, and the original failure.
+                continue
+        raise
+    shutil.rmtree(source)
+
+
 def publish_directory(source, output):
-    # Linux renameat2 publishes the complete directory without replacing even
-    # an empty destination created by a competing operator.
-    native = ctypes.CDLL(None, use_errno=True)
-    rename = native.renameat2
+    rename = getattr(ctypes.CDLL(None, use_errno=True), "renameat2", None)
+    if rename is None:
+        return publish_with_links(source, output)
     rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
     rename.restype = ctypes.c_int
     at_fdcwd, no_replace = -100, 1
     if rename(at_fdcwd, os.fsencode(source), at_fdcwd, os.fsencode(output), no_replace) != 0:
         error = ctypes.get_errno()
+        if error in (errno.EINVAL, errno.ENOSYS, errno.EOPNOTSUPP):
+            return publish_with_links(source, output)
         raise OSError(error, os.strerror(error), output)
 
 
