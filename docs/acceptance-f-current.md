@@ -2,9 +2,15 @@
 
 阶段 F 是[开发计划](plan.md)给 2026 年 10 月 24 日交付的编号。这一版新增了针对具体题目版本的错误报告和修订建议，因此也称「题目反馈版」。下文的 F 整站指用当时冻结的 Web 和 CPU 判题镜像、PostgreSQL 启动的完整站点。F → 当前版表示在这个旧站已有账号、草稿和成绩后，升级并核对它们是否保留。[题目反馈版交付记录](acceptance-f.md)
 
-首次验收为 2026-11-15，最新一次为 2026-11-29（Asia/Shanghai）。对应 PRD R-09、AC-07。维护者已明确允许导入旧 F 镜像并执行临时站点升级。[生产部署指南](deployment/production.md#f-current-upgrade)。
+首次验收为 2026-11-15，最新一次为 2026-11-30（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
+
+<a id="task-cleanup-upgrade"></a>
+
+## 升级到评测任务清理修复版
+
+`e04ea44` 的两个 CPU 包分别在经典 Docker 和 containerd 存储上，从实际运行的 10 月 24 日题目反馈版升级。两个独立站点各复制 58 张表和 33 个序列，经典存储有 550 条业务记录，containerd 有 553 条。升级执行了 GPU 资源、GPU 环境、NumPy worker 能力和成绩分享范围四项迁移。原会话、令牌幂等重放、私有导出、题目反馈和正式成绩均保留，GPU 设备表为空。HTTPS 浏览器和升级后的 CPU 提交通过，测试资源已清理。报告位于 `test-results/gpu-repeat-cleanup-release-2026-11-30/f-upgrade/` 和 `native-package/feedback-upgrade/`。
 
 <a id="cuda-optimization-upgrade"></a>
 

@@ -2,6 +2,16 @@
 
 本页记录发布协调器在独立 PostgreSQL/HTTPS 站点上的真实 GPU 激活、恢复、代际升级与回到 CPU 的结果。11 月 16 日的公开命令已通过本页所列验收。选择单机 Docker Compose 的维护者可直接使用单卡 GPU、CPU 和本地 AI 的[启动手册](deployment/compose-postgres.md#full-site)。对应发布包、题库及备份恢复结果见[Compose 整站记录](acceptance-compose-postgres.md#current-package)，专用长期节点与 GitHub 部署 runner 的进度见[后续验收](requirements.md#remaining-gates)。
 
+<a id="containerd-recovery"></a>
+
+## Docker 29 containerd 上恢复 GPU 站点并切回 CPU
+
+2026-11-30，在独立 PostgreSQL/HTTPS 站点使用 `e04ea44` 的原生 containerd 发布包。先安装 CPU 版并完成正式提交，再由 `attach-gpu` 与 `apply` 激活 GPU 1。worker 通过 24 项启动检查，原账号和草稿保留。学习者在浏览器提交直接累加与共享内存分块两个不同的 CUDA 矩阵乘法实现，各通过 6 个用例，同一环境的批次中位数分别为 10.686 和 11.637 ms。
+
+`recover` 在原数据库重启同一个 GPU worker，再次通过 24 项检查。协调器随后用 `apply` 切回 CPU，两个账号、草稿及三次已有提交的逐表摘要保持一致。两份 CUDA 成绩保留在切换后的数据库，原账号又完成一次正确的 CPU Submit。最后经网页删除实验账号，回收该站点、独立 Docker 和设备锁，复核 8000 端口原有三个服务的身份及健康。
+
+首次浏览器流程已保存两份正确成绩，在访客检查时，独立 HTTP 客户端未信任临时证书。续验改用同一个固定公钥的 Chromium，在原账号核对两条源码链接及访客到登录页的 302 跳转，未重复提交 CUDA。回收时开发 Python 缺少 `pidfd_open`，宿主 Python 用原进程句柄完成收尾。初次结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/public-native-site/`，续验与回收证明在 `public-native-finish2/`。同一版本的旧站升级另见[题目反馈版升级记录](acceptance-f-current.md#task-cleanup-upgrade)。
+
 <a id="public-command-success"></a>
 
 ## 公共 apply/recover 成功与独立审计
