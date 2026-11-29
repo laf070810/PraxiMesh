@@ -34,11 +34,21 @@
 
 在独立数据库和真实 WASI worker 上，向未来偏移一小时的 CPU 心跳使评测返回 503，提交数保持为零。使用原 worker 发布新心跳并恢复原暂停后，普通题正确与错误 Submit、NumPy 正确 Submit 均得到预期结果。监控命令已在受限 Web 数据库角色的 PostgreSQL 只读会话运行。十万条合成历史的本机样本中，预热之后连续 20 次采集的中位耗时为 23.4 ms，p95 为 25.7 ms。[指标定义](deployment/operations.md#judge-metrics)。
 
-四镜像已完成归档核验、导入和十项无设备预检。首次预检所用的新 daemon 尚无固定 PostgreSQL 镜像，创建测试数据库时停止，自有资源已回收。向原 daemon 拉取仓库锁定的镜像后，同一发布包的预检通过。新四镜像的真实 CUDA 提交仍待独占单卡验收。全功能安装示例目前使用[已通过两题正式提交的版本](#attention-selfhost-package)。
+四镜像已完成归档核验、导入和十项无设备预检。首次预检所用的新 daemon 尚无固定 PostgreSQL 镜像，创建测试数据库时停止，自有资源已回收。向原 daemon 拉取仓库锁定的镜像后，同一发布包的预检通过。同一四镜像现已在物理 GPU 1（RTX 3090）通过真实验收，完整站点使用[当前发布包的启动示例](deployment/compose-postgres.md#full-site)。
 
 从该归档启动独立 Web、CPU worker 和 PostgreSQL 后，140 项真实 WASI 启动检查、公开 Run、正式错解与正确解、浏览器学习流程均通过。Web 容器以只读数据库会话执行监控命令，在排空暂停、恢复和删除合成账号后分别读到 1、2、0 项已完成 CPU 任务。测试使用的数据库卷已清理。
 
 另用 CPU 包按[首次准备](deployment/compose-postgres.md#首次准备)创建新 PostgreSQL Compose 站点，从生成的 `compose.sh` 启动。监控命令先读到空队列中的零份成绩，两个正式提交分别得到通过和答案错误。排空后读取到两份成绩、零项平台故障，暂停时提交返回 503。恢复后删除合成账号，成绩数回到零。自有项目容器及卷已清理，独立 daemon 已停止。[原 F 到此 CPU 包的 HTTPS 升级](acceptance-f-current.md#worker-observation-upgrade)。
+
+<a id="worker-observation-gpu"></a>
+
+### 物理 GPU 1 的完整站点
+
+持宿主设备锁，在两次完整 NVIDIA 进程清单之间核对 NVML 的计算、图形和 MPS 上下文后，选中空闲的 GPU 1。原来绑定 GPU 0 的站点继续使用其原数据库和资源。GPU 1 新站点以 `1333890` 四镜像包启动，在约 14 分 19 秒后完成 24 个 GPU 启动阶段。CPU worker 完成 140 项 WASI 检查，随后九项 CPU 任务得到预期结果。
+
+通过普通 API 验收向量加法和矩阵乘法。14 份独立终态响应包含两次获接受的公开 Run、六次获接受的正式 Submit 和六次被判错的正式 Submit，全部可追溯到同一真实评测环境。匿名读取和跨账号读取私有成绩分别返回 401、404。中英检索、真实 NumPy 浏览器练习和本地 AI 辅导也通过。物理备份在独立 PostgreSQL 副本重开，核对了 2 个用户、7 份草稿和 23 份提交。
+
+分别停止 CPU 和 GPU worker 后，相应提交被拒绝，CUDA Submit 返回 503。验收站点的容器、网络和卷已清理，GPU 1 完整进程清单为空，专属测试 daemon 已停止。原 8000 站点三个服务的容器、镜像、启动时间和重启次数一致。逐项响应与复核保存在 `test-results/any-gpu-2026-11-29/`。
 
 <a id="portable-application-recovery"></a>
 

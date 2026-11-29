@@ -24,7 +24,7 @@
 
 需要 CUDA 评测时，按[GPU、CPU 与本地 AI 一起启动](docs/deployment/compose-postgres.md#full-site)选择冻结包和独占显卡。下方命令启动默认 SQLite/CPU 方案。
 
-知识检索、固定版本题面及运维指标可使用当前源码的默认 Compose 或 `1333890` 的 PostgreSQL CPU 包。全功能示例目前选用已完成两题真实 CUDA 提交的 `e20d5f3`，各版本的单卡验证范围见[自部署制品](docs/acceptance-compose-postgres.md#current-package)。
+PostgreSQL 的 CPU 和全功能示例均使用 `1333890`。其四镜像包已经在一张空闲的 RTX 3090 上完成两道 CUDA 题的真实评测、NumPy 练习、本地 AI 辅导和数据库备份恢复。新安装可选择任一兼容且能独占的显卡。[自部署制品与实测范围](docs/acceptance-compose-postgres.md#current-package)
 
 已有 PostgreSQL Compose 站点可先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。
 

@@ -8,7 +8,7 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
-本机的冻结制品保存在 `var/releases/`。下方 CPU 命令使用已通过真实 Compose 安装及旧 F 升级的 `1333890`，包含中英检索、固定版本题面和运维指标。全功能命令使用已完成两道 CUDA 题正常提交、本地辅导和备份恢复的 `e20d5f3`。运维指标和新的心跳判断随 `1333890` 交付；其四镜像已通过无设备预检和包内 CPU 应用验收，真实 CUDA 验收仍待独占单卡。[各版本实测范围](../acceptance-compose-postgres.md#current-package)。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
+本机的冻结制品保存在 `var/releases/`。下方两个示例都使用 `1333890` 的固定发布包，包含中英检索、固定版本题面和运维指标。CPU 包已通过真实 Compose 安装和旧 F 升级。四镜像包已在物理 GPU 1 上通过两道 CUDA 题的 14 项 API 检查、NumPy 练习、本地 AI 辅导和备份恢复。[各版本实测范围](../acceptance-compose-postgres.md#current-package)。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
 
 ```sh
 SITE="$HOME/praximesh-cpu-site"
@@ -33,8 +33,8 @@ SITE="$HOME/praximesh-site"
 GPU_INDEX=1  # 换成刚确认空闲的物理卡索引
 GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 .venv/bin/python scripts/prepare_compose.py \
-  --release "$PWD/var/releases/2026-11-29-attention-selfhost-four-image-1" \
-  --sha256 5f1ce326aee5340c78adda4bddb3372258ac118280239dd9c5db68619e301886 \
+  --release "$PWD/var/releases/2026-11-29-worker-observation-four-image-1" \
+  --sha256 71e4fcacea9ec6ed002514724dd132d6300d0fbac8d248ffc182028d096e8ed3 \
   --state "$SITE" --port 8010 --postgres-port 15432 \
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --gpu "$GPU_UUID" --ai &&
 sh "$SITE/compose.sh" up --build -d
