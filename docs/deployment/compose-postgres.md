@@ -8,39 +8,35 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
-本机的冻结制品保存在 `var/releases/`。下方两个示例都使用 `dfde1c5` 的固定发布包，首次初始化包含完整的中英文学习目录、固定版本题面与运维指标。CPU 包已通过真实 Compose 安装，以及从 2026 年 10 月 24 日题目反馈版（阶段 F）升级的验收。四镜像包已在物理 GPU 1 上通过两道 CUDA 题的 14 项 API 检查、英文浏览器提交、NumPy 练习、本地 AI 辅导与备份恢复。[各版本实测范围](../acceptance-compose-postgres.md#current-package)。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
+在本机，推荐的冻结包位于 `var/releases/`。新站提供 63 个双语知识节点和 29 道双语题，包括 CUDA 矩阵分块优化实验。启动工具根据所选 Docker 的实际镜像存储及是否启用 GPU，选取固定目录并校验内置摘要。另一台主机需先复制对应包的 `release.json`、`source.tar.gz` 和 `images.tar` 到同名目录。Git 克隆提供源码。四种包的目录、摘要与实测范围见[当前自部署制品](../acceptance-compose-postgres.md#current-package)，自行构建见[发布指南](releases.md)。
+
+在本机默认的 rootless Docker 上，一条命令即可准备并启动 PostgreSQL、Web 和 CPU 评测：
 
 ```sh
 SITE="$HOME/praximesh-cpu-site"
-.venv/bin/python scripts/prepare_compose.py \
-  --release "$PWD/var/releases/2026-11-29-complete-catalog-cpu-1" \
-  --sha256 eebb6878a7b8c2a74a27b6bc634dd08a95de103d11e2b3557a57ee0660c0299d \
-  --state "$SITE" \
-  --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}"
+.venv/bin/python scripts/start_compose.py --state "$SITE"
 ```
+
+使用其他私有 daemon 时加 `--docker-socket /absolute/path/to/docker.sock`。自建包同时指定 `--release /absolute/path/to/release --sha256 可信清单摘要`。重复执行相同命令会核对已有安装所记录的当前版本与配置。已安装站点的升级使用[维护窗口与版本切换](#apply-release)。
 
 加 `--ai` 选择本地 CPU 模型；加 `--gpu GPU-完整物理UUID` 选择 GPU。GPU 准备会读取真实设备元数据并创建原私有锁及任务记录目录，不能在其他账号使用此卡时执行。`--port` 改端口，`--bind 127.0.0.1` 可仅绑定回环。默认在新库导入冻结发布包自带的目录。含 NumPy 的发布包提供 27 道 CPU 题和 2 道 CUDA 题。应用源码 `d95a8bc` 的冻结包提供 26 道 CPU 题和 2 道 CUDA 题。较早的发布包（如应用源码 `7b4fb25`）默认提供 26 道 CPU 题。`--empty` 只建结构，供维护者另行发布内容。
 
-准备核对完整归档、镜像角色、原 daemon 与配置协议，导入固定镜像并生成私有凭据。它不启动服务、不运行评测、不产生 GPU 就绪。完成后返回可直接执行的 `start_command`，并生成固定项目、daemon 和实际配置的 `compose.sh`。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
+如需先准备再启动，使用 `scripts/prepare_compose.py` 并显式提供发布目录、摘要、状态目录和 Docker socket。它核对完整归档、镜像角色、原 daemon 与配置协议，生成私有凭据及固定项目的 `compose.sh`。返回的 `start_command` 可在准备后单独执行。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
 <a id="full-site"></a>
 ### 在一张空闲 GPU 上启动 CUDA、CPU 与本地 AI
 
-在主机运行 `nvidia-smi -L` 查看各张卡的索引与 UUID，然后用 `nvidia-smi -i 索引 -q -d PIDS` 查看候选卡的完整进程列表。选择本次可独占、进程列表为空的一张。共享计算节点还应按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。`SITE` 指向新安装的持久目录。
+在主机运行 `nvidia-smi -L` 查看各张卡的索引与 UUID，然后用 `nvidia-smi -i 索引 -q -d PIDS` 查看候选卡的完整进程列表。选择本次可独占、进程列表为空的一张。共享计算节点还应按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。
 
 ```sh
 SITE="$HOME/praximesh-site"
 GPU_INDEX=1  # 换成刚确认空闲的物理卡索引
 GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
-.venv/bin/python scripts/prepare_compose.py \
-  --release "$PWD/var/releases/2026-11-29-complete-catalog-four-image-1" \
-  --sha256 60a1fa334095f3c0d7d8aea19791bbf06e0bee2f07f292f0d9bceb7b0838f8cb \
-  --state "$SITE" --port 8010 --postgres-port 15432 \
-  --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --gpu "$GPU_UUID" --ai &&
-sh "$SITE/compose.sh" up --build -d
+.venv/bin/python scripts/start_compose.py --state "$SITE" \
+  --port 8010 --postgres-port 15432 --gpu "$GPU_UUID" --ai
 ```
 
-浏览器访问 `http://服务器IP:8010/`。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`。单卡启动检查在这台 RTX 3090 上约需 14 分钟。
+浏览器访问 `http://服务器IP:8010/`。程序输出 Docker 实际发布的健康检查地址，指定 `--port 0` 时也可据此找到自动分配的端口。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`，各自变为 `available` 后即可提交对应题目。单卡启动检查在这台 RTX 3090 上约需 14 分钟。
 
 本次安装持续绑定所选 UUID。重启会复查该卡的占用、隔离和正确性。已有站点换卡涉及持久预约和原 worker 绑定；需要在另一张卡上同时验收时，为该卡准备独立的站点、数据库和端口。
 

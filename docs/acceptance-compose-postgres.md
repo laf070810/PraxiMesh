@@ -1,6 +1,28 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-11-29。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-11-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+
+<a id="current-package"></a>
+<a id="cuda-optimization-package"></a>
+
+## 含 CUDA 矩阵优化实验的自部署包
+
+应用提交 `f663a89` 提供 63 个双语知识节点、9 条路径、27 道 CPU 题和 2 道 CUDA 题。经典 CPU 和四镜像归档的 1,106 个源码文件均与该 Git 提交逐一核对。containerd 包由控制器 `99f0989` 离线转换，保留每个角色的配置及原始镜像层。下列目录均位于 `var/releases/`。[初次安装](deployment/compose-postgres.md#full-site)
+
+| Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-11-29-cuda-optimization-cpu-1` | `16023070bb9d4f46a469f5499e54567bcccf03c6ad12b2673ba4f56cbc31df9f` |
+| 经典 | CPU 和单卡 CUDA | `2026-11-29-cuda-optimization-four-image-1` | `ac602e3a61d9bb564d83ef16294cb2b00985dea4c78ea547451c82440c2d569d` |
+| containerd | CPU | `2026-11-29-cuda-optimization-cpu-oci-1` | `f5b6bb0b67ec5b159e4811c0169b8b63bbc2ee54552c791c9324a0c983701068` |
+| containerd | CPU 和单卡 CUDA | `2026-11-29-cuda-optimization-four-image-oci-1` | `fe9352d36d4af643b6dd0c97e892e71aa56d1e0670a4cd4124b14efc10f5b7bd` |
+
+两个镜像存储均通过四角色完整导入、10 项无设备 GPU worker 检查、140 项真实 WASI 启动检查、浏览器做题，以及从 10 月 24 日题目反馈版到该 CPU 版本的 HTTPS 升级。[两个存储的升级记录](acceptance-f-current.md#cuda-optimization-upgrade)
+
+在经典存储的 GPU 1 站点，一次矩阵错解在执行源码前遇到平台故障。原 worker 重启后通过 24 项检查并释放预约，原提交保留 `internal_error`。恢复后，向量和矩阵两题的 14 份正式 API 验收响应包括 2 次正确公开 Run、6 次正确 Submit 和 6 次错误 Submit。匿名与其他账号读取私有成绩分别得到 401 和 404。浏览器从教程进入原题，提交直接累加和 16 × 16 分块实现，两次均通过 6 个测试；同一环境下批次中位数分别为 13.340 和 11.941 ms。该样本只能用于这一对提交的比较。[做题方法](cuda-contract.md#matrix-optimization) · [原失败与清理修复](deployment/gpu.md#container-journal)
+
+同一站点还通过真实 NumPy、本地 AI、双语浏览器及停用评测后的准入检查。恢复的备份含 2 个账号、7 份草稿和 27 条提交，包括最初矩阵尝试的四条记录。临时站点容器与卷已清理，原 8000 站点的三个服务身份、启动及健康与验收前一致。记录位于 `test-results/cuda-optimization-2026-11-29/resume1/` 和该目录上层的 `audit.json`。
+
+在另一套空白 Docker 29 containerd 上，用 `scripts/start_compose.py` 首次启动 CPU 站点，实际提交正确程序并读回终态。再次执行相同命令后，Web、CPU worker、PostgreSQL 的完整容器 ID 和启动时间一致，两份私有成绩逐行比对一致，跨账号读取返回 404。最初的验收客户端误在只返回状态和 verdict 的接口读取 ID，随后在原站点按已记录的提交 ID 完成核对。结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/one-command-native/closure.json`。
 
 <a id="portable-image-stores"></a>
 
@@ -30,7 +52,6 @@
 
 分别停止原 CPU/GPU worker 后，对应正式提交均返回 HTTP 503。验收项目的容器、网络和两个卷已清理。2026-11-28 21:02 UTC 的独立审计复核了 15 份 GPU 终态响应、业务表与序列、零活动 journal、GPU 0 空闲及原三个服务的身份和健康。报告位于 `test-results/compose-resume-2026-11-29/site-2-retry/` 和 `site-2-final-audit.json`。该应用版本在合成站点显式导入已评审的两题，较新源码已将同一摘要接入默认目录。
 
-<a id="current-package"></a>
 <a id="complete-catalog-package"></a>
 
 ## 默认双语目录与可转移的恢复文件

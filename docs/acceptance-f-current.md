@@ -6,6 +6,12 @@
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
 
+<a id="cuda-optimization-upgrade"></a>
+
+## 升级到含 CUDA 优化课程的 CPU 版
+
+2026-11-29 在两个各自独立的临时 HTTPS 站点启动 10 月 24 日题目反馈版，写入合成账号、草稿、课程和真实 CPU 成绩，再升级到 `f663a89`。经典 Docker 使用两代格式 1 包，containerd 使用两代格式 3 包。各自复制了 58 张表和 33 个序列，两个合成站点分别有 551 和 552 条业务记录。升级执行四项新增迁移，保留原会话、令牌、题目反馈、成绩及分享范围，随后再次提交、浏览器反馈和临时资源清理均通过。两个站点的原目录都得到保留。报告位于 `test-results/cuda-optimization-2026-11-29/f-upgrade/` 和 `test-results/containerd-release-2026-11-29/feedback-upgrade/`。[两种存储的制品](acceptance-compose-postgres.md#cuda-optimization-package)
+
 <a id="complete-catalog-upgrade"></a>
 
 ## 题目反馈版升级到完整双语目录版本

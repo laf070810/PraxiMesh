@@ -7,7 +7,7 @@
 | 你要做什么 | 选择 | 启动、数据与维护 |
 | --- | --- | --- |
 | 用服务器 IP 做题，尽快体验 CPU 评测或本地 AI | [默认 Docker Compose](compose.md) | 仓库根目录执行 `docker compose up --build -d`。Web 和 CPU worker 共用 SQLite 命名卷，本地 AI 使用可选覆盖文件。 |
-| 在独占单卡上一起运行 CUDA、CPU 评测和本地 AI，或单独使用 PostgreSQL | [固定版本 PostgreSQL Compose](compose-postgres.md) | 选择冻结包，准备时加 `--gpu` 和/或 `--ai`，再用生成的 `compose.sh` 启动。Web 默认监听 `0.0.0.0:8000`。使用独立 PostgreSQL 卷和私有安装目录。已有站点可先演练迁移，再按[维护窗口与版本切换](compose-postgres.md#apply-release)升级。 |
+| 在独占单卡上一起运行 CUDA、CPU 评测和本地 AI，或单独使用 PostgreSQL | [固定版本 PostgreSQL Compose](compose-postgres.md) | 本地放好冻结包后，运行 `scripts/start_compose.py`；可选 `--gpu 完整UUID` 和 `--ai`。Web 默认监听 `0.0.0.0:8000`。使用独立 PostgreSQL 卷和私有安装目录。已有站点可先演练迁移，再按[维护窗口与版本切换](compose-postgres.md#apply-release)升级。 |
 | 运维有域名、HTTPS、可控升级和故障恢复的长期站点 | [PostgreSQL/HTTPS 发布协调器](production.md) | Caddy、固定镜像与分权数据库。`apply` 安装或切换版本，`recover` 处理发布中断。GPU 使用原节点绑定和四镜像包，AI 可连接 HTTPS 服务。 |
 | 修改页面、课程或评测代码 | [源码开发环境](#development) | 在独立 uv 环境启动 Django，默认使用回环地址和开发 SQLite 数据库。评测器、模型按开发需要配置。 |
 
@@ -49,7 +49,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 协调器在维护窗口排空任务、备份/恢复到候选库、迁移、验证真实正确与错误提交，再开放服务。升级期间会返回维护页；候选可能接收用户写入后，恢复保留当前库，避免回退旧快照丢失新写入或恢复已删除账号。
 
-当前 CPU 与单卡全功能示例均使用 `dfde1c5`，新站首次启动即提供 61 个双语知识节点、29 道双语题及只读队列指标。其四镜像包已在物理 GPU 1 上通过两道 CUDA 题的实际提交。GitHub 托管 runner 运行应用与 WASI 检查。从 GitHub 操作长期站点时，需要在受信运维仓库接入专用部署 runner。目标主机的证书续期、容量和常驻服务仍需现场验收。公开运营和项目许可证由维护者后续确定。[制品与实测范围](../acceptance-compose-postgres.md#current-package)、[CI 与部署 runner](ci.md)。
+当前 CPU 和单卡示例使用应用提交 `f663a89`，按 Docker 存储自动选择推荐包。新站包含 63 个双语知识节点、29 道双语题及只读队列指标。经典四镜像包已在 GPU 1 完成两道 CUDA 题的普通提交和两种矩阵乘法实现的私有计时比较。GitHub 托管 runner 运行应用与 WASI 检查。从 GitHub 操作长期站点时，需要在受信运维仓库接入专用部署 runner。目标主机的证书续期、容量和常驻服务仍需现场验收。公开运营和项目许可证由维护者后续确定。[制品与实测范围](../acceptance-compose-postgres.md#current-package)、[CI 与部署 runner](ci.md)。
 
 <a id="development"></a>
 
@@ -87,7 +87,7 @@ uv sync --frozen
 
 ## 给已有站点补充英文内容
 
-当前源码的新站点有 63 个双语知识节点和 29 道双语题，含 CUDA 矩阵乘法优化路径及分块教程。固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。运维人员应按本机目录选择文件。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。[文件与源内容对照](../localization.md)
+当前源码和推荐包的新站点有 63 个双语知识节点和 29 道双语题，含 CUDA 矩阵乘法优化路径及分块教程。固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。运维人员应按本机目录选择文件。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。[文件与源内容对照](../localization.md)
 
 **固定版本 PostgreSQL Compose** 使用原安装的启动脚本。将 `SITE` 指向该站点的私有安装目录，在仓库根目录运行：
 

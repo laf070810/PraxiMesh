@@ -1,6 +1,6 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行日期：2026-11-02。记录更新：2026-11-29。对应 PRD R-09、AC-07。
+基线执行日期：2026-11-02。记录更新：2026-11-30。对应 PRD R-09、AC-07。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`；两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -17,7 +17,9 @@
 
 ## 制品与部署范围
 
-完整双语目录的提交 `ff970a1` 已通过[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46261085471)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46261085503)。当前自部署包固定在 `dfde1c5`，其 GitHub 记录分别见[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46265403415)和[真实 WASI、发布与中断恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46265403445)。设备选择、两题 CUDA 提交和在独立 Docker 中恢复 GPU 成绩的实测见[当前自部署制品](acceptance-compose-postgres.md#current-package)。
+CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和完整 WASI 工作流，均为主分支首次 push 运行。GPU 实测来自独立单卡站点。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46276016763) · [WASI、发布与恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46276016760) · [本机制品](acceptance-compose-postgres.md#cuda-optimization-package)
+
+完整双语目录的提交 `ff970a1` 已通过[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46261085471)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46261085503)。该次自部署包固定在 `dfde1c5`，其 GitHub 记录分别见[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46265403415)和[真实 WASI、发布与中断恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46265403445)。设备选择、两题 CUDA 提交和在独立 Docker 中恢复 GPU 成绩的实测见[该次自部署制品](acceptance-compose-postgres.md#complete-catalog-package)。
 
 固定版本题面提交 `3ec38fb` 与评测监控提交 `1333890` 的应用及内容检查已通过。后者的包内验收会用 Web 角色的只读数据库会话核对排空、恢复和删除账号后的队列指标。本机同提交的冻结包已实际完成旧 F 升级和 PostgreSQL Compose 安装。可按提交分别查看[题面应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46249691091)、[题面 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46249691078)、[评测监控应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46251625245)、[评测监控 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46251625216)和[本机制品验收](acceptance-compose-postgres.md#worker-observation-package)。
 

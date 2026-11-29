@@ -448,10 +448,14 @@ def compose_launcher(
     return ("#!/bin/sh\nset -eu\n" + guard + "exec " + shlex.join(command) + ' "$@"\n').encode()
 
 
-def prepare(options):
-    state = options.state
+def validate_state_path(state):
     if not state.is_absolute() or state.resolve() != state or ":" in str(state):
         raise ValueError("Use a canonical absolute private installation path without colons")
+
+
+def prepare(options):
+    state = options.state
+    validate_state_path(state)
     ipaddress.IPv4Address(options.bind)
     if not 0 <= options.port <= 65535 or options.gpu and not GPU_UUID.fullmatch(options.gpu):
         raise ValueError("Choose a valid port and an explicit full physical GPU UUID")
@@ -602,12 +606,9 @@ def prepared_result(saved, state, *, project=None, model=None):
     }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--release", type=Path, required=True)
-    parser.add_argument("--sha256", required=True)
+def add_site_arguments(parser, *, default_socket=None):
     parser.add_argument("--state", type=Path, required=True)
-    parser.add_argument("--docker-socket", required=True)
+    parser.add_argument("--docker-socket", default=default_socket, required=default_socket is None)
     parser.add_argument("--gpu", help="Explicit authorization to read this idle physical GPU UUID")
     parser.add_argument("--ai", action="store_true")
     parser.add_argument(
@@ -621,6 +622,13 @@ def main():
         default=0,
         help="PostgreSQL port on 127.0.0.1 (default: let Docker assign one)",
     )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", type=Path, required=True)
+    parser.add_argument("--sha256", required=True)
+    add_site_arguments(parser)
     options = parser.parse_args()
     try:
         print(json.dumps(prepare(options)))
