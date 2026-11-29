@@ -317,9 +317,11 @@ schema 升级保留原目录，不自动发布 C 新题或改写课程、项目�
 
 该演练先核对 schema 迁移、旧用户数据、旧目录和权限保留，再单独显式发布已审查 C 内容并验证新提交的真实额度预约。不能将同一发布包用于前后两代，也不能与失败迁移或 worker 重启模式混用；只有实际回执成功才算完成本次验收。
 
-## E 到 F 的版本题目反馈升级
+<a id="e-到-f-的版本题目反馈升级"></a>
 
-F 新增 `community.0003_problem_feedback`，为题目反馈增加明确版本约束；不增加表或角色权限。E→F 的独立冻结镜像、备份恢复、原数据/目录/权限保留、真实判题和 HTTPS 反馈流程已验证，身份及边界见 [F 验收](../acceptance-f.md)。本次没有自动导入新目录。
+## 从类与 API 练习版升级到题目反馈版
+
+开发计划把类与 API 练习版编号为 E，把 2026 年 10 月 24 日交付的题目反馈版编号为 F。E → F 表示用这两个版本各自的 Web 和 CPU 判题镜像，在临时站点实测升级。新增迁移 `community.0003_problem_feedback` 将错误报告和修订建议绑定到具体题目版本。验收核对了备份恢复、原有数据、题库目录与权限，并通过 HTTPS 提交反馈和运行真实评测。[题目反馈版交付记录](../acceptance-f.md)
 
 在可销毁环境中复验，使用各自独立确认的摘要：
 
@@ -336,8 +338,9 @@ F 新增 `community.0003_problem_feedback`，为题目反馈增加明确版本�
 实际站点使用前述 `deploy.py apply`，保留配置、状态目录与站点 UUID，并安装与 F 匹配的控制器；不加 `--initial-content`。此次演练不能替代目标主机的容量、公有证书或监管验收。
 
 <a id="f-current-upgrade"></a>
+<a id="f-到当前-cpu-版本的整站升级复验"></a>
 
-## F 到当前 CPU 版本的整站升级复验
+## 从 2026 年 10 月题目反馈版升级到当前 CPU 版
 
 使用包含 `scripts/deploy_current_acceptance.py` 和冻结 F 迁移清单的当前控制器。前代须匹配 F 的 17 项项目迁移。目标保留原文件，增加 `core.0004_gpu_resources`、`core.0005_gpu_admission_environment` 和 `showcase.0002_shared_metric_scope`。支持 NumPy 的版本还包含 `core.0006_workerhealth_numpy_ready`。控制器逐文件核对这两种已验收组合的摘要。两份制品均须为 format 1，Web 和 worker 镜像都须变化。
 

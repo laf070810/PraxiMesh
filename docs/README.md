@@ -5,7 +5,7 @@
 **运行与部署从[统一部署指南](deployment/README.md)开始**：方案选择、Compose、PostgreSQL/HTTPS、源码开发、AI、运维和构建验收均集中在 `docs/deployment/`。下方保留设计与历史验收索引。
 
 - [阶段计划与安全发布门槛](plan.md)
-- [完整 PRD 需求追踪](requirements.md) — 全目标实施中，当前 F 自部署制品及版本题目反馈已验证
+- [完整 PRD 需求追踪](requirements.md)列出当前自部署版本的功能与验收进度。
 - [RFC-025：宿主与 guest 的设备编号](rfcs/025-nvproxy-guest-device-identity.md)、[ADR-080](adr/080-nvproxy-guest-device-identity.md) — 实际 GPU 资源检查误拒绝的修复与验证边界
 - [GPU 0 启动检查与修复](acceptance-gpu0-startup.md) — 真实失败、独立诊断及回归范围
 - [RFC-026：真实 GPU 整站验收](rfcs/026-gpu-site-hardware-rehearsal.md) — 新建临时站点、正式队列、切换和恢复的验收边界
@@ -36,8 +36,8 @@
 - [ADR-102：独立 Compose 的站点切换与恢复](adr/102-compose-site-release.md) — 最终快照、代际数据卷、设备锁与曝光后的恢复方向
 - [PostgreSQL Compose 验收](acceptance-compose-postgres.md) — CPU/AI 与单卡 GPU 同版本重建、两题正式 API、数据保留及原失败记录
 - [GitHub 托管应用与 WASI 验收](acceptance-hosted-ci.md) — 按确切提交记录工作流结果和故障定位；专用部署节点与 GPU 仍需分别验收
-- [旧 F→当前 CPU 整站升级](acceptance-f-current.md) — 真实旧应用、三项迁移、数据保留、HTTPS/WASI 与清理通过
-- [F 升级准备与当前 CPU 发布包验收](acceptance-upgrade-preparation.md) — 保留历次目标包、准备阶段和原始失败
+- [从 2026 年 10 月 24 日题目反馈版升级到当前 CPU 版](acceptance-f-current.md)记录了旧站已有账号、草稿和成绩时的实际升级。
+- [题目反馈版升级的准备记录](acceptance-upgrade-preparation.md)保留历次目标包和最初的失败。
 - [当前源码的 CPU 与四镜像发布包](acceptance-current-releases.md) — 同源制品核验、导入及无设备应用验收；实际 GPU 激活另见站点记录
 - [私有构建目录的镜像源码权限](acceptance-image-staging.md) — 非 root 入口读取修复与无设备镜像检查
 - [G71：当前默认 Compose 的完整重放](acceptance-g71.md) — 当前镜像内真实评测、直接 IP、离线关闭与重建保留通过
@@ -235,6 +235,6 @@
 - [D 完整筛选、挑战与成就验收](acceptance-d.md)
 - [D3 Docker 资源能力预检与固定镜像验收](acceptance-d3.md)
 - [E 有状态类/API 验收](acceptance-e.md)
-- [F 版本题目反馈与自部署升级验收](acceptance-f.md)
+- [2026 年 10 月 24 日题目反馈版（阶段 F）与自部署升级验收](acceptance-f.md)
 
 修改核心边界时，先更新 RFC 的候选方案/风险，再追加或替代 ADR；保留旧决策及替代链接。验收记录必须区分单元测试、真实沙箱测试、本地体验和公开部署。
