@@ -36,7 +36,7 @@ def write_tar(path, entries):
 
 def write_images(package, mutate=lambda role, config: None, *, tags=None):
     contents, index = [], []
-    for role in ("web", "worker", "gpu_worker", "gpu_task"):
+    for role in package.configs:
         config = copy.deepcopy(package.configs[role])
         mutate(role, config)
         raw = json.dumps(config).encode()
@@ -398,3 +398,98 @@ def test_configuration_capability_requires_protocol_source_in_execution_scope(pa
     )
     with pytest.raises(ValueError, match="publication protocol"):
         validate_metadata(package.manifest["gpu"], package.manifest["source_files"])
+
+
+@pytest.mark.parametrize("gpu", [False, True])
+def test_containerd_release_binds_every_config_layer_and_runtime_role(package, tmp_path, gpu):
+    from scripts.release_oci import convert
+
+    if not gpu:
+        package.manifest.pop("gpu")
+        package.manifest["format"] = 1
+        package.manifest["images"] = {}
+        package.configs = {role: package.configs[role] for role in ("web", "worker")}
+        write_images(package)
+        package.digest = finish(package)
+    target = tmp_path / "native"
+    digest = convert(package.root, package.digest, target)
+    manifest = release.verify(target, digest)
+    assert manifest["format"] == (4 if gpu else 3)
+    assert manifest["image_configs"] == package.manifest["images"]
+    assert manifest["source_files"] == package.manifest["source_files"]
+    assert manifest["payloads"]["source.tar.gz"] == package.manifest["payloads"]["source.tar.gz"]
+    assert manifest["images"].keys() == manifest["image_configs"].keys()
+    assert not set(manifest["images"].values()) & set(manifest["image_configs"].values())
+    assert release.verify(package.root, package.digest) == package.manifest
+    assert convert(package.root, package.digest, tmp_path / "repeat") == digest
+    with pytest.raises(release.ReleaseError):
+        convert(package.root, package.digest, target)
+    with pytest.raises(release.ReleaseError):
+        convert(target, digest, tmp_path / "again")
+    assert not (tmp_path / "again").exists()
+    with pytest.raises(release.ReleaseError):
+        convert(package.root, package.digest, package.root / "nested")
+    assert release.verify(package.root, package.digest) == package.manifest
+
+    with tarfile.open(target / "images.tar") as archive:
+        index = json.load(archive.extractfile("index.json"))
+        assert {d["digest"] for d in index["manifests"]} == set(manifest["images"].values())
+        for role, identity in manifest["images"].items():
+            raw = archive.extractfile("blobs/sha256/" + identity[7:]).read()
+            assert "sha256:" + hashlib.sha256(raw).hexdigest() == identity
+            leaf = json.loads(raw)
+            assert leaf["config"]["digest"] == manifest["image_configs"][role]
+            assert [layer["digest"] for layer in leaf["layers"]] == package.configs[role]["rootfs"][
+                "diff_ids"
+            ]
+
+    def inspect(*args, **kwargs):
+        role = next(role for role, reference in manifest["images"].items() if reference == args[-1])
+        value = {
+            "Id": args[-1],
+            "Architecture": "amd64",
+            "Os": "linux",
+            "Config": package.configs[role]["config"],
+            "Descriptor": {"mediaType": media_type, "digest": args[-1]},
+        }
+        return SimpleNamespace(stdout=json.dumps([value]).encode())
+
+    media_type = "application/vnd.oci.image.manifest.v1+json"
+    release.inspect_images(manifest, runner=inspect)
+    media_type = "application/vnd.oci.image.index.v1+json"
+    with pytest.raises(release.ReleaseError):
+        release.inspect_images(manifest, runner=inspect)
+
+
+@pytest.mark.parametrize("change", ["role", "config", "index", "layer", "extra"])
+def test_containerd_release_checks_both_indexes_before_import(package, tmp_path, change):
+    from scripts.release_oci import convert
+
+    target = tmp_path / "native"
+    digest = convert(package.root, package.digest, target)
+    manifest = release.verify(target, digest)
+    if change in {"role", "config"}:
+        mapping = manifest["images" if change == "role" else "image_configs"]
+        mapping["web"], mapping["worker"] = mapping["worker"], mapping["web"]
+    else:
+        path = target / "images.tar"
+        with tarfile.open(path) as archive:
+            files = {f.name: archive.extractfile(f).read() for f in archive}
+        if change == "index":
+            index = json.loads(files["index.json"])
+            index["manifests"].pop()
+            files["index.json"] = json.dumps(index).encode()
+        elif change == "layer":
+            identity = package.configs["web"]["rootfs"]["diff_ids"][0]
+            key = "blobs/sha256/" + identity[7:]
+            files[key] += b"changed"
+        else:
+            files["unlisted.json"] = b"{}"
+        write_tar(path, files.items())
+        manifest["payloads"]["images.tar"] = {
+            "bytes": path.stat().st_size,
+            "sha256": release.sha256(path),
+        }
+    (target / "release.json").write_text(json.dumps(manifest))
+    with pytest.raises(release.ReleaseError):
+        release.verify(target, release.sha256(target / "release.json"))

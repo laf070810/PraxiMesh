@@ -38,6 +38,16 @@ def test_f_to_current_release_pair_has_its_own_upgrade_branch():
     assert validate_upgrade_manifests(*manifests()) == "post-f"
 
 
+def test_f_upgrade_compares_image_contents_across_storage_formats():
+    previous, target = manifests()
+    target.update(format=3, image_configs=target["images"].copy())
+    target["images"] = {"web": "sha256:" + "e" * 64, "worker": "sha256:" + "f" * 64}
+    assert validate_upgrade_manifests(previous, target) == "post-f"
+    target["image_configs"]["worker"] = previous["images"]["worker"]
+    with pytest.raises(ValueError, match="different Web and worker"):
+        validate_upgrade_manifests(previous, target)
+
+
 @pytest.mark.parametrize(
     "change",
     [

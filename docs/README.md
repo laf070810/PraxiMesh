@@ -7,6 +7,7 @@
 - [阶段计划与安全发布门槛](plan.md)
 - [从题目查看教程、私有历史和 CUDA 计时](editor.md#practice-history)。[设计与成绩比较规则](adr/105-private-practice-history.md)
 - [CUDA 矩阵乘法优化实验](adr/106-cuda-matrix-optimization-practice.md)涵盖双语教程、两种正确实现的比较和真实浏览器验收。
+- [Docker containerd 发布包](deployment/releases.md#containerd-release)说明不同镜像存储所需的制品。[身份与归档决策](adr/107-containerd-release-identities.md)
 - [完整 PRD 需求追踪](requirements.md)列出当前自部署版本的功能与验收进度。
 - [RFC-025：宿主与 guest 的设备编号](rfcs/025-nvproxy-guest-device-identity.md)、[ADR-080](adr/080-nvproxy-guest-device-identity.md) — 实际 GPU 资源检查误拒绝的修复与验证边界
 - [GPU 0 启动检查与修复](acceptance-gpu0-startup.md) — 真实失败、独立诊断及回归范围

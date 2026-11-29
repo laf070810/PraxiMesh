@@ -628,7 +628,8 @@ def main():
     except FrozenImageUnavailable:
         print(
             "Compose preparation failed: Docker could not inspect an imported image by its "
-            "release ID. Check the image store on the selected socket. "
+            "release ID. For a classic release on the containerd image store, create a "
+            "separate release with scripts/release.py for-containerd. "
             "See docs/deployment/compose-postgres.md#image-store.",
             file=sys.stderr,
         )

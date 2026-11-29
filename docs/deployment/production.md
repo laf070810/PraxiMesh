@@ -89,7 +89,7 @@ docker exec praximesh-postgres pg_isready --username postgres
 
 绑定完成后，使用上面的同一条 `apply` 命令指定四镜像发布目录，升级时不加 `--initial-content`。工具按目标包和原 GPU 历史选择完整流程；Web、CPU/GPU worker、原库排空与冻结、候选队列和曝光统一受控。每次 GPU 启动都重新完成全部检查，最长启动预算为 72 分钟，不能用旧就绪记录跳过。准备目标库和完整环境失败时不会开放 GPU 提交。
 
-恢复始终使用原配置、原状态的 `recover`；曝光后的用户写入保留在已开放库。需要切回 CPU 时，对同一站点 `apply` 已核验的 format 1 包，协调器先停止原 GPU worker 并安全退出配置，仍保留节点与历史。不能删除 GPU 记录或改走旧 CPU 内部函数绕过恢复。
+恢复始终使用原配置、原状态的 `recover`；曝光后的用户写入保留在已开放库。需要切回 CPU 时，对同一站点 `apply` 适合原镜像存储的已核验 CPU 包，协调器先停止原 GPU worker 并安全退出配置，仍保留节点与历史。不能删除 GPU 记录或改走旧 CPU 内部函数绕过恢复。
 
 GPU worker 就绪与题库发布是两件事。新版本的初始目录包含经过硬件验收的向量加法和矩阵乘法。已有站点保留原目录，维护者可另外审核并发布自己的完整包。[CUDA 内容检查](gpu.md#cuda-content)。临时站点的两题 API、升级、中断及公共命令范围见[真实验收记录](../acceptance-gpu-site.md#public-command-success)。
 
@@ -342,7 +342,7 @@ schema 升级保留原目录，不自动发布 C 新题或改写课程、项目�
 
 ## 从 2026 年 10 月题目反馈版升级到当前 CPU 版
 
-使用包含 `scripts/deploy_current_acceptance.py` 和冻结 F 迁移清单的当前控制器。前代须匹配 F 的 17 项项目迁移。目标保留原文件，增加 `core.0004_gpu_resources`、`core.0005_gpu_admission_environment` 和 `showcase.0002_shared_metric_scope`。支持 NumPy 的版本还包含 `core.0006_workerhealth_numpy_ready`。控制器逐文件核对这两种已验收组合的摘要。两份制品均须为 format 1，Web 和 worker 镜像都须变化。
+使用包含 `scripts/deploy_current_acceptance.py` 和冻结 F 迁移清单的当前控制器。前代须匹配 F 的 17 项项目迁移。目标保留原文件，增加 `core.0004_gpu_resources`、`core.0005_gpu_admission_environment` 和 `showcase.0002_shared_metric_scope`。支持 NumPy 的版本还包含 `core.0006_workerhealth_numpy_ready`。控制器逐文件核对这两种已验收组合的摘要。两份制品均须为 CPU 包，经典存储使用格式 1，containerd 存储使用格式 3。Web 和 worker 的镜像配置都须变化。
 
 ```sh
 .venv/bin/python scripts/deploy_acceptance.py \

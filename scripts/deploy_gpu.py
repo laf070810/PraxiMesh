@@ -212,7 +212,7 @@ class GPUDeploymentNode:
         """Render private values under the original lock; never publish or start."""
         self.require_owner(binding)
         release = generation["manifest"]
-        if type(release.get("format")) is not int or release["format"] != 2:
+        if type(release.get("format")) is not int or release["format"] not in (2, 4):
             raise ValueError("A verified four-image release is required")
         protocol_source = "judge/container_deployment_config.py"
         if protocol_source not in release.get("source_files", {}) or any(

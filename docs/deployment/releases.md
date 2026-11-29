@@ -9,7 +9,22 @@
 | 场景 | 格式与当前支持 |
 | --- | --- |
 | 使用公共发布协调器部署或升级 CPU/WASI 站点 | 默认 format 1，包含 Web 和 CPU worker |
-| 为原站点接入或升级 GPU | [format 2](#gpu-release)，同源四镜像；完成原节点绑定后使用同一公共发布命令 |
+| 为经典存储上的原站点接入或升级 GPU | [format 2](#gpu-release)，同源四镜像，完成原节点绑定后使用同一公共发布命令 |
+| 使用 Docker 的 containerd 镜像存储 | [CPU 格式 3 或四镜像格式 4](#containerd-release)，按每个角色的 OCI manifest 摘要寻址 |
+
+<a id="containerd-release"></a>
+
+## Docker containerd 镜像存储
+
+在拟安装的主机用 `docker info --format '{{.Driver}} {{json .DriverStatus}}'` 检查所选 daemon。输出含 `io.containerd.snapshotter.v1` 时，可直接接收为该存储生成的发布包。手头只有经典格式 1（CPU）或 2（四镜像）的维护者，也可以在任意构建主机离线转换。目标目录须是新目录，放在原发布目录之外。
+
+```sh
+.venv/bin/python scripts/release.py for-containerd \
+  --release /absolute/path/to/classic-release --sha256 TRUSTED_CLASSIC_SHA256 \
+  --output /absolute/path/to/containerd-release
+```
+
+将输出目录和新打印的 `RELEASE_SHA256` 用于目标机的 `verify`、`load` 或首次 `prepare_compose.py`。新清单中的 `image_configs` 可逐项与原清单的 `images` 对照。源归档逐字节保留，格式 3 交付 Web 和 CPU worker，格式 4 另含 GPU worker 与任务镜像。两种格式继续沿用原有评测准入、设备独占和备份要求。原站点切换版本时走该站点的维护流程。[身份设计](../adr/107-containerd-release-identities.md)
 
 ## 构建
 

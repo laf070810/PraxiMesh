@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.deploy_c_acceptance import PRIVILEGES, row_digest
 from scripts.deploy_f_acceptance import FRehearsal
 from scripts.production_acceptance import Client
+from scripts.release import image_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS_ADDITIONS = {
@@ -39,11 +40,11 @@ def validate_f_upgrade(previous, target):
     for manifest in (previous, target):
         if (
             type(manifest.get("format")) is not int
-            or manifest["format"] != 1
+            or manifest["format"] not in (1, 3)
             or "gpu" in manifest
             or set(manifest.get("images", {})) != {"web", "worker"}
         ):
-            raise ValueError("F upgrade acceptance requires two CPU-only format 1 releases")
+            raise ValueError("F upgrade acceptance requires two CPU-only releases")
     baseline = f_migrations()
     if project_migrations(previous) != baseline:
         raise ValueError("The previous release must match the frozen F migration inventory")
@@ -59,7 +60,9 @@ def validate_f_upgrade(previous, target):
         raise ValueError("The target must contain exactly the reviewed post-F migrations")
     if any(target["source_files"].get(path) != digest for path, digest in baseline.items()):
         raise ValueError("An upgrade must preserve the frozen F migration sources")
-    if any(previous["images"][role] == target["images"][role] for role in ("web", "worker")):
+    if any(
+        image_configs(previous)[role] == image_configs(target)[role] for role in ("web", "worker")
+    ):
         raise ValueError("F upgrade acceptance requires different Web and worker images")
     return "post-f"
 

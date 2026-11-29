@@ -34,7 +34,7 @@ sys.path.insert(0, str(ROOT))
 from scripts.deploy import CONTROL_DIAGNOSTIC_MAX_BYTES, Deployment  # noqa: E402
 from scripts.deploy_proxy import DeploymentProxy  # noqa: E402
 from scripts.production_acceptance import POSTGRES, Client, pki, port  # noqa: E402
-from scripts.release import inspect_images, verify  # noqa: E402
+from scripts.release import image_configs, inspect_images, verify  # noqa: E402
 
 CORRECT = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
 LABEL = "org.praximesh.acceptance"
@@ -1451,6 +1451,7 @@ def parse_options(arguments=None):
 
 def validate_upgrade_manifests(previous, target):
     """Preflight contract only. It cannot prove that a live migration succeeds."""
+    same_web = image_configs(previous)["web"] == image_configs(target)["web"]
     paths = {f"{app}/migrations/{name}.py" for app, name in UPGRADE_MIGRATIONS}
     b2_paths = {f"{app}/migrations/{name}.py" for app, name in B2_MIGRATIONS}
     c_paths = {f"{app}/migrations/{name}.py" for app, name in C_MIGRATIONS}
@@ -1468,7 +1469,7 @@ def validate_upgrade_manifests(previous, target):
         for path, digest in previous["source_files"].items():
             if "/migrations/" in path and target["source_files"].get(path) != digest:
                 raise ValueError("An upgrade must preserve existing migration sources")
-        if previous["images"]["web"] == target["images"]["web"]:
+        if same_web:
             raise ValueError("A schema upgrade must exercise a different Web image")
         return "f"
     if paths | b2_paths | c_paths <= previous["source_files"].keys():
@@ -1479,7 +1480,7 @@ def validate_upgrade_manifests(previous, target):
         for path, digest in previous["source_files"].items():
             if "/migrations/" in path and target["source_files"].get(path) != digest:
                 raise ValueError("An upgrade must preserve existing migration sources")
-        if previous["images"]["web"] == target["images"]["web"]:
+        if same_web:
             raise ValueError("A schema upgrade must exercise a different Web image")
         return "d"
     if paths | b2_paths <= previous["source_files"].keys():
@@ -1490,7 +1491,7 @@ def validate_upgrade_manifests(previous, target):
         for path, digest in previous["source_files"].items():
             if "/migrations/" in path and target["source_files"].get(path) != digest:
                 raise ValueError("An upgrade must preserve existing migration sources")
-        if previous["images"]["web"] == target["images"]["web"]:
+        if same_web:
             raise ValueError("A schema upgrade must exercise a different Web image")
         return "c"
     if paths <= previous["source_files"].keys():
@@ -1501,7 +1502,7 @@ def validate_upgrade_manifests(previous, target):
         for path, digest in previous["source_files"].items():
             if "/migrations/" in path and target["source_files"].get(path) != digest:
                 raise ValueError("An upgrade must preserve existing migration sources")
-        if previous["images"]["web"] == target["images"]["web"]:
+        if same_web:
             raise ValueError("A schema upgrade must exercise a different Web image")
         return "b2"
     if any(
@@ -1513,7 +1514,7 @@ def validate_upgrade_manifests(previous, target):
         raise ValueError("The previous release must precede the learning/community schema")
     if not paths <= target["source_files"].keys():
         raise ValueError("The target release must contain both B1 initial migrations")
-    if previous["images"]["web"] == target["images"]["web"]:
+    if same_web:
         raise ValueError("A schema upgrade must exercise a different Web image")
     return "b1"
 

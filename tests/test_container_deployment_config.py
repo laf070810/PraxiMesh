@@ -274,6 +274,17 @@ def test_rendering_copies_private_configuration_and_requires_original_lock(bound
     assert config == bound.config and record == bound.record
 
 
+def test_containerd_generation_binds_runtime_manifest_ids(bound):
+    generation = copy.deepcopy(bound.generation)
+    manifest = generation["manifest"]
+    manifest.update(format=4, image_configs=manifest["images"].copy())
+    manifest["images"] = {"gpu_worker": "sha256:" + "3" * 64, "gpu_task": "sha256:" + "4" * 64}
+    with bound.node().locked() as node:
+        config, record = node.generation_configuration(bound.binding, generation, bound.database)
+    assert config["task_image"] == manifest["images"]["gpu_task"]
+    assert record["worker_image"] == manifest["images"]["gpu_worker"]
+
+
 @pytest.mark.parametrize("raw", [b"", b"{", b"{}", b"unknown", b"{}\n"])
 def test_any_unfinished_publication_marker_prevents_worker_read(bound, raw):
     path = bound.root / metadata.TRANSITION

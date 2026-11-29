@@ -209,11 +209,24 @@ def docker(*args, **kwargs):
     return subprocess.run(["docker", *args], check=True, timeout=900, **kwargs)
 
 
+def image_configs(manifest):
+    """Content identities of the roles across both Docker storage formats."""
+    if manifest.get("format") in (3, 4):
+        return manifest["image_configs"]
+    return manifest["images"]
+
+
 def inspect_images(manifest, *, runner=None):
     runner = runner or docker
     for role, expected in manifest["images"].items():
         output = runner("image", "inspect", expected, capture_output=True).stdout
         info = json.loads(output)[0]
+        if manifest.get("format") in (3, 4):
+            from scripts.release_oci import MANIFEST
+
+            reference = info.get("Descriptor") or {}
+            if reference.get("digest") != expected or reference.get("mediaType") != MANIFEST:
+                raise ReleaseError("Imported OCI role does not have its frozen platform manifest")
         if role in {"gpu_worker", "gpu_task"}:
             from scripts.release_gpu import check_image
 
@@ -392,7 +405,7 @@ def unique_fields(pairs):
     return result
 
 
-def verify_image_archive(path, images, *, frozen_roles=False):
+def verify_image_archive(path, images, *, frozen_roles=False, oci_images=None):
     """Check configs and layers without relying on an existing daemon layer cache."""
     with tarfile.open(path, "r:") as archive:
         members = archive.getmembers()
@@ -454,6 +467,10 @@ def verify_image_archive(path, images, *, frozen_roles=False):
                     raise ReleaseError("Docker layer content differs from its image config")
         if found != set(images.values()) or len(found) != len(images):
             raise ReleaseError("Docker archive image identities differ from the release")
+        if oci_images is not None:
+            from scripts.release_oci import verify_layout
+
+            verify_layout(archive, images, oci_images)
         return configs
 
 
@@ -479,13 +496,15 @@ def verify(directory, expected_sha256):
         manifest = json.loads(path.read_text(), object_pairs_hook=unique_fields)
         if type(manifest) is not dict:
             raise ReleaseError("Release manifest must be an object")
-        gpu = manifest.get("format") == 2
+        gpu = manifest.get("format") in (2, 4)
+        native_oci = manifest.get("format") in (3, 4)
         if (
             set(manifest)
             != {"format", "platform", "source_id", "source_files", "images", "judge", "payloads"}
             | ({"gpu"} if gpu else set())
+            | ({"image_configs"} if native_oci else set())
             or type(manifest["format"]) is not int
-            or manifest["format"] not in {1, 2}
+            or manifest["format"] not in {1, 2, 3, 4}
             or manifest["platform"] != "linux/amd64"
         ):
             raise ReleaseError("Unsupported release format/platform")
@@ -502,13 +521,15 @@ def verify(directory, expected_sha256):
         ):
             raise ReleaseError("Invalid source inventory")
         roles = {"web", "worker"} | ({"gpu_worker", "gpu_task"} if gpu else set())
-        if (
-            type(manifest["images"]) is not dict
-            or set(manifest["images"]) != roles
-            or len(set(manifest["images"].values())) != len(roles)
-            or any(not IMAGE.fullmatch(image) for image in manifest["images"].values())
-        ):
-            raise ReleaseError("Images must be pinned by immutable image ID")
+        for key in ("images", "image_configs") if native_oci else ("images",):
+            references = manifest[key]
+            if (
+                type(references) is not dict
+                or set(references) != roles
+                or len(set(references.values())) != len(roles)
+                or any(not IMAGE.fullmatch(image) for image in references.values())
+            ):
+                raise ReleaseError("Images must be pinned by immutable image ID")
         judge = manifest["judge"]
         if (
             set(judge) != {"backend", "target", "bundle_sha256", "policy_sha256"}
@@ -538,10 +559,14 @@ def verify(directory, expected_sha256):
             capture = validate_metadata(manifest["gpu"], files)
         contents = verify_source(directory / "source.tar.gz", files, capture=capture)
         configs = verify_image_archive(
-            directory / "images.tar", manifest["images"], frozen_roles=gpu
+            directory / "images.tar",
+            image_configs(manifest),
+            frozen_roles=gpu or native_oci,
+            oci_images=manifest["images"] if native_oci else None,
         )
         if gpu:
             verify_contracts(manifest["gpu"], contents)
+        if gpu or native_oci:
             verify_archived_roles(manifest, configs)
     except ReleaseError:
         raise
@@ -553,7 +578,7 @@ def verify(directory, expected_sha256):
 def verify_archived_roles(manifest, configs):
     from scripts.release_gpu import check_image
 
-    for role, image in manifest["images"].items():
+    for role, image in image_configs(manifest).items():
         info = configs[image]
         if info.get("architecture") != "amd64" or info.get("os") != "linux":
             raise ReleaseError("Archived image platform mismatch")
@@ -598,10 +623,12 @@ def main():
             type=Path,
             help="Build the matching GPU release; all five GPU options are required.",
         )
-    for action in ["verify", "load"]:
+    for action in ["verify", "load", "for-containerd"]:
         command = commands.add_parser(action)
         command.add_argument("--release", type=Path, required=True)
         command.add_argument("--sha256", required=True)
+        if action == "for-containerd":
+            command.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
     try:
         if options.action == "build":
@@ -623,6 +650,12 @@ def main():
                 options.output.resolve(),
                 gpu={k: v.absolute() for k, v in gpu.items()} if any(gpu.values()) else None,
             )
+        elif options.action == "for-containerd":
+            from scripts.release_oci import convert
+
+            digest = convert(options.release, options.sha256, options.output)
+            print(f"Release directory: {options.output}")
+            print(f"RELEASE_SHA256={digest}")
         else:
             manifest = verify(options.release, options.sha256)
             if options.action == "load":

@@ -60,7 +60,9 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" \
 
 Docker Engine 29 的全新安装默认使用 containerd 镜像存储，输出会包含 `io.containerd.snapshotter.v1`。切换运行中 daemon 的存储后端会使原后端中的镜像和容器暂时不可见。[Docker 镜像存储说明](https://docs.docker.com/engine/storage/containerd/)。
 
-在实测的 rootless Docker 29.10.1 上，containerd 存储接受了归档，但无法按发布清单中的镜像配置 ID 查到各角色。新的安装目录此时尚未创建。可在独立的私有 rootless daemon 上使用已验证的经典 `fuse-overlayfs` 存储（配置为 `"storage-driver": "fuse-overlayfs"`、`"features": {"containerd-snapshotter": false}`），再将新安装的 `--docker-socket` 指向它。已有站点须沿用原 daemon、原私有目录和数据卷。
+在实测的 rootless Docker 29.10.1 上，containerd 按 OCI manifest 摘要寻址，经典包记录的是配置摘要。新建安装可接收对应的格式 3 或 4 发布包，或先将现有经典包[离线转换为 containerd 发布包](releases.md#containerd-release)。首次准备使用新目录、新发布摘要和目标 daemon 的原 socket。已有站点继续使用原 daemon、原私有目录和数据卷。
+
+需要继续使用经典制品的主机也可为新站点单独运行经典 `fuse-overlayfs` daemon，配置为 `"storage-driver": "fuse-overlayfs"` 和 `"features": {"containerd-snapshotter": false}`。
 
 若这台 Linux 主机已有 rootless Docker、`fuse-overlayfs` 和用户级 systemd 委派，可以按下面的方式为**新安装**启动一套独立 daemon。将 `DOCKER_STORE` 改为有足够空间且长期保留的本地磁盘路径，其父目录应已存在。Docker 的数据目录应放在本地文件系统。[Docker rootless 目录与服务说明](https://docs.docker.com/engine/security/rootless/tips/)。
 

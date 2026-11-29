@@ -1,5 +1,9 @@
 # 变更记录
 
+## Docker containerd 发布包 · 2026-11-29
+
+- 新增离线命令 `scripts/release.py for-containerd`。它为经典 CPU 和四镜像制品生成可按 OCI manifest 摘要导入的独立包，逐角色保留原配置、源码、执行契约及所有镜像层。[转换方法](docs/deployment/releases.md#containerd-release)
+
 ## CUDA 矩阵乘法优化实验 · 2026-11-29
 
 - 新增中英共享内存分块教程和学习路径。学习者在同一矩阵乘法题上编写直接累加与分块内核，检验边缘块、正确性和两次批次计时。[实验说明](docs/cuda-contract.md#matrix-optimization)
