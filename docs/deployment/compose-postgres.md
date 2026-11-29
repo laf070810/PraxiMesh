@@ -24,13 +24,14 @@ SITE="$HOME/praximesh-cpu-site"
 准备核对完整归档、镜像角色、原 daemon 与配置协议，导入固定镜像并生成私有凭据。它不启动服务、不运行评测、不产生 GPU 就绪。完成后返回可直接执行的 `start_command`，并生成固定项目、daemon 和实际配置的 `compose.sh`。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
 <a id="full-site"></a>
-### GPU 0、CPU 与本地 AI 一起启动
+### 在一张空闲 GPU 上启动 CUDA、CPU 与本地 AI
 
-在已确认独占 GPU 0 的主机执行下面一组命令。共享计算节点先按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。`SITE` 指向新安装的持久目录。
+在主机运行 `nvidia-smi -L` 查看各张卡的索引与 UUID，然后用 `nvidia-smi -i 索引 -q -d PIDS` 查看候选卡的完整进程列表。选择本次可独占、进程列表为空的一张。共享计算节点还应按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。`SITE` 指向新安装的持久目录。
 
 ```sh
 SITE="$HOME/praximesh-site"
-GPU_UUID=$(nvidia-smi -i 0 --query-gpu=uuid --format=csv,noheader) &&
+GPU_INDEX=1  # 换成刚确认空闲的物理卡索引
+GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 .venv/bin/python scripts/prepare_compose.py \
   --release "$PWD/var/releases/2026-11-29-attention-selfhost-four-image-1" \
   --sha256 5f1ce326aee5340c78adda4bddb3372258ac118280239dd9c5db68619e301886 \
@@ -40,6 +41,8 @@ sh "$SITE/compose.sh" up --build -d
 ```
 
 浏览器访问 `http://服务器IP:8010/`。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`。单卡启动检查在这台 RTX 3090 上约需 14 分钟。
+
+本次安装持续绑定所选 UUID。重启会复查该卡的占用、隔离和正确性。已有站点换卡涉及持久预约和原 worker 绑定；需要在另一张卡上同时验收时，为该卡准备独立的站点、数据库和端口。
 
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
