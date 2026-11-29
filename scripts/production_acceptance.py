@@ -44,6 +44,8 @@ from scripts.deploy_database import (  # noqa: E402
     web_write_tables,
     worker_privileges,
 )
+from scripts.deploy_web import available_loopback_port as port  # noqa: E402
+from scripts.release import NUMERICAL_CPU_STARTUP_SECONDS  # noqa: E402
 
 POSTGRES = (
     "postgres:17-alpine@sha256:e4cb93687b062cd25a0e8f672d85a7708235009d70d31f8a7698d9370092a9c4"
@@ -65,12 +67,6 @@ def run(*command, env=None, timeout=120, **kwargs):
             (error.stdout or b"") + (error.stderr or b"")
         )
         raise
-
-
-def port():
-    with socket.socket() as connection:
-        connection.bind(("127.0.0.1", 0))
-        return connection.getsockname()[1]
 
 
 def stop(process):
@@ -512,7 +508,7 @@ def main():
             "--memory=512m",
             "--pids-limit=128",
             "--publish",
-            "127.0.0.1::5432",
+            f"127.0.0.1:{port()}:5432",
             "--env",
             "POSTGRES_PASSWORD",
             "--env",
@@ -648,7 +644,13 @@ def main():
         print("Running the real sandbox probes with the restricted worker role", flush=True)
         with (artifacts / "production-sandbox.log").open("wb") as log:
             log.write(
-                run(sys.executable, "manage.py", "sandbox_check", env=worker_env, timeout=300)
+                run(
+                    sys.executable,
+                    "manage.py",
+                    "sandbox_check",
+                    env=worker_env,
+                    timeout=NUMERICAL_CPU_STARTUP_SECONDS,
+                )
             )
         config = temporary / "Caddyfile"
         config.write_text(

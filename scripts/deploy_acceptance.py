@@ -236,7 +236,7 @@ class Rehearsal:
             "--mount",
             f"type=volume,src={self.names['data']},dst=/var/lib/postgresql/data",
             "--publish",
-            "127.0.0.1::5432",
+            f"127.0.0.1:{port()}:5432",
             "--env",
             "POSTGRES_PASSWORD",
             POSTGRES,

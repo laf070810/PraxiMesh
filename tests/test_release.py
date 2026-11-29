@@ -13,6 +13,7 @@ from judge.wasi_policy import TARGET
 from scripts.release import (
     SOURCE_FILES,
     ReleaseError,
+    cpu_startup_seconds,
     identity,
     initial_content_commands,
     sha256,
@@ -20,6 +21,11 @@ from scripts.release import (
     source_archive,
     verify,
 )
+
+
+def test_cpu_startup_observation_uses_frozen_suite():
+    assert cpu_startup_seconds({"source_files": {"judge/wasi_probes.py": "a" * 64}}) == 300
+    assert cpu_startup_seconds({"source_files": {"judge/numpy_probes.py": "b" * 64}}) == 600
 
 
 def test_initial_content_commands_respect_frozen_release_capabilities():

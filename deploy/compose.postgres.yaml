@@ -104,7 +104,7 @@ services:
       test: [CMD, python, -m, core.postgres_selfhost, health]
       interval: 5s
       timeout: 5s
-      start_period: 5m
+      start_period: 10m
       retries: 3
 
 volumes:

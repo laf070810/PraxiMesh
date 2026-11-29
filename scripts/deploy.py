@@ -33,7 +33,7 @@ from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError 
 from scripts.deploy_gpu import GPUDeploymentNode  # noqa: E402
 from scripts.deploy_gpu import configuration as gpu_configuration  # noqa: E402
 from scripts.deploy_proxy import DeploymentProxy, ProxyError  # noqa: E402
-from scripts.release import initial_content_commands, inspect_images, verify  # noqa: E402
+from scripts.release import cpu_startup_seconds, initial_content_commands, inspect_images, verify  # noqa: E402
 
 CONTROL_DIAGNOSTIC_STREAM_BYTES = 64 * 1024
 CONTROL_DIAGNOSTIC_MAX_BYTES = 1024 * 1024
@@ -515,7 +515,7 @@ class Deployment:
         environment = self.environment(generation, role)
         args = self.runtime(generation, role, name) + ["--restart=unless-stopped"]
         if role == "web":
-            args += ["--publish", "127.0.0.1::8000"]
+            args += ["--publish", f"127.0.0.1:{deploy_web.available_loopback_port()}:8000"]
         for key in environment:
             args += ["--env", key]
         command = (
@@ -577,7 +577,7 @@ class Deployment:
         if not initial:
             raise DeploymentError("Candidate worker is missing")
         restart_count = initial["RestartCount"]
-        deadline = time.monotonic() + 300
+        deadline = time.monotonic() + cpu_startup_seconds(generation["manifest"])
         while time.monotonic() < deadline:
             if self.ready(generation):
                 return

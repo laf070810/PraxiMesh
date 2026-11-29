@@ -27,7 +27,7 @@ from scripts.deploy import atomic_json
 from scripts.deploy_database import write_private_backup
 from scripts.deploy_gpu_readiness import FRESH_SECONDS, STARTUP_SECONDS
 from scripts.prepare_compose import publish, read_private
-from scripts.release import sha256
+from scripts.release import cpu_startup_seconds, sha256
 
 STOP_ORDER = ("gpu-worker", "worker", "tutor", "web")
 START_ORDER = ("worker", "gpu-worker", "web", "tutor")
@@ -438,7 +438,11 @@ class SiteMaintenance:
             start = datetime.fromisoformat(info["State"]["StartedAt"].replace("Z", "+00:00"))
             observed[r] = (info["Id"], info["State"]["StartedAt"])
             if r in starts:
-                budget = STARTUP_SECONDS if r == "gpu-worker" else 300
+                budget = (
+                    STARTUP_SECONDS
+                    if r == "gpu-worker"
+                    else cpu_startup_seconds(self.services.release)
+                )
                 elapsed = (datetime.now(UTC) - start).total_seconds()
                 if elapsed < 0:
                     raise UpgradeError("Worker startup time is in the future.")

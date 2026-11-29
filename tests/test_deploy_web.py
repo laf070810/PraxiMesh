@@ -109,7 +109,8 @@ class Host(deploy.Deployment):
             self.container = None
         elif args[0] == "create":
             assert self.container is None and durable["phase"] == "removed"
-            assert "--publish" in args and "127.0.0.1::8000" in args
+            address, published, upstream = args[args.index("--publish") + 1].split(":")
+            assert address == "127.0.0.1" and 0 < int(published) < 65536 and upstream == "8000"
             assert deploy_web.LABEL + "=" + durable["token"] in args
             self.container = self.container_info(durable["token"])
             self.hook("after-create")

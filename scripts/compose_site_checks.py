@@ -9,6 +9,7 @@ from scripts.compose_readiness import worker_evidence
 from scripts.compose_upgrade_resources import UpgradeError, UpgradeResources, locked_directory
 from scripts.deploy_gpu_check import expected_report
 from scripts.deploy_gpu_readiness import STARTUP_SECONDS
+from scripts.release import cpu_startup_seconds
 from scripts.upgrade_compose import run_private_command
 
 # Only these host-selected commands run inside the verified Web image, joined to
@@ -46,7 +47,9 @@ class CandidateChecks:
     def fresh(self, role):
         info = self.check_start(role)
         start = datetime.fromisoformat(info["State"]["StartedAt"].replace("Z", "+00:00"))
-        budget = STARTUP_SECONDS if role == "gpu-worker" else 300
+        budget = (
+            STARTUP_SECONDS if role == "gpu-worker" else cpu_startup_seconds(self.target.release)
+        )
         while True:
             info = self.check_start(role)
             with self.release.database() as db:

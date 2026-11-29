@@ -7,6 +7,7 @@ It does not stop workers, change databases, or decide whether to expose a site.
 import hashlib
 import json
 import re
+import socket
 import uuid
 
 LABEL = "org.praximesh.web-intent"
@@ -16,6 +17,12 @@ TOKEN = re.compile(r"[a-f0-9]{32}")
 
 class WebRecoveryError(RuntimeError):
     pass
+
+
+def available_loopback_port():
+    with socket.socket() as connection:
+        connection.bind(("127.0.0.1", 0))
+        return connection.getsockname()[1]
 
 
 def fingerprint(info):
@@ -210,7 +217,7 @@ def replace(host, generation):
     args = host.runtime(generation, "web", generation["web"]) + [
         "--restart=unless-stopped",
         "--publish",
-        "127.0.0.1::8000",
+        f"127.0.0.1:{available_loopback_port()}:8000",
         "--label",
         LABEL + "=" + value["token"],
     ]

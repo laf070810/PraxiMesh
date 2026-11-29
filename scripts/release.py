@@ -80,6 +80,7 @@ OPTIONAL_SOURCE_FILES = {
 MAX_SOURCE_BYTES = 40 * 1024 * 1024
 MAX_SOURCE_ARCHIVE_BYTES = MAX_SOURCE_BYTES + 4 * 1024 * 1024
 MAX_IMAGE_BYTES = 4 * 1024 * 1024 * 1024
+NUMERICAL_CPU_STARTUP_SECONDS = 600
 HEX = re.compile(r"[a-f0-9]{64}")
 IMAGE = re.compile(r"sha256:[a-f0-9]{64}")
 
@@ -106,6 +107,13 @@ def initial_content_commands(manifest):
             raise ReleaseError("Challenge content requires its reviewed importer")
         commands.append(["challenge_import", "/app/content/challenges.json"])
     return commands
+
+
+def cpu_startup_seconds(manifest):
+    """Observation time for a frozen CPU worker's full suite, independent of learner limits."""
+    if "judge/numpy_probes.py" in manifest.get("source_files", {}):
+        return NUMERICAL_CPU_STARTUP_SECONDS
+    return 300
 
 
 def sha256(path):

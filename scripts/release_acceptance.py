@@ -23,8 +23,14 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from scripts.production_acceptance import POSTGRES, Client, database_roles  # noqa: E402
-from scripts.release import docker, initial_content_commands, inspect_images, verify  # noqa: E402
+from scripts.production_acceptance import POSTGRES, Client, database_roles, port  # noqa: E402
+from scripts.release import (  # noqa: E402
+    cpu_startup_seconds,
+    docker,
+    initial_content_commands,
+    inspect_images,
+    verify,
+)
 from tests.browser_runtime import preflight  # noqa: E402
 
 
@@ -191,7 +197,7 @@ def main():
                 "--mount",
                 f"type=volume,src={data_volume},dst=/var/lib/postgresql/data",
                 "--publish",
-                "127.0.0.1::5432",
+                f"127.0.0.1:{port()}:5432",
                 "--env",
                 "POSTGRES_PASSWORD",
                 "--env",
@@ -265,7 +271,7 @@ def main():
             [
                 *runtime_args(web, ingress, "512m", 64),
                 "--publish",
-                "127.0.0.1::8000",
+                f"127.0.0.1:{port()}:8000",
                 *env_flags(web_config),
                 manifest["images"]["web"],
             ],
@@ -297,7 +303,7 @@ def main():
         )
         base = f"http://127.0.0.1:{web_port}"
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-        deadline = time.monotonic() + 300
+        deadline = time.monotonic() + cpu_startup_seconds(manifest)
         while time.monotonic() < deadline:
             for name in [web, worker]:
                 running = docker(

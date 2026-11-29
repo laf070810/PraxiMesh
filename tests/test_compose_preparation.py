@@ -1,5 +1,6 @@
 """Real private files, original locks, immutable sources and role separation."""
 
+import hashlib
 import json
 import os
 import sys
@@ -19,6 +20,25 @@ from scripts.prepare_compose import (
     publish,
     sources,
 )
+
+
+def test_only_reviewed_cpu_start_period_templates_are_interchangeable(tmp_path, monkeypatch):
+    name = "deploy/compose.postgres.yaml"
+    files = {
+        path: hashlib.sha256((prepare_compose.ROOT / path).read_bytes()).hexdigest()
+        for path in prepare_compose.COMPATIBLE_FILES
+    }
+    now = (prepare_compose.ROOT / name).read_bytes()
+    old = now.replace(b"start_period: 10m", b"start_period: 5m")
+    assert {files[name], hashlib.sha256(old).hexdigest()} == prepare_compose.CPU_STARTUP_TEMPLATES
+    monkeypatch.setattr(prepare_compose, "verify", lambda *_: {"source_files": files})
+    monkeypatch.setattr(prepare_compose, "verify_source", lambda *_, **__: {})
+    for digest in prepare_compose.CPU_STARTUP_TEMPLATES:
+        files[name] = digest
+        prepare_compose.frozen_release(tmp_path, "a" * 64)
+    files[name] = hashlib.sha256(now.replace(b"read_only: true", b"read_only: false")).hexdigest()
+    with pytest.raises(ValueError, match="protocol"):
+        prepare_compose.frozen_release(tmp_path, "a" * 64)
 
 
 @pytest.mark.parametrize("existing", [False, True])

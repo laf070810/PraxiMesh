@@ -97,6 +97,8 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
 
 ## 启动与同版本管理
 
+含 NumPy 的新版 CPU worker 需要通过 140 项自检。新模板为 CPU 启动预留 10 分钟，进度可用 `sh "$SITE/compose.sh" logs -f worker` 查看。GPU 的 24 项自检独立进行。Web 的 `/health/` 分别报告两类评测的可用性。[实际启动时间与运行契约](../adr/103-numpy-wasi-functions.md)。
+
 例如安装目录为 `/absolute/path/to/new-installation`：
 
 ```sh

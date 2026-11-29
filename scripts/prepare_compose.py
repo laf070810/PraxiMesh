@@ -47,6 +47,13 @@ COMPATIBLE_FILES = (
     "compose.ai.yaml",
 )
 
+# These two reviewed templates differ only in the CPU worker's startup grace.
+# Existing installations continue to render the exact file in their archive.
+CPU_STARTUP_TEMPLATES = {
+    "0b937c71bbde30027244e31438f3f886f9f66ecb849043184ae208e19f2b98d3",
+    "794fe11438ffd0b04533642a62a3da918870e8b5950d783ca5513fe16a1be084",
+}
+
 
 class FrozenImageUnavailable(ValueError):
     """The daemon cannot inspect an immutable role image after archive import."""
@@ -107,9 +114,10 @@ def frozen_release(path, digest):
         raise ValueError("Release must use its original canonical absolute directory")
     release = verify(path, digest)
     for name in COMPATIBLE_FILES:
-        if (
-            release["source_files"].get(name)
-            != hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+        archived = release["source_files"].get(name)
+        current = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+        if archived != current and not (
+            name == "deploy/compose.postgres.yaml" and {archived, current} <= CPU_STARTUP_TEMPLATES
         ):
             raise ValueError("Frozen release does not implement this Compose preparation protocol")
     contents = verify_source(
