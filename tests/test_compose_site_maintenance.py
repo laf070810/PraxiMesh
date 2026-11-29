@@ -1,8 +1,10 @@
 import fcntl
+import hashlib
 import json
 import os
 import subprocess
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +14,69 @@ from scripts.compose_site_maintenance import SiteMaintenance
 from scripts.compose_site_services import SiteServices
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy import Deployment
-from scripts.prepare_compose import compose_launcher
+from scripts.prepare_compose import compose_launcher, previous_launchers
+
+
+def test_previous_launchers_recognize_only_the_original_generation_contracts():
+    state = Path("/private/original")
+    saved = {
+        "socket": "/run/user/1000/px/docker.sock",
+        "gpu": None,
+        "bootstrap": {"instance": "c01234"},
+    }
+    generation = {"project": "px-c01234-next", "model": state / "generations/next/compose.json"}
+
+    # Digests of the unguarded initial, marker-only, and generation-checked scripts
+    # rendered by the previously shipped controller. A later generation was always guarded.
+    def digests(**options):
+        return {
+            hashlib.sha256(value).hexdigest()
+            for value in previous_launchers(saved, state, **options)
+        }
+
+    assert digests() == {
+        "227c5bd5c1f1143aacff1cb3e3cb5bc67cbdd5fe7c199fa4b204cc1361852d69",
+        "780f1c1eb110890c33defc86e500d99eb881a44687e6a6297fdc7f677f6f4084",
+        "88701ddaf7dc3eecb87350301e995e33df0cd8d0c91f473fd1e7bf6d194cd09e",
+    }
+    assert digests(**generation) == {
+        "53a1e9c9924c530f3f3f976a09033f7023b424e20e5f3b99109c1602835b6a0a",
+        "6171f3c0c40a9b30e9204701de4a1a0440751deac15a06d58e3528433f663865",
+    }
+
+
+def test_launcher_build_plugins_use_the_site_client_and_socket(tmp_path):
+    state = tmp_path / "private site"
+    state.mkdir(mode=0o700)
+    (state / "prepare.lock").touch(mode=0o600)
+    saved = {"socket": "/private/socket with space", "bootstrap": {"instance": "cx"}, "gpu": None}
+    docker = tmp_path / "docker"
+    docker.write_text(
+        "#!/bin/sh\n"
+        'printf "%s\\n" "$DOCKER_CONFIG" "$DOCKER_HOST" "${DOCKER_CONTEXT-unset}" '
+        '"${BUILDX_CONFIG-unset}" "${BUILDX_BUILDER-unset}" "${BUILDKIT_HOST-unset}"\n'
+    )
+    docker.chmod(0o700)
+    result = subprocess.run(
+        ["sh", "-s"],
+        input=compose_launcher(saved, state, guarded=True),
+        env={
+            "PATH": str(tmp_path) + ":" + os.environ["PATH"],
+            "DOCKER_CONFIG": "/caller/client",
+            "DOCKER_HOST": "unix:///caller/socket",
+            "DOCKER_CONTEXT": "other-context",
+            "BUILDX_CONFIG": "/caller/buildx",
+            "BUILDX_BUILDER": "other-builder",
+            "BUILDKIT_HOST": "unix:///caller/buildkit",
+        },
+        capture_output=True,
+        check=True,
+    )
+    assert result.stdout.decode().splitlines() == [
+        str(state / "docker-client"),
+        "unix:///private/socket with space",
+        *(["unset"] * 4),
+    ]
 
 
 def test_guarded_launcher_checks_original_lock_and_persistent_marker_for_ordinary_commands(

@@ -422,7 +422,14 @@ def compose_command(saved, state, *, project=None, model=None):
 
 
 def compose_launcher(
-    saved, state, *, guarded=False, project=None, model=None, verify_selection=True
+    saved,
+    state,
+    *,
+    guarded=False,
+    project=None,
+    model=None,
+    verify_selection=True,
+    scope_client=True,
 ):
     command = compose_command(saved, state, project=project, model=model)
     guard = ""
@@ -445,7 +452,30 @@ def compose_launcher(
                 condition
                 + " || { echo 'Compose release changed; use the current installation launcher' >&2; exit 1; }\n"
             )
-    return ("#!/bin/sh\nset -eu\n" + guard + "exec " + shlex.join(command) + ' "$@"\n').encode()
+    environment = ""
+    if scope_client:
+        # Compose may spawn Buildx. Its registry and builder selection must use
+        # the same private client and daemon as the top-level Docker command.
+        environment = (
+            "unset DOCKER_CONTEXT BUILDX_CONFIG BUILDX_BUILDER BUILDKIT_HOST\n"
+            f"export DOCKER_CONFIG={shlex.quote(str(state / 'docker-client'))}\n"
+            f"export DOCKER_HOST={shlex.quote('unix://' + str(saved['socket']))}\n"
+        )
+    return (
+        "#!/bin/sh\nset -eu\n" + guard + environment + "exec " + shlex.join(command) + ' "$@"\n'
+    ).encode()
+
+
+def previous_launchers(saved, state, *, project=None, model=None):
+    """Exact historical bytes recognized for this installation and generation."""
+    options = {"project": project, "model": model, "scope_client": False}
+    versions = {
+        compose_launcher(saved, state, guarded=True, **options),
+        compose_launcher(saved, state, guarded=True, verify_selection=False, **options),
+    }
+    if model is None or model == state / "compose.json":
+        versions.add(compose_launcher(saved, state, **options))
+    return versions
 
 
 def validate_site_options(options):
@@ -575,10 +605,7 @@ def prepare(options):
             from scripts.compose_site_services import replace_private
 
             old = read_private(state / "compose.sh")
-            if old in (
-                compose_launcher(saved, state),
-                compose_launcher(saved, state, guarded=True, verify_selection=False),
-            ):
+            if old in previous_launchers(saved, state):
                 replace_private(state / "compose.sh", old, launcher)
         publish(state / "compose.sh", launcher)
         if not completed:

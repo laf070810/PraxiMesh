@@ -25,6 +25,8 @@ SITE="$HOME/praximesh-cpu-site"
 
 首次使用 `--ai` 会编译固定版本的 llama.cpp，并下载约 640 MB 的 Qwen 模型。若网络需要代理，在运行启动命令的终端导出 `HTTPS_PROXY`，按需设置 `HTTP_PROXY`、`ALL_PROXY`、`NO_PROXY` 或对应小写变量。一键入口只把已设置的变量名交给 tutor 的构建步骤，Docker 在构建时取值。运行容器和私有 Compose 模型均不保存这些值。代理地址需要能从构建容器访问。[Docker 构建代理说明](https://docs.docker.com/build/building/variables/#proxy-arguments)
 
+若构建本地 AI 时，拉取公开的 Python 基础镜像报 `401 Unauthorized: personal access token is expired`，使用当前仓库的 `start_compose.py`，对原安装目录重复原启动命令。准备工具会核对旧启动脚本的完整内容，再为同一站点更新脚本。Compose 及其调用的 Buildx 使用站点自己的 Docker 客户端目录和 socket。维护者原有的 Docker 登录与其他站点可以继续使用。[Docker 客户端配置](https://docs.docker.com/reference/cli/docker/) · [Buildx 配置与构建器选择](https://docs.docker.com/build/building/variables/)
+
 如需先准备再启动，使用 `scripts/prepare_compose.py` 并显式提供发布目录、摘要、状态目录和 Docker socket。它核对完整归档、镜像角色、原 daemon 与配置协议，生成私有凭据及固定项目的 `compose.sh`。返回的 `start_command` 可在准备后单独执行。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
 <a id="full-site"></a>

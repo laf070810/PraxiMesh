@@ -31,6 +31,7 @@ from scripts.prepare_compose import (
     gpu_configuration,
     gpu_worker_settings,
     installation_files,
+    previous_launchers,
     read_private,
     resolved_model,
     sources,
@@ -146,17 +147,10 @@ class SiteServices:
         self.guarded = compose_launcher(
             saved, state, guarded=True, project=self.project, model=self.model_file
         )
-        previous = compose_launcher(
-            saved,
-            state,
-            guarded=True,
-            project=self.project,
-            model=self.model_file,
-            verify_selection=False,
+        self.launchers = previous_launchers(
+            saved, state, project=self.project, model=self.model_file
         )
-        self.launchers = {self.guarded, previous}
-        if not generation:
-            self.launchers.add(compose_launcher(saved, state))
+        self.launchers.add(self.guarded)
         if check_launcher and read_private(state / "compose.sh") not in self.launchers:
             raise UpgradeError("The original Compose launcher changed.")
 
