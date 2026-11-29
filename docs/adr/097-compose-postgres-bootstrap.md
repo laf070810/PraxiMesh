@@ -19,3 +19,5 @@
 2026-11-30，固定版本站点新增 `scripts/start_compose.py` 作为日常启动入口。新站按所选 daemon 的存储类型和 GPU 选项选择固定清单，已有站点读取原安装或已切换的当前代。两者均经过原有完整制品和安装核对，再调用生成的私有启动器。准备与启动各保留单独入口；运行状态可在站点的 `/health/` 查看。[设计说明](../rfcs/042-complete-gpu-compose-site.md) · [运行方法](../deployment/compose-postgres.md#full-site)
 
 站点启动脚本同时通过 Docker CLI 参数和子进程环境指定同一私有客户端目录与本地 socket，使 Compose 调用的 Buildx 也沿用这两项配置。原维护锁和代际指针检查先于 Docker 调用。重跑准备时，仅识别本安装或当前代过去实际生成的完整脚本字节，核对后原子替换。该变更不需要重发应用镜像。[冷构建与重试](../deployment/compose-postgres.md#首次准备)
+
+准备工具解析 Compose 配置以及维护工具为新版构建 tutor 镜像时，命令在各自的临时私有客户端目录运行。两者均将该目录及经核验的 daemon socket 传给插件子进程。实际维护构建通过完整镜像 ID 与自有标签核对，并清理了测试标签。

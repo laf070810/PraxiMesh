@@ -26,6 +26,7 @@ from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy_gpu_config import require_removed_journal
 from scripts.deploy_gpu_readiness import archived_artifacts, require_published_artifacts
 from scripts.prepare_compose import (
+    compose_client_environment,
     compose_launcher,
     frozen_release,
     gpu_configuration,
@@ -52,7 +53,7 @@ def command(engine, args, timeout, *, data=None):
             input=data,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
-            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+            env=compose_client_environment(client, engine.path),
             timeout=timeout,
         )
         engine.check_socket()

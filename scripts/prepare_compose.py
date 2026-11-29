@@ -167,11 +167,21 @@ def sources(directory, contents, *, existing):
         raise ValueError("Unexpected files appeared in the frozen source directory")
 
 
+def compose_client_environment(client, socket_path):
+    """Make Docker subcommands and their plugins address the same private daemon."""
+    return {
+        "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+        "LC_ALL": "C.UTF-8",
+        "DOCKER_CONFIG": str(client),
+        "DOCKER_HOST": "unix://" + str(socket_path),
+    }
+
+
 def image_operation(engine, *arguments, timeout=300):
     with tempfile.TemporaryDirectory(prefix="px-compose-client-") as client:
         result = subprocess.run(
             ["docker", "--config", client, "--host", "unix://" + str(engine.path), *arguments],
-            env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C.UTF-8"},
+            env=compose_client_environment(client, engine.path),
             capture_output=True,
             timeout=timeout,
         )

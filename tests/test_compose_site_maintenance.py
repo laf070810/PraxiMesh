@@ -11,10 +11,40 @@ import pytest
 
 from scripts.compose_readiness import worker_evidence
 from scripts.compose_site_maintenance import SiteMaintenance
-from scripts.compose_site_services import SiteServices
+from scripts.compose_site_services import SiteServices, command
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy import Deployment
-from scripts.prepare_compose import compose_launcher, previous_launchers
+from scripts.prepare_compose import compose_launcher, image_operation, previous_launchers
+
+
+@pytest.mark.parametrize("maintenance", [False, True])
+def test_preparation_and_maintenance_pin_plugin_environment(tmp_path, monkeypatch, maintenance):
+    engine = SimpleNamespace(path=tmp_path / "docker.sock", check_socket=lambda: None)
+    monkeypatch.setenv("DOCKER_CONFIG", "/caller/client")
+    monkeypatch.setenv("BUILDX_CONFIG", "/caller/buildx")
+    monkeypatch.setenv("BUILDKIT_HOST", "unix:///caller/buildkit")
+
+    def check(args, *, env, **kwargs):
+        assert Path(env["DOCKER_CONFIG"]).is_dir()
+        assert args[:5] == [
+            "docker",
+            "--config",
+            env["DOCKER_CONFIG"],
+            "--host",
+            env["DOCKER_HOST"],
+        ]
+        assert (
+            env["DOCKER_CONFIG"] != "/caller/client"
+            and env["DOCKER_HOST"] == f"unix://{engine.path}"
+        )
+        assert "BUILDX_CONFIG" not in env and "BUILDKIT_HOST" not in env
+        return SimpleNamespace(returncode=0, stdout=b"ok")
+
+    monkeypatch.setattr(subprocess, "run", check)
+    if maintenance:
+        assert command(engine, ["build", "--help"], 30) == b"ok"
+    else:
+        assert image_operation(engine, "compose", "version").stdout == b"ok"
 
 
 def test_previous_launchers_recognize_only_the_original_generation_contracts():
