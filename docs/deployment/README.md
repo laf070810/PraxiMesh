@@ -49,7 +49,9 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 协调器在维护窗口排空任务、备份/恢复到候选库、迁移、验证真实正确与错误提交，再开放服务。升级期间会返回维护页；候选可能接收用户写入后，恢复保留当前库，避免回退旧快照丢失新写入或恢复已删除账号。
 
-新站按 Docker 存储及是否启用 CUDA 自动选择推荐包。新站包含 63 个双语知识节点、29 道双语题及只读队列指标。经典和 containerd 四镜像包均已在 GPU 1 完成两道 CUDA 题的普通提交和两种矩阵乘法实现的私有计时比较。两次启动前故障及原站点恢复均有记录。GitHub 托管 runner 运行应用与 WASI 检查。从 GitHub 操作长期站点时，需要在受信运维仓库接入专用部署 runner。目标主机的证书续期、容量和常驻服务仍需现场验收。公开运营和项目许可证由维护者后续确定。[制品与实测范围](../acceptance-compose-postgres.md#current-package)、[CI 与部署 runner](ci.md)。
+一键启动工具按 Docker 镜像存储和所选评测类型为新站选择推荐包。发布记录列出四种包的目录、摘要、CPU 版旧站升级结果，以及 CUDA 版在真实单卡上的评测和恢复情况。CPU 与 CUDA 的可用状态可从站点健康接口查询。[推荐版本与实测范围](../acceptance-compose-postgres.md#current-package) · [评测状态与运维指标](operations.md#problem-readiness)
+
+GitHub 托管 runner 已运行应用与 WASI 检查。从 GitHub 操作长期站点时，还需要在受信运维仓库接入专用部署 runner，并在目标主机验证证书续期、容量及常驻服务。公开运营和项目许可证由维护者后续确定。[CI 与部署 runner](ci.md) · [长期站点待验收事项](../requirements.md#remaining-gates)
 
 <a id="development"></a>
 
