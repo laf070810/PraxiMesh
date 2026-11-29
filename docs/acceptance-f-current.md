@@ -4,11 +4,21 @@
 
 **实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
 
+<a id="attention-upgrade"></a>
+
+## 旧 F 到 NumPy 交付版本
+
+2026-11-29 在独立临时站点运行了冻结的 F Web 和 worker，随后通过公开发布命令升级到 `e20d5f3` 的 CPU 包。原 F 清单为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标目录和摘要见 [CPU 安装](deployment/compose-postgres.md#首次准备)。
+
+复制核对覆盖 58 张表、553 条记录和 33 个序列。目标实际执行 GPU 资源、GPU 准入环境、NumPy worker 能力、成绩分享范围四项新增迁移。原会话、私有课程与计划、题目反馈、CPU 成绩与预约、令牌幂等重放及 `sequential-v1` 分享范围均保留。升级沿用原目录，GPU 设备表为空。通过 HTTPS 浏览器检查、新正式提交和账号删除后，临时数据库卷、网络与进程均已清理。
+
+早期一次并行演练在候选 CPU 启动超时后正常回退。另一次使用原 F 时，Agent 自检达到限额，启动被拒绝。上述通过记录来自单独运行的完整升级，沿用原 F 镜像、启动自检和执行限额。[运行命令](deployment/production.md#f-current-upgrade)。
+
 <a id="runner-upgrade"></a>
 
 ## 11 月 29 日交付包与部署 runner 命令
 
-原 F 清单摘要为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标为源提交 `d95a8bc` 的 CPU 包，清单摘要为 `dd83a29a2c51a68badb4286c17f8f3778bedb2af58bfc3920f4a51e50fc8ef17`。两代应用使用各自的原镜像、真实 PostgreSQL、HTTPS 代理及 WASI worker。[发布目录](acceptance-compose-postgres.md#current-package)。
+原 F 清单摘要为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标为源提交 `d95a8bc` 的 CPU 包，清单摘要为 `dd83a29a2c51a68badb4286c17f8f3778bedb2af58bfc3920f4a51e50fc8ef17`。两代应用使用各自的原镜像、真实 PostgreSQL、HTTPS 代理及 WASI worker。[发布目录](acceptance-compose-postgres.md#catalog-performance-package)。
 
 在临时挂载命名空间中准备工作流指定的 `/srv/praximesh/` 路径，按 `deploy.yml` 中的原始 shell 依次执行 `status`、首次 `apply`、升级 `apply`、`status`、`recover` 和最后的 `status`。首次安装发布旧 F 目录，升级保留该目录。预检也实际拒绝了无效操作与无效发布摘要。此次由本机执行命令，GitHub 远程派单要在注册后的目标节点另行验收。[部署 runner 手册](deployment/ci.md)。
 

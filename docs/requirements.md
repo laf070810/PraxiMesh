@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。当前源码的新安装提供 27 道 CPU 题和 2 道 CUDA 题。已验收的旧四镜像包 `d95a8bc` 提供 26 道 CPU 题和相同的两道 CUDA 题。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
+更新于 2026-11-29。维护者选择先交付自部署版本，公开运营与许可证稍后确定。交付源码 `e20d5f3` 的新安装提供 27 道 CPU 题和 2 道 CUDA 题。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[当前发布包](acceptance-compose-postgres.md#current-package)、[阶段 F 与 E→F 升级](acceptance-f.md)、[阶段 E](acceptance-e.md)、[阶段 D](acceptance-d.md)、[阶段 A](acceptance.md)、[架构设计](rfcs/006-complete-product.md)、[专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)。
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -10,9 +10,9 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 | --- | --- | --- |
 | R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | 阶段 A 已验证；D 补全题型及环境/库/资源筛选，E 扩充为七类；PG、HTTPS 与固定镜像浏览器已验证 |
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
-| R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | 原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
+| R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 当前 29 题、206 个用例、79 个针对性错解。含原有 [26 道 CPU 题](acceptance-e.md)、[NumPy Attention](acceptance-numpy-attention.md)及[两道硬件验收的 CUDA 题](acceptance-compose-postgres.md#gpu-compose)。默认发布锁定完整内容包摘要 |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 当前冻结包通过[完整 Compose 单卡站点与备份恢复](acceptance-compose-postgres.md#current-package)。源提交 `d95a8bc` 的[托管应用与完整 WASI 检查](acceptance-hosted-ci.md)通过，含故障和中断恢复。工作流的发布命令已在本地 HTTPS 站点完成[旧 F→当前 CPU 与原库恢复](acceptance-f-current.md#runner-upgrade)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 当前发布包、GPU/CPU/AI 与备份恢复按版本记录在[整站验收](acceptance-compose-postgres.md#current-package)。交付 CPU 包已通过[真实 F 升级](acceptance-f-current.md#attention-upgrade)。托管检查与部署命令见 [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | B1 已实现并通过 PG/WASI、浏览器与镜像升级验证 |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
@@ -61,7 +61,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 - 2026-11-29 R-02/06/08/16。PRD §2.2 B 的 Attention 学习流程接入真实 NumPy/WASI：使用两个公开例子和五个受保护例子验证参考实现，四个错解分别在形状、归一化方向、缩放或数值稳定性上失败。旧 WASI 运行包保留原题能力。[数值契约](adr/103-numpy-wasi-functions.md)。
 - 2026-11-29 R-09/16。独立 Compose 的公开升级命令已用冻结四镜像包从 `7a12f93` 切到 `d95a8bc`。原地址、原会话、真实 CPU/CUDA 正误评测及本地 AI 通过；两次 SIGKILL 后保留原 worker 和在目标库上完成的账号删除。另一个 CPU 站点通过真实新增索引升级，失败迁移可恢复旧库并继续提交。[原站点维护与切换](acceptance-compose-postgres.md#compose-site-upgrade)。
 - 2026-11-29 R-09。PostgreSQL Compose 已提供跨版本数据库副本迁移命令。相同 schema、实际新增索引、原子迁移失败与错站拒绝均已在冻结镜像上实测。原会话和草稿在目标版本可读写，原备份保留。[副本升级验收](acceptance-compose-postgres.md#upgrade-copy)。
-- 2026-11-29 R-02/09/16：题卡渲染改为公开摘要投影，真实八客户端浏览 p95 从 1.2603 秒降至 0.1768 秒。修复提交 `d95a8bc` 的冻结制品完成两次 24 项 GPU 自检、两题 API、本地模型、在线数据库备份实际恢复、原卷重建及重建后正式提交。当前制品与旧版的结果各自保留。[当前制品](acceptance-compose-postgres.md#current-package)、[HTTPS 负载](acceptance-hosted-ci.md)。
+- 2026-11-29 R-02/09/16：题卡渲染改为公开摘要投影，真实八客户端浏览 p95 从 1.2603 秒降至 0.1768 秒。修复提交 `d95a8bc` 的冻结制品完成两次 24 项 GPU 自检、两题 API、本地模型、在线数据库备份实际恢复、原卷重建及重建后正式提交。当前制品与旧版的结果各自保留。[当前制品](acceptance-compose-postgres.md#catalog-performance-package)、[HTTPS 负载](acceptance-hosted-ci.md)。
 - 2026-11-29 R-09/16：默认 28 题的新版四镜像站点通过两次独占 GPU 完整启动、公开验收 CLI、普通 CPU/GPU 提交、本地 AI、原暂停恢复和离线关闭。独立恢复的 PostgreSQL 物理备份与原库 55 张业务表、575 条记录、33 个序列相同；站点接替、独立 Compose 跨版本维护和目标 runner 仍待完成。[整站](acceptance-compose-postgres.md#default-catalog-site)与[备份恢复演练](acceptance-compose-postgres.md#physical-backup)。
 - 同批 CPU 包从原 F 版本完成真实两代 HTTPS/WASI 升级。58 张表的 550 条记录及 33 个序列通过复制核对，原目录、私有数据与成绩保留。三个新增迁移、升级后新提交、权限与清理通过。[旧 F 整站升级](acceptance-f-current.md)。
 

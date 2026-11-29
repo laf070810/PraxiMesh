@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-11-29。[当前自部署制品](#current-package)包含 26 道 CPU 题与 2 道 CUDA 题，已通过 GPU、CPU 与本地 AI 整站启动、原卷重建、正式提交和 PostgreSQL 备份恢复。以下保留各版本独立结果、11 月 16 日遇到外部占用的原站点及 11 月 29 日的复查。独立临时站点也已通过[维护窗口内的跨版本切换和中断恢复](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-11-29。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 ## 11 月 29 日复查
 
@@ -22,9 +22,19 @@
 
 <a id="current-package"></a>
 
+## 含 NumPy Attention 的自部署制品
+
+交付源码为 `e20d5f356a2c3f68ff2775eb139d8a6f4159a203`。CPU 与四镜像包中的 1,080 个源码文件逐一对应 Git，源码 ID 为 `36ac9006e7b13699ffe7ba2568d844982626eab89d1847065facda10f64acd4e`。两包使用相同的 Web、CPU worker 及 WASI 运行库。发布目录、核验摘要和启动命令集中在[CPU 安装](deployment/compose-postgres.md#首次准备)和[单卡全功能安装](deployment/compose-postgres.md#full-site)。
+
+交付运行库含 558 个基础标准库模块及其字节码，数值题使用独立的 CPython 3.15.2 与 NumPy 2.5.4。140 项真实启动检查与 63 项 Agent、数值练习回归通过。四镜像包还通过 10 项无设备 worker 检查。[Attention 做题流程](acceptance-numpy-attention.md)。
+
+同一目录的首轮整站演练使用 `1b003d2`。RTX 3090 在重建前后各完成 24 项启动检查。两道 CUDA 题共有 12 项公开接口检查和 2 次跨账号正式提交。CPU、NumPy 浏览器、本地 AI 和备份恢复通过。原卷重建后，55 张业务表、33 个序列、私有会话、草稿及下架记录保留。再次通过原账号的 CPU 和 CUDA 提交，随后停止相应 worker，提交均返回 503。清理后 GPU 0 完整进程清单为空。
+
+<a id="catalog-performance-package"></a>
+
 ## 题库性能修复后的自部署制品
 
-当前制品来自 `d95a8bc491da774058731926c1d073565689e85f`。1,052 个归档文件逐字节匹配 Git，source ID 为 `ef021effa584c71670de100e232acdd529201ff4331342c9921085e95dcf4bc0`。该版本修正题库与学习路径渲染时重复计算 CUDA 参考结果的问题。[HTTPS 并发验收](acceptance-hosted-ci.md)。
+此前的制品来自 `d95a8bc491da774058731926c1d073565689e85f`。1,052 个归档文件逐字节匹配 Git，source ID 为 `ef021effa584c71670de100e232acdd529201ff4331342c9921085e95dcf4bc0`。该版本修正题库与学习路径渲染时重复计算 CUDA 参考结果的问题。[HTTPS 并发验收](acceptance-hosted-ci.md)。
 
 | 新建站点所需的服务 | 本机发布目录 | `release.json` SHA-256 |
 | --- | --- | --- |

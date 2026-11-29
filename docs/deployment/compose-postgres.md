@@ -8,13 +8,14 @@
 
 准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
 
-本机的冻结制品保存在 `var/releases/`，Git 克隆只提供源码。在另一台主机安装时，复制选定发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`，用独立确认的清单摘要执行准备命令。自行构建的步骤见[发布指南](releases.md)。
+本机的冻结制品保存在 `var/releases/`。下面两组命令使用提交 `e20d5f3` 的 CPU 包和四镜像包。Git 克隆提供源码，在另一台主机安装时，复制所选发布目录中的 `release.json`、`source.tar.gz` 和 `images.tar`。自行构建时使用本次构建的目录和摘要。[发布指南](releases.md)。
 
 ```sh
+SITE="$HOME/praximesh-cpu-site"
 .venv/bin/python scripts/prepare_compose.py \
-  --release /absolute/path/to/verified-release \
-  --sha256 VERIFIED_RELEASE_JSON_SHA256 \
-  --state /absolute/path/to/new-installation \
+  --release "$PWD/var/releases/2026-11-29-attention-selfhost-cpu-1" \
+  --sha256 87c7987b5ef66ab34d75526825011316aa69a03870250e6db910ecbceaf73ecb \
+  --state "$SITE" \
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}"
 ```
 
@@ -25,18 +26,20 @@
 <a id="full-site"></a>
 ### GPU 0、CPU 与本地 AI 一起启动
 
-将四镜像发布包的绝对路径与已核验的摘要放入 `RELEASE` 和 `RELEASE_SHA256`，在已确认独占 GPU 0 的主机执行下面一组命令。`SITE` 指向新安装的持久目录。已有本仓库本地制品时可查[发布目录与摘要](../acceptance-compose-postgres.md#current-package)。
+在已确认独占 GPU 0 的主机执行下面一组命令。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。`SITE` 指向新安装的持久目录。
 
 ```sh
 SITE="$HOME/praximesh-site"
 GPU_UUID=$(nvidia-smi -i 0 --query-gpu=uuid --format=csv,noheader) &&
 .venv/bin/python scripts/prepare_compose.py \
-  --release "$RELEASE" --sha256 "$RELEASE_SHA256" --state "$SITE" \
+  --release "$PWD/var/releases/2026-11-29-attention-selfhost-four-image-1" \
+  --sha256 5f1ce326aee5340c78adda4bddb3372258ac118280239dd9c5db68619e301886 \
+  --state "$SITE" --port 8010 --postgres-port 15432 \
   --docker-socket "${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" --gpu "$GPU_UUID" --ai &&
 sh "$SITE/compose.sh" up --build -d
 ```
 
-已有另一个站点占用 8000 端口时，在上面的准备命令加入 `--port 8010`，然后访问 `http://服务器IP:8010/health/`。页面能打开后，分别查看 `evaluation` 和 `gpu_evaluation`；当前已实测制品的单卡启动检查在本机约需 14 分钟。
+浏览器访问 `http://服务器IP:8010/`。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`。单卡启动检查在这台 RTX 3090 上约需 14 分钟。
 
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
