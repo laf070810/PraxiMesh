@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime
 
 from scripts.compose_upgrade_resources import UpgradeError
+from scripts.deploy_database import cpu_worker_published
 from scripts.deploy_gpu_readiness import FRESH_SECONDS
 
 
@@ -21,18 +22,8 @@ def worker_evidence(services, role, info, db, database, token):
             f"wasi:{judge['bundle_sha256']}:{judge['policy_sha256']}".encode()
         ).hexdigest()
         with db.connection(database) as c:
-            row = c.execute(
-                "SELECT ready,checked_at,statement_timestamp(),fingerprint FROM core_workerhealth WHERE id=%s",
-                (info["Config"]["Hostname"],),
-            ).fetchone()
-        if (
-            row
-            and row[0]
-            and started <= row[1] <= row[2]
-            and (row[2] - row[1]).total_seconds() < FRESH_SECONDS
-            and row[3] == fingerprint
-        ):
-            return info["Id"], state["StartedAt"], fingerprint
+            if cpu_worker_published(c, info["Config"]["Hostname"], started, fingerprint):
+                return info["Id"], state["StartedAt"], fingerprint
         return None
     snap = db.gpu_worker_snapshot(database, token, services.saved["gpu"])
     device = snap["device"]

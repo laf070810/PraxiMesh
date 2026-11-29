@@ -19,6 +19,8 @@ from core.resources import (
 )
 from judge.results import LABELS
 
+CPU_HEARTBEAT_CLOCK_SKEW = timedelta(seconds=5)
+
 
 class AdmissionError(ValueError):
     def __init__(self, message, status=503):
@@ -38,16 +40,22 @@ def configured_fingerprint():
     ).hexdigest()
 
 
-def worker_available(*, numpy_required=False):
-    return (
-        settings.JUDGE_ENABLED
-        and WorkerHealth.objects.filter(
-            ready=True,
-            checked_at__gte=timezone.now() - timedelta(seconds=30),
-            fingerprint=configured_fingerprint(),
-            **({"numpy_ready": True} if numpy_required else {}),
-        ).exists()
+def fresh_cpu_workers(fingerprint):
+    now = timezone.now()
+    return WorkerHealth.objects.filter(
+        ready=True,
+        fingerprint=fingerprint,
+        checked_at__range=(now - timedelta(seconds=30), now + CPU_HEARTBEAT_CLOCK_SKEW),
     )
+
+
+def worker_available(*, numpy_required=False):
+    if not settings.JUDGE_ENABLED:
+        return False
+    workers = fresh_cpu_workers(configured_fingerprint())
+    if numpy_required:
+        workers = workers.filter(numpy_ready=True)
+    return workers.exists()
 
 
 def supports(version):

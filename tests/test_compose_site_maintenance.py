@@ -11,6 +11,7 @@ from scripts.compose_readiness import worker_evidence
 from scripts.compose_site_maintenance import SiteMaintenance
 from scripts.compose_site_services import SiteServices
 from scripts.compose_upgrade_resources import UpgradeError
+from scripts.deploy import Deployment
 from scripts.prepare_compose import compose_launcher
 
 
@@ -78,6 +79,8 @@ def test_mount_order_is_stable_but_a_different_source_or_command_is_not():
         (1, False, True, True),
         (1, True, True, False),
         (31, False, True, False),
+        (30, False, True, False),
+        (-1, False, True, False),
         (1, False, False, False),
     ],
 )
@@ -119,7 +122,16 @@ def test_source_cpu_readiness_is_bound_to_actual_start_and_fresh_heartbeat(
         "Config": {"Hostname": "original-worker"},
     }
     value = worker_evidence(services, "worker", container, db, "db", "pause")
-    assert bool(value) == expected and seen == [("original-worker",)]
+    generation = {"worker": "original-worker", "database": "db", "manifest": services.release}
+    host = SimpleNamespace(inspect=lambda name: container, database=db)
+    assert bool(value) == expected and Deployment.ready(host, generation) == expected
+    assert seen == [("original-worker",), ("original-worker",)]
+
+    for flag in ("Paused", "Restarting"):
+        container["State"][flag] = True
+        assert not Deployment.ready(host, generation)
+        container["State"][flag] = False
+    assert len(seen) == 2
 
 
 def test_unconfirmed_source_restart_cannot_become_an_acknowledged_startup():

@@ -20,6 +20,7 @@ from core.queue import (
     finish,
     pause_admission,
     resume_admission,
+    worker_available,
 )
 
 
@@ -54,6 +55,48 @@ def test_pause_keeps_existing_work_and_resume_requires_owner(ready, user):
     resume_admission(token)
     assert available()
     assert enqueue(user, version, "after resume", "run").evaluation_fingerprint == ready.fingerprint
+
+
+def test_future_cpu_heartbeat_cannot_open_http_or_resume_a_paused_queue(ready, logged_client):
+    version = ProblemVersion.objects.get(problem_id="sum-positive")
+    WorkerHealth.objects.filter(pk=ready.pk).update(checked_at=timezone.now() + timedelta(hours=1))
+    health = logged_client.get("/health/").json()
+    submit = logged_client.post(
+        "/problems/sum-positive/submit/",
+        {"source": "private unexecuted draft", "version": version.pk, "mode": "submit"},
+        HTTP_ACCEPT="application/json",
+    )
+    assert (
+        health["status"],
+        health["evaluation"],
+        submit.status_code,
+        Submission.objects.count(),
+    ) == (
+        "ok",
+        "unavailable",
+        503,
+        0,
+    )
+    token = uuid.uuid4()
+    pause_admission(token)
+    with pytest.raises(AdmissionError):
+        resume_admission(token)
+    assert QueueLock.objects.get(pk=1).pause_token == token
+    WorkerHealth.objects.filter(pk=ready.pk).update(checked_at=timezone.now())
+    resume_admission(token)
+    assert logged_client.get("/health/").json()["evaluation"] == "available"
+
+
+def test_cpu_and_numpy_admission_preserve_existing_candidate_clock_tolerance(ready, monkeypatch):
+    now = ready.checked_at
+    monkeypatch.setattr(timezone, "now", lambda: now)
+    worker = WorkerHealth.objects.filter(pk=ready.pk)
+    for seconds, fresh in ((-31, False), (-30, True), (5, True), (6, False)):
+        worker.update(checked_at=now + timedelta(seconds=seconds), numpy_ready=True)
+        assert worker_available() is fresh
+        assert worker_available(numpy_required=True) is fresh
+    worker.update(checked_at=now, numpy_ready=False)
+    assert worker_available() and not worker_available(numpy_required=True)
 
 
 @pytest.mark.parametrize(

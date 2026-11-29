@@ -6,12 +6,10 @@ import json
 import re
 import time
 import uuid
-from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
 
 from core.content import digest, load_package
 from core.management.commands.judge_admission import database_action
@@ -20,6 +18,7 @@ from core.queue import (
     AdmissionError,
     configured_fingerprint,
     enqueue,
+    fresh_cpu_workers,
     pause_admission,
     resume_admission,
 )
@@ -31,14 +30,7 @@ WRONG = "def solve(value):\n    return value\n"
 
 
 def candidate_ready(worker_id, fingerprint):
-    now = timezone.now()
-    if not WorkerHealth.objects.filter(
-        id=worker_id,
-        ready=True,
-        checked_at__gte=now - timedelta(seconds=30),
-        checked_at__lte=now + timedelta(seconds=5),
-        fingerprint=fingerprint,
-    ).exists():
+    if not fresh_cpu_workers(fingerprint).filter(pk=worker_id).exists():
         raise CommandError("The named candidate worker is not freshly ready for this policy.")
 
 

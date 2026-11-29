@@ -2,10 +2,11 @@ from datetime import timedelta
 
 from django.contrib.sessions.models import Session
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.utils import timezone
 
 from core.models import RateBucket, WorkerHealth
-from core.queue import expire_jobs
+from core.queue import CPU_HEARTBEAT_CLOCK_SKEW, expire_jobs
 
 
 class Command(BaseCommand):
@@ -13,9 +14,12 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         expire_jobs()
-        RateBucket.objects.filter(expires_at__lt=timezone.now()).delete()
-        Session.objects.filter(expire_date__lt=timezone.now()).delete()
-        WorkerHealth.objects.filter(checked_at__lt=timezone.now() - timedelta(minutes=1)).update(
-            ready=False
-        )
+        now = timezone.now()
+        RateBucket.objects.filter(expires_at__lt=now).delete()
+        Session.objects.filter(expire_date__lt=now).delete()
+        WorkerHealth.objects.filter(
+            Q(checked_at__lt=now - timedelta(minutes=1))
+            | Q(checked_at__gt=now + CPU_HEARTBEAT_CLOCK_SKEW),
+            ready=True,
+        ).update(ready=False)
         self.stdout.write("Maintenance complete.")

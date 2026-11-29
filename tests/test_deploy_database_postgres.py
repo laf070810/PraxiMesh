@@ -11,6 +11,7 @@ import secrets
 import subprocess
 import sys
 import uuid
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote
@@ -20,7 +21,11 @@ import pytest
 from django.db import connection
 from psycopg import sql
 
-from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError
+from scripts.deploy_database import (
+    DeploymentDatabase,
+    DeploymentDatabaseError,
+    cpu_worker_published,
+)
 from scripts.release import docker
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -140,6 +145,28 @@ def migrated_pg(owned_pg):
             ("owned-restore-check", "private-original"),
         ).fetchone()[0]
     return item
+
+
+def test_cpu_heartbeat_matches_the_same_database_clock_and_container_start(migrated_pg):
+    item = migrated_pg
+    fingerprint = "a" * 64
+    with item.runtime(item.name, "worker") as worker:
+        started = worker.execute("SELECT statement_timestamp() - interval '1 minute'").fetchone()[0]
+        worker.execute(
+            "INSERT INTO core_workerhealth (id, ready, checked_at, fingerprint) "
+            "VALUES ('test-worker', true, statement_timestamp() + interval '1 hour', %s)",
+            (fingerprint,),
+        )
+    with item.database.connection(item.name) as db:
+        assert not cpu_worker_published(db, "test-worker", started, fingerprint)
+    with item.runtime(item.name, "worker") as worker:
+        worker.execute("UPDATE core_workerhealth SET checked_at=statement_timestamp()")
+    with item.database.connection(item.name) as db:
+        assert cpu_worker_published(db, "test-worker", started, fingerprint)
+        assert not cpu_worker_published(db, "test-worker", started, "b" * 64)
+        assert not cpu_worker_published(
+            db, "test-worker", started + timedelta(hours=2), fingerprint
+        )
 
 
 def test_real_owned_exists_distinguishes_absence_without_creating_database(owned_pg):

@@ -4,7 +4,6 @@ import os
 import re
 import socket
 import sys
-from datetime import timedelta
 from pathlib import Path
 
 from core.preview import PreviewError, prepare, private_file, secret_key
@@ -77,21 +76,10 @@ def worker_health():
 
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "praximesh.settings")
     django.setup()
-    from django.utils import timezone
+    from core.queue import configured_fingerprint, fresh_cpu_workers
 
-    from core.models import WorkerHealth
-    from core.queue import configured_fingerprint
-
-    return (
-        0
-        if WorkerHealth.objects.filter(
-            pk=socket.gethostname(),
-            ready=True,
-            checked_at__gte=timezone.now() - timedelta(seconds=30),
-            fingerprint=configured_fingerprint(),
-        ).exists()
-        else 1
-    )
+    workers = fresh_cpu_workers(configured_fingerprint())
+    return 0 if workers.filter(pk=socket.gethostname()).exists() else 1
 
 
 def main():

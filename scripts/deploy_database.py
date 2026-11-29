@@ -133,6 +133,22 @@ class DeploymentDatabaseError(RuntimeError):
     """Safe operational error: no underlying server output or credentials."""
 
 
+def cpu_worker_published(connection, worker_id, started, fingerprint):
+    """Check this start using the database clock sampled alongside its heartbeat."""
+    row = connection.execute(
+        "SELECT ready, checked_at, statement_timestamp(), fingerprint "
+        "FROM core_workerhealth WHERE id=%s",
+        (worker_id,),
+    ).fetchone()
+    return bool(
+        row
+        and row[0]
+        and started <= row[1] <= row[2]
+        and (row[2] - row[1]).total_seconds() < 30
+        and row[3] == fingerprint
+    )
+
+
 def schema_tables(connection, base, features):
     """Use the recorded schema, including the previous generation during upgrades."""
     installed = set(connection.execute("SELECT app, name FROM public.django_migrations").fetchall())

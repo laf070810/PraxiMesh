@@ -56,11 +56,15 @@ def test_maintenance_works_without_worker(catalog, user):
     WorkerHealth.objects.create(
         id="dead", checked_at=now - timedelta(minutes=2), ready=True, fingerprint="old"
     )
+    WorkerHealth.objects.create(
+        id="future", checked_at=now + timedelta(hours=1), ready=True, fingerprint="current"
+    )
     RateBucket.objects.create(key="expired", count=1, expires_at=now - timedelta(seconds=1))
     call_command("maintain")
     job.refresh_from_db()
     assert job.status == "finished" and job.verdict == "internal_error"
     assert not WorkerHealth.objects.get(pk="dead").ready
+    assert not WorkerHealth.objects.get(pk="future").ready
     assert not RateBucket.objects.exists()
 
 

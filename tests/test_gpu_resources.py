@@ -100,6 +100,26 @@ def test_device_claim_is_exclusive_and_cpu_worker_cannot_take_gpu_work(guard, gp
     assert second.status == "queued"
 
 
+@pytest.mark.parametrize("reserved", [False, True])
+def test_future_gpu_heartbeat_preserves_queued_work_and_live_reservations(
+    guard, gpu_version, user, reserved
+):
+    job = queued(user, gpu_version)
+    if reserved:
+        assert gpu_resources.claim(guard).pk == job.pk
+    device = GPUDevice.objects.get(pk=DEVICE)
+    original = device.job_id, device.reservation_token
+    GPUDevice.objects.filter(pk=DEVICE).update(checked_at=timezone.now() + timedelta(hours=1))
+    was_available = gpu_resources.available(DEVICE, FINGERPRINT)
+    claimed = gpu_resources.claim(guard)
+    assert not was_available and claimed is None
+    device.refresh_from_db()
+    job.refresh_from_db()
+    assert (device.job_id, device.reservation_token) == original
+    assert job.status == ("running" if reserved else "queued")
+    assert job.budget_state == "reserved"
+
+
 def test_gpu_admission_remains_closed_even_with_a_cpu_worker(gpu_version, user, settings):
     settings.JUDGE_ENABLED = True
     settings.JUDGE_BACKEND = "wasi"

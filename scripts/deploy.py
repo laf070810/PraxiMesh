@@ -29,7 +29,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from scripts import deploy_web  # noqa: E402
-from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError  # noqa: E402
+from scripts.deploy_database import (  # noqa: E402
+    DeploymentDatabase,
+    DeploymentDatabaseError,
+    cpu_worker_published,
+)
 from scripts.deploy_gpu import GPUDeploymentNode  # noqa: E402
 from scripts.deploy_gpu import configuration as gpu_configuration  # noqa: E402
 from scripts.deploy_proxy import DeploymentProxy, ProxyError  # noqa: E402
@@ -553,24 +557,18 @@ class Deployment:
     def ready(self, generation):
         name = generation["worker"]
         info = self.inspect(name)
-        if not info or not info["State"]["Running"]:
+        if not info:
             return False
-        started = datetime.fromisoformat(info["State"]["StartedAt"].replace("Z", "+00:00"))
+        state = info["State"]
+        if not state["Running"] or state["Paused"] or state["Restarting"]:
+            return False
+        started = datetime.fromisoformat(state["StartedAt"].replace("Z", "+00:00"))
         judge = generation["manifest"]["judge"]
         fingerprint = hashlib.sha256(
             f"wasi:{judge['bundle_sha256']}:{judge['policy_sha256']}".encode()
         ).hexdigest()
         with self.database.connection(generation["database"]) as connection:
-            row = connection.execute(
-                "SELECT ready, checked_at, fingerprint FROM core_workerhealth WHERE id=%s", (name,)
-            ).fetchone()
-        return bool(
-            row
-            and row[0]
-            and row[1] >= started
-            and (datetime.now(UTC) - row[1]).total_seconds() < 30
-            and row[2] == fingerprint
-        )
+            return cpu_worker_published(connection, name, started, fingerprint)
 
     def wait_ready(self, generation):
         initial = self.inspect(generation["worker"])

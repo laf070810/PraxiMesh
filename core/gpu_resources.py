@@ -141,6 +141,7 @@ def available(device_uuid, fingerprint):
         fingerprint=fingerprint,
         state__in=[GPUDevice.State.READY, GPUDevice.State.RESERVED],
         checked_at__gte=now - timedelta(seconds=FRESH_SECONDS),
+        checked_at__lte=now,
     ).first()
     if device is None:
         return False
@@ -164,7 +165,7 @@ def claim(guard):
     if (
         device.state != GPUDevice.State.READY
         or device.checked_at is None
-        or device.checked_at < now - timedelta(seconds=FRESH_SECONDS)
+        or not now - timedelta(seconds=FRESH_SECONDS) <= device.checked_at <= now
     ):
         return None
     query = Submission.objects.filter(
