@@ -49,7 +49,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ## 自部署交付与后续验收
 
-单机站点已经能提供 CPU 和 CUDA 真实判题、本地 AI 及成绩恢复。推荐包的两道 CUDA 题在经典与 containerd 镜像存储上均通过正常 API，学习者可在同一环境比较两份正确实现的计时。两次源码执行前的平台错误、原 worker 恢复及重试均保留在验收记录中。[一键启动](deployment/compose-postgres.md#full-site) · [制品与实测范围](acceptance-compose-postgres.md#current-package)
+单机站点已经能提供真实 CPU、CUDA 判题、本地 AI 及成绩恢复。推荐包在经典 Docker 上通过单命令六服务启动、两道 CUDA 题的完整 API 检查和实际模型请求。在 containerd 上，协调器激活并恢复了同一个 GPU worker，随后切回 CPU，保留原有成绩。较早版本中出现的源码执行前故障和原站点恢复也有独立记录。[一键启动](deployment/compose-postgres.md#full-site) · [推荐包实测](acceptance-compose-postgres.md#current-package) · [较早的 GPU 故障与恢复](acceptance-compose-postgres.md#cuda-optimization-package)
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |

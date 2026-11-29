@@ -25,7 +25,7 @@
 
 需要 CUDA 评测时，按[GPU、CPU 与本地 AI 一起启动](docs/deployment/compose-postgres.md#full-site)选择冻结包和独占显卡。下方命令启动默认 SQLite/CPU 方案。
 
-固定版本 PostgreSQL 站点可用一条命令启动。放好发布包后，`scripts/start_compose.py` 会根据 Docker 存储为新站选包；同时传入 `--gpu 完整UUID --ai` 即可启用单卡 CUDA 评测和本地辅导。当前示例使用 `f663a89`，包含 63 个双语知识节点、29 道题和矩阵分块优化实验。[完整启动命令](docs/deployment/compose-postgres.md#full-site) · [自部署制品与实测范围](docs/acceptance-compose-postgres.md#current-package)
+固定版本 PostgreSQL 站点可用一条命令启动。放好发布包后，`scripts/start_compose.py` 根据 Docker 存储为新站选包。同时传入 `--gpu 完整UUID --ai` 即可启用单卡 CUDA 评测和本地辅导。推荐包包含 63 个双语知识节点、29 道题和矩阵分块优化实验。[完整启动命令](docs/deployment/compose-postgres.md#full-site) · [推荐版本、文件与实测范围](docs/acceptance-compose-postgres.md#current-package)
 
 已有 PostgreSQL Compose 站点可先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。
 

@@ -3,6 +3,23 @@
 更新于 2026-11-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="task-cleanup-package"></a>
+
+## 推荐的 CPU 与单卡 CUDA 自部署包
+
+推荐的应用提交为 `e04ea44`。新站包含 63 个双语知识节点、9 条路径、27 道 CPU 题和 2 道 CUDA 题。这个版本修复了 GPU 任务已经清理、再次处理错误时可能遮盖最初故障的问题。四个发布包使用相同的 1,111 个源码文件。将对应目录放在 `var/releases/` 后，启动器会按本机 Docker 存储及所选评测类型匹配下表的摘要。[一键启动](deployment/compose-postgres.md#full-site) · [任务清理与恢复](deployment/gpu.md#container-journal)
+
+| Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-11-30-task-cleanup-cpu-1` | `a262582a61117148f3d78d46730bfbec20107168fffada23b696464cb2c21883` |
+| 经典 | CPU 和单卡 CUDA | `2026-11-30-task-cleanup-four-image-1` | `039759fb1c4469f821152e0421b1ee1a93e8bca67d3b9a472499b4295c0634c8` |
+| containerd | CPU | `2026-11-30-task-cleanup-cpu-oci-1` | `b547de54fef8013ccba20963027c7317f60b959db9d02fb6e006573fc4205afb` |
+| containerd | CPU 和单卡 CUDA | `2026-11-30-task-cleanup-four-image-oci-1` | `7950e5051419c635de6408ab14a823cdde0b5ae82b8b93bd6fba47192d5efbe9` |
+
+在经典 Docker 上，使用 `start_compose.py --gpu … --ai` 和上表的四镜像包一次启动了 PostgreSQL、Web、CPU worker、GPU worker、初始化服务和本地 tutor。GPU 0 完成 24 项启动检查。向量与矩阵两题完成 2 次正确公开 Run、6 次正确 Submit 和 6 次错解 Submit，匿名读取私有结果返回 401，其他账号读取返回 404。学习者另行提交的直接累加与分块矩阵乘法各通过 6 个用例，批次中位数分别为 11.320 和 11.031 ms。真实 CPU 提交、本地模型答复及排空后回收站点资源均通过。
+
+在 Docker 29 containerd 上，公开发布命令激活 GPU 1 并恢复原 worker，两次均完成 24 项检查。切回 CPU 后，两个账号的原有数据和成绩保留，新 CPU 提交判定正确。两种存储还各自通过 140 项 WASI 启动检查、10 项无设备预检和从 10 月 24 日题目反馈版升级的独立演练。原 8000 站点的三个服务经前后核对一致。原始结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/promotion-proof.json` 及同目录各项报告。[单卡恢复实测](acceptance-gpu-site.md#containerd-recovery) · [旧站升级](acceptance-f-current.md#task-cleanup-upgrade)
+
 <a id="cuda-optimization-package"></a>
 
 ## 含 CUDA 矩阵优化实验的自部署包

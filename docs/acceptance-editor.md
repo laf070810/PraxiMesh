@@ -14,7 +14,7 @@
 
 ## 本题历史与真实 CUDA 成绩比较
 
-2026-11-29 在独立 Docker 中恢复了 `dfde1c5` 临时站点的 PostgreSQL 物理备份。该站点此前在 GPU 1 上通过正常 API 运行了向量加法和矩阵乘法。当前源码的 Gunicorn 使用恢复库的原 Web 角色。两名合成用户分别登录，在浏览器中从题面进入自己的历史，选取同一参考实现两次正确正式提交的计时。英文 320 像素和中文 1440 像素均显示了下列结果。[原始硬件验收](acceptance-compose-postgres.md#current-package)
+2026-11-29 在独立 Docker 中恢复了 `dfde1c5` 临时站点的 PostgreSQL 物理备份。该站点此前在 GPU 1 上通过正常 API 运行了向量加法和矩阵乘法。当前源码的 Gunicorn 使用恢复库的原 Web 角色。两名合成用户分别登录，在浏览器中从题面进入自己的历史，选取同一参考实现两次正确正式提交的计时。英文 320 像素和中文 1440 像素均显示了下列结果。[原始硬件验收](acceptance-compose-postgres.md#complete-catalog-package)
 
 | 练习 | 基准批次中位数 | 第二次批次中位数 | 第二次减基准 |
 | --- | ---: | ---: | ---: |
