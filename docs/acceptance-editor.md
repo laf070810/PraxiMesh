@@ -10,6 +10,8 @@
 
 第二次演练在页面已经允许提交后才暂停准入。运行样例得到实际 HTTP 503，编辑器保留输入并关闭运行与提交。中断一次状态请求后，页面仍可编辑。恢复准入并重查后，同一份代码可以保存，随后取得真实评测结果。结果在 `paused-after-opening/numpy-browser.json`。
 
+在 Docker 29 containerd 的完整站点上，学习者在 GPU 0 完成启动检查前打开 CUDA 向量加法题，输入一份未保存的代码。原 worker 完成 24 项检查后，学习者在同一页面重查，两项提交按钮启用，输入内容逐字保留。保存后刷新能读回相同草稿，本题历史仍为空。应用版本为 `757dd04`，结果在 `test-results/readiness-release-2026-11-30/native-hardware-resume1/hardware/readiness.json`。
+
 <a id="practice-history"></a>
 
 ## 本题历史与真实 CUDA 成绩比较
