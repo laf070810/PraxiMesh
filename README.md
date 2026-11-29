@@ -28,7 +28,7 @@ PostgreSQL 的 CPU 和全功能示例均使用 `1333890`。其四镜像包已经
 
 已有 PostgreSQL Compose 站点可先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。
 
-PostgreSQL/HTTPS 协调器已通过 CPU 版本的完整发布与中断恢复演练，并完成[旧 F 应用到当前版本的真实整站升级](docs/acceptance-f-current.md)。验证范围和重放入口见[生产部署检查](docs/deployment/production.md#full-deployment-validation)。GitHub 托管检查按确切提交记录；最新结果、待验收项及专用部署 runner 接入统一见 [CI 指南](docs/deployment/ci.md)。
+PostgreSQL/HTTPS 协调器已通过 CPU 版本的完整发布与中断恢复演练，并完成[从 2026 年 10 月 24 日题目反馈版升级到当前版本](docs/acceptance-f-current.md)。验证范围和重放入口见[生产部署检查](docs/deployment/production.md#full-deployment-validation)。GitHub 托管检查按确切提交记录；最新结果、待验收项及专用部署 runner 接入统一见 [CI 指南](docs/deployment/ci.md)。
 
 想直接做题，在 Linux x86_64 主机准备 Docker Engine 和 Docker Compose，于仓库根目录执行：
 

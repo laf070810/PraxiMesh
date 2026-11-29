@@ -214,7 +214,7 @@ PRAXIMESH_WEB_IMAGE=$(docker inspect --format '{{.Image}}' praximesh-web-1)
 
 当前结果见 [G57](../acceptance-g57.md)。这验证数据库组件，不替代 Web 端口专项、实际应用/worker 组合、HTTPS/WASI 发布矩阵或真实 GPU 升级验收。
 
-历史 F 数据库结构到当前结构的检查使用相同临时容器入口：
+从 2026 年 10 月 24 日题目反馈版（开发阶段 F）的数据库结构迁移到当前结构，使用相同的临时容器入口：
 
 ```sh
 .venv/bin/python scripts/postgres_tests.py -q \
