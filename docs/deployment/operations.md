@@ -6,7 +6,7 @@
 
 | 现象 | 检查与处理 |
 | --- | --- |
-| 页面正常，评测不可用 | 查看 `/health/` 的 `evaluation`、worker 日志与健康状态；首次自检、检查记录过期或心跳失效都会关闭评测。若执行过排空，还要检查暂停状态，使用原 token 恢复 |
+| 页面正常，运行或提交按钮不可用 | 先查下方的[题目评测状态](#problem-readiness)。CPU 与 GPU 分别看 `/health/` 的 `evaluation` 和 `gpu_evaluation`。查看对应 worker 的启动与心跳，执行过排空的站点还应核对暂停状态。 |
 | 提示额度或排队已满 | 默认每用户最多 2 个待处理任务，每 UTC 日 120 个 CPU 调用预约单位；这不是实际 CPU 秒。等待已有任务完成或额度恢复，不删除任务来绕过限制 |
 | 模型不可用，评测正常 | Compose 本地模型检查 tutor 健康状态；已有服务检查 HTTPS、凭证和模型配置。模型故障不会改变正式成绩 |
 | 容器重建后好像是新站点 | 先核对 Compose 项目名、原卷名和数据库路径；换目录/项目名可能创建另一组卷。不要删除旧卷或重新导入内容来修复 |
@@ -17,7 +17,20 @@ Compose 使用同一组文件查看 `ps`、`logs -f worker` 或 `logs -f tutor`�
 
 ## 监控与故障处置
 
-`GET /health/`：数据库可用时 HTTP 200；`evaluation` 单独表示判题是否可接收任务。内容服务正常而 judge 不可用是允许的降级。`gunicorn.conf.py` 的访问日志只记录 HTTP 方法、路径、状态和耗时；worker 记录任务 UUID 和结果类型，不记录源代码、密码、测试或数据库 URL。代理示例不启用访问日志，若运营需要 IP/请求头日志，须先明确脱敏和保留政策。
+<a id="problem-readiness"></a>
+
+数据库可访问时，`GET /health/` 返回 HTTP 200。响应里的 `evaluation` 表示通用 CPU 判题是否可接收任务，`gpu_evaluation` 表示 GPU 判题的可用性。要确认某一道题，`757dd04` 及后继版本还提供以下只读查询。将地址换成所运行站点的地址。
+
+```sh
+SITE_URL=http://127.0.0.1:8000
+curl -fsS "$SITE_URL/health/"
+curl -fsS "$SITE_URL/problems/numpy-scaled-dot-product-attention/readiness/"
+curl -fsS "$SITE_URL/problems/cuda-vector-add/readiness/"
+```
+
+题目响应含当前 `version_id`、布尔值 `available` 和说明 `message`。例如 CPU 可以处理基础题时，NumPy 题仍需要具备数值运行库的 worker。已发布题目在评测暂停时返回 `available: false`，已下线的题返回 HTTP 404。查询无需登录，也不会创建提交或占用额度。做题页上的「重新检查评测状态」使用同一入口。[编辑器使用说明](../editor.md)
+
+`gunicorn.conf.py` 的访问日志只记录 HTTP 方法、路径、状态和耗时；worker 记录任务 UUID 和结果类型，不记录源代码、密码、测试或数据库 URL。代理示例不启用访问日志，若运营需要 IP/请求头日志，须先明确脱敏和保留政策。
 
 遇到主机校时、虚拟机恢复或 worker 心跳异常时，分别看 `evaluation` 和 `gpu_evaluation`。CPU 准入要求当前策略的就绪心跳处于过去 30 秒至未来 5 秒之间。超出窗口时仍可阅读题面、保存草稿。校准时钟后，让原 worker 发布新心跳，再用原 token 恢复已有暂停。CUDA 调度只接受过去 30 秒内的心跳，异常时已有物理预约仍需原控制器处理。
 
