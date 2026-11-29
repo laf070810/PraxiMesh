@@ -326,6 +326,8 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 含修复的 worker 在重复清理时只读核对同一调用的归档、完整容器 ID 和名称，然后继续原异常处理。2026-11-30 的 260 项组件回归、53 项 PostgreSQL 检查通过。真实 CPU 容器的七种中断或恢复场景均复核了原归档，其中一次在同名容器运行时拒绝确认，并在该容器正常清理后重新核对通过。完整记录在 `test-results/px-container-journal-cfb8d46e6dcf/result.json`，其中 `gpu_executed` 为 `false`。修复后的镜像和硬件验收按各自提交记录。[恢复决策](../adr/108-confirm-original-task-cleanup.md)
 
+同一冻结应用在 containerd 的一次正确向量 Submit 也在执行前遇到平台错误。将原归档中的单调时钟启动期限与同一容器的 Docker 网络接入事件比较，经典存储的 9 次已记录启动还剩 1.745–2.158 秒，该次失败还剩 0.416 秒。containerd 的 13 次已记录启动还剩 2.122–2.415 秒，该次失败已超出 0.433 秒。两条原提交均保留为平台错误。记录在 `test-results/gpu-repeat-cleanup-2026-11-30/network-start-headroom.json`。
+
 <a id="container-transport"></a>
 
 ## 不占 GPU 的容器控制通信检查
@@ -516,6 +518,8 @@ env -u DATABASE_URL SQLITE_PATH="$PRAXIMESH_CUDA_REVIEW_DIR/review.sqlite3" JUDG
 为每轮选择新的输出目录。成功后测试删除自己的账号。观察失败时保留原站点、任务及目录内的 `account.private.json`，可用合成账号在本题历史中核对已创建的任务。该文件含密码，应与其他私有部署文件一起保管。两次计时和差值都按本次运行报告。[教学设计](../adr/106-cuda-matrix-optimization-practice.md)
 
 ## 不占 GPU 的控制链检查
+
+可信控制程序有时先关闭标准输出和错误管道，再退出。控制器现在在两路管道读完后等待原子进程，继续按原期限处理取消、退出码与清理。每组 30 次本机样本中，固定 Python 命令的 p90 从 63.4 ms 降至 13.8 ms，主动关管道后等待 6 ms 的固定命令中位数从 61.8 ms 降至 26.2 ms。Docker 查询没有出现空管道等待，中位数约 65 ms。这组检查衡量进程等待；真实任务的启动时间按对应镜像和硬件另行验收。219 项回归及两组原始计时在 `test-results/gpu-repeat-cleanup-2026-11-30/`。
 
 适用于显卡暂被占用时开发、检查 worker 控制链，或在目标 Linux 主机核对用户服务管理器及 CPU/内存/PID 委派。需要项目 Python 环境、可用的普通用户 systemd 管理器和 cgroup v2；不需要显卡、驱动或 CUDA 制品。不要用 sudo，也不在普通 Web/CPU worker 容器内执行。
 

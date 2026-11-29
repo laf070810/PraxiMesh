@@ -1,6 +1,7 @@
 """Real bounded pipes for fixed control programs; no learner or GPU execution."""
 
 import os
+import selectors
 import sys
 import time
 
@@ -49,7 +50,33 @@ def test_deadline_reaps_the_owned_cli(tmp_path):
         os.kill(pid, 0)
 
 
-def test_cancellation_is_polled_while_the_command_is_blocked():
+def test_closed_pipes_wait_for_the_child_and_keep_polling(tmp_path, monkeypatch):
+    ready, release = tmp_path / "closed", tmp_path / "exit"
+
+    class StreamsOnly(selectors.DefaultSelector):
+        def select(self, timeout=None):
+            assert self.get_map(), "An empty selector cannot observe child exit"
+            return super().select(timeout)
+
+    monkeypatch.setattr(selectors, "DefaultSelector", StreamsOnly)
+    program = (
+        "import os,time\nfrom pathlib import Path\n"
+        "os.close(1)\nos.close(2)\n"
+        f"Path({str(ready)!r}).touch()\n"
+        f"while not Path({str(release)!r}).exists(): time.sleep(0.002)\n"
+        "raise SystemExit(7)"
+    )
+
+    def allow_exit():
+        if ready.exists():
+            release.touch()
+
+    result = command(program, on_tick=allow_exit, check=False)
+    assert result.returncode == 7 and result.stdout == result.stderr == b""
+
+
+@pytest.mark.parametrize("close_pipes", [False, True])
+def test_cancellation_is_polled_while_the_command_is_blocked(close_pipes):
     class Cancelled(Exception):
         pass
 
@@ -61,7 +88,8 @@ def test_cancellation_is_polled_while_the_command_is_blocked():
             raise Cancelled()
 
     with pytest.raises(Cancelled):
-        command("import time; time.sleep(30)", on_tick=cancel)
+        setup = "import os; os.close(1); os.close(2)\n" if close_pipes else ""
+        command(setup + "import time; time.sleep(30)", on_tick=cancel)
     assert len(calls) == 2
 
 

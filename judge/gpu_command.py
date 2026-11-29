@@ -70,7 +70,7 @@ def run_command(
                 selector.register(process.stdin, selectors.EVENT_WRITE, "in")
             else:
                 process.stdin.close()
-            while selector.get_map() or process.poll() is None:
+            while selector.get_map():
                 tick()
                 for key, _events in selector.select(0.05):
                     if key.data == "in":
@@ -94,6 +94,14 @@ def run_command(
                             raise CommandFailure(
                                 "Private runtime command exceeded its output budget"
                             )
+            # A CLI can close its pipes before exiting. Wait on that child so
+            # its exit can wake us before the next cancellation or deadline check.
+            while process.poll() is None:
+                tick()
+                try:
+                    process.wait(timeout=min(0.05, max(0, until - time.monotonic())))
+                except subprocess.TimeoutExpired:
+                    pass
             tick()
         if check and (process.returncode or sent != len(data)):
             raise CommandFailure(
