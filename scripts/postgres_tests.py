@@ -13,7 +13,7 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from scripts.production_acceptance import POSTGRES  # noqa: E402
+from scripts.production_acceptance import POSTGRES, port  # noqa: E402
 from scripts.release import docker  # noqa: E402
 from scripts.release_acceptance import start_container  # noqa: E402
 
@@ -46,17 +46,19 @@ def main():
                 "--mount",
                 f"type=volume,src={volume},dst=/var/lib/postgresql/data",
                 "--publish",
-                "127.0.0.1::5432",
+                # Independent rootless daemons can choose the same forwarded
+                # port. Ask the host namespace for an available loopback port.
+                f"127.0.0.1:{port()}:5432",
                 "--env",
                 "POSTGRES_PASSWORD",
                 POSTGRES,
             ],
             dict(os.environ, POSTGRES_PASSWORD=password),
         )
-        port = int(
+        postgres_port = int(
             docker("port", name, "5432/tcp", capture_output=True).stdout.strip().rsplit(b":", 1)[1]
         )
-        url = f"postgresql://postgres:{password}@127.0.0.1:{port}/postgres?sslmode=disable"
+        url = f"postgresql://postgres:{password}@127.0.0.1:{postgres_port}/postgres?sslmode=disable"
         deadline = time.monotonic() + 30
         while True:
             try:
