@@ -7,6 +7,7 @@
 | 现象 | 检查与处理 |
 | --- | --- |
 | 页面正常，运行或提交按钮不可用 | 先查下方的[题目评测状态](#problem-readiness)。CPU 与 GPU 分别看 `/health/` 的 `evaluation` 和 `gpu_evaluation`。查看对应 worker 的启动与心跳，执行过排空的站点还应核对暂停状态。 |
+| CUDA 提交已结束，GPU worker 退出，设备仍有预约 | 核对原容器和物理卡，按[原 GPU worker 恢复流程](compose-postgres.md#gpu-worker-recovery)恢复单卡 Compose 站点。 |
 | 提示额度或排队已满 | 默认每用户最多 2 个待处理任务，每 UTC 日 120 个 CPU 调用预约单位；这不是实际 CPU 秒。等待已有任务完成或额度恢复，不删除任务来绕过限制 |
 | 模型不可用，评测正常 | Compose 本地模型检查 tutor 健康状态；已有服务检查 HTTPS、凭证和模型配置。模型故障不会改变正式成绩 |
 | 容器重建后好像是新站点 | 先核对 Compose 项目名、原卷名和数据库路径；换目录/项目名可能创建另一组卷。不要删除旧卷或重新导入内容来修复 |
@@ -52,6 +53,7 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 
 - `queues.cpu` 和 `queues.gpu` 按提交时记录的资源策略分别计数。早期没有资源策略的记录进入 `unclassified`。`queued` 和 `running` 是当前任务数，`oldest_queued_seconds` 是最早排队任务的等待秒数，队列为空时为 `null`。
 - 各队列的 `finished` 是过去一小时结束的 Run 和 Submit 总数，`internal_errors` 是其中的平台故障数，`internal_error_fraction` 是两者之比。没有完成记录时比值为 `null`。例如 10 次完成中有 1 次平台故障，比值为 0.1。
+- 当前源码的 `internal_errors_by_execution` 进一步说明这些故障发生在哪个阶段。已采用资源预约的任务在 worker 登记开始调用前结束，计入 `before_start`。已经登记开始的任务计入 `after_start`。采用预约之前的旧记录缺少执行标记，计入 `unknown`。三项之和等于 `internal_errors`。例如 `after_start: 1` 表示有一次平台故障发生在开始调用之后，排查时可结合同次 worker 日志和 `gpu.reservations` 查看设备恢复情况。
 - 顶层 `cpu` 和 `gpu` 汇总数据库中的 worker 和设备记录。`future_heartbeats` 是超出本类允许时间上界的条数。`latest_heartbeat_age_seconds` 使用其余记录中的最新时间，无可用时间时为 `null`。CPU 容许的小幅超前会显示负秒数。
 - `paused` 显示准入是否暂停。`gpu.reservations` 包括仍保留的物理预约，`gpu.quarantined` 是隔离状态的设备数。各项取自本次运行中的数据库读取。当前能否提交仍查 `/health/`，实际恢复使用原部署记录。
 

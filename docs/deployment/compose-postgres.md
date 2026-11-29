@@ -121,11 +121,25 @@ sh /absolute/path/to/new-installation/compose.sh up --build -d
 
 沿用同一命令前缀，将末尾替换为 `ps`、`logs --tail 100`、`stop` 或 `up -d`。同版本重启保留原数据库与凭据，不重新导入目录。查看 `http://服务器IP:8000/health/`：`evaluation` 和 `gpu_evaluation` 分别说明 CPU 与 GPU 的当前可用性。GPU worker 使用原配置和任务记录，每次重新启动仍需完整检查；失败保留原状态，不能删除锁或任务记录来强行启动。
 
-GPU 因外部占用而退出时，先协调独占设备并查看原 `gpu-worker` 日志。确认原实例已经退出、设备重新空闲后，可用 `sh /absolute/path/to/new-installation/compose.sh start gpu-worker` 重启原容器。Compose 也可能先启动原来的 `bootstrap` 容器。初始化完成的站点会核对已有数据库和权限，成功退出后才启动 GPU worker。等 `/health/` 的 `gpu_evaluation` 恢复为 `available` 后再提交。[原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
-
 安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
 
 已有目录需要英文题面与教程时，可在站点运行期间[按源版本补充译文](README.md#catalog-translations)。
+
+<a id="gpu-worker-recovery"></a>
+
+### GPU worker 退出后怎样恢复评测
+
+在原安装目录查看 worker 状态、最后的日志和数据库预约。以下命令只读取站点状态。
+
+```sh
+sh "$SITE/compose.sh" ps --all gpu-worker
+sh "$SITE/compose.sh" logs --tail 50 gpu-worker
+sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
+```
+
+提交可能已经结束并显示平台故障，而 `gpu.reservations` 仍为 1。设备进入隔离后，这条预约交给原 worker 核对和释放。确认容器为原实例、已经退出，且绑定的物理卡重新独占后，执行 `sh "$SITE/compose.sh" start gpu-worker`。若设备上还有外部进程，等该作业释放设备。Compose 可能先启动原初始化容器，完成数据库和权限核对后再启动 GPU worker。[共享节点的单卡分配](#slurm-gpu) · [原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
+
+观察本次启动的 24 项自检及 `/health/` 中的 `gpu_evaluation`。恢复后，它应为 `available`。队列空闲时，运维指标应显示设备预约已释放。学习者可以回到「我的本题提交」查看原结果，确认上次提交已结束后再发起新的提交。原平台故障和已经核对的成绩都会保留。[评测状态与运维指标](operations.md#judge-metrics)
 
 <a id="slurm-gpu"></a>
 ### 在 Slurm 共享节点留出一张卡

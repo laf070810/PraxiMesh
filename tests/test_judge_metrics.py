@@ -29,6 +29,7 @@ def test_empty_metrics_do_not_initialize_or_publish_health(db):
             "finished": 0,
             "internal_errors": 0,
             "internal_error_fraction": None,
+            "internal_errors_by_execution": {"before_start": 0, "after_start": 0, "unknown": 0},
         }
     assert report["cpu"]["latest_heartbeat_age_seconds"] is None
     assert report["gpu"]["reservations"] == 0
@@ -84,6 +85,12 @@ def test_read_only_metrics_keep_queues_clock_errors_and_physical_reservations_di
     job(BUDGET_POLICY, "finished", 3601, "internal_error")
     job(BUDGET_POLICY, "finished", -1, "internal_error")
     job(GPU_BUDGET_POLICY, "finished", 0, "accepted")
+    before_start = job(GPU_BUDGET_POLICY, "finished", 25, "internal_error", mode="run")
+    Submission.objects.filter(pk=before_start.pk).update(
+        budget_state="released", execution_started_at=None
+    )
+    job(GPU_BUDGET_POLICY, "finished", 12, "internal_error")
+    job("", "finished", 40, "internal_error")
     for name, offset in (("past-worker", -8), ("clock-ahead", 90)):
         WorkerHealth.objects.create(
             pk=name, checked_at=now + timedelta(seconds=offset), ready=True, fingerprint="f" * 64
@@ -108,10 +115,22 @@ def test_read_only_metrics_keep_queues_clock_errors_and_physical_reservations_di
         "finished": 2,
         "internal_errors": 1,
         "internal_error_fraction": 0.5,
+        "internal_errors_by_execution": {"before_start": 0, "after_start": 1, "unknown": 0},
     }
-    assert report["queues"]["gpu"]["running"] == 1 and report["queues"]["gpu"]["finished"] == 1
-    assert report["queues"]["gpu"]["internal_error_fraction"] == 0
+    gpu = report["queues"]["gpu"]
+    assert gpu["running"] == 1 and gpu["finished"] == 3 and gpu["internal_errors"] == 2
+    assert gpu["internal_error_fraction"] == 2 / 3
+    assert gpu["internal_errors_by_execution"] == {
+        "before_start": 1,
+        "after_start": 1,
+        "unknown": 0,
+    }
     assert report["queues"]["unclassified"]["oldest_queued_seconds"] == 60
+    assert report["queues"]["unclassified"]["internal_errors_by_execution"] == {
+        "before_start": 0,
+        "after_start": 0,
+        "unknown": 1,
+    }
     assert report["cpu"] == {
         "records": 2,
         "future_heartbeats": 1,

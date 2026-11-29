@@ -23,6 +23,7 @@ def queue_metrics(now):
     queued = Q(status=Submission.Status.QUEUED)
     running = Q(status=Submission.Status.RUNNING)
     finished = Q(status=Submission.Status.FINISHED)
+    platform_error = finished & Q(verdict="internal_error")
     queues = {
         name: {
             "queued": 0,
@@ -31,6 +32,7 @@ def queue_metrics(now):
             "finished": 0,
             "internal_errors": 0,
             "internal_error_fraction": None,
+            "internal_errors_by_execution": {"before_start": 0, "after_start": 0, "unknown": 0},
         }
         for name in ("cpu", "gpu", "unclassified")
     }
@@ -51,7 +53,8 @@ def queue_metrics(now):
             running=Count("pk", filter=running),
             oldest=Min("created_at", filter=queued),
             finished=Count("pk", filter=finished),
-            internal_errors=Count("pk", filter=finished & Q(verdict="internal_error")),
+            internal_errors=Count("pk", filter=platform_error),
+            errors_after_start=Count("execution_started_at", filter=platform_error),
         )
     )
     for row in rows:
@@ -60,7 +63,12 @@ def queue_metrics(now):
         row["internal_error_fraction"] = (
             row["internal_errors"] / row["finished"] if row["finished"] else None
         )
-        queues[lane] = row
+        phases = queues[lane]["internal_errors_by_execution"]
+        phases["after_start"] = row.pop("errors_after_start")
+        # Legacy submissions never recorded the execution boundary.
+        without_marker = "unknown" if lane == "unclassified" else "before_start"
+        phases[without_marker] = row["internal_errors"] - phases["after_start"]
+        queues[lane].update(row)
     return queues
 
 

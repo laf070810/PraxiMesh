@@ -1,5 +1,9 @@
 # 变更记录
 
+## 查看评测开始前后的平台故障数 · 2026-11-30
+
+- `judge_metrics` 按 CPU、GPU 和历史队列汇总平台故障，区分 worker 登记开始调用之前、之后及缺少执行记录的情形。运维人员可以只用 Web 数据库角色查看最近一小时的计数。[运维指标](docs/deployment/operations.md#judge-metrics)
+
 ## 在做题页重新检查评测状态 · 2026-11-30
 
 - 评测器刚启动或维护暂停时，登录用户可以保留编辑器中尚未保存的代码，直接重新检查当前题目的评测状态。CPU、NumPy 和 CUDA 各用自己的准入条件。题目版本变化时，页面会提示保留代码并打开新版。[编辑器说明](docs/editor.md) · [部署排障](docs/deployment/operations.md#problem-readiness)
