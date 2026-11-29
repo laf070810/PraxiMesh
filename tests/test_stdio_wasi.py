@@ -11,6 +11,8 @@ from django.core.management import call_command
 from core.management.commands.sandbox_check import check_receipt
 from judge.backends import configured_sandbox
 from judge.evaluator import evaluate
+from judge.numpy_probes import PROBES as NUMPY_PROBES
+from judge.numpy_wasi import PROFILE as NUMPY_PROFILE
 from judge.sandbox import DockerSandbox, SandboxUnavailable
 from judge.stdio import parse_output, validate_request
 from judge.stdio_probes import PROBES
@@ -197,10 +199,11 @@ def test_actual_program_boundary_bytes_and_host_files(tmp_path):
 def test_actual_receipt_covers_function_and_program_modes(settings, tmp_path):
     settings.JUDGE_RECEIPT = str(tmp_path / "receipt.json")
     call_command("sandbox_check", stdout=io.StringIO())
-    identity = configured_sandbox().preflight()
+    sandbox = configured_sandbox()
+    identity = sandbox.preflight()
     check_receipt(identity)
     passed = json.loads(Path(settings.JUDGE_RECEIPT).read_text())["passed"]
-    assert {name.split("/")[0] for name in passed} == {
+    expected_families = {
         "python",
         "javascript",
         "python-stdio",
@@ -209,3 +212,11 @@ def test_actual_receipt_covers_function_and_program_modes(settings, tmp_path):
         "science",
         "api",
     }
+    manifest = json.loads((sandbox.bundle / "manifest.json").read_bytes())
+    if manifest["format"] == 4:
+        assert identity["numpy"] == NUMPY_PROFILE
+        assert {name for name in passed if name.startswith("numpy/")} == {
+            f"numpy/{probe[0]}" for probe in NUMPY_PROBES
+        }
+        expected_families.add("numpy")
+    assert {name.split("/")[0] for name in passed} == expected_families

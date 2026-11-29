@@ -94,6 +94,7 @@ def assert_reviewed_problems(connection):
         {
             "cuda-vector-add": "b3173d705a215b8c3f76ddc8f375e614e7cd3657bff9e09c235971734247f4ce",
             "cuda-matrix-product": "2cc626a9ef1cb1077c6ffbbd5207c775a356b2c231084bfbd496aecec876e7d3",
+            "numpy-scaled-dot-product-attention": "233ab1e1ba686ae8d9366210e0460165d01c4c95411533b566d7030481d1d296",
         }
     )
     rows = connection.execute(
