@@ -13,7 +13,9 @@ def prepare_gpu_showcase(user, other, version):
     """Seed only the owned DB, before Playwright starts its event loop."""
 
     def timing(owner, median):
-        item = job_fixture(owner, version)
+        item = job_fixture(
+            owner, version, source=f"\n// PRIVATE_LEARNER_SOURCE_SENTINEL <{median}> &\n"
+        )
         item.result["performance"].update(samples_ms=[median] * 5, median_batch_ms=median)
         item.save(update_fields=["result"])
         return item

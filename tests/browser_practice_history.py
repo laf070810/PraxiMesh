@@ -4,10 +4,12 @@ from django.urls import reverse
 from playwright.sync_api import expect
 
 
-def check_history(page, base, problem, first, second, expected_scores, width):
+def check_history(page, base, problem, first, second, expected_scores, width, *, expected_source):
     page.set_viewport_size({"width": width, "height": 900})
     history = reverse("problem_history", args=[problem])
-    page.goto(base + reverse("problem", args=[problem]))
+    problem_url = reverse("problem", args=[problem])
+    page.goto(base + problem_url)
+    draft = page.locator("#source").input_value()
     page.locator(f'a[href="{history}"]').press("Enter")
     expect(page.locator(".attempt-list")).to_be_visible()
     assert (
@@ -29,4 +31,13 @@ def check_history(page, base, problem, first, second, expected_scores, width):
             page.locator(f'.timing-pair a[href="{reverse("submission", args=[pk])}"]')
         ).to_be_visible()
     assert "PRIVATE_LEARNER_SOURCE_SENTINEL" not in page.locator("main").inner_text()
+    detail = reverse("submission", args=[first])
+    page.locator(f'.timing-pair a[href="{detail}"]').press("Enter")
+    submitted = page.locator(".source-view code").text_content()
+    assert submitted == expected_source and draft != submitted
+    page.locator(f'a[href="{reverse("edit_submission", args=[first])}"]').press("Enter")
+    expect(page.locator(".cm-content")).to_be_visible()
+    expect(page.locator("#source")).to_have_value(submitted)
+    page.locator(f'.notice a[href="{problem_url}"]').press("Enter")
+    expect(page.locator("#source")).to_have_value(draft)
     return comparison

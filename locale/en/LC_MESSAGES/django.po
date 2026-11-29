@@ -3401,3 +3401,12 @@ msgstr "Recheck evaluation status"
 
 msgid "保存草稿后刷新本页可重新检查评测状态。"
 msgstr "Save your draft and reload this page to check evaluation status again."
+
+msgid "编辑这次提交的代码"
+msgstr "Edit code from this submission"
+
+msgid "已打开这次提交的代码。保存草稿、运行样例或提交评测时会更新当前草稿。"
+msgstr "You are editing the code from this submission. Saving, running an example, or submitting will update your current draft."
+
+msgid "返回题目"
+msgstr "Back to problem"

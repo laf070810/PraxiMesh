@@ -303,13 +303,30 @@ def problem_readiness(request, slug):
 
 @require_GET
 def problem_detail(request, slug):
+    return render_problem(request, current_problem(slug))
+
+
+@require_GET
+@login_required
+def edit_submission(request, job_id):
+    job = get_object_or_404(
+        Submission.objects.select_related("version__problem__current"), pk=job_id, user=request.user
+    )
+    problem = job.version.problem
+    if not problem.published or problem.current_id != job.version_id:
+        return redirect("submission", job_id=job.pk)
+    return render_problem(request, problem, submission=job)
+
+
+def render_problem(request, problem, *, submission=None):
     from localization.presentation import runtime_description
 
-    problem = current_problem(slug)
     request.code_editor = True
     data = public_problem(problem.current)
     source = data["starter"]
-    if request.user.is_authenticated:
+    if submission is not None:
+        source = submission.source
+    elif request.user.is_authenticated:
         draft = Draft.objects.filter(user=request.user, version=problem.current).first()
         if draft:
             source = draft.source
@@ -331,6 +348,7 @@ def problem_detail(request, slug):
             "problem": data,
             "version_id": problem.current_id,
             "source": source,
+            "editing_submission": submission is not None,
             "cpu_budget": usage(request.user) if request.user.is_authenticated else None,
             "gpu_budget": usage(request.user, policy=GPU_BUDGET_POLICY)
             if request.user.is_authenticated and data["evaluator"] == CUDA_EVALUATOR

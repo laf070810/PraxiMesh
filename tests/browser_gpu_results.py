@@ -174,8 +174,11 @@ def main():
                             pair["private"].pk,
                             ["2.346", "0.100"],
                             width,
+                            expected_source=pair["own"].source,
                         )
-                        record["history_checks"].append({"language": language, "width": width})
+                        record["history_checks"].append(
+                            {"language": language, "width": width, "reopened_submission": True}
+                        )
                     for width in (390, 768, 1440):
                         page.set_viewport_size({"width": width, "height": 900})
                         for kind, job in jobs.items():

@@ -110,11 +110,18 @@ def result_fixture(mode="submit", verdict="accepted", *, batch_failed=False):
     return result
 
 
-def job_fixture(user, version, *, mode="submit", verdict="accepted", batch_failed=False):
+def job_fixture(
+    user,
+    version,
+    *,
+    mode="submit",
+    verdict="accepted",
+    batch_failed=False,
+    source="PRIVATE_LEARNER_SOURCE_SENTINEL (synthetic; never executed)",
+):
     environment = environment_fixture()
     fingerprint = canonical_digest(environment)
     environment.update(language="cuda", evaluator="cuda-kernel-v1")
-    source = "PRIVATE_LEARNER_SOURCE_SENTINEL (synthetic; never executed)"
     now = timezone.now()
     job = Submission.objects.create(
         user=user,

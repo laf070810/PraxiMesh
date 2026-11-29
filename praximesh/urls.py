@@ -29,6 +29,7 @@ urlpatterns = [
     path("problems/<slug:slug>/submit/", views.submit, name="submit"),
     path("drafts/<int:draft_id>/", views.draft_detail, name="draft_detail"),
     path("submissions/<uuid:job_id>/", views.submission_detail, name="submission"),
+    path("submissions/<uuid:job_id>/edit/", views.edit_submission, name="edit_submission"),
     path(
         "submissions/<uuid:job_id>/compare/<uuid:other_id>/",
         submission_history.compare_submissions,

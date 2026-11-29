@@ -152,8 +152,8 @@ def main():
                 check_readiness(page, base, path, options.temporary_site, answer)
                 report["readiness_preserved_unsaved_source"] = True
 
-            def submit(source, mode):
-                page.goto(base + path)
+            def submit(source, mode, *, editor_url=None):
+                page.goto(editor_url or base + path)
                 fill(page, source)
                 page.locator(f'button[name="mode"][value="{mode}"]').click()
                 page.wait_for_url("**/submissions/*/")
@@ -183,9 +183,8 @@ def main():
             expect(page.locator("#source")).to_have_value(answer)
             visitor.reload()
             assert marker not in visitor.locator("#source").input_value()
-            wrong = submit(
-                "import numpy as np\n\ndef solve(q, k, v):\n    return q @ k.T", "submit"
-            )
+            wrong_source = "import numpy as np\n\ndef solve(q, k, v):\n    return q @ k.T"
+            wrong = submit(wrong_source, "submit")
             assert wrong["verdict"] == "wrong_answer" and wrong["formal_result"]
             diag = wrong["result"]["public_cases"][0]["numerical"]
             assert diag == {
@@ -208,6 +207,20 @@ def main():
             accepted = submit(answer, "submit")
             assert accepted["verdict"] == "accepted" and accepted["formal_result"]
             assert accepted["result"]["passed"] == accepted["result"]["total"] == 7
+            if options.temporary_site:
+                page.goto(private_url)
+                page.get_by_role("link", name="编辑这次提交的代码").press("Enter")
+                expect(page.locator("#source")).to_have_value(wrong_source)
+                edit_url = page.url
+                assert edit_url == private_url + "edit/"
+                expect_login_redirect(visitor, base, edit_url)
+                page.get_by_role("link", name="返回题目", exact=True).press("Enter")
+                expect(page.locator("#source")).to_have_value(answer)
+                retried = submit(answer + "\n# second attempt", "run", editor_url=edit_url)
+                assert retried["verdict"] == "accepted" and not retried["formal_result"]
+                page.goto(edit_url)
+                expect(page.locator("#source")).to_have_value(wrong_source)
+                report["reopened_submission_retained_source_and_draft"] = True
             page.goto(base + "/practice/?state=completed&domain=deep-learning")
             expect(page.locator(".problem-row")).to_have_count(1)
             expect(page.locator(".problem-row")).to_contain_text(exercise["title"])
