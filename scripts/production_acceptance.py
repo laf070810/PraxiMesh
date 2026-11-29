@@ -713,7 +713,11 @@ def main():
             output = run(
                 sys.executable,
                 "tests/browser_numpy.py",
-                env=dict(web_env, BROWSER_ARTIFACTS=str(artifacts)),
+                env=dict(
+                    web_env,
+                    BROWSER_ARTIFACTS=str(artifacts),
+                    BROWSER_CA_FILE=str(temporary / "ca.pem"),
+                ),
                 timeout=300,
             )
             (artifacts / "production-numpy-browser.log").write_bytes(output)

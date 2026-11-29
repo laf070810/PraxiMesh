@@ -339,7 +339,7 @@ F 新增 `community.0003_problem_feedback`，为题目反馈增加明确版本�
 
 ## F 到当前 CPU 版本的整站升级复验
 
-使用包含 `scripts/deploy_current_acceptance.py` 和冻结 F 迁移清单的当前控制器。同一个 `--upgrade-only` 入口可识别 F→当前 CPU 组合：前代匹配冻结的 17 项项目迁移，目标保留原文件并新增 `core.0004_gpu_resources`、`core.0005_gpu_admission_environment` 和 `showcase.0002_shared_metric_scope`。两份制品均须为 format 1，Web 和 worker 镜像都须变化；未知迁移组合、GPU 制品或历史改写在导入前拒绝。
+使用包含 `scripts/deploy_current_acceptance.py` 和冻结 F 迁移清单的当前控制器。前代须匹配 F 的 17 项项目迁移。目标保留原文件，增加 `core.0004_gpu_resources`、`core.0005_gpu_admission_environment` 和 `showcase.0002_shared_metric_scope`。支持 NumPy 的版本还包含 `core.0006_workerhealth_numpy_ready`。控制器逐文件核对这两种已验收组合的摘要。两份制品均须为 format 1，Web 和 worker 镜像都须变化。
 
 ```sh
 .venv/bin/python scripts/deploy_acceptance.py \
