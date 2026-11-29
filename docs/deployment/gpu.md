@@ -497,6 +497,20 @@ env -u DATABASE_URL SQLITE_PATH="$PRAXIMESH_CUDA_REVIEW_DIR/review.sqlite3" JUDG
 
 观察期限默认为每题每次任务 600 秒，可用 `--timeout` 调整；它不终止任务。连接中断、平台错误、额度不足、版本变化或结果不匹配均使报告失败，并停止后续提交。保留报告和测试站点，根据任务 ID（或尚未得到 ID 时的幂等请求键）检查已提交任务；不要换请求键重复发送。确认 worker 已恢复设备、没有未结束任务或物理预约后，再关闭自己的测试服务和数据库。报告是内容验收记录，不是 `JUDGE_RECEIPT`，不能用于绕过完整启动。
 
+<a id="matrix-optimization-lab"></a>
+
+### 在网页上比较直接累加与分块矩阵乘法
+
+在已初始化优化路径、单卡 worker 就绪的独立测试站点运行下列命令。浏览器创建合成账号，从教程进入矩阵乘法题，在编辑器中提交两份不同的源码。每次正式提交预约 180 整卡秒，共需 360 秒额度。报告核对正确性、题目版本、环境指纹、控制器计时及每条记录的原代码，并保存私有比较页截图。
+
+```sh
+.venv/bin/python tests/browser_cuda_optimization.py \
+  --server http://127.0.0.1:8019 --allow-local-http \
+  --isolated-test-site --output test-results/cuda-matrix-optimization
+```
+
+为每轮选择新的输出目录。成功后测试删除自己的账号。观察失败时保留原站点、任务及目录内的 `account.private.json`，可用合成账号在本题历史中核对已创建的任务。该文件含密码，应与其他私有部署文件一起保管。两次计时和差值都按本次运行报告。[教学设计](../adr/106-cuda-matrix-optimization-practice.md)
+
 ## 不占 GPU 的控制链检查
 
 适用于显卡暂被占用时开发、检查 worker 控制链，或在目标 Linux 主机核对用户服务管理器及 CPU/内存/PID 委派。需要项目 Python 环境、可用的普通用户 systemd 管理器和 cgroup v2；不需要显卡、驱动或 CUDA 制品。不要用 sudo，也不在普通 Web/CPU worker 容器内执行。

@@ -44,7 +44,7 @@ def test_default_english_catalog_covers_every_published_source(catalog, en_clien
         problem.current
         for problem in Problem.objects.filter(published=True).select_related("current")
     ]
-    assert nodes.count() == 61 and len(versions) == 29
+    assert nodes.count() == 63 and len(versions) == 29
     for node in nodes:
         data = localized_node(node, "en")
         assert (data["content_language"], data["source_digest"]) == ("en", digest(node.data)), (

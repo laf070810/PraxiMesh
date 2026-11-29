@@ -120,10 +120,14 @@ def load_catalog(path=None):
     root = settings.CONTENT_ROOT
     catalog = compose_package(
         root / "starter.json",
-        [root / "candidates/cuda.json", root / "candidates/numpy-attention.json"],
+        [
+            root / "candidates/cuda.json",
+            root / "candidates/numpy-attention.json",
+            root / "candidates/cuda-optimization.json",
+        ],
     )
-    # Identity of the integrated, reviewed CUDA and NumPy catalog.
-    if digest(catalog) != "a42927294ba4a67a3b40cef14796cf6907d561ce06e9bbfeb6d01097634050ab":
+    # Bind the complete installation catalog, including the CUDA optimization lab.
+    if digest(catalog) != "935bfd45e44a1aa6729949871b612476f760731b966133558da55e9b812bc159":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 

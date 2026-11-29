@@ -1,0 +1,165 @@
+"""Run the CUDA matrix optimization lesson with two real kernels on a disposable site."""
+
+import argparse
+import hashlib
+import json
+import os
+import secrets
+import sys
+import uuid
+from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
+
+import django
+from browser_community import delete_account, launch_arguments, register
+from browser_editor import fill
+from browser_practice_history import check_history
+from browser_runtime import launch_chromium
+from browser_specialists import wait_finished
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from scripts.deploy import atomic_json  # noqa: E402
+from scripts.gpu_content_acceptance import verify_result  # noqa: E402
+from scripts.practice import TOKEN, Client, validate_package  # noqa: E402
+
+PROBLEM = "cuda-matrix-product"
+LESSON = "/learn/tutorial-cuda-matrix-tiling/"
+PATH = "/learn/cuda-matrix-optimization-path/"
+
+
+def run_lab(api, out, browser, password, username, exercise, report):
+    from core.content import digest
+
+    base = api.origin
+    exercise_url = "/problems/" + PROBLEM + "/"
+    public = validate_package(api.request("/api/v1/problems/" + PROBLEM + "/"))
+    assert public["source_digest"] == digest(exercise)
+    with browser.new_context(locale="zh-CN", viewport={"width": 1280, "height": 900}) as ctx:
+        page = ctx.new_page()
+        account = {"page": page, "username": username, "password": password}
+        register(account, base)
+        page.goto(base + "/accounts/tokens/")
+        page.locator("#id_label").fill("CUDA matrix lab")
+        page.locator("#id_days").fill("1")
+        page.locator("#id_can_read_results").check()
+        page.locator("#id_password").fill(password)
+        page.get_by_role("button", name="创建令牌", exact=True).click()
+        token = page.locator(".api-token").inner_text()
+        assert TOKEN.fullmatch(token)
+
+        page.goto(base + PATH)
+        page.locator(f'a[href="{LESSON}"]').click()
+        expect(page.locator("h1")).to_have_text("用共享内存分块计算矩阵乘法")
+        page.locator(f'a[href="{exercise_url}"]').click()
+        expect(page.locator("h1")).to_have_text(exercise["title"])
+        sources = {
+            "direct": exercise["reference"],
+            "tiled": (ROOT / "tests/fixtures/cuda_matrix_tiled.cu").read_text(),
+        }
+        fingerprint = None
+        scores = []
+        for method, source in sources.items():
+            fill(page, source)
+            row = {
+                "method": method,
+                "submitted_source_sha256": hashlib.sha256(source.encode()).hexdigest(),
+                "mode": "submit",
+                "expected_verdict": "accepted",
+            }
+            report["jobs"].append(row)
+            atomic_json(out / "result.json", report)
+            page.locator('button[name="mode"][value="submit"]').click()
+            page.wait_for_url("**/submissions/*/")
+            row["submission_id"] = str(uuid.UUID(page.url.rstrip("/").split("/")[-1]))
+            atomic_json(out / "result.json", report)
+            result = wait_finished(api, row["submission_id"], token)
+            fingerprint = verify_result(result, exercise, public["version_id"], row, fingerprint)
+            perf = result["result"]["performance"]
+            value = Decimal(str(perf["median_batch_ms"])).quantize(Decimal("0.001"), ROUND_HALF_UP)
+            row.update(
+                formal=result["formal_result"],
+                correct=result["result"]["passed"],
+                total=result["result"]["total"],
+                fingerprint=fingerprint,
+                median_batch_ms=perf["median_batch_ms"],
+                displayed_ms=str(value),
+            )
+            scores.append(value)
+            atomic_json(out / "result.json", report)
+            page.goto(base + exercise_url)
+
+        first, second = report["jobs"]
+        assert first["submitted_source_sha256"] != second["submitted_source_sha256"]
+        comparison = check_history(
+            page,
+            base,
+            PROBLEM,
+            first["submission_id"],
+            second["submission_id"],
+            [str(value) for value in scores],
+            1280,
+        )
+        difference = scores[1] - scores[0]
+        if difference:
+            expect(page.locator("main")).to_contain_text(f"{abs(difference)} ms")
+        else:
+            expect(page.locator("main")).to_contain_text("0.001 ms 的显示精度下相同")
+        page.screenshot(path=out / "comparison.png", full_page=True)
+        for row in report["jobs"]:
+            page.goto(base + comparison)
+            page.locator(f'.timing-pair a[href="/submissions/{row["submission_id"]}/"]').click()
+            assert page.locator("pre.source-view code").text_content() == sources[row["method"]]
+
+        with browser.new_context(locale="en", viewport={"width": 320, "height": 800}) as guest:
+            visitor = guest.new_page()
+            visitor.goto(base + PATH)
+            visitor.locator(f'a[href="{LESSON}"]').click()
+            expect(visitor.locator("h1")).to_have_text("Tile a matrix product in shared memory")
+            assert visitor.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            assert guest.request.get(base + comparison, max_redirects=0).status == 302
+        report.update(private_comparison=True, displayed_difference_ms=str(difference))
+        atomic_json(out / "result.json", report)
+        delete_account(account, base)
+        assert account["deleted"]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--server", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--allow-local-http", action="store_true")
+    parser.add_argument("--ca-file")
+    parser.add_argument("--isolated-test-site", required=True, action="store_true")
+    args = parser.parse_args()
+    api = Client(args.server, allow_local_http=args.allow_local_http, ca_file=args.ca_file)
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "praximesh.settings")
+    django.setup()
+    data = json.loads((ROOT / "content/candidates/cuda.json").read_bytes())
+    exercise = next(problem for problem in data["problems"] if problem["id"] == PROBLEM)
+    args.output.mkdir(mode=0o700)
+    report = {"passed": False, "problem": PROBLEM, "jobs": []}
+    atomic_json(args.output / "result.json", report)
+    account = {
+        "username": "cuda-lab-" + uuid.uuid4().hex[:12],
+        "password": secrets.token_urlsafe(36),
+    }
+    # Retain access to this synthetic account when observation fails mid-submission.
+    credentials = args.output / "account.private.json"
+    atomic_json(credentials, account)
+    with sync_playwright() as playwright:
+        browser = launch_chromium(
+            playwright, args=launch_arguments(api.origin, os.getenv("BROWSER_TEST_SPKI", ""))
+        )
+        try:
+            run_lab(api, args.output, browser, **account, exercise=exercise, report=report)
+        finally:
+            browser.close()
+    report.update(passed=True, synthetic_account_deleted=True)
+    atomic_json(args.output / "result.json", report)
+    credentials.unlink()
+
+
+if __name__ == "__main__":
+    main()

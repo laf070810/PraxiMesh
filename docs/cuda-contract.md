@@ -33,4 +33,10 @@
 
 真实内容验收顺序为每题的公开参考 Run、正式参考 Submit、每个针对性错解 Submit、恢复参考 Submit。所有任务走正常 API、准入与 GPU worker；核对版本摘要、环境指纹、正式证据、已消耗的整卡预约和完整正确性/性能结果。性能为控制器测得的重复批次往返墙钟时间，包含通信和同步，不是纯内核时间。检查报告不是运行凭证，也不自动发布内容。
 
-实现决定见 [ADR-035](adr/035-cuda-content-and-review.md)。
+<a id="matrix-optimization"></a>
+
+## 从直接累加到分块矩阵乘法
+
+在 Learn 搜索「CUDA 矩阵乘法优化实验」，或在矩阵乘法题面的「相关教程」打开「用共享内存分块计算矩阵乘法」。先提交逐项累加的实现，在本题历史将通过的计时设为基准，再提交 16 × 16 分块实现。教程用一个长方形输出说明哪些边缘线程仍要搬运输入，以及何时进行块同步。两次正确正式提交可以在本人的私有历史中比较，同时可回看各自源码。[真实站点验证方法](deployment/gpu.md#matrix-optimization-lab)
+
+原评测契约见 [ADR-035](adr/035-cuda-content-and-review.md)，优化实验见 [ADR-106](adr/106-cuda-matrix-optimization-practice.md)。

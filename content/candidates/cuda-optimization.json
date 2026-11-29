@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "tutorial-cuda-matrix-tiling",
+      "kind": "tutorial",
+      "title": "用共享内存分块计算矩阵乘法",
+      "summary": "把同一份矩阵乘法从逐项累加改为块内协作，在自己的两次正式提交之间比较计时。",
+      "body": "先留下一个可以比较的版本。矩阵 A 的形状是 m × k，B 是 k × n。让一个线程负责一个有效输出 C[row, col]。按 t 从 0 到 k−1 的顺序累加 A[row*k+t] 与 B[t*n+col] 的乘积。使用题面的公开样例检查结果，再做一次正式提交。通过后，在本题提交历史中把这次计时设为基准。\n\n观察相邻输出如何共用输入。一个 16 × 16 线程块计算 C 的一块。固定 t 时，同一行的输出共用一个 A 元素，同一列的输出共用一个 B 元素。为 A 和 B 各准备一块 16 × 16 的 float 共享内存，总共 2048 字节。用 tx、ty 表示块内列、行。归约起点 p 每轮增加 16，每个线程分别把 A[row, p+tx] 装入 tileA[ty][tx]，把 B[p+ty, col] 装入 tileB[ty][tx]。分别检查各自输入的行列，越界的位置写零。\n\n沿着归约维走完一块。所有线程装载后执行 __syncthreads()。按 u 从 0 到 min(16, k−p)−1 累加 tileA[ty][u] 与 tileB[u][tx] 的乘积。再执行一次块同步，让所有线程读完这一块后才装载下一块。两个同步点都放在整个线程块共同经过的位置。最后只由 row<m 且 col<n 的线程写回 C。\n\n用纸笔检查一个边缘块。若 m=18、n=7、k=20，输出 C[17,6] 的线性位置是 125。归约起点 p=16 时只剩 4 项。块内 col=8 的线程没有输出位置，仍可能需要为其他线程装载 A 的元素。例如 row=17、tx=8 时，第一轮要装载 A[17,8]。若它提前返回，同一行的有效线程会少读一个值。\n\n把分块版本作为第二次正式提交。确认两份成绩都正确后，在「我的本题提交」选择基准和第二份成绩，查看两个批次中位数及其差值。共享内存减少了重复读取，也增加了装载和块同步。本题矩阵较小，批次计时还包含通信和同步。记录你实际得到的变化，并从时间下方的链接回看两份源码。",
+      "outcomes": [
+        "写出同一输出的直接累加与共享内存分块两种实现。",
+        "推演非方阵边缘块中每个线程需要装载的元素。",
+        "用同一题目版本和评测环境下的两次正确提交检验计时假设。"
+      ],
+      "aliases": [
+        "CUDA 分块矩阵乘法",
+        "共享内存分块"
+      ],
+      "domains": [
+        "gpu-computing",
+        "numerical"
+      ],
+      "topics": [
+        "cuda-kernels",
+        "linear-algebra"
+      ],
+      "concepts": [
+        "matrix-multiplication",
+        "row-major-indexing",
+        "gpu-thread-indexing"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创实验与推演。块内共享内存和同步语义参考 NVIDIA CUDA Programming Guide 13.1.1 §2.2.3.2，https://docs.nvidia.com/cuda/archive/13.1.1/cuda-programming-guide/02-basics/writing-cuda-kernels.html#shared-memory 。"
+    },
+    {
+      "id": "cuda-matrix-optimization-path",
+      "kind": "path",
+      "title": "CUDA 矩阵乘法优化实验",
+      "summary": "先掌握线程索引，再写出直接累加与分块版本，在同一道题上比较两次提交。",
+      "body": "",
+      "outcomes": [],
+      "aliases": [
+        "CUDA 优化",
+        "矩阵乘法优化"
+      ],
+      "domains": [
+        "gpu-computing",
+        "numerical"
+      ],
+      "topics": [
+        "cuda-kernels",
+        "linear-algebra"
+      ],
+      "concepts": [
+        "matrix-multiplication",
+        "row-major-indexing",
+        "gpu-thread-indexing"
+      ],
+      "relations": [],
+      "steps": [
+        {
+          "kind": "tutorial",
+          "target": "tutorial-cuda-indexing"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-cuda-matrix-tiling"
+        },
+        {
+          "kind": "problem",
+          "target": "cuda-matrix-product"
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创实验与推演。块内共享内存和同步语义参考 NVIDIA CUDA Programming Guide 13.1.1 §2.2.3.2，https://docs.nvidia.com/cuda/archive/13.1.1/cuda-programming-guide/02-basics/writing-cuda-kernels.html#shared-memory 。"
+    }
+  ],
+  "problems": []
+}

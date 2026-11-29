@@ -32,7 +32,7 @@ def test_default_publication_promotes_reviewed_cuda_without_changing_cpu_revisio
     previous = dict(Problem.objects.values_list("id", "current_id"))
     output = io.StringIO()
     call_command("content_check", stdout=output)
-    assert "61 nodes, 29 problems" in output.getvalue()
+    assert "63 nodes, 29 problems" in output.getvalue()
     call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
     assert dict(Problem.objects.filter(pk__in=previous).values_list("id", "current_id")) == previous
     expected = {
@@ -57,6 +57,29 @@ def test_default_publication_promotes_reviewed_cuda_without_changing_cpu_revisio
     assert ProblemVersion.objects.filter(problem_id__in=expected).count() == 2
 
 
+def test_matrix_optimization_lab_uses_the_original_exercise(catalog, client):
+    root = settings.CONTENT_ROOT
+    call_command("content_import", translations=str(root / "en.json"))
+    path = "/learn/cuda-matrix-optimization-path/"
+    lesson = "/learn/tutorial-cuda-matrix-tiling/"
+    exercise = "/problems/cuda-matrix-product/"
+    for language, title in (
+        ("zh-hans", "用共享内存分块计算矩阵乘法"),
+        ("en", "Tile a matrix product in shared memory"),
+    ):
+        route = client.get(path, HTTP_ACCEPT_LANGUAGE=language)
+        assert route.status_code == 200 and lesson.encode() in route.content
+        assert exercise.encode() in route.content
+        tutorial = client.get(lesson, HTTP_ACCEPT_LANGUAGE=language)
+        assert tutorial.status_code == 200 and title in tutorial.content.decode()
+        assert "C[17,6]" in tutorial.content.decode() and exercise.encode() in tutorial.content
+        assert lesson.encode() in client.get(exercise, HTTP_ACCEPT_LANGUAGE=language).content
+    assert Problem.objects.get(pk="cuda-matrix-product").versions.count() == 1
+    assert not Submission.objects.exists() and not GPUDevice.objects.exists()
+    call_command("content_import", str(root / "starter.json"))
+    assert client.get(path).status_code == 404 and client.get(lesson).status_code == 404
+
+
 def test_default_publication_rejects_unreviewed_changes(tmp_path, settings):
     from shutil import copyfile
 
@@ -66,6 +89,7 @@ def test_default_publication_rejects_unreviewed_changes(tmp_path, settings):
     for name in ("starter.json", "schema.json"):
         copyfile(root / name, tmp_path / name)
     copyfile(root / "candidates/numpy-attention.json", additions / "numpy-attention.json")
+    copyfile(root / "candidates/cuda-optimization.json", additions / "cuda-optimization.json")
     cuda = json.loads((root / "candidates/cuda.json").read_text())
     cuda["problems"][0]["summary"] += " Unreviewed."
     (additions / "cuda.json").write_text(json.dumps(cuda))

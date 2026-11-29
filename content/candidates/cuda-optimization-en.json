@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "tutorial-cuda-matrix-tiling",
+      "source_digest": "f663d939bdc43b48a6b1b8c7baf5c4970e7a0a3a6a9ff35ff6aed731e56ccd5b",
+      "revision": 1,
+      "fields": {
+        "title": "Tile a matrix product in shared memory",
+        "summary": "Change a direct matrix product into a cooperative tiled kernel and compare the timings of your two accepted submissions.",
+        "body": "Establish a baseline. Matrix A has shape m × k and B has shape k × n. Assign one thread to each valid output C[row, col]. Accumulate the products of A[row*k+t] and B[t*n+col] in increasing order from t=0 through k−1. Run the public examples, then submit. When it passes, open your submissions for this problem and set its timing as the baseline.\n\nLook for reuse between neighboring outputs. A 16 × 16 thread block computes one tile of C. For a given t, outputs in the same row share an A element and outputs in the same column share a B element. Allocate a 16 × 16 shared float array for each input, 2048 bytes in total. Let tx and ty be the column and row within the block. Advance the reduction start p by 16 each round. Each thread loads A[row, p+tx] into tileA[ty][tx] and B[p+ty, col] into tileB[ty][tx]. Check each input's own row and column bounds and write zero for an out-of-bounds load.\n\nReduce one tile. After loading, every thread reaches __syncthreads(). For u from 0 through min(16, k−p)−1, accumulate the product of tileA[ty][u] and tileB[u][tx]. Synchronize the block again so every reader finishes before the next tile overwrites the arrays. All threads in the block must reach both barriers. Only threads with row<m and col<n write C at the end.\n\nTrace an edge tile on paper. With m=18, n=7 and k=20, output C[17,6] is at linear index 125. At p=16 the reduction has four terms left. A thread with col=8 has no output, yet it can still supply an A element for its neighbors. For example, the thread at row=17 and tx=8 must load A[17,8] in the first round. If it returns early, valid threads in its row will miss that value.\n\nMake a second formal submission with the tiled kernel. After both submissions pass, go to My submissions for this problem, select a baseline and compare the other result. Inspect the two batch medians and their difference. Shared memory reduces repeated reads but adds staging and block synchronization. This exercise uses small matrices and the controller includes communication and synchronization in each batch timing. Record what happened and use the links below the timings to revisit each kernel.",
+        "outcomes": [
+          "Implement direct accumulation and shared-memory tiling for the same output.",
+          "Trace the loads performed by threads on the edge of a rectangular matrix.",
+          "Test a timing hypothesis using accepted submissions from the same problem version and evaluation environment."
+        ],
+        "aliases": [
+          "tiled matrix multiplication",
+          "shared memory tiling"
+        ]
+      }
+    },
+    {
+      "id": "cuda-matrix-optimization-path",
+      "source_digest": "b86be8e4741f5f890e61e485abecc1890e869f82818e116b1506da342a6023ba",
+      "revision": 1,
+      "fields": {
+        "title": "CUDA matrix multiplication optimization lab",
+        "summary": "Start with thread indexing, build a direct and a tiled kernel, and compare two submissions on the same exercise.",
+        "body": "",
+        "outcomes": [],
+        "aliases": [
+          "CUDA optimization",
+          "matrix multiplication lab"
+        ]
+      }
+    }
+  ],
+  "problems": []
+}
