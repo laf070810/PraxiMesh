@@ -130,9 +130,20 @@ def main():
             page.reload()
             expect(page.locator(".metric-list").first).to_contain_text("2 × 1")
             expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
-            private = visitor.request.get(page.url, max_redirects=0)
-            assert private.status == 302 and private.headers["location"].startswith(
-                "/accounts/login/?next="
+            private_url = page.url
+            login = visitor.goto(private_url)
+            assert (
+                login
+                and login.status == 200
+                and visitor.url.startswith(base + "/accounts/login/?next=")
+            )
+            original_request = login.request.redirected_from
+            assert original_request and original_request.url == private_url
+            redirect = original_request.response()
+            assert (
+                redirect
+                and redirect.status == 302
+                and redirect.headers["location"].startswith("/accounts/login/?next=")
             )
             page.locator(f'main a[href="{path}"]').click()
             page.locator('main a[href="/learn/scaled-dot-product-attention/"]').click()
