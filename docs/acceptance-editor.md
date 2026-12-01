@@ -2,6 +2,14 @@
 
 浏览器编辑器最初于 2026-10-31 验收。使用和构建说明见[编辑器指南](editor.md)，设计见 [RFC-020](rfcs/020-browser-editor.md) 与 [ADR-021](adr/021-browser-editor.md)。
 
+<a id="cuda-source-bytes"></a>
+
+## CUDA 的 UTF-8 字节数与私有草稿
+
+2026-12-02，在独立测试库用带中文注释的代码核对入队。修复前，19,993 个字符编码为 20,001 字节时，网页 Run、普通表单 Submit 和令牌 API 都创建了任务。修复后，三个入口均返回 400。原草稿、已预约 GPU 时段和请求键均可核对。学员仍可显式保存超限草稿，删去一个 ASCII 字符后即可提交。历史请求键仍返回原记录。
+
+SQLite 上的 174 项相关测试和 PostgreSQL 上含并发准入的 183 项均通过。中英文 Chromium 分别核对了编辑时的实际字节数、超过编译上限后保存和重载草稿，以及关闭 JavaScript 后的上限提示。这些检查使用独立测试库，设备成绩另按发布包记录。[CUDA 准入规则](adr/033-gpu-admission-and-drain.md)
+
 <a id="multiline-limit"></a>
 
 ## 多行源码在长度上限处的保存和评测

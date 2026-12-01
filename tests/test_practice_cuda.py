@@ -191,6 +191,25 @@ def test_cli_distinguishes_compilation_from_examples_and_formal_results(
     )
 
 
+def test_local_cuda_byte_limit_is_checked_before_sending(exercise):
+    directory, package = exercise
+    path = directory / "solution.cu"
+    prefix = "// 中文注释\r\n// "
+    source = prefix + "x" * (20000 - len(prefix.encode()))
+    client = Mock(origin="https://example.test")
+    path.write_bytes((source + "x").encode())
+    with pytest.raises(practice.PracticeError, match="20,000 bytes"):
+        practice.submit(client, directory, "unused token", "same key", "run")
+    client.request.assert_not_called()
+    path.write_bytes(source.encode())
+    practice.submit(client, directory, "unused token", "same key", "run")
+    assert client.request.call_args.kwargs["payload"] == {
+        "version_id": package["version_id"],
+        "source": source,
+        "mode": "run",
+    }
+
+
 @pytest.mark.parametrize("field", ["docker_socket", "compiler_image", "device", "command"])
 def test_package_cannot_choose_infrastructure(tmp_path, exercise, monkeypatch, capsys, field):
     directory, package = exercise

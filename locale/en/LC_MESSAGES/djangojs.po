@@ -159,3 +159,7 @@ msgstr "This problem has changed or is no longer available. Copy your code befor
 
 msgid "暂时无法核对评测状态，请稍后重试。"
 msgstr "Could not check evaluation status. Try again in a moment."
+
+#, python-format
+msgid "CUDA 运行与提交已用 %(used)s / %(limit)s 个 UTF-8 字节。"
+msgstr "Using %(used)s / %(limit)s UTF-8 bytes for CUDA runs and submissions."

@@ -430,6 +430,13 @@ def load_exercise(directory):
     package = validate_package(document["package"])
     filename = LANGUAGES[package["problem"]["language"]]
     source = read_file(directory / filename, 80000)
+    if package["problem"]["evaluator"] == "cuda-kernel-v1":
+        from judge.gpu_contract import SOURCE_BYTES, valid_source
+
+        if not valid_source(source):
+            raise PracticeError(
+                f"CUDA source must be UTF-8 text without NUL characters, at most {SOURCE_BYTES:,} bytes."
+            )
     if not source.strip() or len(source) > 20000:
         raise PracticeError("Solution must contain between 1 and 20,000 characters.")
     return document["server"], package, source

@@ -28,6 +28,8 @@ python scripts/practice.py --server https://your-instance.example download sum-p
 
 目标目录必须不存在，父目录必须存在。工具创建私有目录、`exercise.json` 和对应语言的解答文件。JSON 含公开题意、公开测试、固定版本身份及来源服务器；不含参考实现和受保护用例。编辑 `solution.py`（JavaScript 为 `solution.js`，CUDA 为 `solution.cu`），不要改变版本元数据。
 
+`solution.cu` 的 UTF-8 文件上限为 20,000 字节。可用 `wc -c solution.cu` 在练习目录内查看实际大小。工具在读取解答时检查字节数，超过上限会保留文件并提示修改。服务器也会在创建新任务前检查这一上限。
+
 类/API 题（例如 `bounded-queue-api`）也使用 `solution.py`，实现题目声明的类和方法。公开包含构造与方法调用序列；同一场景保留状态，场景之间重置。无需编写 `solve` 函数或宿主测试脚本。语义与异常规则见[类/API 契约](object-api-contract.md)。
 
 新安装的默认题库提供 `cuda-vector-add` 和 `cuda-matrix-product`。将下载命令中的题目 ID 和工作目录换成对应值，即可编辑 `solution.cu`。公开包提供指定操作、内核入口、浮点容差及公开输入和答案。正式提交需要站点的 GPU 评测就绪。[CUDA 内容契约](cuda-contract.md)、[GPU 部署指南](deployment/gpu.md)。

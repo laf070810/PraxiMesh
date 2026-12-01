@@ -3410,3 +3410,11 @@ msgstr "You are editing the code from this submission. Saving, running an exampl
 
 msgid "返回题目"
 msgstr "Back to problem"
+
+#, python-format
+msgid "CUDA 源码须为不含空字符的 UTF-8 文本，最多 %(limit)s 字节。"
+msgstr "CUDA source must be UTF-8 text without NUL characters, up to %(limit)s bytes."
+
+#, python-format
+msgid "CUDA 运行与提交上限为 %(limit)s 个 UTF-8 字节。"
+msgstr "CUDA runs and submissions accept up to %(limit)s UTF-8 bytes."

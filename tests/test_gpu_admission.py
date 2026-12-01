@@ -1,5 +1,6 @@
 """Web/queue boundaries with synthetic GPU identities, never a GPU workload."""
 
+import hashlib
 import io
 import json
 import uuid
@@ -11,10 +12,12 @@ from django.core.management.base import CommandError
 from django.utils import timezone
 
 from core import queue
-from core.models import GPUDevice, QueueLock, Submission, WorkerHealth
+from core.models import Draft, GPUDevice, QueueLock, Submission, WorkerHealth
 from core.queue import configured_fingerprint
 from core.resources import GPU_BUDGET_POLICY, usage
+from judge.gpu_contract import SOURCE_BYTES
 from judge.gpu_execution_contract import canonical_digest
+from practice_api.models import SubmissionRequest
 from practice_api.services import issue_token
 from tests.gpu_evidence_fixtures import environment_fixture, job_fixture, version_fixture
 
@@ -277,6 +280,100 @@ def test_web_submission_uses_gpu_gate_and_requires_csrf(gpu_ready, version, user
     assert logged_client.post(url, payload).status_code == 302
     job = Submission.objects.get()
     assert job.budget_policy == GPU_BUDGET_POLICY and job.budget_units == 90
+
+
+@pytest.fixture
+def cuda_source_at_limit():
+    prefix = "// 中文注释\n// "
+    return prefix + "x" * (SOURCE_BYTES - len(prefix.encode()) - 1) + "\n"
+
+
+@pytest.mark.parametrize("mode,accept", [("run", "application/json"), ("submit", "text/html")])
+def test_editor_rejects_over_byte_limit_without_changing_draft_or_budget(
+    gpu_ready, version, user, logged_client, cuda_source_at_limit, mode, accept
+):
+    route = f"/problems/{version.problem_id}/"
+    draft = Draft.objects.create(user=user, version=version, source="// saved earlier")
+    source = cuda_source_at_limit + "x"
+    assert len(source) < SOURCE_BYTES and len(source.encode()) == SOURCE_BYTES + 1
+    form = {"version": version.pk, "mode": mode, "source_line_endings": "lf"}
+    form["source"] = source.replace("\n", "\r\n")
+    response = logged_client.post(
+        route + "submit/", form, HTTP_ACCEPT=accept, HTTP_ACCEPT_LANGUAGE="en"
+    )
+    assert response.status_code == 400
+    if accept == "text/html":
+        assert response.context["source"] == source
+        assert "up to 20000 bytes" in response.context["source_error"]
+        assert response.context["source_error"].encode() in response.content
+    else:
+        assert "UTF-8" in response.json()["error"]
+    draft.refresh_from_db()
+    assert draft.source == "// saved earlier"
+    assert (
+        not Submission.objects.exists() and usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == 0
+    )
+    assert logged_client.post(route + "draft/", form).status_code == 302
+    draft.refresh_from_db()
+    assert draft.source == source
+    form["source"] = cuda_source_at_limit.replace("\n", "\r\n")
+    accepted = logged_client.post(route + "submit/", form, HTTP_ACCEPT="application/json")
+    assert accepted.status_code == 202
+    job = Submission.objects.get(pk=accepted.json()["id"])
+    assert job.source == cuda_source_at_limit and job.mode == mode
+    assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == job.budget_units
+
+
+def test_api_rejects_oversize_cuda_before_reserving_key_or_card_time(
+    gpu_ready, version, user, client, cuda_source_at_limit
+):
+    _, raw = issue_token(user, "source check", 1, can_submit=True, can_read_results=False)
+    url = f"/api/v1/problems/{version.problem_id}/submissions/"
+    headers = {"HTTP_AUTHORIZATION": "Bearer " + raw, "HTTP_IDEMPOTENCY_KEY": str(uuid.uuid4())}
+    data = {"version_id": version.pk, "source": cuda_source_at_limit + "x", "mode": "submit"}
+    response = client.post(url, data, content_type="application/json", **headers)
+    assert response.status_code == 400 and "UTF-8" in response.json()["error"]
+    assert not Submission.objects.exists() and not SubmissionRequest.objects.exists()
+    assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == 0
+    data["source"] = cuda_source_at_limit
+    first = client.post(url, data, content_type="application/json", **headers)
+    repeat = client.post(url, data, content_type="application/json", **headers)
+    assert first.status_code == repeat.status_code == 202
+    assert first.json()["id"] == repeat.json()["id"] and not repeat.json()["created"]
+    assert Submission.objects.get().source == data["source"]
+    assert (
+        SubmissionRequest.objects.count() == 1
+        and usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == 180
+    )
+
+
+def test_historical_api_key_returns_original_cuda_record_above_byte_limit(
+    version, user, client, cuda_source_at_limit
+):
+    source = cuda_source_at_limit + "x"
+    job = job_fixture(user, version, mode="run", verdict="internal_error", source=source)
+    key = uuid.uuid4()
+    old_payload = json.dumps(
+        [version.problem_id, version.pk, source, "run"], ensure_ascii=False, separators=(",", ":")
+    )
+    SubmissionRequest.objects.create(
+        user=user,
+        key=key,
+        submission=job,
+        request_digest=hashlib.sha256(old_payload.encode()).hexdigest(),
+    )
+    _, raw = issue_token(user, "existing request", 1, can_submit=True, can_read_results=False)
+    budget = usage(user, policy=GPU_BUDGET_POLICY)
+    response = client.post(
+        f"/api/v1/problems/{version.problem_id}/submissions/",
+        {"version_id": version.pk, "mode": "run", "source": source},
+        content_type="application/json",
+        HTTP_AUTHORIZATION="Bearer " + raw,
+        HTTP_IDEMPOTENCY_KEY=str(key),
+    )
+    assert response.status_code == 202 and not response.json()["created"]
+    assert response.json()["id"] == str(job.pk) and Submission.objects.count() == 1
+    assert usage(user, policy=GPU_BUDGET_POLICY) == budget
 
 
 def test_gpu_problem_describes_float_arrays_without_function_return_contract(

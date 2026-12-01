@@ -8,6 +8,8 @@
 
 共同字段为 `language: "cuda"`、`evaluator: "cuda-kernel-v1"`、`entrypoint: "solve"`。只提交设备源码，平台负责输入、分配、启动及同步。不声明 Python/JavaScript 的 `function`、`interface`、模型或工具字段。
 
+源码须为不含 NUL 的 UTF-8 文本，最多 20,000 字节。网页与令牌 API 在新任务预约前校验这一条件，本地练习工具在发送或编译前检查同一份文件。刚超过上限的代码仍可按网页草稿的字符上限保存。[编辑器与字节计数](editor.md)
+
 | `operation` | 固定入口 | 输入与启动形状 |
 | --- | --- | --- |
 | `vector-add-f32-v1` | `extern "C" __global__ void solve(const float* a, const float* b, float* out, int n)` | `inputs` 只含等长 `a`、`b`，长度 0–4096；block 为 `(256,1,1)`，grid 为 `(max(1,ceil(n/256)),1,1)` |

@@ -14,6 +14,20 @@ if (editor) {
   let sending = false;
   let dirty = false;
 
+  const cudaSize = editor.querySelector("#cuda-source-size");
+  if (cudaSize && typeof TextEncoder === "function") {
+    const encoder = new TextEncoder();
+    const updateSize = () => {
+      cudaSize.textContent = interpolate(
+        gettext("CUDA 运行与提交已用 %(used)s / %(limit)s 个 UTF-8 字节。"),
+        { used: encoder.encode(source.value).byteLength, limit: cudaSize.dataset.limit },
+        true,
+      );
+    };
+    source.addEventListener("input", updateSize);
+    updateSize();
+  }
+
   function updateButtons() {
     grading.forEach((button) => {
       button.disabled = !ready || checking || sending;

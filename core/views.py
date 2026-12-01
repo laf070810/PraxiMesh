@@ -37,6 +37,7 @@ from core.result_evidence import (
 )
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
+from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
 from learning.models import Bookmark, TutorialReading
 from learning.services import export_user_data as export_learning
 from localization.presentation import VERDICTS as LABELS
@@ -318,13 +319,15 @@ def edit_submission(request, job_id):
     return render_problem(request, problem, submission=job)
 
 
-def render_problem(request, problem, *, submission=None):
+def render_problem(request, problem, *, submission=None, submitted_source=None, source_error=""):
     from localization.presentation import runtime_description
 
     request.code_editor = True
     data = public_problem(problem.current)
     source = data["starter"]
-    if submission is not None:
+    if submitted_source is not None:
+        source = submitted_source
+    elif submission is not None:
         source = submission.source
     elif request.user.is_authenticated:
         draft = Draft.objects.filter(user=request.user, version=problem.current).first()
@@ -348,6 +351,8 @@ def render_problem(request, problem, *, submission=None):
             "problem": data,
             "version_id": problem.current_id,
             "source": source,
+            "source_error": source_error,
+            "cuda_source_bytes": CUDA_SOURCE_BYTES,
             "editing_submission": submission is not None,
             "cpu_budget": usage(request.user) if request.user.is_authenticated else None,
             "gpu_budget": usage(request.user, policy=GPU_BUDGET_POLICY)
@@ -363,6 +368,7 @@ def render_problem(request, problem, *, submission=None):
             "bookmarked": request.user.is_authenticated
             and Bookmark.objects.filter(user=request.user, problem=problem).exists(),
         },
+        status=400 if source_error else 200,
     )
 
 
@@ -434,6 +440,16 @@ def submit(request, slug):
             request.user, problem.current, form.cleaned_data["source"], form.cleaned_data["mode"]
         )
     except AdmissionError as exc:
+        if (
+            exc.status == 400
+            and request.get_preferred_type(["application/json", "text/html"]) == "text/html"
+        ):
+            return render_problem(
+                request,
+                problem,
+                submitted_source=form.cleaned_data["source"],
+                source_error=str(exc),
+            )
         return JsonResponse({"error": str(exc)}, status=exc.status)
     Draft.objects.update_or_create(
         user=request.user, version=problem.current, defaults={"source": form.cleaned_data["source"]}

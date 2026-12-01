@@ -230,7 +230,14 @@ def enqueue(user, version, source, mode):
     target = None
     if gpu:
         from core.gpu_admission import candidates, select_target
+        from judge.gpu_contract import SOURCE_BYTES, valid_source
 
+        if not valid_source(source):
+            raise AdmissionError(
+                gettext("CUDA 源码须为不含空字符的 UTF-8 文本，最多 %(limit)s 字节。")
+                % {"limit": SOURCE_BYTES},
+                400,
+            )
         if (
             supports(version)
             and not QueueLock.objects.filter(id=1, pause_token__isnull=False).exists()

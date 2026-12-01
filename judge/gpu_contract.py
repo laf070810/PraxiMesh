@@ -149,14 +149,17 @@ def output_matches(actual, expected, comparison):
     return matches(actual, expected, comparison)
 
 
-def compile_request(source, operation):
-    if type(source) is not str or type(operation) is not str or operation not in OPERATIONS:
-        raise invalid()
+def valid_source(source):
+    if type(source) is not str or "\0" in source:
+        return False
     try:
-        size = len(source.encode("utf-8"))
+        return 0 < len(source.encode("utf-8")) <= SOURCE_BYTES
     except UnicodeError:
-        raise invalid() from None
-    if not 1 <= size <= SOURCE_BYTES or "\0" in source:
+        return False
+
+
+def compile_request(source, operation):
+    if type(operation) is not str or operation not in OPERATIONS or not valid_source(source):
         raise invalid()
     return {"protocol": PROTOCOL, "operation": operation, "source": source}
 

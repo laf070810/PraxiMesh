@@ -21,7 +21,19 @@ def check_cuda_editor(page, address, slug, out, language):
     expect(page.locator(".cm-content")).to_be_visible()
     expect(page.locator("#source")).to_be_hidden()
     code = 'extern "C" __global__ void solve(float* out){int i=threadIdx.x;out[i]=i;}'
+    prefix = code + "\n// 中文注释 "
+    large_draft = prefix + "x" * (20001 - len(prefix.encode()))
+    fill(page, large_draft)
+    size = page.locator("#cuda-source-size")
+    expect(size).to_contain_text("20001 / 20000")
+    expect(size).to_contain_text("UTF-8 bytes" if english else "UTF-8 字节")
+    page.keyboard.press("Control+s")
+    expect(page.locator("#editor-status")).to_have_text(labels["saved"])
+    page.reload()
+    expect(page.locator("#source")).to_have_value(large_draft)
+    expect(size).to_contain_text("20001 / 20000")
     fill(page, code)
+    expect(size).to_contain_text(f"{len(code.encode())} / 20000")
     expect(page.locator("#editor-analysis")).to_contain_text(labels["valid"])
     keyword = page.locator(".cm-line span").filter(has_text="__global__").first
     expect(keyword).to_be_visible()
@@ -113,6 +125,9 @@ def check_cuda_editor(page, address, slug, out, language):
         fallback = no_js.new_page()
         fallback.goto(url)
         expect(fallback.locator("#source")).to_be_visible()
+        expect(fallback.locator("#cuda-source-size")).to_contain_text(
+            "20000 UTF-8 bytes" if english else "20000 个 UTF-8 字节"
+        )
         fallback.locator("#source").fill(newer)
         fallback.get_by_role("button", name=labels["save"], exact=True).click()
         expect(fallback.locator("#source")).to_have_value(newer)
@@ -132,6 +147,7 @@ def check_cuda_editor(page, address, slug, out, language):
             "comment-toggle",
             "structure-diagnostics",
             "private-draft-reload",
+            "utf8-byte-count-and-oversize-draft",
             "closed-admission",
             "stale-format",
             "wasm-failure-preserves-source",
