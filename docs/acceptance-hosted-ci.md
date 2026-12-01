@@ -1,6 +1,6 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行日期：2026-11-02。记录更新：2026-11-30。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-01。对应 PRD R-09、AC-07。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`；两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -28,6 +28,10 @@ CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和�
 支持做题页重查评测状态的提交 `757dd04` 已通过两项主分支托管工作流。实际单卡启动与草稿保留另有原站点上的浏览器记录。[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46296214743) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46296214760) · [CUDA 草稿验收](acceptance-editor.md#readiness)
 
 2026-12-01 核对了从历史提交重开编辑器的提交 `5330085`。五项应用检查和真实 WASI 工作流均已成功结束。从结果页打开原代码、返回较新草稿的浏览器验证另见编辑器验收。[五项应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46307010905) · [WASI、发布和恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46307010888) · [原代码与草稿](acceptance-editor.md#submission-source)
+
+历史成绩比较的浏览器检查在 `6a9dd8f` 恢复了对旧站点的兼容。该提交在主分支首次运行的五项应用 job 和真实 WASI job 均成功。[应用、编辑器和容器检查](https://github.com/laf070810/PraxiMesh/actions/runs/46639100795) · [WASI、发布和恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46639100760)
+
+编辑器发布源码 `a5fd667` 的两项推送工作流也均在首次运行成功。应用工作流完成 SQLite、PostgreSQL、浏览器、编辑器和容器五项检查，真实 WASI 工作流完成发布和恢复验收。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46642942266) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46642941861)
 
 同日通过 GitHub API 核对，本公开仓库的 `deploy.yml` 和 `sandbox.yml` 均有 0 次手工派单记录。runner 库存接口对匿名查询返回 401，无法据此确定注册数量。部署目标仍需在其受信运维仓库实际接收并完成发布操作。[部署 runner 接入](deployment/ci.md)
 
