@@ -12,6 +12,8 @@
 
 在本机，推荐的冻结包位于 `var/releases/`。新站提供 63 个双语知识节点和 29 道双语题，包括 CUDA 矩阵分块优化实验。启动工具根据所选 Docker 的实际镜像存储及是否启用 GPU，选取固定目录并校验内置摘要。另一台主机需先复制对应包的 `release.json`、`source.tar.gz` 和 `images.tar` 到同名目录。Git 克隆提供源码。四种包的目录、摘要与实测范围见[当前自部署制品](../acceptance-compose-postgres.md#current-package)，自行构建见[发布指南](releases.md)。
 
+首次使用空 Docker 存储时，Compose 还会按固定摘要拉取 PostgreSQL 17 镜像，需要该 daemon 能访问镜像仓库。Web、CPU 评测器和数值运行库随发布包一起交付。启动器找不到包时会打印所需目录和清单摘要，复制后可以重复原命令。[空存储首次安装实测](../acceptance-compose-postgres.md#fresh-operator-install)
+
 在本机默认的 rootless Docker 上，一条命令即可准备并启动 PostgreSQL、Web 和 CPU 评测：
 
 ```sh

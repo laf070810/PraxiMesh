@@ -29,6 +29,14 @@ GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `Pr
 
 两套冻结 CPU 应用各通过 140 项启动检查和真实浏览器流程。两个 CPU 包从 10 月题目反馈版升级时各核对了 58 张表和 33 个序列，详情见[旧站升级记录](acceptance-f-current.md#submission-editor-upgrade)。测试期间，原 8000 站点的 CPU worker 在记录回执过期或不匹配后自动重启一次。三个原服务的容器 ID、镜像及最终健康状态一致。四包、两站、原始成绩与恢复的综合报告位于 `test-results/verified-editor-2026-12-01/audit.json`。
 
+<a id="fresh-operator-install"></a>
+
+### 从远端克隆和空 Docker 存储首次安装
+
+在同一主机新建临时目录，从远端克隆 `7be4167`，用空缓存执行 `uv sync --frozen --no-dev`。启动器所在的 Python 环境只安装运行依赖。新建的 rootless Docker 29.10.1 使用默认 containerd 存储，开始时没有镜像、容器或卷。第一次执行启动命令时，启动器给出 CPU 包的目录和摘要，未创建站点。复制该包的三个文件后，重复原命令，Compose 拉取固定的 PostgreSQL 镜像，自动启动数据库、初始化服务、Web 和 CPU 评测器。演练使用临时回环端口。
+
+容器内的数值运行库通过 140 项启动检查。登录用户在 NumPy Attention 题上先提交错解，再提交正确解，两次均得到预期的正式成绩。再次执行相同启动命令后，四个容器 ID 和两个端口一致，原会话可以查看两次成绩、打开第一次提交的原代码，并回到后来保存的正确草稿。最后删除合成账号，排空站点并清理容器、卷、镜像、daemon 和两个私有临时目录。复验记录在 `test-results/clean-operator-2026-12-01/`。[首次准备](deployment/compose-postgres.md#首次准备)
+
 <a id="readiness-package"></a>
 
 ## 支持在做题页重新检查评测状态的版本
