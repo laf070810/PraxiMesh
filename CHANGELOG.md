@@ -1,12 +1,12 @@
 # 变更记录
 
-## 领域学习记录与题库筛选一致
+## 领域学习记录与题库筛选一致 · 2026-12-02
 
-- 学习记录和辅导页按知识点明确标注的领域汇总成绩。离散采样的梯形积分计入数值计算，向量点积同时计入数值计算和机器学习。每道题在同一领域只计一次。
+- 学习记录和辅导页按知识点明确标注的领域汇总成绩。离散采样的梯形积分计入数值计算，向量点积同时计入数值计算和机器学习。每道题在同一领域只计一次。固定版本 PostgreSQL Compose 的四种新包均使用应用提交 `e743a95`。[发布目录与实测范围](docs/acceptance-compose-postgres.md#current-package)
 
 ## 含历史提交编辑器的推荐自部署包 · 2026-12-01
 
-- 固定版本 PostgreSQL Compose 新站现在按 Docker 存储和评测类型选择应用版本 `a5fd667`。学习者可以打开某次提交的原代码，同时保留后来保存的草稿。经典 Docker 和 containerd 上都已实测 CPU、单卡 CUDA 和本地模型。[发布包与实测范围](docs/acceptance-compose-postgres.md#current-package)
+- 固定版本 PostgreSQL Compose 新站在这次发布中使用应用版本 `a5fd667`。学习者可以打开某次提交的原代码，同时保留后来保存的草稿。经典 Docker 和 containerd 上都已实测 CPU、单卡 CUDA 和本地模型。[发布包与实测范围](docs/acceptance-compose-postgres.md#submission-editor-package)
 
 ## 从本人的历史提交继续编辑 · 2026-11-30
 

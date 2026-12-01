@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-12-01。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
+更新于 2026-12-02。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -20,7 +20,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 当前 29 题、206 个用例、79 个针对性错解。含原有 [26 道 CPU 题](acceptance-e.md)、[NumPy Attention](acceptance-numpy-attention.md)及[两道硬件验收的 CUDA 题](acceptance-compose-postgres.md#gpu-compose)。默认发布锁定完整内容包摘要 |
 | R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | `dfde1c5` 四镜像包已在 GPU 1 完成 24 项启动检查、两道 CUDA 题的正常提交、本地 AI、离线准入及[包含 14 份真实 CUDA 成绩的恢复演练](acceptance-compose-postgres.md#complete-catalog-package)。CPU 包已通过[从 10 月 24 日题目反馈版升级](acceptance-f-current.md#complete-catalog-upgrade)。两组备份还能在源站关闭、原目录不可用时[恢复到另一套 Docker 并真实判题](acceptance-compose-postgres.md#portable-application-recovery)。`f663a89` 已在经典与 containerd 存储的独立站点完成 CUDA 优化实验、真实 AI、备份及旧 CPU 站点升级。[制品与范围](acceptance-compose-postgres.md#cuda-optimization-package) · [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
-| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。当前源码的学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。[领域归属](adr/009-learning-community.md) |
+| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的真实正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
 | R-13 社区、榜单与活动 | 版本题解、讨论/评论、题目反馈/错误报告/修订建议、举报审核申诉、撤回、自愿可比榜单、成就及挑战 | 既有社区、挑战和版本反馈已验收；G20 接入逐条确认的 GPU 计时分享、同版本同环境分榜及撤回，数据/权限/中英界面通过非 GPU 验证；冻结版本的两题真实 GPU 计时、双账号分榜、中英四种宽度和撤回已验收。自部署站点已实测，长期目标主机验收见 R-09 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 当前默认目录的 63 个节点与 29 道题均有精确版本英文内容。已覆盖中英检索、手机 CUDA 路径和题面、草稿及语言切换。项目与组织自编说明保留源语言。见[语言与内容版本](localization.md) |
@@ -61,7 +61,9 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ## 自部署交付与后续验收
 
-经典 Docker 和 containerd 的一键命令均已自动选择推荐包 `a5fd667` 并启动六个服务。每站都通过了 CPU 正式提交、真实本地 AI 请求，两道 CUDA 题合计得到 14 份预期 API 结果。两站都验证了私有矩阵计时比较、从旧提交读回原代码及保留后来保存的草稿。GPU 0 首次启动失败后，原站点用同一个 worker 重新通过了全部检查。此前在有历史成绩和遗留预约时的恢复有独立验收。[一键启动](deployment/compose-postgres.md#full-site) · [推荐版本实测](acceptance-compose-postgres.md#current-package) · [已有成绩和预约的恢复](acceptance-compose-postgres.md#readiness-package)
+12 月 2 日，应用版本 `e743a95` 的 CPU 站点和两套 CPU、CUDA、本地 AI 站点均通过了中英文领域记录验收。两个完整站点分别在 GPU 0 和 GPU 1 上完成两道 CUDA 题的正确与错误提交。经典 Docker 的 CPU 站点也完成了从 10 月题目反馈版的实际升级。[推荐版本与实测范围](acceptance-compose-postgres.md#current-package)
+
+经典 Docker 和 containerd 的一键命令在 12 月 1 日均已自动选择发布包 `a5fd667` 并启动六个服务。每站都通过了 CPU 正式提交、真实本地 AI 请求，两道 CUDA 题合计得到 14 份预期 API 结果。两站都验证了私有矩阵计时比较、从旧提交读回原代码及保留后来保存的草稿。GPU 0 首次启动失败后，原站点用同一个 worker 重新通过了全部检查。此前在有历史成绩和遗留预约时的恢复有独立验收。[一键启动](deployment/compose-postgres.md#full-site) · [历史提交编辑器版实测](acceptance-compose-postgres.md#submission-editor-package) · [已有成绩和预约的恢复](acceptance-compose-postgres.md#readiness-package)
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |

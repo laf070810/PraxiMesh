@@ -1,13 +1,31 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-01。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-02。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+
+## 领域学习记录修复版
+
+应用提交 `e743a95` 统一了题库、学习记录和辅导页的领域统计。新安装使用默认目录时，机器学习有 16 道题，数值计算有 17 道题。四个发布包均含同一份源码，归档中的 1,113 个文件已逐个与 Git 提交核对。将所需目录放在 `var/releases/` 后，启动器会根据所选 Docker 和评测类型核对摘要。[安装说明](deployment/compose-postgres.md#首次准备)
+
+| Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-02-domain-evidence-cpu-1` | `3f5440d0e9641e211bf4691f44ab9fb27fbee6d9aae0ded5f9a6477c78f80e6b` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-02-domain-evidence-four-image-1` | `6a28989196e29c02916223ee46c034a2a4c2e742c429fe310a60b4bac0f3f8ff` |
+| containerd | CPU | `2026-12-02-domain-evidence-cpu-oci-1` | `d14e2cc7aa830012eba89c5f99c55eb71b9479a07dc6cac13e7a970a8419301c` |
+| containerd | CPU 和单卡 CUDA | `2026-12-02-domain-evidence-four-image-oci-1` | `69dafb081a6973cc024f5cea2f93d0dbbc2c485d14d6b5a958f93cad585bbc38` |
+
+在 containerd 上用默认选包命令启动独立 PostgreSQL 与 CPU 评测器。合成账号通过普通提交入口完成梯形积分和向量点积两道题。在中文和英文界面，机器学习题库有 16 道，已通过筛选只列出点积；数值计算有 17 道，已通过筛选列出两题。各领域知识页列出的练习与题库一致，学习记录与辅导页也分别显示通过 1 道和 2 道。完成核对后已删除账号并清理测试容器、网络和卷。[领域统计规则](adr/009-learning-community.md)
+
+另在经典 Docker 的 GPU 0 和 containerd 的 GPU 1 上先后启动六服务站点。两次均由一键命令选择默认四镜像包，分别通过 140 项 CPU 启动检查和 24 项 CUDA 启动检查。每站的两道 CUDA 题合计得到 2 次正确公开运行、6 次正确正式提交和 6 次预期错解。两站均完成真实本地 AI 请求，并以独立账号重验两道 CPU 题的中英文领域记录。验收结束后排空站点，清理临时容器、卷和网络，释放自有设备锁，停止两套测试 daemon。原 8000 站点的三个容器 ID、镜像、启动时间和健康状态与本轮开始时相同。综合报告位于 `test-results/domain-evidence-2026-12-01/audit.json`。
+
+经典 Docker 的 CPU 包已从实际运行的 10 月题目反馈版完成 HTTPS 升级。原库的 58 张表、550 条记录和 33 个序列通过比对。[旧站升级与清理](acceptance-f-current.md#domain-evidence-upgrade)
+
 <a id="submission-editor-package"></a>
 
-## 推荐的 CPU 与单卡 CUDA 自部署包
+## 支持打开历史提交源码的版本
 
-推荐的应用版本是 `a5fd667`。在提交结果页可以打开那次运行的原代码，返回题目时仍能读到后来保存的草稿。四个包来自同一个 Git 提交，归档中的 1,113 个源码文件均已逐个核对。在目标主机的 `var/releases/` 放好对应目录后，新站会按 Docker 镜像存储和是否启用 CUDA 自动选包。[一键启动](deployment/compose-postgres.md#full-site) · [编辑器用法](editor.md#practice-history)
+应用版本 `a5fd667` 支持在提交结果页打开那次运行的原代码，返回题目时仍能读到后来保存的草稿。四个包来自同一个 Git 提交，归档中的 1,113 个源码文件均已逐个核对。[一键启动](deployment/compose-postgres.md#full-site) · [编辑器用法](editor.md#practice-history)
 
 | Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

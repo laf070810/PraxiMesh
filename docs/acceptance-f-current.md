@@ -2,9 +2,15 @@
 
 阶段 F 是[开发计划](plan.md)给 2026 年 10 月 24 日交付的编号。这一版新增了针对具体题目版本的错误报告和修订建议，因此也称「题目反馈版」。下文的 F 整站指用当时冻结的 Web 和 CPU 判题镜像、PostgreSQL 启动的完整站点。F → 当前版表示在这个旧站已有账号、草稿和成绩后，升级并核对它们是否保留。[题目反馈版交付记录](acceptance-f.md)
 
-首次验收为 2026-11-15，最新一次为 2026-12-01（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
+首次验收为 2026-11-15，最新一次为 2026-12-02（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
+
+<a id="domain-evidence-upgrade"></a>
+
+## 升级到按知识点归属统计领域的版本
+
+12 月 2 日，经典 Docker 上的站点从 10 月 24 日题目反馈版升级到 `e743a95` 的 CPU 包。数据库副本中的 58 张表、550 条业务记录和 33 个序列均通过比对，随后执行四项新增迁移。旧会话、正式成绩、私有课程及计划、题目反馈和预约均保留。升级后的 HTTPS 题目反馈、真实 CPU 提交、分享字段范围及数据库角色权限通过检查。临时容器、数据库卷和自有进程均已清理。报告位于 `test-results/domain-evidence-2026-12-01/classic/feedback-upgrade/deployment-acceptance.json`。
 
 <a id="submission-editor-upgrade"></a>
 
