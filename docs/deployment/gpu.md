@@ -517,6 +517,8 @@ env -u DATABASE_URL SQLITE_PATH="$PRAXIMESH_CUDA_REVIEW_DIR/review.sqlite3" JUDG
 
 为每轮选择新的输出目录。成功后测试删除自己的账号。观察失败时保留原站点、任务及目录内的 `account.private.json`，可用合成账号在本题历史中核对已创建的任务。该文件含密码，应与其他私有部署文件一起保管。两次计时和差值都按本次运行报告。[教学设计](../adr/106-cuda-matrix-optimization-practice.md)
 
+要同时验收「编辑这次提交的代码」，在支持该功能的站点给上述命令加 `--check-submission-editor`。浏览器从比较页打开第一次提交的内核，逐字核对后返回题目，再核对第二次提交留下的草稿。这一步只读取现有的两次提交。[提交与草稿](../editor.md#practice-history)
+
 ## 不占 GPU 的控制链检查
 
 可信控制程序有时先关闭标准输出和错误管道，再退出。控制器现在在两路管道读完后等待原子进程，继续按原期限处理取消、退出码与清理。每组 30 次本机样本中，固定 Python 命令的 p90 从 63.4 ms 降至 13.8 ms，主动关管道后等待 6 ms 的固定命令中位数从 61.8 ms 降至 26.2 ms。Docker 查询没有出现空管道等待，中位数约 65 ms。这组检查衡量进程等待；真实任务的启动时间按对应镜像和硬件另行验收。219 项回归及两组原始计时在 `test-results/gpu-repeat-cleanup-2026-11-30/`。

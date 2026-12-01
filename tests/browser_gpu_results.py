@@ -34,7 +34,7 @@ def main():
     django.setup()
     from browser_cuda_editor import check_cuda_editor
     from browser_gpu_showcase import check_gpu_showcase, prepare_gpu_showcase
-    from browser_practice_history import check_history
+    from browser_practice_history import check_history, check_submission_editor
     from browser_runtime import launch_chromium
     from django.conf import settings
     from django.contrib.auth import get_user_model
@@ -174,7 +174,9 @@ def main():
                             pair["private"].pk,
                             ["2.346", "0.100"],
                             width,
-                            expected_source=pair["own"].source,
+                        )
+                        check_submission_editor(
+                            page, address, version.problem_id, pair["own"].pk, pair["own"].source
                         )
                         record["history_checks"].append(
                             {"language": language, "width": width, "reopened_submission": True}

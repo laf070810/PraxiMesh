@@ -13,7 +13,7 @@ from pathlib import Path
 import django
 from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
-from browser_practice_history import check_history
+from browser_practice_history import check_history, check_submission_editor
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
 from playwright.sync_api import expect, sync_playwright
@@ -29,7 +29,7 @@ LESSON = "/learn/tutorial-cuda-matrix-tiling/"
 PATH = "/learn/cuda-matrix-optimization-path/"
 
 
-def run_lab(api, out, browser, password, username, exercise, report):
+def run_lab(api, out, browser, password, username, exercise, report, *, check_editor=False):
     from core.content import digest
 
     base = api.origin
@@ -107,6 +107,12 @@ def run_lab(api, out, browser, password, username, exercise, report):
         else:
             expect(page.locator("main")).to_contain_text("0.001 ms 的显示精度下相同")
         page.screenshot(path=out / "comparison.png", full_page=True)
+        if check_editor:
+            check_submission_editor(
+                page, base, PROBLEM, first["submission_id"], sources[first["method"]]
+            )
+            expect(page.locator("#source")).to_have_value(sources[second["method"]])
+            report["reopened_first_kernel_and_retained_second_draft"] = True
         for row in report["jobs"]:
             page.goto(base + comparison)
             page.locator(f'.timing-pair a[href="/submissions/{row["submission_id"]}/"]').click()
@@ -132,6 +138,11 @@ def main():
     parser.add_argument("--allow-local-http", action="store_true")
     parser.add_argument("--ca-file")
     parser.add_argument("--isolated-test-site", required=True, action="store_true")
+    parser.add_argument(
+        "--check-submission-editor",
+        action="store_true",
+        help="Also reopen the first graded kernel.",
+    )
     args = parser.parse_args()
     api = Client(args.server, allow_local_http=args.allow_local_http, ca_file=args.ca_file)
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "praximesh.settings")
@@ -153,7 +164,15 @@ def main():
             playwright, args=launch_arguments(api.origin, os.getenv("BROWSER_TEST_SPKI", ""))
         )
         try:
-            run_lab(api, args.output, browser, **account, exercise=exercise, report=report)
+            run_lab(
+                api,
+                args.output,
+                browser,
+                **account,
+                exercise=exercise,
+                report=report,
+                check_editor=args.check_submission_editor,
+            )
         finally:
             browser.close()
     report.update(passed=True, synthetic_account_deleted=True)
