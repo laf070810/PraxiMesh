@@ -2,9 +2,17 @@
 
 阶段 F 是[开发计划](plan.md)给 2026 年 10 月 24 日交付的编号。这一版新增了针对具体题目版本的错误报告和修订建议，因此也称「题目反馈版」。下文的 F 整站指用当时冻结的 Web 和 CPU 判题镜像、PostgreSQL 启动的完整站点。F → 当前版表示在这个旧站已有账号、草稿和成绩后，升级并核对它们是否保留。[题目反馈版交付记录](acceptance-f.md)
 
-首次验收为 2026-11-15，最新一次为 2026-11-30（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
+首次验收为 2026-11-15，最新一次为 2026-12-01（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
 
-**实际运行旧 F 应用、保留其数据并升级到当前 CPU 版本的验收已通过。** 本次使用独立 PostgreSQL、回环 HTTPS、真实 WASI worker 和合成账号，未更新已有 Compose 站点。它补齐了[此前准备记录](acceptance-upgrade-preparation.md)中尚未执行的跨版本应用验证。
+升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
+
+<a id="submission-editor-upgrade"></a>
+
+## 升级到能从历史提交继续编辑的 CPU 版本
+
+12 月 1 日，在经典 Docker 存储上，将 10 月 24 日题目反馈版升级到 `a5fd667`。复制核对了 58 张表的 553 条业务记录和 33 个序列，并执行四项新增迁移。原会话、令牌、草稿、成绩、题目反馈和已分享字段的范围均保留，升级后通过 HTTPS 提交反馈、继续判题和删除测试账号。原目录保留，GPU 设备表为空，临时资源已清理。
+
+第一次安装旧版时，Agent 错解自检 `agent/incorrect-report` 返回 `time_limit`，当次演练在迁移前结束。临时容器和数据库卷已清理。独立重试使用同一对发布包和原时限完成了升级，第一次超时的具体原因尚未确定。两次记录分别位于 `test-results/verified-editor-2026-12-01/f-upgrade/` 和同级的 `feedback-upgrade-repeat/`。
 
 <a id="readiness-upgrade"></a>
 
