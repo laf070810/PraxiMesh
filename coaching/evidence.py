@@ -88,15 +88,9 @@ def build(user, *, now=None):
             concepts.append({"id": node.pk, "node": localized_node(node), **summarize(group)})
         elif node.kind == "domain":
             members = {
-                c.pk
-                for c in nodes.values()
-                if c.kind == "concept"
-                and (
-                    node.pk in c.data["domains"]
-                    or any(
-                        node.pk in nodes[t].data["domains"] for t in c.data["topics"] if t in nodes
-                    )
-                )
+                concept.pk
+                for concept in nodes.values()
+                if concept.kind == "concept" and node.pk in concept.data["domains"]
             }
             domains.append(
                 {

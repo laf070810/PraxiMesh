@@ -364,6 +364,33 @@ def test_domain_deduplicates_multi_concept_problem_and_shows_repetition(
             assert concept["completed"] == 1 and concept["attempts"] == 2
 
 
+@pytest.mark.parametrize(
+    ("domain", "completed"),
+    [
+        ("machine-learning", {"dot-product"}),
+        ("numerical", {"trapezoid-samples", "dot-product"}),
+    ],
+)
+def test_domain_evidence_matches_the_catalog(catalog, logged_client, user, domain, completed):
+    job(user, current("trapezoid-samples"))
+    job(user, current("dot-product"))
+    catalog_page = logged_client.get(reverse("practice"), {"domain": domain}).context["page"]
+    finished = logged_client.get(
+        reverse("practice"), {"domain": domain, "state": "completed"}
+    ).context["page"]
+    assert {problem["id"] for problem in finished} == completed
+
+    learning = logged_client.get(url("index")).context["domains"]
+    coaching = logged_client.get(reverse("coaching:analysis")).context["domains"]
+    progress = next(row for row in learning if row["id"] == domain)
+    analysis = next(row for row in coaching if row["id"] == domain)
+    assert (progress["problems"], progress["completed"], analysis["accepted_problems"]) == (
+        catalog_page.paginator.count,
+        len(completed),
+        len(completed),
+    )
+
+
 def test_recent_errors_and_review_do_not_blame_platform_failures(catalog, logged_client, user):
     now = timezone.now()
     old = job(user, verdict="wrong_answer", at=now - timedelta(days=31))

@@ -128,17 +128,8 @@ def build_evidence(user, *, now=None):
     for key, node in nodes.items():
         if node.kind != "domain":
             continue
-        # A multi-concept problem counts once within a domain, even when several
-        # of its concepts share that domain. Cross-domain membership is explicit.
         domain_concepts = {
-            concept_id
-            for concept_id, concept in concepts.items()
-            if key in concept.data["domains"]
-            or any(
-                key in nodes[topic].data["domains"]
-                for topic in concept.data["topics"]
-                if topic in nodes
-            )
+            concept_id for concept_id, concept in concepts.items() if key in concept.data["domains"]
         }
         domain_rows.append(
             {

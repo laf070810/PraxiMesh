@@ -20,7 +20,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 当前 29 题、206 个用例、79 个针对性错解。含原有 [26 道 CPU 题](acceptance-e.md)、[NumPy Attention](acceptance-numpy-attention.md)及[两道硬件验收的 CUDA 题](acceptance-compose-postgres.md#gpu-compose)。默认发布锁定完整内容包摘要 |
 | R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | `dfde1c5` 四镜像包已在 GPU 1 完成 24 项启动检查、两道 CUDA 题的正常提交、本地 AI、离线准入及[包含 14 份真实 CUDA 成绩的恢复演练](acceptance-compose-postgres.md#complete-catalog-package)。CPU 包已通过[从 10 月 24 日题目反馈版升级](acceptance-f-current.md#complete-catalog-upgrade)。两组备份还能在源站关闭、原目录不可用时[恢复到另一套 Docker 并真实判题](acceptance-compose-postgres.md#portable-application-recovery)。`f663a89` 已在经典与 containerd 存储的独立站点完成 CUDA 优化实验、真实 AI、备份及旧 CPU 站点升级。[制品与范围](acceptance-compose-postgres.md#cuda-optimization-package) · [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
-| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | B1 已实现并通过 PG/WASI、浏览器与镜像升级验证 |
+| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。当前源码的学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。[领域归属](adr/009-learning-community.md) |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
 | R-13 社区、榜单与活动 | 版本题解、讨论/评论、题目反馈/错误报告/修订建议、举报审核申诉、撤回、自愿可比榜单、成就及挑战 | 既有社区、挑战和版本反馈已验收；G20 接入逐条确认的 GPU 计时分享、同版本同环境分榜及撤回，数据/权限/中英界面通过非 GPU 验证；冻结版本的两题真实 GPU 计时、双账号分榜、中英四种宽度和撤回已验收。自部署站点已实测，长期目标主机验收见 R-09 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 当前默认目录的 63 个节点与 29 道题均有精确版本英文内容。已覆盖中英检索、手机 CUDA 路径和题面、草稿及语言切换。项目与组织自编说明保留源语言。见[语言与内容版本](localization.md) |

@@ -46,6 +46,7 @@
 - 界面字符串使用 Django 翻译，维护 `.po` 和编译后的 `.mo`；内容译文绑定准确的源版本。缺少译文明确回退，不能借用另一版本文本。
 - 官方目录的新增译文按原始片段分包，保留已发布的翻译修订。验证默认完整目录和显式选择的旧内容包。已有安装补译文使用[独立翻译导入](docs/deployment/README.md#catalog-translations)，检查源摘要、历史成绩、错误回滚与重复导入。
 - Learn 和 Practice 的中英检索只读已发布的当前知识快照与题目版本。最新译文撤回后，其关键词及标签也须撤回。原文与译文可以有不同数量的标签，按实际文本匹配；用 `scripts/browser_acceptance.py --interface` 核对组合筛选、翻页和切换语言。
+- 题库、学习记录和辅导页按题目关联知识点明确声明的 `domains` 统计领域。调整时用数值计算专属的梯形积分和跨领域的向量点积核对题数及正式成绩。
 - GPU 候选协议 v2 将轮次 UUID 与暂停 token 分开；新启动只可在原轮 verified/cleaned 后建立新轮，同一操作/启动不得换轮刷新预算。恢复清理继续用旧轮 UUID，不能以新轮跳过待恢复任务；达到上限保留历史并拒绝继续。冻结源码协议与私有 schema 必须匹配，不改写旧记录，见[轮次决策](docs/adr/068-gpu-candidate-verification-rounds.md)。
 - 连续候选准备在 `scripts/deploy_gpu_candidate.py`，绑定完整代、原操作与规范归档路径，持久串接配置/服务/预检/启动和两类队列检查。恢复先处理原库 CPU/GPU 工作、核对原恢复记录，再清理旧轮和建立新尝试；不得先切库或跳过失败清理。verified 仍须重查 CPU/GPU 就绪以及轮次的设备/运行契约，不是曝光许可；检查见[候选准备](docs/deployment/container-gpu-worker.md#candidate-preparation)。
 - GPU 曝光在 `scripts/deploy_gpu_exposure.py`：恢复准入前原子保存当前库及曝光决定，之后不回到旧快照。逐次核对原准备轮次、配置、启动、owner、环境和端口；开放后的合法任务由冻结应用的正式准入校验，不要求清空用户队列。再次暂停或撤回路由须经原库恢复和新轮验证；历史决定保留，不能据旧记录重开新实例。普通生命周期仍要求暂停和维护路由，检查见[持久曝光](docs/deployment/container-gpu-worker.md#durable-exposure)。
