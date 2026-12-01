@@ -137,6 +137,8 @@ sh "$SITE/compose.sh" logs --tail 50 gpu-worker
 sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 ```
 
+启动检查中的 `ProcessDisappeared` 若带有 `field=directory`，表示设备清单刚列出的 PID 在读取宿主进程目录时已经消失，worker 无法确认它属于哪项任务。本次启动会退出，`/health/` 中的 `gpu_evaluation` 继续显示 `unavailable`。这也可能发生在第一份提交之前，此时数据库可以同时显示零任务、零设备预约。先核对原容器和退出时间，用调度器分配记录及完整设备进程列表确认原卡已空闲，再启动原 worker。[共享节点的单卡检查](#slurm-gpu)
+
 提交可能已经结束并显示平台故障，而 `gpu.reservations` 仍为 1。设备进入隔离后，这条预约交给原 worker 核对和释放。确认容器为原实例、已经退出，且绑定的物理卡重新独占后，执行 `sh "$SITE/compose.sh" start gpu-worker`。若设备上还有外部进程，等该作业释放设备。Compose 可能先启动原初始化容器，完成数据库和权限核对后再启动 GPU worker。[共享节点的单卡分配](#slurm-gpu) · [原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
 
 观察本次启动的 24 项自检及 `/health/` 中的 `gpu_evaluation`。恢复后，它应为 `available`。队列空闲时，运维指标应显示设备预约已释放。学习者可以回到「我的本题提交」查看原结果，确认上次提交已结束后再发起新的提交。原平台故障和已经核对的成绩都会保留。[评测状态与运维指标](operations.md#judge-metrics)
@@ -148,11 +150,13 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 
 ```sh
 NODE=$(hostname -s)
-nvidia-smi -i 0 --query-gpu=index,uuid --format=csv
-scontrol show node "$NODE" -o
+nvidia-smi --query-gpu=index,uuid --format=csv
+scontrol show node "$NODE" -d -o
 squeue -w "$NODE" -o '%.14i %.10T %b'
 scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]*='
 ```
+
+详细节点信息中的 `GresUsed` 显示 Slurm 已分配给作业的设备。按本节点的 GRES 设备文件映射核对物理卡，再用 `nvidia-smi -i GPU-完整UUID -q -d PIDS` 查该卡的进程。给新站选择一张本次获准独占且进程列表为空的卡。启用自动探测的节点可用 `slurmd -G` 查看设备顺序。[Slurm 节点字段](https://slurm.schedmd.com/scontrol.html#OPT_GresUsed) · [GRES 设备编号](https://slurm.schedmd.com/gres.html)
 
 如果设备上已有进程，而节点的 `AllocTRES` 没有 GPU、相应作业的 GRES 显示 `N/A`，仅看调度器会漏掉占用。设备文件的限制由 `task/cgroup` 执行。当前只启用 `task/affinity` 时，单独写入 `ConstrainDevices=yes` 仍无法提供这层隔离。作业内部的 CUDA 序号也可能被重新编号，应以宿主机 UUID 确认评测卡。[Slurm GRES](https://slurm.schedmd.com/gres.html) · [任务设备约束](https://slurm.schedmd.com/cgroup.conf.html)
 
