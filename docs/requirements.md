@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-11-30。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
+更新于 2026-12-01。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -43,15 +43,25 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 - PRD §4–5：各题型都有独立任务/样例/约束/学习目标/资源声明/版本/提示，真实且可追溯评测，隐藏测试/他人源代码不泄露；多指标和环境信息按实际语义展示。
 - PRD §6–7：自由学习、选择参与路径/排名/社区；只从适当证据推断能力；默认私有，用户主动公开、可撤回；贡献可校验、审核、修订、撤回和追踪。
 - PRD §8：可维护依赖、自动化成功/失败/安全/恢复测试、可复现部署；密钥/权限/网络/CPU/内存/存储/额度约束；安全报告流程；键盘/移动阅读/清晰空态和错误；实测性能和成本政策。
-- AC-01–07：旧闭环在每批扩展后持续成立；AC-08 需用真正不同的评测方式证明复用现有知识、题库、账户与进度。
 - PRD §12：重大方案先留 RFC、决定更新 ADR；实现与证据同步；整体完成必须覆盖本表全部行及跨模块门槛。
 - PRD §13 的交付方式由维护者确定为先自部署，公开运营和许可证稍后决定。本机验收可选任一经核实空闲的显卡，每个站点绑定自己的物理 UUID。基础环境、正式两题与 GPU API 已有硬件验收，新安装提供对应练习。长期站点目标尚待确定。本地 CPU 模型已通过实际验收。当前 GitHub 仓库公开；公开实例的注册策略及平台、内容的具体授权由维护者另行决定。
+
+### PRD 的八个验收场景
+
+| 场景 | 已实际验证的行为 |
+| --- | --- |
+| AC-01 游客导航、AC-02 自由学习路径 | 游客能从知识页进入练习。登录后可直接运行、提交，再加入路径并查看进度。冻结 CPU 站点的中英文浏览器还检查了知识检索、语言切换与私有学习记录。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
+| AC-03 直接练习 | 从题库筛到 NumPy Attention，编写代码、查看数值反馈，再从题目进入形状教程并返回练习。[NumPy 做题验收](acceptance-numpy-attention.md) |
+| AC-04 真实判题、AC-08 扩展题型 | WASI 数值题和 CUDA 设备函数均使用原有账户、题库、提交历史和进度。前者核对矩阵形状和误差，后者逐例比较结果、测量可比环境中的批次往返时间。单卡平台故障保留原记录，恢复后可以继续提交。[数值验收](acceptance-numpy-attention.md) · [单卡提交与恢复](acceptance-compose-postgres.md#readiness-package) |
+| AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
+| AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |
+| AC-07 新环境交付与维护 | 临时站点已验证一键启动、PostgreSQL、HTTPS 升级和恢复，GitHub 托管 CI 已运行。专用部署 runner 的真实远程派单，以及长期主机的证书续期和备份保留仍待现场验收。[自部署制品](acceptance-compose-postgres.md#current-package) · [后续条件](#remaining-gates) |
 
 <a id="remaining-gates"></a>
 
 ## 自部署交付与后续验收
 
-单机站点已经能提供真实 CPU、CUDA 判题、本地 AI 及成绩恢复。推荐包在经典 Docker 上通过单命令六服务启动、两道 CUDA 题的完整 API 检查和实际模型请求。在 containerd 上，协调器激活并恢复了同一个 GPU worker，随后切回 CPU，保留原有成绩。较早版本中出现的源码执行前故障和原站点恢复也有独立记录。[一键启动](deployment/compose-postgres.md#full-site) · [推荐包实测](acceptance-compose-postgres.md#current-package) · [较早的 GPU 故障与恢复](acceptance-compose-postgres.md#cuda-optimization-package)
+单机站点已经能提供真实 CPU、CUDA 判题、本地 AI 及成绩恢复。推荐包已在经典 Docker 和 containerd 上分别完成六服务启动、两道 CUDA 题的完整 API 检查、私有矩阵比较和实际模型请求。经典存储实测了自动选包。两个原站点都在同一 GPU worker 恢复后读回了先前的成绩。较早版本中出现的源码执行前故障和原站点恢复也有独立记录。[一键启动](deployment/compose-postgres.md#full-site) · [推荐包实测](acceptance-compose-postgres.md#current-package) · [较早的 GPU 故障与恢复](acceptance-compose-postgres.md#cuda-optimization-package)
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |

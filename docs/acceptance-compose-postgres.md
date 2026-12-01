@@ -1,13 +1,36 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-11-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-01。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
-<a id="task-cleanup-package"></a>
+<a id="readiness-package"></a>
 
 ## 推荐的 CPU 与单卡 CUDA 自部署包
 
-推荐的应用提交为 `e04ea44`。新站包含 63 个双语知识节点、9 条路径、27 道 CPU 题和 2 道 CUDA 题。这个版本修复了 GPU 任务已经清理、再次处理错误时可能遮盖最初故障的问题。四个发布包使用相同的 1,111 个源码文件。将对应目录放在 `var/releases/` 后，启动器会按本机 Docker 存储及所选评测类型匹配下表的摘要。[一键启动](deployment/compose-postgres.md#full-site) · [任务清理与恢复](deployment/gpu.md#container-journal)
+推荐的应用版本为 `757dd04`。学习者可以在 CUDA 或 NumPy 评测器启动时编写代码，等服务就绪后直接在题目页重新检查并提交。四个包来自同一份源码快照，其中 1,113 个文件已逐一与 Git 提交核对。将所需目录放在 `var/releases/` 后，新站按 Docker 镜像存储和评测类型选择。[一键启动](deployment/compose-postgres.md#full-site) · [编辑器使用](editor.md)
+
+| Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-11-30-readiness-cpu-1` | `14bedf79336af20a0bc3f40e58655b4e21556bac8ca38cd07874459b3c5cfa1e` |
+| 经典 | CPU 和单卡 CUDA | `2026-11-30-readiness-four-image-1` | `514be5c20d98b6e53f4f7a7a21b86919c1d3f2a8520db7a0f4fc3e987f32ac7e` |
+| containerd | CPU | `2026-11-30-readiness-cpu-oci-1` | `6063ff12fe2f7e8f6b2abc2f106aa857b85cb7a7caafe64095ab2e3141b1a70b` |
+| containerd | CPU 和单卡 CUDA | `2026-11-30-readiness-four-image-oci-1` | `cfa91b8056829a308366252c934d8ea836f5ac8d82df187f6dff6b4fb90b8bd0` |
+
+在 Docker 29 containerd 的独立站点，使用指定摘要的四镜像包完成了六服务验收。首次从空缓存构建本地 AI 时，Buildx 选用了过期的 Docker 登录。控制器 `a200e34` 修正了构建客户端的选择，原安装使用同一发布包、端口、数据库和物理 GPU 0 启动。浏览器在 CUDA 尚未就绪时输入代码，worker 通过全部 24 项检查后，就地复查状态并读回保存的草稿。[构建故障处置](deployment/compose-postgres.md#首次准备) · [编辑器实测](acceptance-editor.md#readiness)
+
+向量和矩阵两题先完成 12 项参考解和错解检查。随后一次跨账号矩阵提交在 worker 登记开始调用后遇到 Docker 控制命令超时。原任务保留平台错误、已消耗的额度和一条物理预约。原 worker 再次通过 24 项检查后，预约释放，之前 12 份结果逐项核对一致。同一用户重新提交矩阵程序，另一账号提交向量程序，两次均通过。最终 14 份预期结果含 2 次正确公开运行、6 次正确正式提交和 6 次错解正式提交，首次平台错误单独保留。日志可确认控制命令超过四秒，具体超时的 Docker 操作仍未知。[原评测器恢复步骤](deployment/compose-postgres.md#gpu-worker-recovery)
+
+浏览器另外提交直接累加和共享内存分块两种矩阵实现，每种均通过 6 个用例，同一评测环境的批次中位数分别为 11.586 和 11.130 ms。CPU 正式提交、实际本地 AI 请求及私有成绩访问检查通过。排空后已回收六服务站点及设备锁。原始失败、恢复和终态报告位于 `test-results/readiness-release-2026-11-30/native-hardware/`、`native-hardware-resume1/` 和 `native-hardware-resume2/`。两种 CPU 包从 10 月题目反馈版升级的演练另有[独立记录](acceptance-f-current.md#readiness-upgrade)。
+
+经典存储的临时站点通过一键命令自动选包并启动六个服务。人工暂停验收前已发出的 8 个 CUDA 请求全部判完，末次矩阵提交保持正式通过。GPU 0 后来出现外部进程，空闲的 worker 检测到占用后退出。12 月 1 日重新确认独占，原容器通过全部 24 项启动检查，原库 9 条任务的状态、成绩和时间戳一致。用原账号读回 8 份成绩后，只发出其余 6 个请求，最终得到两次正确公开运行、六次正确正式提交和六次预期错解。
+
+矩阵实验第一份源码通过后，浏览器的结果页自动刷新与验收端跳转同时发生。保留第一份成绩，实际提交第二份内核后，两种实现各通过 6 个用例，批次中位数分别为 10.707 和 11.470 ms。私有比较、本地 AI 答复、站点排空、容器与卷清理和显卡锁释放均通过。两轮观测之间，原 8000 站点有一个服务记录了一次重启，三个服务的镜像和容器 ID 一致。本轮恢复前后再次核对，三个服务的启动时间及健康一致。综合核验在 `test-results/retained-classic-2026-12-01/audit.json`。[恢复流程](deployment/compose-postgres.md#gpu-worker-recovery) · [两种 CPU 包的旧站升级](acceptance-f-current.md#readiness-upgrade)
+
+<a id="task-cleanup-package"></a>
+
+## 修正 GPU 任务清理的自部署包
+
+该版的应用提交为 `e04ea44`。新站包含 63 个双语知识节点、9 条路径、27 道 CPU 题和 2 道 CUDA 题。这个版本修复了 GPU 任务已经清理、再次处理错误时可能遮盖最初故障的问题。四个发布包使用相同的 1,111 个源码文件。将对应目录放在 `var/releases/` 后，启动器会按本机 Docker 存储及所选评测类型匹配下表的摘要。[一键启动](deployment/compose-postgres.md#full-site) · [任务清理与恢复](deployment/gpu.md#container-journal)
 
 | Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -19,16 +42,6 @@
 在经典 Docker 上，使用 `start_compose.py --gpu … --ai` 和上表的四镜像包一次启动了 PostgreSQL、Web、CPU worker、GPU worker、初始化服务和本地 tutor。GPU 0 完成 24 项启动检查。向量与矩阵两题完成 2 次正确公开 Run、6 次正确 Submit 和 6 次错解 Submit，匿名读取私有结果返回 401，其他账号读取返回 404。学习者另行提交的直接累加与分块矩阵乘法各通过 6 个用例，批次中位数分别为 11.320 和 11.031 ms。真实 CPU 提交、本地模型答复及排空后回收站点资源均通过。
 
 在 Docker 29 containerd 上，公开发布命令激活 GPU 1 并恢复原 worker，两次均完成 24 项检查。切回 CPU 后，两个账号的原有数据和成绩保留，新 CPU 提交判定正确。两种存储还各自通过 140 项 WASI 启动检查、10 项无设备预检和从 10 月 24 日题目反馈版升级的独立演练。原 8000 站点的三个服务经前后核对一致。原始结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/promotion-proof.json` 及同目录各项报告。[单卡恢复实测](acceptance-gpu-site.md#containerd-recovery) · [旧站升级](acceptance-f-current.md#task-cleanup-upgrade)
-
-<a id="readiness-package"></a>
-
-## 支持做题页重查评测状态的版本
-
-应用提交 `757dd04` 已在 Docker 29 containerd 的独立站点完成六服务验收。首次从空缓存构建本地 AI 时，Buildx 选用了过期的 Docker 登录。控制器 `a200e34` 修正了构建客户端的选择，原安装使用同一发布包、端口、数据库和物理 GPU 0 启动。浏览器在 CUDA 尚未就绪时输入代码，worker 通过全部 24 项检查后，就地复查状态并读回保存的草稿。[构建故障处置](deployment/compose-postgres.md#首次准备) · [编辑器实测](acceptance-editor.md#readiness)
-
-向量和矩阵两题先完成 12 项参考解和错解检查。随后一次跨账号矩阵提交在 worker 登记开始调用后遇到 Docker 控制命令超时。原任务保留平台错误、已消耗的额度和一条物理预约。原 worker 再次通过 24 项检查后，预约释放，之前 12 份结果逐项核对一致。同一用户重新提交矩阵程序，另一账号提交向量程序，两次均通过。最终 14 份预期结果含 2 次正确公开运行、6 次正确正式提交和 6 次错解正式提交，首次平台错误单独保留。日志可确认控制命令超过四秒，具体超时的 Docker 操作仍未知。[原评测器恢复步骤](deployment/compose-postgres.md#gpu-worker-recovery)
-
-浏览器另外提交直接累加和共享内存分块两种矩阵实现，每种均通过 6 个用例，同一评测环境的批次中位数分别为 11.586 和 11.130 ms。CPU 正式提交、实际本地 AI 请求及私有成绩访问检查通过。排空后已回收六服务站点及设备锁。原始失败、恢复和终态报告位于 `test-results/readiness-release-2026-11-30/native-hardware/`、`native-hardware-resume1/` 和 `native-hardware-resume2/`。两种 CPU 包从 10 月题目反馈版升级的演练另有[独立记录](acceptance-f-current.md#readiness-upgrade)。
 
 <a id="cuda-optimization-package"></a>
 
