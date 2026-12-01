@@ -53,7 +53,7 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 
 - `queues.cpu` 和 `queues.gpu` 按提交时记录的资源策略分别计数。早期没有资源策略的记录进入 `unclassified`。`queued` 和 `running` 是当前任务数，`oldest_queued_seconds` 是最早排队任务的等待秒数，队列为空时为 `null`。
 - 各队列的 `finished` 是过去一小时结束的 Run 和 Submit 总数，`internal_errors` 是其中的平台故障数，`internal_error_fraction` 是两者之比。没有完成记录时比值为 `null`。例如 10 次完成中有 1 次平台故障，比值为 0.1。
-- 当前源码的 `internal_errors_by_execution` 进一步说明这些故障发生在哪个阶段。已采用资源预约的任务在 worker 登记开始调用前结束，计入 `before_start`。已经登记开始的任务计入 `after_start`。采用预约之前的旧记录缺少执行标记，计入 `unknown`。三项之和等于 `internal_errors`。例如 `after_start: 1` 表示有一次平台故障发生在开始调用之后，排查时可结合同次 worker 日志和 `gpu.reservations` 查看设备恢复情况。
+- 推荐包 `a5fd667` 提供 `internal_errors_by_execution`。已采用资源预约的任务在 worker 登记开始调用前结束，计入 `before_start`。已经登记开始的任务计入 `after_start`。采用预约之前的旧记录缺少执行标记，计入 `unknown`。三项之和等于 `internal_errors`。例如 `after_start: 1` 表示有一次平台故障发生在开始调用之后，排查时可结合同次 worker 日志和 `gpu.reservations` 查看设备恢复情况。
 - 顶层 `cpu` 和 `gpu` 汇总数据库中的 worker 和设备记录。`future_heartbeats` 是超出本类允许时间上界的条数。`latest_heartbeat_age_seconds` 使用其余记录中的最新时间，无可用时间时为 `null`。CPU 容许的小幅超前会显示负秒数。
 - `paused` 显示准入是否暂停。`gpu.reservations` 包括仍保留的物理预约，`gpu.quarantined` 是隔离状态的设备数。各项取自本次运行中的数据库读取。当前能否提交仍查 `/health/`，实际恢复使用原部署记录。
 

@@ -33,6 +33,8 @@ CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和�
 
 编辑器发布源码 `a5fd667` 的两项推送工作流也均在首次运行成功。应用工作流完成 SQLite、PostgreSQL、浏览器、编辑器和容器五项检查，真实 WASI 工作流完成发布和恢复验收。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46642942266) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46642941861)
 
+`f535dc4` 将 CUDA 编辑器和私有成绩页加入托管浏览器 job。新增步骤在 GitHub 上用 39 秒通过，覆盖合成成绩的编辑器、历史代码、跨账号访问和仓库外报告目录。该次推送的五项应用 job 均成功。[浏览器 job 第 9 步](https://github.com/laf070810/PraxiMesh/actions/runs/46658116304/job/142679985797#step:9:1) · [应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46658116304)
+
 同日通过 GitHub API 核对，本公开仓库的 `deploy.yml` 和 `sandbox.yml` 均有 0 次手工派单记录。runner 库存接口对匿名查询返回 401，无法据此确定注册数量。部署目标仍需在其受信运维仓库实际接收并完成发布操作。[部署 runner 接入](deployment/ci.md)
 
 完整双语目录的提交 `ff970a1` 已通过[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46261085471)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46261085503)。该次自部署包固定在 `dfde1c5`，其 GitHub 记录分别见[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46265403415)和[真实 WASI、发布与中断恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46265403445)。设备选择、两题 CUDA 提交和在独立 Docker 中恢复 GPU 成绩的实测见[该次自部署制品](acceptance-compose-postgres.md#complete-catalog-package)。

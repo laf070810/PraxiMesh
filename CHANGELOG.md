@@ -1,5 +1,9 @@
 # 变更记录
 
+## 含历史提交编辑器的推荐自部署包 · 2026-12-01
+
+- 固定版本 PostgreSQL Compose 新站现在按 Docker 存储和评测类型选择应用版本 `a5fd667`。学习者可以打开某次提交的原代码，同时保留后来保存的草稿。经典 Docker 和 containerd 上都已实测 CPU、单卡 CUDA 和本地模型。[发布包与实测范围](docs/acceptance-compose-postgres.md#current-package)
+
 ## 从本人的历史提交继续编辑 · 2026-11-30
 
 - 结果页可以用选中那次运行或提交的代码打开编辑器，保留后来另存的草稿。更新题目后，旧源码和题意仍可在原结果页查阅。[编辑器与提交历史](docs/editor.md#practice-history)

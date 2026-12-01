@@ -3,11 +3,37 @@
 更新于 2026-12-01。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
-<a id="readiness-package"></a>
+<a id="submission-editor-package"></a>
 
 ## 推荐的 CPU 与单卡 CUDA 自部署包
 
-推荐的应用版本为 `757dd04`。学习者可以在 CUDA 或 NumPy 评测器启动时编写代码，等服务就绪后直接在题目页重新检查并提交。四个包来自同一份源码快照，其中 1,113 个文件已逐一与 Git 提交核对。将所需目录放在 `var/releases/` 后，新站按 Docker 镜像存储和评测类型选择。[一键启动](deployment/compose-postgres.md#full-site) · [编辑器使用](editor.md)
+推荐的应用版本是 `a5fd667`。在提交结果页可以打开那次运行的原代码，返回题目时仍能读到后来保存的草稿。四个包来自同一个 Git 提交，归档中的 1,113 个源码文件均已逐个核对。在目标主机的 `var/releases/` 放好对应目录后，新站会按 Docker 镜像存储和是否启用 CUDA 自动选包。[一键启动](deployment/compose-postgres.md#full-site) · [编辑器用法](editor.md#practice-history)
+
+| Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-01-submission-editor-cpu-1` | `4935721a9ed26abbfaddf8c61f187af556407f79e0982dc9f887095692c34b85` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-01-submission-editor-four-image-1` | `add15d494d72e2d45655b40a8f90111da3992d5d6e4219d50dc88f8a0912a3b2` |
+| containerd | CPU | `2026-12-01-submission-editor-cpu-oci-1` | `605f633d8061bc24d9ae1d2918da11611dbb390a96991918bf973d2c5d9a1777` |
+| containerd | CPU 和单卡 CUDA | `2026-12-01-submission-editor-four-image-oci-1` | `030ef900ca3b65b44b612d3009a4d32f766a93891ef8f2ac409e7e528c2ce99e` |
+
+12 月 1 日，在同一主机的两套独立 Docker 上使用一键命令自动选包并启动六个服务。两道 CUDA 题在每站得到 2 次正确公开运行、6 次正确正式提交和 6 次预期错解。未登录读取私有结果返回 401，其他账号读取返回 404。两个站点的 CPU 正式提交和本地 AI 请求均成功。用只读 Web 数据库会话查看运维指标时，每站均有 14 条近期 GPU 结果、零平台错误和零遗留预约。
+
+| 临时站点 | 通过 24 项检查的启动耗时 | 直接累加的批次中位数 | 共享内存分块的批次中位数 |
+| --- | ---: | ---: | ---: |
+| 经典 Docker，RTX 3090 GPU 1 | 14 分 00 秒 | 11.056 ms | 11.093 ms |
+| containerd，RTX 3090 GPU 0，原 worker 重启 | 13 分 39 秒 | 11.146 ms | 10.983 ms |
+
+每站另用浏览器正式提交两种矩阵实现，每种均通过 6 个用例。计时包含控制端与执行端的批次往返。每对结果只在本站相同评测环境内比较。两份源码都按摘要与实际提交核对，并从第一份提交重开原代码、返回第二份草稿。两个站点完成排空、测试容器和卷清理，以及原设备锁释放。[编辑器及 232 组布局检查](acceptance-editor.md#submission-source)
+
+GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `ProcessDisappeared`。读取设备清单中的 PID 目录时该目录已消失，进程归属未能确认。原数据库中有零提交、零预约，原设备进入隔离。重新确认设备空闲后，通过原安装启动同一 worker，六个容器 ID 和镜像保持一致。上表记录这次完整启动。原账号在恢复期间重新打开题面，未保存的输入在就绪后逐字保留。[原设备恢复操作](deployment/compose-postgres.md#gpu-worker-recovery)
+
+两套冻结 CPU 应用各通过 140 项启动检查和真实浏览器流程。两个 CPU 包从 10 月题目反馈版升级时各核对了 58 张表和 33 个序列，详情见[旧站升级记录](acceptance-f-current.md#submission-editor-upgrade)。测试期间，原 8000 站点的 CPU worker 在记录回执过期或不匹配后自动重启一次。三个原服务的容器 ID、镜像及最终健康状态一致。四包、两站、原始成绩与恢复的综合报告位于 `test-results/verified-editor-2026-12-01/audit.json`。
+
+<a id="readiness-package"></a>
+
+## 支持在做题页重新检查评测状态的版本
+
+这一版的应用提交为 `757dd04`。学习者可以在 CUDA 或 NumPy 评测器启动时编写代码，等服务就绪后直接在题目页重新检查并提交。四个包来自同一份源码快照，其中 1,113 个文件已逐一与 Git 提交核对。[编辑器使用](editor.md)
 
 | Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

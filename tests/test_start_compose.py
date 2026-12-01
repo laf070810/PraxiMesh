@@ -37,7 +37,7 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     monkeypatch.setattr(start_compose, "LocalEngine", engine)
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    package = tmp_path / "var/releases" / f"2026-11-30-readiness-{variant}-1"
+    package = tmp_path / "var/releases" / f"2026-12-01-submission-editor-{variant}-1"
     digest = start_compose.PACKAGES[variant]
     with pytest.raises(start_compose.StartupInputError, match=digest):
         start_compose.select_release(options, None)

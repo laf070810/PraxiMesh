@@ -14,6 +14,8 @@
 
 同日从 `a5fd667` 的已核验发布包取出源码和预构建编辑器，在新的临时站点重放了上述四次 NumPy 运行与提交。真实 Chromium 验证了高亮、本地检查、补全、格式化、键盘保存与运行，以及前端资源加载失败时保存草稿。排版检查覆盖 29 个页面、中文和英文、320/390/768/1440 像素四种宽度，共 232 组。CUDA 界面另以合成成绩检查了编辑器、历史代码和另一账号的访问权限。报告位于 `test-results/verified-editor-2026-12-01/editor-and-layout/`。
 
+在两套独立单卡站点，浏览器各自提交了直接累加和共享内存分块两份正确内核。从计时比较打开第一份提交时，编辑器显示直接累加的原代码，返回题面仍显示分块实现。两站的代码摘要、正式成绩和计时见[推荐包的真实单卡验收](acceptance-compose-postgres.md#submission-editor-package)。
+
 在干净目录指定 `BROWSER_ARTIFACTS` 时，旧版 CUDA 浏览器验收曾因尝试写入另一目录而失败。`8cc30f1` 修正后，真实 Chromium 分别以默认和外部输出目录通过，报告各自保存在本次运行创建的私有目录。复验结果位于 `test-results/verified-editor-2026-12-01/editor-output-path/result.json`。[报告位置与重放命令](editor.md#维护前端资源)
 
 <a id="readiness"></a>

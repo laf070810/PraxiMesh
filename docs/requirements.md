@@ -6,7 +6,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 功能要求
 
-R-03、R-07 和 R-16 的当前源码支持题目与相关教程双向访问、查看本题历次运行与提交，以及比较自己在同版本、同评测环境下的正确 CUDA 成绩。结果页可从本人的原代码继续编辑，另存的草稿会保留到主动保存或发起新评测。双语「CUDA 矩阵乘法优化实验」引导学习者在原矩阵题上提交直接累加和共享内存分块两种实现。[使用说明](editor.md#practice-history)
+R-03、R-07 和 R-16 的推荐版本支持题目与相关教程双向访问、查看本题历次运行与提交，以及比较自己在同版本、同评测环境下的正确 CUDA 成绩。结果页可从本人的原代码继续编辑，另存的草稿会保留到主动保存或发起新评测。双语「CUDA 矩阵乘法优化实验」引导学习者在原矩阵题上提交直接累加和共享内存分块两种实现。[使用说明](editor.md#practice-history)
 
 R-07 的题目页可以就地复查该版本的评测状态。NumPy 题使用数值 worker 的就绪条件，CUDA 题使用独立的设备准入条件。学习者等待服务恢复时可以保留尚未保存的代码。[编辑器与评测状态验收](acceptance-editor.md#readiness)
 
@@ -61,7 +61,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ## 自部署交付与后续验收
 
-单机站点已经能提供真实 CPU、CUDA 判题、本地 AI 及成绩恢复。推荐包已在经典 Docker 和 containerd 上分别完成六服务启动、两道 CUDA 题的完整 API 检查、私有矩阵比较和实际模型请求。经典存储实测了自动选包。两个原站点都在同一 GPU worker 恢复后读回了先前的成绩。较早版本中出现的源码执行前故障和原站点恢复也有独立记录。[一键启动](deployment/compose-postgres.md#full-site) · [推荐包实测](acceptance-compose-postgres.md#current-package) · [较早的 GPU 故障与恢复](acceptance-compose-postgres.md#cuda-optimization-package)
+经典 Docker 和 containerd 的一键命令均已自动选择推荐包 `a5fd667` 并启动六个服务。每站都通过了 CPU 正式提交、真实本地 AI 请求，两道 CUDA 题合计得到 14 份预期 API 结果。两站都验证了私有矩阵计时比较、从旧提交读回原代码及保留后来保存的草稿。GPU 0 首次启动失败后，原站点用同一个 worker 重新通过了全部检查。此前在有历史成绩和遗留预约时的恢复有独立验收。[一键启动](deployment/compose-postgres.md#full-site) · [推荐版本实测](acceptance-compose-postgres.md#current-package) · [已有成绩和预约的恢复](acceptance-compose-postgres.md#readiness-package)
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
