@@ -22,12 +22,12 @@ from scripts.prepare_compose import (  # noqa: E402
     validate_site_options,
 )
 
-# Digests for the e743a95 application in each supported image store.
+# Digests for the b72f465 application in each supported image store.
 PACKAGES = {
-    "cpu": "3f5440d0e9641e211bf4691f44ab9fb27fbee6d9aae0ded5f9a6477c78f80e6b",
-    "four-image": "6a28989196e29c02916223ee46c034a2a4c2e742c429fe310a60b4bac0f3f8ff",
-    "cpu-oci": "d14e2cc7aa830012eba89c5f99c55eb71b9479a07dc6cac13e7a970a8419301c",
-    "four-image-oci": "69dafb081a6973cc024f5cea2f93d0dbbc2c485d14d6b5a958f93cad585bbc38",
+    "cpu": "e52642b0e613c53813d882b3160653b95e836349a13f7f79cd457fcbe323d3e9",
+    "four-image": "67d5b76997fbee3564002954699b4d68bf2c3dc863bb814bd416f7b05c425220",
+    "cpu-oci": "1b02441c720ac3e78dd769b40b895d8d848f707a250d373e0ce47d9e9f868ba9",
+    "four-image-oci": "3f632a2f6ed4de28bcc2cc630bc2fc24160792b25225deb3d8d00b185c0cb93a",
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
@@ -61,7 +61,7 @@ def select_release(options, saved):
         variant += "-oci"
     elif driver_types:
         raise StartupInputError("Docker image store is unknown. Supply --release and --sha256.")
-    path = ROOT / "var/releases" / f"2026-12-02-domain-evidence-{variant}-1"
+    path = ROOT / "var/releases" / f"2026-12-02-editor-line-endings-{variant}-1"
     digest = PACKAGES[variant]
     if not path.is_dir():
         raise StartupInputError(

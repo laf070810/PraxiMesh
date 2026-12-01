@@ -13,6 +13,8 @@
 
 ## 已关闭的验收缺口
 
+编辑器换行修复及组织投稿题的浏览器验收随 `b72f465` 推送。SQLite、PostgreSQL、编辑器、浏览器和容器五项作业，以及独立的真实 WASI 作业均在首次运行成功。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46726289479) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46726289415)
+
 领域学习记录修复版 `e743a95` 的两个 push 工作流均已成功。应用工作流的 SQLite、PostgreSQL、浏览器、编辑器和容器五项作业全部通过；真实 WASI 作业完成隔离评测、发布包导入、迁移失败和中断恢复检查。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46685216942) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46685216766)
 
 提交 `2f2c9b0` 的应用与 CPU/WASI 托管验收已完成，发布包导入步骤也已实际成功。旧提交 `d2c6560` 的[失败工作流](https://github.com/laf070810/PraxiMesh/actions/runs/41002028143)保留为历史记录；没有取得其完整日志，仍不能认定它与 [G61](acceptance-g61.md) 的本地浏览器问题同因。

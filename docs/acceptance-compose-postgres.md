@@ -3,6 +3,30 @@
 更新于 2026-12-02。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="editor-line-endings-package"></a>
+
+## 支持写满 20,000 字符的编辑器版本
+
+应用提交 `b72f465` 修复了网页提交多行源码时的换行计数。四个包来自同一个 Git 提交，归档中的 1,113 个文件已逐一核对。首次安装时，启动器按 Docker 的镜像存储和是否启用 CUDA 选择目录，并校验清单摘要。[安装命令](deployment/compose-postgres.md#首次准备) · [编辑器用法](editor.md)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-02-editor-line-endings-cpu-1` | `e52642b0e613c53813d882b3160653b95e836349a13f7f79cd457fcbe323d3e9` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-02-editor-line-endings-four-image-1` | `67d5b76997fbee3564002954699b4d68bf2c3dc863bb814bd416f7b05c425220` |
+| containerd | CPU | `2026-12-02-editor-line-endings-cpu-oci-1` | `1b02441c720ac3e78dd769b40b895d8d848f707a250d373e0ce47d9e9f868ba9` |
+| containerd | CPU 和单卡 CUDA | `2026-12-02-editor-line-endings-four-image-oci-1` | `3f632a2f6ed4de28bcc2cc630bc2fc24160792b25225deb3d8d00b185c0cb93a` |
+
+在 containerd 的独立 CPU 站点，学员用增强编辑器保存 20,000 字符的梯形积分程序，公开运行通过 2/2，正式提交通过 7/7。关闭 JavaScript 后，同一账号用普通文本框提交 20,000 字符的点积程序，通过 7/7。每次都核对了私有导出中草稿和提交的完整源码，包括末尾换行。[编辑器验收](acceptance-editor.md#multiline-limit)
+
+经典 Docker 和 containerd 的六服务站点分别使用空闲的 GPU 0 和 GPU 1。两站都完成了上述 CPU 操作，并各通过 140 项 CPU 和 24 项 GPU 启动检查。用增强编辑器和无 JavaScript 文本框分别提交 20,000 个 ASCII 字符的向量加法内核，均通过 6/6，私有导出与输入相同。CUDA 编译按 UTF-8 字节数限制源码，该内核恰好达到 20,000 字节上限。[源码长度说明](editor.md)
+
+每个完整站点还通过普通 API 核验了两道 CUDA 题的 14 次结果，包括 2 次正确公开运行、6 次正确正式提交和 6 次预期错解。未登录读取私有结果返回 401，其他账号读取返回 404。两站都完成了真实本地模型请求。两种存储的 CPU 应用均验证了学员搜索、提交组织投稿题和撤回后的私有历史。[组织题库与提交](content.md#组织投稿的题库)
+
+containerd 的首次启动命令成功后，验收脚本因同一 daemon 中多出 GPU 自检任务容器而中断。按原 journal 核对临时容器的完整 ID、镜像、设备与启动时间，并核验六个站点服务均来自同一次启动。原 worker 在原定时限内通过自检，随后在同一数据库完成上述提交。两站排空后，测试容器、卷和网络均已清理，设备锁已释放，两套测试 daemon 已停止。原 8000 站点三个服务的容器 ID、镜像、启动时间、重启次数及健康状态均与验收开始时一致。综合报告位于 `test-results/editor-text-20261202/audit.json`。[查看本站服务](deployment/compose-postgres.md#full-site)
+
+经典 Docker 的 CPU 包也完成了从 10 月 24 日题目反馈版的 HTTPS 升级，核对 58 张表、553 条记录和 33 个序列。[旧站升级记录](acceptance-f-current.md#editor-line-endings-upgrade)
+
+<a id="domain-evidence-package"></a>
 
 ## 领域学习记录修复版
 

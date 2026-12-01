@@ -144,4 +144,4 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 | 已有模型接入、协议限制及模型验证 | [ai.md](ai.md) |
 | 重放临时 HTTPS 验收 | [validation.md](validation.md) |
 
-实际交付结果另见 [Compose 验收](../acceptance-compose.md)和 [F 发布与升级验收](../acceptance-f.md)。历史记录保留当次版本与范围，不能代替新主机或新制品的检查。
+实际交付结果另见 [Compose 验收](../acceptance-compose.md)和 [10 月 24 日题目反馈版的发布与升级验收](../acceptance-f.md)。历史记录保留当次版本与范围，不能代替新主机或新制品的检查。

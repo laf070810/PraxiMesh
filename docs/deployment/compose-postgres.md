@@ -46,6 +46,8 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 
 浏览器访问 `http://服务器IP:8010/`。程序输出 Docker 实际发布的健康检查地址，指定 `--port 0` 时也可据此找到自动分配的端口。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`，各自变为 `available` 后即可提交对应题目。单卡启动检查在这台 RTX 3090 上约需 14 分钟。
 
+用 `sh "$SITE/compose.sh" ps --all` 查看本站的六个服务。一次性初始化服务 `bootstrap` 成功后显示 `Exited (0)`。GPU 自检期间，同一 Docker 的 `docker ps` 还可能列出临时任务容器，它们会随各项自检结束而退出并清理。用 `sh "$SITE/compose.sh" logs --tail 30 gpu-worker` 查看自检进度。
+
 本次安装持续绑定所选 UUID。重启会复查该卡的占用、隔离和正确性。已有站点换卡涉及持久预约和原 worker 绑定；需要在另一张卡上同时验收时，为该卡准备独立的站点、数据库和端口。
 
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。

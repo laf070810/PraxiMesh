@@ -10,6 +10,8 @@
 
 修复后，两种界面保存并导出的源码分别为原来的 42 和 20,000 字符。在真实 WASI worker 上，增强编辑器用键盘运行 20,000 字符的公开样例，无 JavaScript 表单用同一份代码正式提交，两次均通过。学员通过账号导出核对了两次结果的模式和完整源码。SQLite 与 PostgreSQL 的回归还验证了超过上限时保留原草稿、已有调用的混合行尾，以及令牌 API 的幂等重放。[换行规则](adr/021-browser-editor.md#网页表单的换行表示)
 
+固定版本 `b72f465` 的三个 PostgreSQL Compose 站点都用增强编辑器提交了梯形积分题，用无 JavaScript 文本框提交了点积题。两份程序各为 20,000 字符，正式提交均通过 7/7，积分的公开运行通过 2/2。两台单卡站点还各提交一份 20,000 个 ASCII 字符的 CUDA 向量加法内核。经典 Docker 的 GPU 0 使用增强编辑器，containerd 的 GPU 1 使用无 JavaScript 文本框，两次均通过 6/6。每次均从成绩页和私有账号导出读回原代码，核对了末尾换行及完整源码摘要。[发布包与单卡验收](acceptance-compose-postgres.md#editor-line-endings-package)
+
 <a id="submission-source"></a>
 
 ## 从提交结果重开原代码

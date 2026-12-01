@@ -6,6 +6,12 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="editor-line-endings-upgrade"></a>
+
+## 升级到修复编辑器多行源码的版本
+
+12 月 2 日，在经典 Docker 的临时站点先运行 10 月 24 日题目反馈版，再升级到 `b72f465` 的 CPU 包。冻结复制时比对了 58 张表、553 条记录和 33 个序列，随后执行四项新增迁移。学员的既有会话、令牌、私有课程与计划、成绩、题目反馈和预约均保留。升级后经 HTTPS 提交题目反馈，核对了私有导出与原成绩分享范围，并验证 Web 和 worker 的数据库权限。测试卷、容器和进程均已清理。原始报告位于 `test-results/editor-text-20261202/classic/feedback-upgrade/deployment-acceptance.json`。[该版 CPU 包](acceptance-compose-postgres.md#editor-line-endings-package)
+
 <a id="domain-evidence-upgrade"></a>
 
 ## 升级到按知识点归属统计领域的版本
