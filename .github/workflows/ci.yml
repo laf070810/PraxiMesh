@@ -90,6 +90,12 @@ jobs:
       - name: Install pinned Chromium
         run: .venv/bin/playwright install chromium
       - run: .venv/bin/python -m tests.browser_runtime
+      - name: CUDA editor and private result pages
+        env:
+          BROWSER_ARTIFACTS: ${{ runner.temp }}/praximesh-cuda-browser
+        run: |
+          .venv/bin/python scripts/browser_acceptance.py --gpu-results
+          test -f "$BROWSER_ARTIFACTS"/px-gpu-results-*/result.json
       - name: Local browser journey, evaluation disabled
         run: uv run --group browser python scripts/browser_acceptance.py
       - uses: actions/upload-artifact@v4
