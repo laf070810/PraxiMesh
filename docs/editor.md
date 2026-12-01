@@ -49,6 +49,8 @@ npm audit
 .venv/bin/python scripts/browser_acceptance.py --gpu-results
 ```
 
+两项浏览器验收的报告默认保存在仓库的 `test-results/`。设置 `BROWSER_ARTIFACTS` 可以指定其他输出目录。`--interface` 的页面尺寸和对齐结果在 `editor/layouts.json`，`--gpu-results` 每次在独立的 `px-gpu-results-*/result.json` 保存 CUDA 界面结果。
+
 源码在 `frontend/`，构建入口为 `scripts/build_editor.mjs`。提交 `package.json`、锁文件及 `static/editor/` 的构建结果、摘要清单和依赖许可证；不提交 `node_modules/`。资源一致性检查防止只修改源码而未重新构建。生成的 JS 包含上游模板字符串中的有效行尾空格，`.gitattributes` 仅对这两个生成文件排除行尾空白检查，不手工改写构建结果。修改中英界面时同步维护 `.po` 和 `.mo`。浏览器依赖安装与完整验证入口见 [README](../README.md#开发与检查)。
 
 `--interface` 也检查题库、知识与学习路径、学习记录与私有笔记、账号与令牌、目标选项、组织、社区、工程项目和公开设置的中英布局，覆盖 320/390/768/1440 像素。新安装的检查还覆盖 CUDA 路径、JavaScript 关联练习、语言标签和英文缺译提示。除溢出外，还比较标题与正文边距、连续卡片与表单字段间距、同排筛选控件底边，操作嵌套标签和独立标签两种复选框；社区和笔记长标题来自本次合成账号的私有草稿。所有写入留在一次性测试数据库，结束时清理账号及测试进程。实际结果见[编辑器与页面对齐验收](acceptance-editor.md)。

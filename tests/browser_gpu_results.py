@@ -47,7 +47,8 @@ def main():
     assert Path(settings.DATABASES["default"]["NAME"]).resolve() == database
     assert not GPUDevice.objects.exists()
     token = secrets.token_hex(6)
-    out = ROOT / "test-results" / ("px-gpu-results-" + token)
+    artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", ROOT / "test-results"))
+    out = artifacts / ("px-gpu-results-" + token)
     out.mkdir(mode=0o700)
     password = secrets.token_urlsafe(32)
     user = get_user_model().objects.create_user(username="gpu-view-" + token, password=password)
