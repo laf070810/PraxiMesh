@@ -42,7 +42,7 @@
 - [GitHub 托管应用与 WASI 验收](acceptance-hosted-ci.md) — 按确切提交记录工作流结果和故障定位；专用部署节点与 GPU 仍需分别验收
 - [从 2026 年 10 月 24 日题目反馈版升级到当前 CPU 版](acceptance-f-current.md)记录了旧站已有账号、草稿和成绩时的实际升级。
 - [题目反馈版升级的准备记录](acceptance-upgrade-preparation.md)保留历次目标包和最初的失败。
-- [当前源码的 CPU 与四镜像发布包](acceptance-current-releases.md) — 同源制品核验、导入及无设备应用验收；实际 GPU 激活另见站点记录
+- [11 月 13 至 15 日的 CPU 与四镜像发布包](acceptance-current-releases.md)记录三个旧版本的制品核验、导入和应用验收。新安装使用[当前自部署制品](acceptance-compose-postgres.md#current-package)。
 - [私有构建目录的镜像源码权限](acceptance-image-staging.md) — 非 root 入口读取修复与无设备镜像检查
 - [G71：当前默认 Compose 的完整重放](acceptance-g71.md) — 当前镜像内真实评测、直接 IP、离线关闭与重建保留通过
 - [G70：父镜像清理、桥接退出同步与无设备工具验证](acceptance-g70.md)

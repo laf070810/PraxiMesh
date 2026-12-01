@@ -1,16 +1,15 @@
 # 构建、校验与导入发布制品
 
-[部署方案选择](README.md) · 供制作或核验生产发布包的维护者使用。Compose 用户无需先执行这些步骤。
+默认 SQLite Compose 从源码构建。固定版本 PostgreSQL Compose 和 HTTPS 发布协调器都使用冻结包。有现成包时，可直接按相应手册安装。自行制作、转换或校验发布包时再使用本页。[部署方案选择](README.md)
 
 发布制品把同一源码快照、锁文件、Web 镜像和 WASI worker 镜像绑定起来。制品流程与单主机发布协调器均已实现：`load` 负责导入，`deploy.py apply` 负责维护窗口内的备份恢复、迁移、候选验证和代理激活。设计见 [RFC-004](../rfcs/004-release-artifacts.md)、[ADR-008](../adr/008-deployment-generations.md)及[部署协调指南](production.md)。
 
-按部署场景选择格式；同源两种格式的确切制品及验证范围见[当前发布包记录](../acceptance-current-releases.md)。
+根据目标 Docker 的镜像存储和是否启用 CUDA 选包。推荐的四个目录、清单摘要和实测范围统一列在[当前自部署制品](../acceptance-compose-postgres.md#current-package)。
 
-| 场景 | 格式与当前支持 |
-| --- | --- |
-| 使用公共发布协调器部署或升级 CPU/WASI 站点 | 默认 format 1，包含 Web 和 CPU worker |
-| 为经典存储上的原站点接入或升级 GPU | [format 2](#gpu-release)，同源四镜像，完成原节点绑定后使用同一公共发布命令 |
-| 使用 Docker 的 containerd 镜像存储 | [CPU 格式 3 或四镜像格式 4](#containerd-release)，按每个角色的 OCI manifest 摘要寻址 |
+| 目标 Docker 镜像存储 | CPU 评测 | CPU 和单卡 CUDA 评测 |
+| --- | --- | --- |
+| 经典存储 | 格式 1，Web 和 CPU worker | [格式 2](#gpu-release)，另含 GPU worker 和 GPU 任务镜像 |
+| containerd 存储 | [格式 3](#containerd-release)，两个镜像 | [格式 4](#containerd-release)，四个镜像 |
 
 <a id="containerd-release"></a>
 
@@ -46,7 +45,7 @@ uv sync --frozen --group judge --group browser
 
 两个镜像共享固定基础镜像及依赖。默认 Docker target 仍为 Web；独立的 `worker` target 增加带 hash 的 `requirements-judge.lock` 和固定 WASI 制品。解释器摘要位于依赖安装层之后，更新制品不必重新下载应用依赖。镜像使用 UID/GID 65532，不包含运行数据库、receipt 或配置密钥。
 
-两种格式的发布目录都只包含三个文件：
+四种格式使用相同的三个交付文件。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -90,17 +89,17 @@ uv sync --frozen --group judge --group browser
 
 ## 激活与恢复
 
-发布包通过核验后，按[生产部署手册](production.md)准备私有配置、PostgreSQL、Caddy 和服务监管，再执行 `deploy.py apply`。首次导入示例内容才使用 `--initial-content`，升级保持原目录。
+发布包通过核验后，单机 PostgreSQL Compose 新站使用一键启动入口，已有 Compose 站点在维护窗口切换版本。两种操作都核对相应发布包。[首次启动](compose-postgres.md#full-site) · [在原地址升级与恢复](compose-postgres.md#apply-release)
 
-排空、维护窗口、候选验证及开放前后不同的恢复规则统一在该手册说明。真实部署与迁移结果见[验收索引](../README.md)，构建和导入成功只证明制品环节完成。
+使用 HTTPS 发布协调器的站点先准备私有配置、PostgreSQL、Caddy 和服务监管，再执行 `deploy.py apply`。需要在新库中发布示例内容时加 `--initial-content`。升级保留原题库。排空、候选验证和故障恢复步骤见[生产部署手册](production.md)。
 
 ## 当前发布边界
 
 更新依赖或基础镜像时，在独立构建环境调整锁文件/固定摘要，完成相关测试与依赖审计，再构建新的发布包。依赖更新可用 `uv lock --upgrade-package PACKAGE`、`uv sync --frozen`；同时按 CI 中的导出命令更新 `requirements.lock` 和 `requirements-judge.lock`。记录更新前后镜像摘要及验收，不在运行服务的虚拟环境中同步依赖，也不原地修改已有发布包。
 
-当前 WASI bundle format 3 使用显式 `x86_64-unknown-linux-gnu` target、关闭 component model，绑定 Python、QuickJS、桥接代码与兼容补丁，并保留两种解释器和固定 SDK 运行库声明。旧 format 1/2 及旧 receipt 不能直接供当前 worker 使用；冻结旧版镜像仍按各自历史契约验收。目标主机须运行实际门槛；不同 CPU/内核兼容性不能只靠架构标签宣称通过。
+制作支持 NumPy Attention 的 CPU 或 CUDA 发布包时，选用 WASI 运行包格式 4。它在格式 3 的 CPython、QuickJS 和标准库基础上增加数值运行库。WASI 格式描述 CPU 能评哪些题，本页开头的发布格式描述 Docker 如何保存哪些镜像。给目标主机启用评测前，用所选运行包执行启动检查。[构建与验证 NumPy 运行包](wasi.md#numpy)
 
-单独导入镜像不会迁移数据库或切换服务；激活必须通过已配置的协调器，并审查内容与迁移。部署工作流只支持手工触发，默认禁用；提交 `2f2c9b0` 的托管应用与 WASI 发布验收已通过；受保护环境、专用 runner 和目标站点仍需按 [CI 指南](ci.md)接入并验收。本地演练不证明公有证书、系统服务、持续容量或异机灾难恢复已通过。本项目代码与内容许可、公开实例及运营决策仍待确认；工具不会推送镜像或自行创建公网服务。
+从 GitHub 发起目标站点部署时，需为受保护的环境配置专用 runner，再手工触发部署工作流。长期主机的证书续期、容量和备份保留需要现场验收。公开运营及许可由维护者决定。[CI 与部署 runner](ci.md) · [自部署验收与后续事项](../requirements.md#remaining-gates)
 
 <a id="gpu-release"></a>
 
