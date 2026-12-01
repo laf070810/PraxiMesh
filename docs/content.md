@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。新安装使用 CPU 基础包、CUDA 与 NumPy Attention 内容，合计 61 个节点、29 道题和 8 条路径。[默认目录决定](adr/099-reviewed-default-catalog.md)。内容作为数据加载，不执行参考代码或动态插件。`content_check` 是结构检查，**不是解法通过证明**。
+完整包沿用 `content/schema.json` 版本 1。新安装的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention 和 CUDA 矩阵乘法优化教程与路径。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -26,9 +26,9 @@
 
 所有正式题目必须同时含公开与受保护场景，测试名称不能重复。函数和完整程序用例的输入 UTF-8 JSON 最多 100,000 字节，预期结果的 ASCII 转义 JSON 最多 32,000 字节；`numeric` 必须显式声明绝对/相对容差。专业题型使用各自严格的数据、指标和资源字段，不能上传 checker 或自报分数；ML/科学数据集声明稳定 ID、revision、seed 与内容 digest。所有类型拒绝非有限数值。
 
-完整字段和边界以 [JSON Schema](../content/schema.json)、[ML 验证器](../judge/ml.py)、[科学计算验证器](../judge/scientific.py)为准。调用、反馈与资源语义见[WASI 指南](deployment/wasi.md)、[完整程序契约](stdio-contract.md)、[类/API 契约](object-api-contract.md)、[Agent 契约](agent-contract.md)、[CUDA 契约](cuda-contract.md)和[专业评测设计](rfcs/010-specialist-evaluation.md)。七种 CPU 评测器均支持 WASI；保留的 CPU gVisor 后端只支持 Python JSON 函数。CUDA 使用独立 GPU 路径。
+完整字段和边界以 [JSON Schema](../content/schema.json)、[ML 验证器](../judge/ml.py)、[科学计算验证器](../judge/scientific.py)为准。表中的 CPU 契约都支持 WASI。`python-numpy-function-v1` 需要带 NumPy 的 format 4 WASI 运行包和已通过数值自检的 worker。CPU gVisor 后端支持 `python-function-v1`，CUDA 设备函数使用独立 GPU worker。[WASI 与 NumPy 配置](deployment/wasi.md#numpy) · [完整程序](stdio-contract.md) · [类与 API](object-api-contract.md) · [Agent](agent-contract.md) · [CUDA](cuda-contract.md) · [专业评测设计](rfcs/010-specialist-evaluation.md)
 
-Python/JavaScript 函数模式只支持 JSON 参数和 JSON 返回值。题页显示实际后端支持的标准库边界，无网络或第三方包。JSON 不表达 tuple、集合、自定义对象。`exact` 要求数值类型一致（布尔不等于整数）；`numeric` 允许 int/float 在容差内相等，仍检查形状、键和有限性。
+`python-function-v1` 和 `javascript-function-v1` 使用 JSON 传入参数、读取返回值，执行时禁用网络，可用标准库范围见题页。JSON 的复合类型是数组和对象，接口需要约定如何表示元组、集合或自定义对象。`exact` 要求值和类型一致，`numeric` 允许比较整数与浮点数，并检查形状、键、有限性和指定容差。NumPy 函数题使用表中的矩阵契约。
 
 公开页面通过字段白名单生成，不包含 reference、私有测试名称/输入/输出。受保护测试每次只向沙箱提供当前输入，控制器持有预期值。**示例包在源码仓库中可见，因此其测试不是对仓库读者保密的考试数据。** 部署时不要将内容目录配置成静态目录。真正需要保密的测试包应放在私有发布源，并另行评估泄露与作弊风险。
 
@@ -40,6 +40,12 @@ Python/JavaScript 函数模式只支持 JSON 参数和 JSON 返回值。题页�
 4. 官方内容由维护者审核后运行 `content_import`，在一个事务内替换未由组织包管理的内容：该范围内缺失 ID 会下线，旧记录及题目版本保留。导入拒绝覆盖已归属组织包的 ID，并在全量撤回时排除这些 ID。
 5. 已存在的 `(problem_id, revision)` 不可修改；更新题意、测试、环境契约或参考实现都增加 revision 并写 changelog。历史提交保留旧版本数据和摘要。导入旧版本不能自动回滚当前版本。
 
-第三方包经组织投稿、独立权限审核和精确摘要批准后，由可信维护者运行 `org_package_publish` 发布；`org_package_withdraw` 只撤回该包拥有的内容。不能以官方导入替代这个工作流。稳定命名空间、外部引用 allowlist、版本不可变、组织课程固定版本和个人进度隐私规则见[组织与题库指南](rfcs/009-organizations-and-packages.md)。
+路径进度按当前题目版本正式通过的记录统计。公开样例运行和旧版本成绩保存在个人提交历史中。撤回路径或题目后仍可查阅原有记录。正式版权/许可和独立审核尚未完成前，内容包的 `LicenseRef-Pending-Maintainer-Approval` 表示内部开发状态，不能当作可再许可素材。
 
-路径进度统计当前版本的正式通过。公开样例运行不算完成；旧版本历史仍可查。撤回路径或题目不会删除历史。正式版权/许可和独立审核尚未完成前，内容包的 `LicenseRef-Pending-Maintainer-Approval` 表示内部开发状态，不能当作可再许可素材。
+### 组织投稿的题库
+
+组织的所有者或教师提交带来源和授权声明的题包。独立审核人核对投稿摘要并作出决定，可信维护者通过 `org_package_publish` 发布对应修订。发布后的题目地址为 `/problems/<组织>--<题库>--<本地题目 ID>/`。[组织角色、审核和发布命令](rfcs/009-organizations-and-packages.md)
+
+可在独立测试站点使用相同的组织命名空间、题库名和投稿内容演练。用维护者控制的测试学员账号在 Practice 搜索题目标题，先运行公开样例，再正式提交错解和参考实现。核对公开与正式测试的数量、实际判定、题目修订和源摘要。测试站点的 `org_package_withdraw` 只撤回该包拥有的内容。确认题目从题库消失后，原学员仍可在自己的提交记录中查看当时的代码和成绩。实际站点使用本次测试所对应的投稿摘要核对待发布修订。
+
+`.venv/bin/python scripts/browser_organizations.py --local` 在关闭判题的临时库验证投稿、检索和撤回。要验证实际成绩，可运行[冻结镜像验收](deployment/releases.md#重放镜像验收)，在输出目录的 `release-advanced/organizations-browser.json` 查看投稿摘要、题目版本和逐次评测结果。

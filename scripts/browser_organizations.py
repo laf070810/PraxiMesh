@@ -60,7 +60,7 @@ def bootstrap_reviewer(owner_run, environment):
 
 
 def synthetic_payload(catalog, marker):
-    """Clone data only; uploaded reference source is never executed by this script."""
+    """Build a synthetic contribution with distinguishable private review material."""
     domain = copy.deepcopy(next(row for row in catalog["nodes"] if row["kind"] == "domain"))
     domain.update(
         id="domain",
@@ -164,6 +164,64 @@ def verify_retention(owner_run, environment, namespace, usernames, course_digest
     )
 
 
+def exercise_published_problem(page, base, problem_url, problem, public):
+    """Submit through the learner editor and match the results to the published snapshot."""
+    from browser_community import export_account
+    from browser_editor import fill
+    from playwright.sync_api import expect
+
+    # Deduplicating the positives passes both public samples but loses repeated values.
+    wrong = "def solve(values):\n    return sum({x for x in values if x > 0})\n"
+    attempts = {}
+    for mode, source, verdict, label in (
+        ("run", wrong, "accepted", "通过"),
+        ("submit", wrong, "wrong_answer", "答案有误"),
+        ("submit", problem["reference"], "accepted", "通过"),
+    ):
+        page.goto(problem_url)
+        expect(page.locator('#editor-form [name="version"]')).to_have_value(
+            str(public["version_id"])
+        )
+        fill(page, source)
+        page.locator(f'#editor-form button[name="mode"][value="{mode}"]').click()
+        page.wait_for_url("**/submissions/*/")
+        expect(page.locator(".result-panel:not([data-poll-url]) h2")).to_have_text(
+            label, timeout=180000
+        )
+        job_id = str(uuid.UUID(urlsplit(page.url).path.split("/")[-2]))
+        assert job_id not in attempts
+        attempts[job_id] = (mode, source, verdict)
+
+    records = {row["id"]: row for row in export_account(page, base)["submissions"]}
+    jobs = []
+    for job_id, (mode, source, verdict) in attempts.items():
+        row = records[job_id]
+        assert row["problem"] == public["problem"]["id"] and row["revision"] == problem["revision"]
+        assert row["problem_digest"] == public["source_digest"]
+        # Browsers can serialize textarea line endings as CRLF in the posted form.
+        assert row["source"] in (source, source.replace("\n", "\r\n"))
+        assert (row["mode"], row["status"], row["verdict"]) == (mode, "finished", verdict)
+        assert HEX64.fullmatch(row["evaluation_fingerprint"])
+        result = row["result"]
+        total = len(public["public_tests"] if mode == "run" else problem["tests"])
+        assert result["total"] == total and result["verdict"] == verdict
+        if verdict == "accepted":
+            assert result["passed"] == total
+        else:
+            assert 0 <= result["passed"] < total
+        jobs.append(
+            {
+                "id": job_id,
+                "mode": mode,
+                "verdict": verdict,
+                "passed": result["passed"],
+                "total": total,
+                "source_sha256": hashlib.sha256(row["source"].encode()).hexdigest(),
+            }
+        )
+    return jobs
+
+
 def run_journey(environment, owner_run, artifacts=None):
     from playwright.sync_api import expect, sync_playwright
 
@@ -171,6 +229,7 @@ def run_journey(environment, owner_run, artifacts=None):
     from browser_community import (
         assert_status,
         delete_account,
+        expect_login_redirect,
         export_account,
         launch_arguments,
         login,
@@ -360,7 +419,11 @@ def run_journey(environment, owner_run, artifacts=None):
             revision_id = form.get_attribute("action").split("/package-revisions/")[1].split("/")[0]
             package_digest = form.locator('[name="digest"]').input_value()
             public_url = base + "/organizations/packages/" + package_id + "/"
-            problem_url = base + "/problems/" + namespace + "--browser-package--positive-sum/"
+            problem = payload["content"]["problems"][0]
+            prefix = namespace + "--browser-package--"
+            slug = prefix + problem["id"]
+            problem_path = f"/problems/{slug}/"
+            problem_url = base + problem_path
             assert_status(review, base + "/organizations/review/" + revision_id + "/", 404)
             assert_status(member, package_url, 403)
             assert_status(guest, public_url, 404)
@@ -371,9 +434,7 @@ def run_journey(environment, owner_run, artifacts=None):
             assert review.locator('[name="digest"]').input_value() == package_digest
             expect(review.locator("main")).to_contain_text(marker + "-reference")
             review.locator('[name="action"]').select_option("approve")
-            review.locator('[name="note"]').fill(
-                "独立核对精确投稿摘要；此浏览器流程不声称执行了投稿参考代码或获得公开许可。"
-            )
+            review.locator('[name="note"]').fill("独立核对了这份测试题包的题意、样例和投稿摘要。")
             review.locator('[name="acknowledge"]').check()
             review.get_by_role("button", name="保存技术审核决定", exact=True).click()
             assert_status(guest, public_url, 404)
@@ -385,7 +446,44 @@ def run_journey(environment, owner_run, artifacts=None):
             assert_status(guest, problem_url, 200)
             assert marker not in guest.locator("body").inner_text()
             receipt["independent_review_then_exact_owner_publication"] = True
+
+            receipt["phase"] = "published_package_practice"
+            response = guest.goto(base + f"/api/v1/problems/{slug}/")
+            assert response.status == 200
+            public = response.json()
+            qualified = {
+                **problem,
+                "id": slug,
+                "concepts": [prefix + c for c in problem["concepts"]],
+            }
+            snapshot = json.dumps(qualified, sort_keys=True, ensure_ascii=False, allow_nan=False)
+            assert public["source_digest"] == hashlib.sha256(snapshot.encode()).hexdigest()
+            assert public["problem"]["id"] == slug and marker not in json.dumps(public)
             receipt["reference_and_hidden_tests_not_public"] = True
+            member.goto(base + "/practice/")
+            search = member.locator('form.filters [name="q"]')
+            search.fill(problem["title"])
+            search.press("Enter")
+            card = member.locator(f'a.problem-row[href="{problem_path}"]')
+            expect(card).to_be_visible()
+            search_url = member.url
+            card.click()
+            expect(member).to_have_url(problem_url)
+            expect(member.locator("h1")).to_have_text(problem["title"])
+            checked_problem = {
+                "id": slug,
+                "package_digest": package_digest,
+                "revision": problem["revision"],
+                "version_id": public["version_id"],
+                "source_digest": public["source_digest"],
+                "found_in_practice": True,
+                "jobs": [],
+            }
+            receipt["published_problem"] = checked_problem
+            if judge:
+                checked_problem["jobs"] = exercise_published_problem(
+                    member, base, problem_url, problem, public
+                )
 
             receipt["phase"] = "owner_withdrawal_and_account_deletion"
             page.goto(package_url)
@@ -395,6 +493,26 @@ def run_journey(environment, owner_run, artifacts=None):
             withdrawn = True
             assert_status(guest, public_url, 404)
             assert_status(guest, problem_url, 404)
+            member.goto(search_url)
+            expect(card).to_have_count(0)
+            checked_problem["withdrawn_from_practice"] = True
+            if judge:
+                retained = {row["id"]: row for row in export_account(member, base)["submissions"]}
+                for job in checked_problem["jobs"]:
+                    result_url = base + "/submissions/" + job["id"] + "/"
+                    assert_status(member, result_url, 200)
+                    expect(member.locator("h1")).to_have_text(problem["title"])
+                    label = "通过" if job["verdict"] == "accepted" else "答案有误"
+                    expect(member.locator(".result-panel h2")).to_have_text(label)
+                    source = retained[job["id"]]["source"]
+                    assert hashlib.sha256(source.encode()).hexdigest() == job["source_sha256"]
+                    assert member.locator(".source-view code").text_content() == source.replace(
+                        "\r\n", "\n"
+                    )
+                    assert_status(page, result_url, 404)
+                    assert_status(review, result_url, 404)
+                    expect_login_redirect(guest, base, result_url)
+                checked_problem["withdrawn_results_readable_only_by_learner"] = True
             assert (
                 guest.goto(base + "/api/v1/problems/sum-positive/").json()["source_digest"]
                 == pins["sum-positive"]
