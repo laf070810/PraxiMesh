@@ -88,6 +88,9 @@ def run_lab(api, out, browser, password, username, exercise, report, *, check_ed
             )
             scores.append(value)
             atomic_json(out / "result.json", report)
+            # The API and the browser observe the same job independently. Wait
+            # for the result page's final reload before navigating away.
+            expect(page.locator(".result-panel:not([data-poll-url])")).to_be_visible(timeout=30000)
             page.goto(base + exercise_url)
 
         first, second = report["jobs"]

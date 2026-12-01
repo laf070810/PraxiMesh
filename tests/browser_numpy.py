@@ -171,6 +171,9 @@ def main():
                         "formal": result["formal_result"],
                     }
                 )
+                expect(page.locator(".result-panel:not([data-poll-url])")).to_be_visible(
+                    timeout=30000
+                )
                 return result
 
             public = submit(answer, "run")
@@ -192,7 +195,6 @@ def main():
                 "returned_shape": [2, 2],
                 "max_abs_error": None,
             }
-            page.reload()
             expect(page.locator(".metric-list").first).to_contain_text("2 × 1")
             expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
             private_url = page.url

@@ -10,6 +10,8 @@
 
 138 项相关应用测试通过，另行复查了显式保存后的读回。检查覆盖本人和其他账号访问、匿名登录跳转、GET 打开时草稿内容及更新时间，以及题目更新和下线后的历史访问。结果位于 `test-results/submission-editor-2026-11-30/` 和 `test-results/px-gpu-results-ec998e0f350a/result.json`。
 
+2026-12-01，在真实 NumPy/WASI 站点上，学习者先提交形状错误的程序，再提交正确程序。从旧错解打开编辑器可以读回原代码，返回题目仍是后来保存的正确程序。在错解副本中修改后运行公开样例得到通过，再次打开原提交仍能读到原错解。四条任务分别是正确公开运行、正式错解、正式通过、修改副本后的正确公开运行。两次公开运行均按 Run 记录。浏览器等待结果页显示终态再切换页面，避免自动刷新与跳转相撞。报告在 `test-results/retained-classic-2026-12-01/numerical/numpy-browser.json`。[重放方式](acceptance-numpy-attention.md#执行环境与复验)
+
 <a id="readiness"></a>
 
 ## 在做题页重新检查评测状态
