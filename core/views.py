@@ -366,11 +366,19 @@ def render_problem(request, problem, *, submission=None):
     )
 
 
+def editor_source(fields):
+    source = fields.get("source", "")
+    if fields.get("source_line_endings") == "lf":
+        # HTML forms can transmit the textarea's LF as CRLF.
+        return source.replace("\r\n", "\n")
+    return source
+
+
 @require_POST
 @login_required
 def save_draft(request, slug):
     problem = current_problem(slug)
-    source = request.POST.get("source", "")
+    source = editor_source(request.POST)
     if request.POST.get("version") != str(problem.current_id):
         return JsonResponse(
             {"error": gettext("题目已更新，请刷新页面。旧版本草稿仍保留。")}, status=409
@@ -411,7 +419,7 @@ def draft_detail(request, draft_id):
 @login_required
 def submit(request, slug):
     problem = current_problem(slug)
-    form = SourceForm(request.POST)
+    form = SourceForm({"source": editor_source(request.POST), "mode": request.POST.get("mode")})
     if not form.is_valid():
         return JsonResponse(
             {"error": gettext("请提供不超过 20000 字符的源代码及有效的提交方式。")},

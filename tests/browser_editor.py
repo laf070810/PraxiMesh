@@ -8,7 +8,7 @@ import secrets
 import uuid
 from pathlib import Path
 
-from browser_community import launch_arguments
+from browser_community import export_account, launch_arguments
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -20,6 +20,18 @@ def fill(page, source):
     editor.press("Backspace")
     page.keyboard.insert_text(source)
     expect(page.locator("#source")).to_have_value(source)
+
+
+def check_exported_draft(page, base, source):
+    tab = page.context.new_page()
+    try:
+        drafts = export_account(tab, base)["drafts"]
+        assert (
+            next(row["source"] for row in drafts if row["version__problem_id"] == "sum-positive")
+            == source
+        )
+    finally:
+        tab.close()
 
 
 def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
@@ -197,6 +209,7 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
 def main(*, reviewed_catalog=False):
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
     baseline = os.environ.get("EDITOR_LAYOUT_BASELINE") == "1"
+    judging = os.environ.get("BROWSER_JUDGE") == "1"
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results")) / (
         "editor-before" if baseline else "editor"
     )
@@ -239,12 +252,16 @@ def main(*, reviewed_catalog=False):
             expect(page.locator(".cm-gutters")).to_be_visible()
             expect(page.locator("#editor-analysis")).to_contain_text("本地检查", timeout=30000)
             code = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
-            fill(page, code)
+            lf_form = page.locator('input[name="source_line_endings"][value="lf"]').count() == 1
+            draft = (code + "#").ljust(20000, "x") if lf_form else code
+            fill(page, draft)
             expect(page.locator(".cm-line span").first).to_be_visible()
             page.keyboard.press("Control+s")
             expect(page.locator("#editor-status")).to_have_text("草稿已私密保存")
             page.reload()
-            expect(page.locator("#source")).to_have_value(code)
+            expect(page.locator("#source")).to_have_value(draft)
+            if lf_form:
+                check_exported_draft(page, base, draft)
             fill(page, "def solve(values):\n    return missing_name\n")
             expect(page.locator("#editor-analysis")).to_contain_text("检查提示", timeout=30000)
             page.get_by_role("button", name="检查代码", exact=True).click()
@@ -294,11 +311,14 @@ def main(*, reviewed_catalog=False):
             page.keyboard.insert_text("x" * 20001)
             expect(page.locator("#source")).to_have_value(code)
             expect(page.locator("#editor-analysis")).to_have_text("代码不能超过 20000 字符。")
-            if os.environ.get("BROWSER_JUDGE") == "1":
+            if judging:
+                if lf_form:
+                    fill(page, draft)
                 page.keyboard.press("Control+Enter")
                 expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                     timeout=180000
                 )
+                run_id = page.url.rstrip("/").rsplit("/", 1)[1]
                 page.goto(base + "/problems/sum-positive/")
             else:
                 expect(page.locator('[name="mode"][value="run"]')).to_be_disabled()
@@ -363,9 +383,30 @@ def main(*, reviewed_catalog=False):
             fallback_page = fallback.new_page()
             fallback_page.goto(base + "/problems/sum-positive/")
             expect(fallback_page.locator("#source")).to_be_visible()
-            fallback_page.locator("#source").fill(code)
+            fallback_page.locator("#source").fill(draft)
             fallback_page.get_by_role("button", name="保存草稿", exact=True).click()
-            expect(fallback_page.locator("#source")).to_have_value(code)
+            expect(fallback_page.locator("#source")).to_have_value(draft)
+            if lf_form:
+                check_exported_draft(fallback_page, base, draft)
+                if judging:
+                    fallback_page.locator('button[name="mode"][value="submit"]').click()
+                    fallback_page.wait_for_url("**/submissions/*/")
+                    submit_id = fallback_page.url.rstrip("/").rsplit("/", 1)[1]
+                    # The same account's enhanced page observes completion; the native page refreshes.
+                    page.goto(fallback_page.url)
+                    expect(page.locator(".result-panel h2")).to_have_text("通过", timeout=180000)
+                    fallback_page.reload()
+                    expect(fallback_page.locator(".result-panel h2")).to_have_text("通过")
+                    records = {
+                        row["id"]: row for row in export_account(fallback_page, base)["submissions"]
+                    }
+                    for identity, mode in ((run_id, "run"), (submit_id, "submit")):
+                        record = records[identity]
+                        assert (record["mode"], record["verdict"], record["source"]) == (
+                            mode,
+                            "accepted",
+                            draft,
+                        )
             fallback.close()
             blocked = browser.new_context(locale="zh-CN")
             blocked.route("**/editor/editor*.js", lambda route: route.abort())

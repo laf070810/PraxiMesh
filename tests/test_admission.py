@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import uuid
@@ -8,7 +9,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils import timezone
 
-from core.models import ProblemVersion, QueueLock, Submission, WorkerHealth
+from core.models import Draft, ProblemVersion, QueueLock, Submission, WorkerHealth
 from core.queue import (
     AdmissionError,
     admission_state,
@@ -33,6 +34,49 @@ def ready(catalog, settings):
         checked_at=timezone.now(),
         fingerprint=configured_fingerprint(),
     )
+
+
+@pytest.mark.parametrize("mode", ["run", "submit"])
+def test_multiline_editor_limit_applies_to_the_saved_and_queued_text(
+    ready, logged_client, user, mode
+):
+    route = "/problems/sum-positive/"
+    version = ProblemVersion.objects.get(problem_id="sum-positive")
+    prefix = "def solve(values):\n    return sum(values)\n# 保留空格  \n#"
+    source = prefix.ljust(20000, "x")
+    form = {
+        "version": version.pk,
+        "mode": mode,
+        "source_line_endings": "lf",
+        "source": source.replace("\n", "\r\n"),
+    }
+    response = logged_client.post(route + "draft/", form, HTTP_ACCEPT="application/json")
+    assert response.status_code == 200
+    assert Draft.objects.get(user=user, version=version).source == source
+    response = logged_client.post(route + "submit/", form, HTTP_ACCEPT="application/json")
+    assert response.status_code == 202
+    job = Submission.objects.get(pk=response.json()["id"])
+    assert job.source == source and job.mode == mode
+    assert job.source_digest == hashlib.sha256(source.encode()).hexdigest()
+    assert b'name="source_line_endings" value="lf"' in logged_client.get(route).content
+
+    form["source"] += "x"
+    assert logged_client.post(route + "draft/", form).status_code == 400
+    assert logged_client.post(route + "submit/", form).status_code == 400
+    assert Draft.objects.get(user=user, version=version).source == source
+    assert Submission.objects.filter(user=user).count() == 1
+
+
+def test_unmarked_submission_preserves_the_supplied_line_endings(ready, logged_client, user):
+    version = ProblemVersion.objects.get(problem_id="sum-positive")
+    source = "# first\r\n# second\n# third\r"
+    data = {"version": version.pk, "source": source, "mode": "submit"}
+    response = logged_client.post(
+        "/problems/sum-positive/submit/", data, HTTP_ACCEPT="application/json"
+    )
+    assert response.status_code == 202
+    assert Submission.objects.get(pk=response.json()["id"]).source == source
+    assert Draft.objects.get(user=user, version=version).source == source
 
 
 def test_pause_keeps_existing_work_and_resume_requires_owner(ready, user):

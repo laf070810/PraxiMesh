@@ -171,10 +171,12 @@ def test_api_rejects_invalid_unicode_and_throttles_unauthenticated_requests(
 def test_real_queue_admission_and_idempotent_replay(catalog, user, client, ready, settings):
     _, raw = token(user)
     request_headers = headers(raw)
-    first = send(client, raw, request_headers=request_headers)
+    data = {**payload(), "source": "def solve(values):\r\n    return sum(values)\n"}
+    first = send(client, raw, data, request_headers)
     assert first.status_code == 202 and first.json()["created"]
+    assert Submission.objects.get(pk=first.json()["id"]).source == data["source"]
     settings.JUDGE_ENABLED = False
-    repeated = send(client, raw, request_headers=request_headers)
+    repeated = send(client, raw, data, request_headers)
     assert repeated.status_code == 202 and not repeated.json()["created"]
     assert repeated.json()["id"] == first.json()["id"]
     assert Submission.objects.count() == SubmissionRequest.objects.count() == 1
