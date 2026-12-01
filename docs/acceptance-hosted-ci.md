@@ -27,6 +27,10 @@ CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和�
 
 支持做题页重查评测状态的提交 `757dd04` 已通过两项主分支托管工作流。实际单卡启动与草稿保留另有原站点上的浏览器记录。[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46296214743) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46296214760) · [CUDA 草稿验收](acceptance-editor.md#readiness)
 
+2026-12-01 核对了从历史提交重开编辑器的提交 `5330085`。五项应用检查和真实 WASI 工作流均已成功结束。从结果页打开原代码、返回较新草稿的浏览器验证另见编辑器验收。[五项应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46307010905) · [WASI、发布和恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46307010888) · [原代码与草稿](acceptance-editor.md#submission-source)
+
+同日通过 GitHub API 核对，本公开仓库的 `deploy.yml` 和 `sandbox.yml` 均有 0 次手工派单记录。runner 库存接口对匿名查询返回 401，无法据此确定注册数量。部署目标仍需在其受信运维仓库实际接收并完成发布操作。[部署 runner 接入](deployment/ci.md)
+
 完整双语目录的提交 `ff970a1` 已通过[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46261085471)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46261085503)。该次自部署包固定在 `dfde1c5`，其 GitHub 记录分别见[应用及内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46265403415)和[真实 WASI、发布与中断恢复](https://github.com/laf070810/PraxiMesh/actions/runs/46265403445)。设备选择、两题 CUDA 提交和在独立 Docker 中恢复 GPU 成绩的实测见[该次自部署制品](acceptance-compose-postgres.md#complete-catalog-package)。
 
 固定版本题面提交 `3ec38fb` 与评测监控提交 `1333890` 的应用及内容检查已通过。后者的包内验收会用 Web 角色的只读数据库会话核对排空、恢复和删除账号后的队列指标。本机同提交的冻结包已实际完成旧 F 升级和 PostgreSQL Compose 安装。可按提交分别查看[题面应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46249691091)、[题面 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46249691078)、[评测监控应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/46251625245)、[评测监控 WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/46251625216)和[本机制品验收](acceptance-compose-postgres.md#worker-observation-package)。

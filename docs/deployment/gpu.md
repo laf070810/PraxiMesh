@@ -503,6 +503,15 @@ env -u DATABASE_URL SQLITE_PATH="$PRAXIMESH_CUDA_REVIEW_DIR/review.sqlite3" JUDG
 
 观察期限默认为每题每次任务 600 秒，可用 `--timeout` 调整；它不终止任务。连接中断、平台错误、额度不足、版本变化或结果不匹配均使报告失败，并停止后续提交。保留报告和测试站点，根据任务 ID（或尚未得到 ID 时的幂等请求键）检查已提交任务；不要换请求键重复发送。确认 worker 已恢复设备、没有未结束任务或物理预约后，再关闭自己的测试服务和数据库。报告是内容验收记录，不是 `JUDGE_RECEIPT`，不能用于绕过完整启动。
 
+验收进程中断后，若 `result.json` 的某条记录已有 `submission_id`，可用原测试账号查询服务器保存的结果。将下方的 `SUBMISSION_ID` 换成这条记录的 UUID。令牌过期时，登录同一账号签发带读取结果权限的新令牌，在本机更新 `PRAXIMESH_API_TOKEN`。
+
+```sh
+.venv/bin/python scripts/practice.py \
+  --server http://127.0.0.1:8019 --allow-local-http status SUBMISSION_ID
+```
+
+服务器可能已将报告中仍标为 `waiting` 的提交判完。此命令只读，返回任务状态、题目版本和评测指纹。跨 UTC 日期查询时，`resource_reservation.day` 保留原任务的预约日，`gpu_budget.day` 是查询时的额度日期。[结果字段与额度](../local-practice.md#submission-budgets)
+
 <a id="matrix-optimization-lab"></a>
 
 ### 在网页上比较直接累加与分块矩阵乘法
