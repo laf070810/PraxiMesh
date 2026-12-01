@@ -80,8 +80,8 @@ uv sync --frozen
 | 选择 | 何时使用 | 支持范围与配置位置 |
 | --- | --- | --- |
 | 不启用模型 | 只需要真实练习、作者提示和规则学习计划 | 默认状态，不影响正式评测 |
-| Compose 内置 CPU 模型 | 想直接体验 AI，当前没有模型服务 | 选择 `compose.ai.yaml`；额外下载约 640 MB 的固定 Qwen 模型，自动生成私有令牌，不开放模型端口 |
-| 已有 HTTPS 模型服务 | 已有组织服务，或需要自行选择模型及资源 | Compose 在私有 `.env` 配置；协调器在首次 `init` 前配置 `application.coaching`；源码开发使用 Web 环境变量。详见 [AI 配置](ai.md) |
+| Compose 内置 CPU 模型 | 想直接体验 AI，当前没有模型服务 | 默认 SQLite 站点选择 `compose.ai.yaml`，固定版本 PostgreSQL 站点在启动命令加 `--ai`。首次构建下载约 640 MB 的 Qwen 模型，站点自动生成私有令牌。[固定版本启动示例](compose-postgres.md#full-site) |
+| 已有 HTTPS 模型服务 | 已有组织服务，或需要自行选择模型及资源 | 默认 SQLite Compose 使用私有 `.env`。HTTPS 发布协调器在首次 `init` 前配置 `application.coaching`，源码部署使用 Web 环境变量。[模型配置字段](ai.md) |
 
 本地小模型的能力有限，输出可能错误。所有 AI 提示都先预览、再由用户确认发送，源码默认不发送；AI 没有正式评分权限。`local_coaching_server.py` 是有时限的模型验收工具，不是常驻生产模型服务。
 

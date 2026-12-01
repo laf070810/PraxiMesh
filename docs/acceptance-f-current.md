@@ -10,9 +10,9 @@
 
 ## 升级到能从历史提交继续编辑的 CPU 版本
 
-12 月 1 日，在经典 Docker 存储上，将 10 月 24 日题目反馈版升级到 `a5fd667`。复制核对了 58 张表的 553 条业务记录和 33 个序列，并执行四项新增迁移。原会话、令牌、草稿、成绩、题目反馈和已分享字段的范围均保留，升级后通过 HTTPS 提交反馈、继续判题和删除测试账号。原目录保留，GPU 设备表为空，临时资源已清理。
+12 月 1 日，经典 Docker 和 containerd 上的两个独立站点都从 10 月 24 日题目反馈版升级到 `a5fd667`。每个站点核对了 58 张表和 33 个序列，分别保留 553 条和 550 条业务记录，随后执行相同的四项新增迁移。原会话、令牌、草稿、成绩、题目反馈和已分享字段的范围均保留，升级后通过 HTTPS 提交反馈、继续判题和删除测试账号。原目录保留，GPU 设备表为空，临时资源已清理。containerd 的结果位于 `test-results/verified-editor-2026-12-01/native-package/feedback-upgrade/`。
 
-第一次安装旧版时，Agent 错解自检 `agent/incorrect-report` 返回 `time_limit`，当次演练在迁移前结束。临时容器和数据库卷已清理。独立重试使用同一对发布包和原时限完成了升级，第一次超时的具体原因尚未确定。两次记录分别位于 `test-results/verified-editor-2026-12-01/f-upgrade/` 和同级的 `feedback-upgrade-repeat/`。
+经典存储第一次安装旧版时，Agent 错解自检 `agent/incorrect-report` 返回 `time_limit`，当次演练在迁移前结束。临时容器和数据库卷已清理。独立重试使用同一对发布包和原时限完成了升级，第一次超时的具体原因尚未确定。两次记录分别位于 `test-results/verified-editor-2026-12-01/f-upgrade/` 和同级的 `feedback-upgrade-repeat/`。
 
 <a id="readiness-upgrade"></a>
 

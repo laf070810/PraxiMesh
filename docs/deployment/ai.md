@@ -6,7 +6,7 @@
 
 ## Compose 本地模型
 
-可用 `docker compose -f compose.yaml -f compose.ai.yaml up --build -d` 同时启动 Web、真实评测和固定的 CPU 模型。无需宿主模型服务；模型在镜像构建时下载并校验，令牌自动持久生成。使用方法和数据边界见 [Compose 指南](compose.md)。
+默认 SQLite 站点可用 `docker compose -f compose.yaml -f compose.ai.yaml up --build -d` 同时启动 Web、CPU 评测和本地模型。固定版本 PostgreSQL 站点在 `scripts/start_compose.py` 的启动命令加 `--ai`，也可同时选择一张 GPU 做 CUDA 评测。两者都在镜像构建时下载并校验模型，启动时生成私有令牌。[SQLite Compose](compose.md) · [PostgreSQL、CUDA 与本地模型](compose-postgres.md#full-site)
 
 ## 配置固定 HTTPS 服务
 
