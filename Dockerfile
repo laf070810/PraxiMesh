@@ -29,7 +29,9 @@ COPY scripts/container_worker_entry.py scripts/container_practice_entry.py scrip
 COPY scripts/deploy_database.py ./scripts/
 COPY manage.py gunicorn.conf.py ./
 COPY LICENSES.md ./
-RUN python -c "from judge.gpu_policy import execution_digest; print('GPU policy:', execution_digest())"
+# Only allowlisted application files have been copied into /app. A private
+# checkout can give them owner-only modes, while the runtime uses UID 65532.
+RUN chmod -R u=rwX,go=rX /app && python -c "from judge.gpu_policy import execution_digest; print('GPU policy:', execution_digest())"
 RUN python manage.py collectstatic --noinput && mkdir /data /ai && chown 65532:65532 /data /ai && chmod 700 /data /ai
 USER 65532:65532
 EXPOSE 8000

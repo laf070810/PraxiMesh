@@ -13,6 +13,6 @@ COPY --from=build --chmod=0444 /build/tutor.gguf /opt/tutor.gguf
 COPY --from=build --chmod=0444 /build/LICENSE.qwen /opt/LICENSE.qwen
 COPY --from=build /build/licenses /opt/llama-licenses
 COPY --from=build /build/llama.cpp-620d2225cc436ab0b001e3200e590e3b286ef9ab/LICENSE /opt/LICENSE.llama.cpp
-COPY scripts/compose_tutor.py /compose_tutor.py
+COPY --chmod=0644 scripts/compose_tutor.py /compose_tutor.py
 USER 65532:65532
 CMD ["python", "/compose_tutor.py"]
