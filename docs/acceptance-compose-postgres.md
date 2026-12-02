@@ -3,11 +3,32 @@
 更新于 2026-12-02。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="unicode-editor-package"></a>
+
+## CLI 与网页源码可往返编辑的版本
+
+应用提交 `1373a4f` 统一了 CLI、网页编辑器和普通表单的 Unicode 字符计数。四种包各自的 1,118 个源码文件均与该提交逐字节核对。新建站点时把所选包放到下列目录，启动器会验证清单摘要。[一键安装](deployment/compose-postgres.md#full-site)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-02-editor-unicode-cpu-1` | `ab6b2a66eb676e8518e17f004d2ab4fc50c9e749294dfa88e7f70f2b0dd3b9da` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-02-editor-unicode-four-image-1` | `33510ae30f7a6417612ce1a857d6288d3836b363703e7379618ddd7110291968` |
+| containerd | CPU | `2026-12-02-editor-unicode-cpu-oci-1` | `f52d65264174532735e9056edf8150f358f71f8012fdbc0175668980b7127f0d` |
+| containerd | CPU 和单卡 CUDA | `2026-12-02-editor-unicode-four-image-oci-1` | `cf4ea0aafea367aedee6a47c2510a2abeb5b44e53ea4300199766dbb2f4f754c` |
+
+在经典 Docker 和 containerd 的独立 PostgreSQL 安装中，学习者均用 CLI 提交三份各 20,000 字符的解答。三份正确程序均通过，三份错解得到预期判定。从网页成绩打开原 JavaScript 解答，改动一个字符并正式提交后，私有导出完整保留两次源码。containerd 的独立 CPU 站点还在关闭 JavaScript 后提交了中文注释解答，实际请求体为 60,151 字节，判题通过。[字符与表单验收](acceptance-editor.md#unicode-source)
+
+经典 Docker 使用 GPU 1，containerd 使用 GPU 0。两站各自启动六个服务，CPU 与 GPU 分别通过 140 项和 24 项启动检查。向量加法和矩阵乘法每站共完成 2 次通过的公开运行、6 份正式通过的提交和 6 份预期错解。两站的本地 AI 均实际返回答复。
+
+containerd 站点的 GPU worker 首次在第三项启动检查通过后退出，两种 NVIDIA 进程清单不一致。此时有一张卡处于隔离状态，任务和设备预约均为零。确认原卡空闲后，用安装目录的 Compose 命令启动同一个 worker。原库、六个容器 ID 和已有任务记录均保留，worker 重新完成全部启动检查后才恢复评测。[GPU worker 恢复步骤](deployment/compose-postgres.md#gpu-worker-recovery)
+
+在经典 Docker 的独立 HTTPS 站点，先运行 2026 年 10 月 24 日题目反馈版的原 Web 和 CPU worker，再升级到这份 CPU 包。旧会话、令牌重放、草稿等私有导出、原分享范围及既有内容均通过核对。临时服务已清理，原站点三个服务的容器、启动时间和健康状态与演练前一致。完整记录在 `test-results/editor-unicode-20261202/audit.json`。[旧版升级步骤](deployment/production.md#f-current-upgrade)
+
 <a id="cuda-source-size-package"></a>
 
 ## CUDA 源码在入队前校验的版本
 
-应用提交 `e8c1ee3` 让网页、令牌 API 和本地练习工具按 UTF-8 字节数校验 CUDA 源码。四个发布包的 1,113 个源码文件已逐一与该提交比对。将所需目录放到 `var/releases/` 后，启动器会按 Docker 的存储类型和所选评测方式核对清单。[一键安装](deployment/compose-postgres.md#full-site)
+应用提交 `e8c1ee3` 让网页、令牌 API 和本地练习工具按 UTF-8 字节数校验 CUDA 源码。四个发布包的 1,113 个源码文件已逐一与该提交比对。新建站点如需指定这个历史版本，使用 `--release` 传入包目录，`--sha256` 传入下表对应的清单摘要。[一键安装](deployment/compose-postgres.md#full-site)
 
 | Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -70,7 +91,7 @@ containerd 的首次启动命令成功后，验收脚本因同一 daemon 中多�
 
 ## 领域学习记录修复版
 
-应用提交 `e743a95` 统一了题库、学习记录和辅导页的领域统计。新安装使用默认目录时，机器学习有 16 道题，数值计算有 17 道题。四个发布包均含同一份源码，归档中的 1,113 个文件已逐个与 Git 提交核对。将所需目录放在 `var/releases/` 后，启动器会根据所选 Docker 和评测类型核对摘要。[安装说明](deployment/compose-postgres.md#首次准备)
+应用提交 `e743a95` 统一了题库、学习记录和辅导页的领域统计。新安装使用默认目录时，机器学习有 16 道题，数值计算有 17 道题。四个发布包均含同一份源码，归档中的 1,113 个文件已逐个与 Git 提交核对。该版启动器已按所选 Docker 和评测类型核对下表的摘要。[安装说明](deployment/compose-postgres.md#首次准备)
 
 | Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -146,7 +167,7 @@ GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `Pr
 
 ## 修正 GPU 任务清理的自部署包
 
-该版的应用提交为 `e04ea44`。新站包含 63 个双语知识节点、9 条路径、27 道 CPU 题和 2 道 CUDA 题。这个版本修复了 GPU 任务已经清理、再次处理错误时可能遮盖最初故障的问题。四个发布包使用相同的 1,111 个源码文件。将对应目录放在 `var/releases/` 后，启动器会按本机 Docker 存储及所选评测类型匹配下表的摘要。[一键启动](deployment/compose-postgres.md#full-site) · [任务清理与恢复](deployment/gpu.md#container-journal)
+该版的应用提交为 `e04ea44`。新站包含 63 个双语知识节点、9 条路径、27 道 CPU 题和 2 道 CUDA 题。这个版本修复了 GPU 任务已经清理、再次处理错误时可能遮盖最初故障的问题。四个发布包使用相同的 1,111 个源码文件。该版启动器已按本机 Docker 存储及所选评测类型匹配下表的摘要。[一键启动](deployment/compose-postgres.md#full-site) · [任务清理与恢复](deployment/gpu.md#container-journal)
 
 | Docker 镜像存储 | 评测类型 | 本机目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

@@ -145,6 +145,8 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 
 启动检查中的 `ProcessDisappeared` 若带有 `field=directory`，表示设备清单刚列出的 PID 在读取宿主进程目录时已经消失，worker 无法确认它属于哪项任务。本次启动会退出，`/health/` 中的 `gpu_evaluation` 继续显示 `unavailable`。这也可能发生在第一份提交之前，此时数据库可以同时显示零任务、零设备预约。先核对原容器和退出时间，用调度器分配记录及完整设备进程列表确认原卡已空闲，再启动原 worker。[共享节点的单卡检查](#slurm-gpu)
 
+设备管理库 NVML 与 `nvidia-smi` 的完整进程清单出现冲突时，worker 也会退出。先确认调度器未分配原卡，且两种物理查询均成功并显示空闲，再按下面的命令启动原 worker。[实际恢复记录](../acceptance-compose-postgres.md#unicode-editor-package)
+
 提交可能已经结束并显示平台故障，而 `gpu.reservations` 仍为 1。设备进入隔离后，这条预约交给原 worker 核对和释放。确认容器为原实例、已经退出，且绑定的物理卡重新独占后，执行 `sh "$SITE/compose.sh" start gpu-worker`。若设备上还有外部进程，等该作业释放设备。Compose 可能先启动原初始化容器，完成数据库和权限核对后再启动 GPU worker。[共享节点的单卡分配](#slurm-gpu) · [原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
 
 观察本次启动的 24 项自检及 `/health/` 中的 `gpu_evaluation`。恢复后，它应为 `available`。队列空闲时，运维指标应显示设备预约已释放。学习者可以回到「我的本题提交」查看原结果，确认上次提交已结束后再发起新的提交。原平台故障和已经核对的成绩都会保留。[评测状态与运维指标](operations.md#judge-metrics)

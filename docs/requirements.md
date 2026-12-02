@@ -67,7 +67,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
-当前一键安装使用 `e8c1ee3` 的固定包。经典 Docker 和 containerd 的单卡站点均已验证中文 CUDA 源码的入队限制、修正后的真实成绩、请求重放和本地 AI。独立 CPU 站点验证了按字符数提交多字节源码，经典 Docker 完成了从 10 月题目反馈版的升级。[推荐版本与实测范围](acceptance-compose-postgres.md#cuda-source-size-package)
+当前自部署新安装使用 `1373a4f` 的固定包。经典 Docker 和 containerd 的完整站点均已验证从 CLI 到网页编辑原提交、单卡 CUDA 评测和本地 AI。10 月题目反馈版到当前 CPU 版的整站升级已通过。GitHub 远程派单和长期站点运维留待提供受信目标后验收。[推荐版本与实测范围](acceptance-compose-postgres.md#unicode-editor-package)
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
@@ -76,6 +76,8 @@ R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人；若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 较早版本的核验范围
+
+此前的一键安装使用 `e8c1ee3` 的固定包。经典 Docker 和 containerd 的单卡站点均已验证中文 CUDA 源码的入队限制、修正后的真实成绩、请求重放和本地 AI。独立 CPU 站点验证了按字符数提交多字节源码，经典 Docker 完成了从 10 月题目反馈版的升级。[该版实测范围](acceptance-compose-postgres.md#cuda-source-size-package)
 
 前一版一键安装使用 `b72f465` 的固定包。经典 Docker 和 containerd 的独立站点均通过了 CPU、单卡 CUDA 和本地 AI 验收。两站的网页编辑器都实际提交了达到长度上限的程序。两种存储的 CPU 发布包都验证了组织题库的提交和撤回，经典 Docker 还完成了从 10 月 24 日题目反馈版的 HTTPS 升级。[该版实测范围](acceptance-compose-postgres.md#editor-line-endings-package)
 
