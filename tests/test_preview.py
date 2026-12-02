@@ -55,10 +55,16 @@ def test_existing_database_never_reimports_content(tmp_path, preview_env, monkey
     before = database.read_bytes()
     calls = []
     monkeypatch.setattr(preview, "manage", lambda environment, *args: calls.append(args))
+    with pytest.raises(preview.PreviewError, match="original preview-secret.key or APP_SECRET_KEY"):
+        preview.prepare(tmp_path)
+    key_path = tmp_path / "preview-secret.key"
+    assert calls == [] and database.read_bytes() == before and not key_path.exists()
+    original = "synthetic-restored-secret-" * 3
+    key_path.write_text(original)
+    key_path.chmod(0o600)
     first = preview.prepare(tmp_path)
     second = preview.prepare(tmp_path)
-    assert first["APP_SECRET_KEY"] == second["APP_SECRET_KEY"]
-    assert len(first["APP_SECRET_KEY"]) >= 50
+    assert first["APP_SECRET_KEY"] == second["APP_SECRET_KEY"] == original
     assert first["APP_SECRET_KEY"] not in capsys.readouterr().out
     assert database.read_bytes() == before
     assert calls == [("migrate", "--noinput"), ("migrate", "--noinput")]
@@ -75,12 +81,19 @@ def test_invalid_stored_secret_is_not_silently_replaced(tmp_path, contents):
     assert key.read_bytes() == contents
 
 
-def test_explicit_instance_secret_remains_supported(tmp_path):
+def test_explicit_instance_secret_remains_supported(tmp_path, preview_env, monkeypatch):
     provided = "existing-private-instance-key-" * 3
     assert preview.secret_key(tmp_path, provided) == provided
     assert not (tmp_path / "preview-secret.key").exists()
     with pytest.raises(preview.PreviewError):
         preview.secret_key(tmp_path, "short")
+    (tmp_path / "praximesh.sqlite3").touch(mode=0o600)
+    monkeypatch.setenv("APP_SECRET_KEY", provided)
+    calls = []
+    monkeypatch.setattr(preview, "manage", lambda environment, *args: calls.append(args))
+    assert preview.prepare(tmp_path)["APP_SECRET_KEY"] == provided
+    assert calls == [("migrate", "--noinput")]
+    assert not (tmp_path / "preview-secret.key").exists()
 
 
 def test_world_readable_secret_is_rejected(tmp_path):

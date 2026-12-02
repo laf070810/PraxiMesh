@@ -16,6 +16,10 @@ class PreviewError(ValueError):
     pass
 
 
+class MissingInstanceKey(PreviewError):
+    """An existing SQLite site needs its original signing key."""
+
+
 def private_file(path):
     if path.is_symlink() or not path.is_file():
         raise PreviewError(f"Expected a regular preview file: {path.name}")
@@ -24,13 +28,17 @@ def private_file(path):
         raise PreviewError(f"Preview file must be owned by this user and private: {path.name}")
 
 
-def secret_key(directory, provided):
+def secret_key(directory, provided, *, create=True):
     if provided:
         if len(provided) < 50:
             raise PreviewError("APP_SECRET_KEY must contain at least 50 characters.")
         return provided
     path = directory / "preview-secret.key"
     if not path.exists() and not path.is_symlink():
+        if not create:
+            raise MissingInstanceKey(
+                "Existing SQLite database requires its original preview-secret.key or APP_SECRET_KEY."
+            )
         with tempfile.NamedTemporaryFile(dir=directory, prefix=".preview-key-") as temporary:
             temporary.write(secrets.token_urlsafe(64).encode())
             temporary.flush()
@@ -70,17 +78,20 @@ def prepare(directory, *, services=False):
     lock = os.open(directory / "preview.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     with os.fdopen(lock, "a") as locked:
         fcntl.flock(locked, fcntl.LOCK_EX)
-        if database.is_symlink() or (database.exists() and not database.is_file()):
+        existing = database.exists()
+        if database.is_symlink() or (existing and not database.is_file()):
             raise PreviewError("Preview database must be a regular file.")
         environment.update(
             PRAXIMESH_MODE="local",
             DATABASE_URL="",
             SQLITE_PATH=str(database),
-            APP_SECRET_KEY=secret_key(directory, environment.get("APP_SECRET_KEY", "")),
+            APP_SECRET_KEY=secret_key(
+                directory, environment.get("APP_SECRET_KEY", ""), create=not existing
+            ),
             JUDGE_ENABLED="1" if services else "0",
             COACHING_ENABLED=environment.get("COACHING_ENABLED", "0") if services else "0",
         )
-        if database.exists():
+        if existing:
             manage(environment, "migrate", "--noinput")
             print("Preview: existing database preserved; no content imported.", flush=True)
         else:

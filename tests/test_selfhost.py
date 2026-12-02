@@ -30,6 +30,19 @@ def test_worker_cannot_initialize_database_or_key(instance):
     assert list(data.iterdir()) == []
 
 
+@pytest.mark.parametrize("role", ["worker", "health", "manage"])
+def test_existing_data_requires_original_key_for_all_readers(instance, monkeypatch, role):
+    data, _, _ = instance
+    (data / "praximesh.sqlite3").touch(mode=0o600)
+    monkeypatch.delenv("APP_SECRET_KEY", raising=False)
+    with pytest.raises(PreviewError, match="original preview-secret.key or APP_SECRET_KEY"):
+        selfhost.environment(role)
+    provided = "synthetic-explicit-instance-key-" * 2
+    monkeypatch.setenv("APP_SECRET_KEY", provided)
+    assert selfhost.environment(role)["APP_SECRET_KEY"] == provided
+    assert not (data / "preview-secret.key").exists()
+
+
 def test_worker_uses_packaged_identity_and_excludes_provider_credentials(instance, monkeypatch):
     data, _, _ = instance
     database = data / "praximesh.sqlite3"

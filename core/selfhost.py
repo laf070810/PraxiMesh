@@ -6,7 +6,7 @@ import socket
 import sys
 from pathlib import Path
 
-from core.preview import PreviewError, prepare, private_file, secret_key
+from core.preview import MissingInstanceKey, PreviewError, prepare, private_file, secret_key
 
 DATA = Path("/data")
 IDENTITY = Path("/opt/praximesh/wasi.sha256")
@@ -34,9 +34,7 @@ def environment(role):
         result = {key: value for key, value in result.items() if not key.startswith("COACHING_")}
         result["COACHING_ENABLED"] = "0"
         private_file(DATA / "praximesh.sqlite3")
-        if not result.get("APP_SECRET_KEY"):
-            private_file(DATA / "preview-secret.key")
-        result["APP_SECRET_KEY"] = secret_key(DATA, result.get("APP_SECRET_KEY", ""))
+        result["APP_SECRET_KEY"] = secret_key(DATA, result.get("APP_SECRET_KEY", ""), create=False)
     else:
         result = coaching_environment(result)
     return result
@@ -122,6 +120,8 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
+    except MissingInstanceKey as error:
+        sys.exit(str(error))
     except (ValueError, OSError):
         # Configurations can contain private endpoints and tokens; fail without dumping them.
         print(
