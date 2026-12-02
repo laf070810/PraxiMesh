@@ -20,7 +20,7 @@ export PRAXIMESH_API_TOKEN
 
 ## 下载与编辑
 
-在仓库根目录执行。网络命令只需要 Python 标准库。
+在仓库根目录执行。下方的 `python` 使用项目声明的 Python 3.11–3.13，仓库默认 3.11。下载题目、提交源码和查询成绩只需要标准库，可以先运行 `python --version` 核对版本。
 
 ```sh
 python scripts/practice.py --server https://your-instance.example download sum-positive ./sum-positive-work
