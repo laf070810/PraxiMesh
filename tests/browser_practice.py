@@ -14,7 +14,7 @@ import time
 import uuid
 from pathlib import Path
 
-from browser_community import launch_arguments
+from browser_community import export_account, launch_arguments
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -108,14 +108,20 @@ def main():
             receipt["token_issued_once_via_authenticated_form"] = True
             receipt["phase"] = "local_and_server_judging"
             results = []
+            expected_sources = {}
             for slug in ("sum-positive", "js-run-length", "sensor-analysis-report"):
                 problem = problems[slug]
                 directory = Path(temporary) / slug
                 package = cli(*connection, "download", slug, str(directory))
                 assert package["formal_result"] is False
                 source_file = directory / package["solution"]
-                suffix = "\n// " if problem["language"] == "javascript" else "\n# "
-                source_file.write_text(problem["reference"] + suffix + private_marker + "\n")
+                javascript = problem["language"] == "javascript"
+                comment = "\n// " if javascript else "\n# "
+                source = (problem["reference"] + comment + private_marker).ljust(
+                    19999, "🧮" if javascript else "学"
+                ) + "\n"
+                source_bytes = source.encode("utf-8")
+                source_file.write_bytes(source_bytes)
                 local = cli(
                     "test",
                     str(directory),
@@ -136,6 +142,7 @@ def main():
                 final = finished(queued["id"])
                 assert final["formal_result"] is True and final["verdict"] == "accepted"
                 assert "source" not in final and private_marker not in json.dumps(final)
+                expected_sources[queued["id"]] = source
                 queried = cli(*connection, "status", queued["id"])
                 assert queried["verdict"] == "accepted"
                 wrong = (
@@ -149,7 +156,13 @@ def main():
                 wrong_job = cli(*connection, "submit", str(directory))
                 assert finished(wrong_job["id"])["verdict"] == "wrong_answer"
                 results.append(
-                    {"problem": slug, "accepted": queued["id"], "wrong_answer": wrong_job["id"]}
+                    {
+                        "problem": slug,
+                        "accepted": queued["id"],
+                        "wrong_answer": wrong_job["id"],
+                        "source_characters": len(source),
+                        "source_bytes": len(source_bytes),
+                    }
                 )
             receipt["local_public_and_actual_server_results"] = results
             receipt["phase"] = "project_progress_and_public_consent"
@@ -180,10 +193,10 @@ def main():
                 assert guest.goto(base + result["public_entry"]).status == 404
             receipt["profile_close_withdraws_all_results"] = True
             receipt["phase"] = "export_and_revoke"
-            page.goto(base + "/accounts/profile/")
-            with page.expect_download() as download:
-                page.get_by_role("button", name="下载 JSON", exact=True).click()
-            exported = json.loads(Path(download.value.path()).read_text())
+            exported = export_account(page, base)
+            submissions = {row["id"]: row for row in exported["submissions"]}
+            assert all(submissions[key]["source"] == text for key, text in expected_sources.items())
+            receipt["private_export_preserved_all_three_sources"] = True
             assert private_marker in json.dumps(exported) and raw not in json.dumps(exported)
             assert len(exported["practice_api"]["tokens"]) == 1
             assert len(exported["showcase"]["shared_results"]) == 3

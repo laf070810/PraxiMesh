@@ -242,7 +242,7 @@ class Client:
             headers["Authorization"] = "Bearer " + token
         body = None
         if payload is not None:
-            body = json.dumps(payload, allow_nan=False).encode()
+            body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             headers["Content-Type"] = "application/json"
             headers["Idempotency-Key"] = str(uuid.UUID(str(key)))
         request = urllib.request.Request(self.origin + path, data=body, headers=headers)

@@ -28,6 +28,8 @@ python scripts/practice.py --server https://your-instance.example download sum-p
 
 目标目录必须不存在，父目录必须存在。工具创建私有目录、`exercise.json` 和对应语言的解答文件。JSON 含公开题意、公开测试、固定版本身份及来源服务器；不含参考实现和受保护用例。编辑 `solution.py`（JavaScript 为 `solution.js`，CUDA 为 `solution.cu`），不要改变版本元数据。
 
+Python 和 JavaScript 解答使用 UTF-8，最多 20,000 个 Unicode 字符。一个汉字或单个码点的表情符号都算一个字符，换行也计入长度。CLI 直接发送 UTF-8 文本。若旧工具提交含大量中文注释的合规解答时收到 HTTP 400，可更新练习机上的 `scripts/practice.py`，用原请求键重试。现有自部署站点可直接接收更新后工具的提交。
+
 `solution.cu` 的 UTF-8 文件上限为 20,000 字节。可用 `wc -c solution.cu` 在练习目录内查看实际大小。工具在读取解答时检查字节数，超过上限会保留文件并提示修改。服务器也会在创建新任务前检查这一上限。
 
 类/API 题（例如 `bounded-queue-api`）也使用 `solution.py`，实现题目声明的类和方法。公开包含构造与方法调用序列；同一场景保留状态，场景之间重置。无需编写 `solve` 函数或宿主测试脚本。语义与异常规则见[类/API 契约](object-api-contract.md)。

@@ -202,9 +202,13 @@ def test_transport_bearer_headers_bounded_json_and_no_redirect(monkeypatch):
 
     monkeypatch.setattr(client.opener, "open", opened)
     key = uuid.uuid4()
-    assert client.request(
-        "/api/v1/problems/x/submissions/", payload={"source": "private"}, token=raw, key=key
-    )["created"]
+    # A valid solution with non-ASCII comments must fit the API's request body limit.
+    source = ('def solve():\r\n    return "🧮"\r\n# 注释 \\').ljust(19999, "学") + "\n"
+    payload = {"version_id": 1, "source": source, "mode": "submit"}
+    reply = client.request("/api/v1/problems/x/submissions/", payload=payload, token=raw, key=key)
+    assert reply["created"]
+    assert len(calls[0].data) <= 100000
+    assert json.loads(calls[0].data.decode("utf-8")) == payload
     assert calls[0].get_header("Authorization") == "Bearer " + raw
     assert calls[0].get_header("Idempotency-key") == str(key)
     assert raw not in calls[0].full_url

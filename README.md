@@ -52,7 +52,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | 用 Python 修改代码或内容 | [源码开发环境](docs/deployment/README.md#development) |
 | 排查评测等待或平台故障 | [队列时长、worker 心跳与 GPU 预约](docs/deployment/operations.md#judge-metrics) |
 | 接入 GitHub CI 或准备 GPU 节点 | [CI 与部署 runner](docs/deployment/ci.md)、[GPU 方案与检查入口](docs/deployment/gpu.md#validation-options)、[容器 worker 及协调器开发状态](docs/deployment/container-gpu-worker.md) |
-| 在自己的编辑器中做题 | [本地练习与提交工具](docs/local-practice.md)；[CUDA 隔离编译](docs/deployment/local-compiler.md)无需显卡；[本地 GPU 公开样例](docs/deployment/local-gpu.md)已通过独占单卡实测 |
+| 在自己的编辑器中做题 | 用 Python 标准库即可下载题目和提交 UTF-8 源码。[本地练习与提交](docs/local-practice.md) · [无显卡时隔离编译 CUDA](docs/deployment/local-compiler.md) · [在独占显卡运行公开样例](docs/deployment/local-gpu.md) |
 | 新增题目、课程或学习路径 | [内容规范](docs/content.md)、[组织题库投稿与验证](docs/content.md#组织投稿的题库)、[工程项目](projects/README.md)、[组织课程与角色](docs/rfcs/009-organizations-and-packages.md) |
 | 贡献代码或查看设计 | [贡献指南](CONTRIBUTING.md)、[AGENTS.md](AGENTS.md)、[设计索引](docs/README.md) |
 
