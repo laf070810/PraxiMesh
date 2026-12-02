@@ -13,6 +13,8 @@
 
 ## 已关闭的验收缺口
 
+containerd 直接构建提交 `ce00d6a` 的五项应用作业与独立 WASI 作业均在首次运行通过。两种 Docker 存储的实际构建及自部署接收端另有[现场记录](acceptance-compose-postgres.md#native-source-build)。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46803024308) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46803024310)
+
 CUDA 源码字节准入提交 `e8c1ee3` 的五项应用作业和真实 WASI 作业均在首次运行成功。应用作业覆盖两种数据库、浏览器、编辑器与容器，WASI 作业覆盖实际隔离、发布包、失败迁移和中断恢复。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46760033916) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46760034008)
 
 编辑器换行修复及组织投稿题的浏览器验收随 `b72f465` 推送。SQLite、PostgreSQL、编辑器、浏览器和容器五项作业，以及独立的真实 WASI 作业均在首次运行成功。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46726289479) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46726289415)

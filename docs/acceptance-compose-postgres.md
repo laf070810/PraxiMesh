@@ -22,6 +22,27 @@
 
 验收后已排空临时站点，清理容器、网络和卷，释放两个设备锁并停止测试 daemon。原 8000 站点的三个容器 ID、镜像、启动时间、重启次数及健康状态均与验收前一致。综合报告位于 `test-results/cuda-source-admission-20261202/audit.json`。
 
+<a id="native-source-build"></a>
+
+## 从源码直接构建 containerd 发布包
+
+在空的 rootless Docker 29.10.1 存储上，旧工具能构建 Web 和 CPU worker，但在核对 gzip 镜像层时退出。提交 `ce00d6a` 在相同的两个构建结果上分别核对存储字节和解压后的 DiffID，生成了可离线核验的归档。带构建证明的索引、直接返回单一 manifest 的构建和 145 项发布与启动回归均已验证。[构建方法](deployment/releases.md#self-build) · [归档身份](adr/109-native-containerd-release-build.md)
+
+从固定上游输入重新构建了 CPython、QuickJS 和 NumPy 运行库，并下载 Docker CLI、gVisor 和 NVRTC 的指定归档。两份自建包的 1,117 个源文件都与提交 `ce00d6a` 逐字节一致。用 `--release` 和 `--sha256` 可显式安装下列包。
+
+| 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| CPU，格式 3 | `2026-12-02-native-build-cpu-1` | `e3600013d385a8f5d48f73f93abaa7a808b2fba5f5acd71d0142b2630433b494` |
+| CPU 与单卡 CUDA，格式 4 | `2026-12-02-native-build-four-image-1` | `0ad810aa1eb2c9c5847fa04423b047bcfbfd69d1834f700c85468c4209f48f59` |
+
+接收端使用同一主机上的第二套空 Docker 存储。每个包的三个交付文件复制到独立目录后，接收端按构建时记下的摘要完成离线校验。首次启动另按固定摘要拉取 PostgreSQL。CPU 站点通过 140 项启动检查，三道题的正确解与错解均取得预期正式成绩。四镜像包导入后，首次运行无设备预检在创建报告目录时退出。检查工具 `71cc00d` 在新的干净克隆中自行创建私有目录，同一份包通过全部 10 项无设备检查。
+
+四镜像包在 GPU 0 上启动了 PostgreSQL、初始化、Web、CPU worker、GPU worker 和本地辅导六个 Compose 服务。CPU、GPU 分别通过 140 和 24 项启动检查。向量加法与矩阵乘法的 14 个任务中，2 次公开运行通过，6 次正式提交通过，6 个错解按预期判错。匿名和其他账号读取私有成绩分别返回 401 和 404。真实本地模型回复、合成账号删除、排空和设备锁释放均已核对。
+
+经典 Docker 也用同一源码和运行库生成了格式 1 与 2，两个构建端的四镜像包具有相同的 GPU 执行契约。用新转换器重放先前两份经典推荐包，所得 OCI 包与原推荐包的清单及载荷摘要逐项相同。
+
+两个临时站点均已退役。原 8000 站点三个服务的容器、镜像、启动时间、重启次数和健康结果与验收前一致。综合记录位于 `test-results/native-release-build-20261202/audit.json`。
+
 <a id="editor-line-endings-package"></a>
 
 ## 支持写满 20,000 字符的编辑器版本

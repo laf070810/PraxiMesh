@@ -46,7 +46,7 @@ uv sync --frozen --group judge --group browser
 
 输出目录必须不存在。工具复制允许的源码目录与文件，排除运行状态、环境凭证、私钥、数据库和缓存，拒绝符号链接；从捕获的字节构建，不让工作区后续修改影响正在构建的版本。这不是通用秘密扫描器：维护者仍须审查源码和内容，不能把凭证写进正常代码文件。
 
-首次安装自建包时，在部署机同时指定该目录和构建时记下的清单摘要。以下命令启动 PostgreSQL 与 CPU 评测。使用四镜像包时可在同一命令增加 `--gpu 完整物理UUID --ai`。[设备准备与一键启动](compose-postgres.md#full-site)
+首次安装自建包时，在部署机同时指定该目录和构建时记下的清单摘要。以下命令启动 PostgreSQL 与 CPU 评测。使用四镜像包时可在同一命令增加 `--gpu 完整物理UUID --ai`。[设备准备与一键启动](compose-postgres.md#full-site) · [两种自建包的实测记录](../acceptance-compose-postgres.md#native-source-build)
 
 ```sh
 .venv/bin/python scripts/start_compose.py --state "$HOME/praximesh-site" \
@@ -63,9 +63,9 @@ uv sync --frozen --group judge --group browser
 
 | 文件 | 用途 |
 | --- | --- |
-| `release.json` | 全部源码摘要、不可变 image ID、策略/解释器身份及文件大小与摘要；format 2 另含 GPU 契约和固定驱动/管理清单 |
+| `release.json` | 源码摘要、各角色的不可变镜像 ID、评测策略、解释器和文件校验值。格式 2、4 另含 GPU 契约与驱动清单，格式 3、4 也记录镜像配置摘要。 |
 | `source.tar.gz` | 实际参与构建的源码快照，可审查与重建 |
-| `images.tar` | format 1 的两个镜像或 format 2 的四个镜像及共享层，避免预设 registry |
+| `images.tar` | CPU 包中的两个镜像或 CUDA 包中的四个镜像，以及它们的共享层。格式 3、4 包含 Docker 与 OCI 两套索引。 |
 
 构建末尾输出 `RELEASE_SHA256`。在可信发布记录中保存这个值；它是 manifest 的 SHA-256。源码与镜像的身份以摘要为准，当前工具不伪称来源一定是干净 Git commit，也不承诺不同构建机产生逐字节相同镜像。
 
@@ -80,7 +80,7 @@ uv sync --frozen --group judge --group browser
     --release var/releases/candidate --sha256 "$RELEASE_SHA256"
 ```
 
-`verify` 先检查可信 manifest，再检查文件白名单/大小/摘要、源码档案的路径/类型/内容、Docker archive 中的实际镜像配置及每个 layer 的 diff ID；验证不依赖本机已缓存的镜像层，不会解包到工作区或启动容器。`load` 在验证后导入镜像，并检查实际 image ID、平台、角色、用户、源码/策略标签及解释器配置。format 2 还在导入前检查 GPU 角色与入口，拒绝覆盖可变镜像标签；其中可信 GPU worker 为原 rootless 映射的 UID 0，其余三个角色为 UID/GID 65532。后续部署应使用输出的不可变 image ID。
+`verify` 先检查可信 manifest，再检查文件白名单/大小/摘要、源码档案的路径/类型/内容、Docker archive 中的实际镜像配置及每个 layer 的 diff ID；验证不依赖本机已缓存的镜像层，不会解包到工作区或启动容器。`load` 在验证后导入镜像，并检查实际 image ID、平台、角色、用户、源码/策略标签及解释器配置。格式 2 和 4 还在导入前检查 GPU 角色与入口，拒绝覆盖可变镜像标签；其中可信 GPU worker 为原 rootless 映射的 UID 0，其余三个角色为 UID/GID 65532。后续部署应使用输出的不可变 image ID。
 
 Web 不含 Wasmtime 或解释器，只记录匹配的制品摘要；worker 包含运行时。worker 的 `wasi_service` 入口要求显式 `JUDGE_ENABLED=1`，先在当前实例运行完整策略的真实探针，再启动 worker；E/F 策略为 129 项。失败不发布健康记录。所有 guest 代码仍只在 WASI 内执行；打包成普通容器不改变隔离策略，不引入宿主执行回退。
 

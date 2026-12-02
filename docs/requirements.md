@@ -65,6 +65,8 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ## 自部署交付与后续验收
 
+R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
+
 当前一键安装使用 `e8c1ee3` 的固定包。经典 Docker 和 containerd 的单卡站点均已验证中文 CUDA 源码的入队限制、修正后的真实成绩、请求重放和本地 AI。独立 CPU 站点验证了按字符数提交多字节源码，经典 Docker 完成了从 10 月题目反馈版的升级。[推荐版本与实测范围](acceptance-compose-postgres.md#cuda-source-size-package)
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
