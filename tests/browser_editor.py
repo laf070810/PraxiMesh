@@ -253,7 +253,10 @@ def main(*, reviewed_catalog=False):
             expect(page.locator("#editor-analysis")).to_contain_text("本地检查", timeout=30000)
             code = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
             lf_form = page.locator('input[name="source_line_endings"][value="lf"]').count() == 1
-            draft = (code + "#").ljust(20000, "x") if lf_form else code
+            unicode_form = (
+                page.locator("#editor-form").get_attribute("enctype") == "multipart/form-data"
+            )
+            draft = (code + "#").ljust(20000, "🧮" if unicode_form else "x") if lf_form else code
             fill(page, draft)
             expect(page.locator(".cm-line span").first).to_be_visible()
             page.keyboard.press("Control+s")
@@ -267,14 +270,21 @@ def main(*, reviewed_catalog=False):
             page.get_by_role("button", name="检查代码", exact=True).click()
             expect(page.locator(".cm-diagnostic")).to_contain_text("F821")
             page.locator('.cm-panel-lint [name="close"]').click()
-            messy = "def solve( values ):\n return sum( values )\n"
+            comment = "# " + "🧮" * 10001 + "\n" if unicode_form else ""
+            messy = comment + "def solve( values ):\n return sum( values )\n"
             fill(page, messy)
             page.keyboard.press("Alt+Shift+f")
             expect(page.locator("#source")).to_have_value(
-                "def solve(values):\n    return sum(values)\n"
+                comment + "def solve(values):\n    return sum(values)\n"
             )
             page.keyboard.press("Control+z")
             expect(page.locator("#source")).to_have_value(messy)
+            if unicode_form:
+                compact = "value=1\n# ".ljust(19999, "🧮") + "\n"
+                fill(page, compact)
+                page.get_by_role("button", name="格式化", exact=True).click()
+                expect(page.locator("#editor-analysis")).to_have_text("代码不能超过 20000 字符。")
+                expect(page.locator("#source")).to_have_value(compact)
             fill(page, "def solve(values):\n    return su")
             page.keyboard.press("Control+End")
             page.keyboard.press("Control+Space")
@@ -383,6 +393,16 @@ def main(*, reviewed_catalog=False):
             fallback_page = fallback.new_page()
             fallback_page.goto(base + "/problems/sum-positive/")
             expect(fallback_page.locator("#source")).to_be_visible()
+            if unicode_form:
+                control = fallback_page.locator("#source")
+                control.fill(draft + "xy")
+                with fallback_page.expect_response(
+                    lambda r: r.request.method == "POST" and r.url.endswith("/draft/")
+                ) as response:
+                    fallback_page.locator('[data-action="draft"]').click()
+                assert response.value.status == 400
+                expect(control).to_have_value(draft + "xy")
+                expect(fallback_page.locator("#editor-status")).to_contain_text("20000")
             fallback_page.locator("#source").fill(draft)
             fallback_page.get_by_role("button", name="保存草稿", exact=True).click()
             expect(fallback_page.locator("#source")).to_have_value(draft)
@@ -394,7 +414,9 @@ def main(*, reviewed_catalog=False):
                     submit_id = fallback_page.url.rstrip("/").rsplit("/", 1)[1]
                     # The same account's enhanced page observes completion; the native page refreshes.
                     page.goto(fallback_page.url)
-                    expect(page.locator(".result-panel h2")).to_have_text("通过", timeout=180000)
+                    expect(page.locator(".result-panel:not([data-poll-url]) h2")).to_have_text(
+                        "通过", timeout=180000
+                    )
                     fallback_page.reload()
                     expect(fallback_page.locator(".result-panel h2")).to_have_text("通过")
                     records = {
@@ -408,11 +430,34 @@ def main(*, reviewed_catalog=False):
                             draft,
                         )
             fallback.close()
-            blocked = browser.new_context(locale="zh-CN")
-            blocked.route("**/editor/editor*.js", lambda route: route.abort())
+            blocked = browser.new_context(locale="zh-CN", storage_state=context.storage_state())
+            editor_script = "**/editor/editor*.js"
+            blocked.route(editor_script, lambda route: route.abort())
+            if unicode_form:
+                blocked.route("**/app*.js", lambda route: route.abort())
             blocked_page = blocked.new_page()
             blocked_page.goto(base + "/problems/sum-positive/")
             expect(blocked_page.locator("#source")).to_be_visible()
+            if unicode_form:
+                # The editor loads again on the server's validation page. A
+                # learner can then shorten the returned source one key at a time.
+                blocked_page.locator("#source").fill(draft + "xy")
+                blocked.unroute(editor_script)
+                blocked.unroute("**/app*.js")
+                with blocked_page.expect_response(
+                    lambda r: r.request.method == "POST" and r.url.endswith("/draft/")
+                ) as response:
+                    blocked_page.locator('[data-action="draft"]').click()
+                assert response.value.status == 400
+                editor = blocked_page.locator(".cm-content[contenteditable]")
+                expect(editor).to_be_visible()
+                editor.press("Control+End")
+                editor.press("Backspace")
+                expect(blocked_page.locator("#source")).to_have_value(draft + "x")
+                blocked_page.keyboard.insert_text("z")
+                expect(blocked_page.locator("#source")).to_have_value(draft + "x")
+                editor.press("Backspace")
+                expect(blocked_page.locator("#source")).to_have_value(draft)
             blocked.close()
             failed_tools = browser.new_context(
                 locale="zh-CN", storage_state=context.storage_state()

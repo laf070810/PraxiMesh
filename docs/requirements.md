@@ -8,7 +8,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 R-15 的本地工具已在自部署 PostgreSQL 站点提交三份各 20,000 字符的 UTF-8 解答，覆盖 Python 函数、JavaScript 函数和 Python 完整程序。三份解答均通过本地公开样例和正式评测，私有导出逐字一致。同一份含中文注释的 Python 解答从网页和 CLI 分别提交，均通过 6/6。[本地练习与提交](local-practice.md#下载与编辑)
 
-R-07 的网页编辑器按文本框中的换行校验多行源码。增强编辑器与无 JavaScript 表单均已提交达到长度上限的 CPU 和 CUDA 程序，并从私有导出逐字核对原代码。网页上限为 20,000 字符，CUDA 另按 20,000 个 UTF-8 字节准入。超限可以先存私有草稿，新任务在预约前返回提示。[字符与换行](acceptance-editor.md#multiline-limit) · [CUDA 字节限制](acceptance-editor.md#cuda-source-bytes)
+R-07 与 R-15 共用 20,000 个 Unicode 码点的源码上限。真实 JavaScript 评测已覆盖从 CLI 提交、从成绩页修改后再提交，以及关闭 JavaScript 后粘贴中文源码并提交。三份源码均从私有导出逐字核对。CUDA 运行和提交另限 20,000 个 UTF-8 字节，只超出字节上限的代码可先存私有草稿。[跨端编辑与提交](acceptance-editor.md#unicode-source) · [字符与换行](acceptance-editor.md#multiline-limit) · [CUDA 字节限制](acceptance-editor.md#cuda-source-bytes)
 
 R-03、R-07 和 R-16 的推荐版本支持题目与相关教程双向访问、查看本题历次运行与提交，以及比较自己在同版本、同评测环境下的正确 CUDA 成绩。结果页可从本人的原代码继续编辑，另存的草稿会保留到主动保存或发起新评测。双语「CUDA 矩阵乘法优化实验」引导学习者在原矩阵题上提交直接累加和共享内存分块两种实现。[使用说明](editor.md#practice-history)
 

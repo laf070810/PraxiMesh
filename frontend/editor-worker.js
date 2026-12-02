@@ -7,6 +7,7 @@ import babel from "prettier/plugins/babel";
 import estree from "prettier/plugins/estree";
 import initClang, { format as formatClang } from "@wasm-fmt/clang-format/web";
 import { parser as cudaParser } from "praximesh:cuda";
+import { exceedsCharacterLimit } from "./source-length.js";
 
 // Parse only. Never evaluate source, resolve imports, or load user configuration.
 let workspace;
@@ -29,7 +30,11 @@ function python(wasmURL) {
 self.onmessage = async ({ data }) => {
   const { id, revision, operation, language, source, wasmURL, clangWasmURL } =
     data;
-  if (typeof source !== "string" || source.length > 20000) return;
+  if (typeof source !== "string") return;
+  if (exceedsCharacterLimit(source)) {
+    self.postMessage({ id, revision, limitExceeded: true });
+    return;
+  }
   try {
     let formatted, diagnostics;
     if (language === "python") {

@@ -5,6 +5,10 @@ import { indentWithTab, isolateHistory } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { cuda } from "./cuda-language.js";
+import {
+  exceedsCharacterLimit,
+  SOURCE_CHARACTER_LIMIT,
+} from "./source-length.js";
 import { completeFromList } from "@codemirror/autocomplete";
 import {
   indentUnit,
@@ -160,10 +164,21 @@ function enhance() {
         EditorState.transactionFilter.of((transaction) => {
           if (
             transaction.docChanged &&
-            transaction.newDoc.length > source.maxLength
+            exceedsCharacterLimit(transaction.newDoc)
           ) {
-            analysis.textContent = messages.limit;
-            return [];
+            // A native form error can reopen oversized text. Allow edits that
+            // shorten it until it is back within the server's character limit.
+            const previous = transaction.startState.doc;
+            if (
+              previous.length <= SOURCE_CHARACTER_LIMIT ||
+              exceedsCharacterLimit(
+                transaction.newDoc,
+                Array.from(previous.toString()).length - 1,
+              )
+            ) {
+              analysis.textContent = messages.limit;
+              return [];
+            }
           }
           return transaction;
         }),
@@ -283,6 +298,10 @@ function enhance() {
       unavailable();
       return;
     }
+    if (data.limitExceeded) {
+      analysis.textContent = messages.limit;
+      return;
+    }
     const diagnostics = (data.diagnostics ?? []).map((entry) => {
       const from = offset(entry.start);
       return {
@@ -304,7 +323,7 @@ function enhance() {
         openLintPanel(view);
         return;
       }
-      if (data.formatted.length > source.maxLength) {
+      if (exceedsCharacterLimit(data.formatted)) {
         analysis.textContent = messages.limit;
         return;
       }

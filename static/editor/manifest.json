@@ -2,21 +2,22 @@
   "inputs": {
     "package.json": "ff1ce71ec7af8c4d34255a5fd6133dcbd85a15dcd1b93cb0101938b3c76737bf",
     "package-lock.json": "cb101fe806870638fc95a26c8dd2d262f74f08e2c20b394d180cbca03047fd5c",
-    "frontend/editor.js": "4b99672a0b137753501eda7247b877b20e17afa7268e6c021bc2b8d2559cb529",
-    "frontend/editor-worker.js": "78b9b302ff445d2caa6fd6c9ca492c43ec6f3e2de4ae50233f74295a502e7277",
+    "frontend/editor.js": "6a7133b8800eb0a0407a42149a72be0bb74ee25b5a8a6b0006f272fd117cc5f8",
+    "frontend/editor-worker.js": "735ca6aee10f1856e9ccb3cadb9bcb96b0bbe68874a02bb4e78716dbe762510c",
+    "frontend/source-length.js": "8b347e6c73af7bcdda7d9d05d712cd35e686fde19fdb2cfcf12f748cdca4f5e3",
     "frontend/cuda-language.js": "dadf340a2ca14e63549ad5e84b0352e20fa04dac38118c6538e5055bd7a00b7d",
     "frontend/clang-format-NOTICES.txt": "fb1eba5c7c0e32d4dff7558d79ca07b9bd9cfcbc74ab20ea6a63ef6fb386e477",
-    "scripts/build_editor.mjs": "288dacbfaa72b1b41146eec0849b015ebc96629bf09907e9e0e5348818d28901",
+    "scripts/build_editor.mjs": "d955bfe163be9fa0a56e4dbdc12e791e68f47b6b9de53415c74bd4e81c3f95fa",
     "scripts/editor_cuda.mjs": "ce3e780e3e8f04825d12b5a436b85a0b0fdd81217c74b200f2b7c114d639980d"
   },
   "outputs": {
     "editor.js": {
-      "sha256": "67bbb597990c0a0cca51c78ef3c2abb62b8a9e1de05f97aad5c7395356108e05",
-      "bytes": 768617
+      "sha256": "eb4e003ba185eb7dc8a5afec354e6fb88886bc50bdfcce679070c5f5b94123b7",
+      "bytes": 768833
     },
     "worker.js": {
-      "sha256": "05d5cce71f57d3c9e917e722e01c2af88737f76e029f20e305d44230f7f4f06b",
-      "bytes": 814763
+      "sha256": "f654f1f939bd46c0f17645cdca073af1f6b2db9d12104a096c7d26a05376dcbb",
+      "bytes": 814911
     },
     "ruff.wasm": {
       "sha256": "11340ec97f5f422781428dcea1032a7e4d557930522d7e1f9927357e84ae68df",

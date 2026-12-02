@@ -23,6 +23,38 @@ sys.path.insert(0, str(ROOT))
 from scripts.practice import Client, PracticeError  # noqa: E402
 
 
+def edit_cli_submission(page, base, original_id, source):
+    # The API saved this immutable source without replacing the browser draft.
+    problem_url = page.url
+    draft = page.locator("#source").input_value()
+    assert draft != source
+    page.goto(base + f"/submissions/{original_id}/")
+    page.get_by_role("link", name="编辑这次提交的代码", exact=True).click()
+    expect(page.locator("#source")).to_have_value(source)
+    tab = page.context.new_page()
+    try:
+        tab.goto(problem_url)
+        expect(tab.locator("#source")).to_have_value(draft)
+    finally:
+        tab.close()
+    expect(page.locator("#editor-analysis")).to_contain_text("本地检查未发现问题", timeout=30000)
+    editor = page.locator(".cm-content[contenteditable]")
+    editor.press("Control+End")
+    editor.press("Backspace")
+    page.keyboard.insert_text("!")
+    # Replace the final LF in the comment. The edited program is still 20,000 code points.
+    edited = source.removesuffix("\n") + "!"
+    expect(page.locator("#source")).to_have_value(edited)
+    page.locator('button[name="mode"][value="submit"]').click()
+    page.wait_for_url("**/submissions/*/")
+    identity = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
+    expect(page.locator(".result-panel:not([data-poll-url]) h2")).to_have_text(
+        "通过", timeout=180000
+    )
+    assert identity != original_id
+    return identity, edited
+
+
 def main():
     base = os.environ["BROWSER_URL"].rstrip("/")
     if os.environ.get("BROWSER_JUDGE") != "1":
@@ -165,6 +197,15 @@ def main():
                     }
                 )
             receipt["local_public_and_actual_server_results"] = results
+            page.goto(base + "/problems/js-run-length/")
+            if page.locator("#editor-form").get_attribute("enctype") == "multipart/form-data":
+                receipt["phase"] = "edit_accepted_cli_submission"
+                original = next(r["accepted"] for r in results if r["problem"] == "js-run-length")
+                edited_id, edited = edit_cli_submission(
+                    page, base, original, expected_sources[original]
+                )
+                expected_sources[edited_id] = edited
+                receipt["edited_cli_submission"] = {"original": original, "edited": edited_id}
             receipt["phase"] = "project_progress_and_public_consent"
             page.goto(base + "/projects/sensor-analysis/")
             expect(page.locator("main")).to_contain_text("1 / 4")
@@ -197,6 +238,8 @@ def main():
             submissions = {row["id"]: row for row in exported["submissions"]}
             assert all(submissions[key]["source"] == text for key, text in expected_sources.items())
             receipt["private_export_preserved_all_three_sources"] = True
+            if "edited_cli_submission" in receipt:
+                receipt["edited_cli_submission"]["private_export_exact"] = True
             assert private_marker in json.dumps(exported) and raw not in json.dumps(exported)
             assert len(exported["practice_api"]["tokens"]) == 1
             assert len(exported["showcase"]["shared_results"]) == 3

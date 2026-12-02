@@ -43,7 +43,7 @@ def test_multiline_editor_limit_applies_to_the_saved_and_queued_text(
     route = "/problems/sum-positive/"
     version = ProblemVersion.objects.get(problem_id="sum-positive")
     prefix = "def solve(values):\n    return sum(values)\n# 保留空格  \n#"
-    source = prefix.ljust(20000, "x")
+    source = prefix.ljust(20000, "🧮")
     form = {
         "version": version.pk,
         "mode": mode,
@@ -58,11 +58,19 @@ def test_multiline_editor_limit_applies_to_the_saved_and_queued_text(
     job = Submission.objects.get(pk=response.json()["id"])
     assert job.source == source and job.mode == mode
     assert job.source_digest == hashlib.sha256(source.encode()).hexdigest()
-    assert b'name="source_line_endings" value="lf"' in logged_client.get(route).content
+    page = logged_client.get(route).content
+    assert b'name="source_line_endings" value="lf"' in page
+    assert b'enctype="multipart/form-data"' in page
+    textarea = page.split(b'<textarea id="source"', 1)[1].split(b">", 1)[0]
+    assert b"maxlength=" not in textarea
 
     form["source"] += "x"
-    assert logged_client.post(route + "draft/", form).status_code == 400
-    assert logged_client.post(route + "submit/", form).status_code == 400
+    for action in ("draft/", "submit/"):
+        response = logged_client.post(route + action, form, HTTP_ACCEPT="text/html")
+        assert response.status_code == 400 and response.context["source"] == source + "x"
+        assert response.context["source_error"]
+        response = logged_client.post(route + action, form, HTTP_ACCEPT="application/json")
+        assert response.status_code == 400 and response.json()["error"]
     assert Draft.objects.get(user=user, version=version).source == source
     assert Submission.objects.filter(user=user).count() == 1
 

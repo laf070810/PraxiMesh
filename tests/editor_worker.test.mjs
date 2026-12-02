@@ -11,13 +11,13 @@ const clangWasmURL = await readFile(
   new URL("../static/editor/clang-format.wasm", import.meta.url),
 );
 
-async function analyze(source, operation = "check") {
+async function analyze(source, operation = "check", language = "cuda") {
   replies.length = 0;
   await self.onmessage({
     data: {
       id: 1,
       revision: 3,
-      language: "cuda",
+      language,
       operation,
       source,
       clangWasmURL,
@@ -28,6 +28,20 @@ async function analyze(source, operation = "check") {
   assert.equal(replies[0].unavailable, undefined);
   return replies[0];
 }
+
+test("JavaScript analysis and formatting accept 20,000 Unicode code points", async () => {
+  const prefix = "const value = 1;\n// ";
+  const source = prefix + "🧮".repeat(19999 - prefix.length) + "\n";
+  const valid = await analyze(source, "format", "javascript");
+  assert.deepEqual(valid.diagnostics, []);
+  assert.ok(
+    valid.formatted === source,
+    "formatting changed an already formatted source",
+  );
+  const overflow = await analyze(source + "x", "format", "javascript");
+  assert.equal(overflow.limitExceeded, true);
+  assert.equal(overflow.formatted, undefined);
+});
 
 test("CUDA qualifiers, pointer modifiers, attributes, raw strings and comments parse unchanged", async () => {
   const sources = [
