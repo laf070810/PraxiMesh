@@ -111,7 +111,7 @@ source_site exec -T web python -m core.selfhost manage judge_admission resume \
 
 若原站使用其他环境文件，用该文件替换示例中的 `.env`。通过 shell 或密钥管理器提供的 `APP_SECRET_KEY`、外部模型配置等，也要保留原值。自动生成的应用密钥和内置模型令牌随卷备份。排空超时后，保留本次暂停令牌并核对剩余任务，使用同一令牌重试。
 
-工具检查源容器已停止、卷归属正确且没有运行中的使用者。它保留根目录、权限和数值 UID/GID，并在独立的 SQLite 文件副本上检查完整性、外键、暂停状态和待处理任务。所有数据成功写入后才发布 `backup.json`。将整个私有备份、暂停令牌和所需配置保存到受保护的存储，把打印的清单 SHA-256 另行保管。备份含私人源码与凭据。失败留下的目录可用于诊断，下次备份使用新目录。
+工具检查源容器已停止、卷归属正确且没有运行中的使用者。它保留根目录、权限和数值 UID/GID，再用原 Web 镜像的 SQLite 检查归档中的数据库、外键、暂停状态和待处理任务。检查在独立临时容器内进行，临时卷需要能容纳数据库和日志。所有检查通过才发布 `backup.json`。将整个私有备份、暂停令牌和所需配置保存到受保护的存储，把打印的清单 SHA-256 另行保管。备份含私人源码与凭据。失败留下的目录可用于诊断，下次备份使用新目录。
 
 若备份失败后要先恢复原站服务，按上面的 `source_site start` 和 `resume` 两步使用原卷与本次令牌。
 
@@ -123,8 +123,13 @@ source_site exec -T web python -m core.selfhost manage judge_admission resume \
 set -eu
 printf '%s  %s\n' "$backup_sha" "$window/volumes/backup.json" | sha256sum -c -
 restore_project="praximesh-restore-$(cat /proc/sys/kernel/random/uuid)"
+choose_restore_port() {
+  python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
+}
+restore_port=$(choose_restore_port)
+printf 'Restore project: %s\nLoopback port: %s\n' "$restore_project" "$restore_port"
 restore_site() {
-  PRAXIMESH_BIND=127.0.0.1 PRAXIMESH_PORT=0 \
+  PRAXIMESH_BIND=127.0.0.1 PRAXIMESH_PORT="$restore_port" \
     COMPOSE_FILE="$COMPOSE_FILE:$window/volumes/backup.json" \
     docker compose -p "$restore_project" --env-file "$window/site.env" "$@"
 }
@@ -134,7 +139,9 @@ restore_site start --wait --wait-timeout 900
 restore_site port web 8000
 ```
 
-复制前会检查清单、全部归档、签名密钥配置以及目标卷均为空。目标容器须从未启动。复制后工具逐个核对文件内容、所有者和权限。若中途断开，保留未启动的目标，换一个新项目从原备份重新演练。相同目标同时只能有一个恢复操作。
+复制前会核对清单、全部归档、原服务镜像、签名密钥配置，并确认目标卷均为空。目标容器须从未启动。复制后工具逐个核对文件内容、所有者和权限。若在复制过程中断开，保留未启动的目标，换一个新项目从原备份重新演练。相同目标同时只能有一个恢复操作。
+
+如果卷已经核对成功，而启动 Web 时提示端口被占用，保留上面打印的项目名和原卷。在同一终端执行 `restore_port=$(choose_restore_port)`，再执行 `restore_site up --no-build -d --wait --wait-timeout 900`。Compose 会用新端口重建 Web 并挂载刚刚恢复的卷。用 `restore_site port web 8000` 查看实际地址，然后继续核对账号。
 
 工具异常退出可能留下用于互斥的空容器。用 `docker ps -a --filter label=org.praximesh.sqlite-restore.web` 查找它，核对标签中的原 Web 完整 ID 与恢复进程已终止，再按标记容器自己的完整 ID 进行清理。
 

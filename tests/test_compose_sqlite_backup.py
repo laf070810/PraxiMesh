@@ -11,6 +11,7 @@ from contextlib import nullcontext
 import pytest
 
 from scripts import compose_sqlite_backup as backup
+from scripts import compose_sqlite_check as check
 
 
 def database(path):
@@ -26,28 +27,23 @@ def test_validation_reads_committed_wal_without_changing_the_snapshot(tmp_path):
     path = tmp_path / backup.DATABASE
     db = database(path)
     try:
+        db.execute("UPDATE core_queuelock SET pause_token=NULL")
+        db.execute("INSERT INTO core_submission VALUES ('running')")
+        db.commit()
         db.execute("PRAGMA journal_mode=WAL")
         db.execute("PRAGMA wal_autocheckpoint=0")
         # Both the admission state and a historical result exist only in the WAL.
         db.execute("UPDATE core_queuelock SET pause_token='restored-token'")
-        db.execute("INSERT INTO core_submission VALUES ('finished')")
+        db.execute("UPDATE core_submission SET status='finished'")
         db.commit()
         archive = io.BytesIO()
         with tarfile.open(fileobj=archive, mode="w") as tar:
             tar.add(tmp_path, arcname=".")
         before = archive.getvalue()
-        copy = tmp_path / "validation"
-        copy.mkdir()
         archive.seek(0)
-        backup.inventory(archive, database_dir=copy)
-        backup.check_database(copy / backup.DATABASE)
-        with sqlite3.connect(copy / backup.DATABASE) as received:
-            assert received.execute("SELECT pause_token FROM core_queuelock").fetchone() == (
-                "restored-token",
-            )
-            assert received.execute("SELECT status FROM core_submission").fetchall() == [
-                ("finished",)
-            ]
+        check.check_archive(archive)
+        with pytest.raises(check.QueueNotDrained):
+            check.check_archive(io.BytesIO(volume(backup.DATABASE, path.read_bytes())))
         assert archive.getvalue() == before
         assert db.execute("SELECT status FROM core_submission").fetchall() == [("finished",)]
     finally:
@@ -64,8 +60,32 @@ def test_backup_requires_a_persistently_drained_queue(tmp_path, token, status):
         db.execute("UPDATE core_queuelock SET pause_token=?", (token,))
         db.execute("INSERT INTO core_submission VALUES (?)", (status,))
     db.close()
-    with pytest.raises(backup.BackupError, match="Drain evaluation"):
-        backup.check_database(path)
+    with pytest.raises(check.QueueNotDrained, match="Drain evaluation"):
+        check.check_database(path)
+
+
+@pytest.mark.parametrize("corruption", [None, "json", "foreign_key"])
+def test_snapshot_checks_django_json_constraints_and_foreign_keys(tmp_path, corruption):
+    path = tmp_path / backup.DATABASE
+    db = database(path)
+    with db:
+        db.execute(
+            "CREATE TABLE sample (data TEXT CHECK(JSON_VALID(data)), "
+            "queue_id INTEGER REFERENCES core_queuelock(id))"
+        )
+        db.execute("INSERT INTO sample VALUES ('{}', 1)")
+        if corruption == "json":
+            db.execute("PRAGMA ignore_check_constraints=ON")
+            db.execute("UPDATE sample SET data='invalid'")
+        elif corruption == "foreign_key":
+            db.execute("UPDATE sample SET queue_id=2")
+    db.close()
+    archive = io.BytesIO(volume(backup.DATABASE, path.read_bytes()))
+    if corruption:
+        with pytest.raises(ValueError, match="integrity or foreign key"):
+            check.check_archive(archive)
+    else:
+        check.check_archive(archive)
 
 
 def volume(name, content):
@@ -92,7 +112,10 @@ def test_unusable_key_requires_the_original_explicit_configuration(content):
     assert backup.stored_signing_key(entries, "configured") is None
 
 
-def test_both_archives_checked_before_copying_either(tmp_path, monkeypatch):
+@pytest.mark.parametrize("original_images", [True, False])
+def test_images_and_both_archives_checked_before_copying_either(
+    tmp_path, monkeypatch, original_images
+):
     ai = volume(backup.KEY, b"X" * 80)
     stored = hashlib.sha256(b"A" * 80).hexdigest()
     for name, data in (("ai-credentials", ai), ("app-data", b"damaged content")):
@@ -112,7 +135,15 @@ def test_both_archives_checked_before_copying_either(tmp_path, monkeypatch):
     file.write_text(json.dumps(manifest))
     file.chmod(0o600)
     state = (
-        {"web": backup.Container("a" * 64, "sha256:" + "b" * 64, "", "")},
+        {
+            role: backup.Container(
+                "a" * 64,
+                "sha256:" + ("c" if role == "worker" and not original_images else "b") * 64,
+                "",
+                "",
+            )
+            for role in manifest["services"]
+        },
         {"/data": "test-data", "/ai": "test-ai"},
         None,
     )
@@ -122,7 +153,8 @@ def test_both_archives_checked_before_copying_either(tmp_path, monkeypatch):
     monkeypatch.setattr(
         backup, "docker", lambda *a, **kw: pytest.fail("Unexpected write to target")
     )
-    with pytest.raises(backup.BackupError, match="archive digest mismatch: app-data"):
+    message = "archive digest mismatch: app-data" if original_images else "original service images"
+    with pytest.raises(backup.BackupError, match=message):
         backup.restore("test", tmp_path, hashlib.sha256(file.read_bytes()).hexdigest())
 
 

@@ -363,7 +363,13 @@ def main():
         assert drained["token"] == token and drained["queued"] == drained["running"] == 0
         compose("stop")
         utility = [sys.executable, str(ROOT / "scripts/compose_sqlite_backup.py")]
-        with tempfile.TemporaryDirectory(prefix="praximesh-compose-restore-") as private_dir:
+        with (
+            tempfile.TemporaryDirectory(prefix="praximesh-compose-restore-") as private_dir,
+            socket.socket() as free_port,
+        ):
+            free_port.bind(("127.0.0.1", 0))
+            port = str(free_port.getsockname()[1])
+            restore_env = dict(environment, PRAXIMESH_BIND="127.0.0.1", PRAXIMESH_PORT=port)
             snapshot = Path(private_dir) / "backup"
             line = subprocess.check_output(
                 [*utility, "backup", project, str(snapshot)], cwd=ROOT, env=environment, text=True
@@ -378,7 +384,7 @@ def main():
                     *args,
                     project_name=target,
                     override=override,
-                    env=dict(environment, PRAXIMESH_BIND="127.0.0.1", PRAXIMESH_PORT="0"),
+                    env=restore_env,
                     **kwargs,
                 )
 
@@ -392,9 +398,10 @@ def main():
                     env=environment,
                     check=True,
                 )
+                free_port.close()
                 copy("start", "--wait", "--wait-timeout", "900")
                 published = copy("port", "web", "8000")
-                assert published.startswith("127.0.0.1:")
+                assert published == "127.0.0.1:" + port
                 url = "http://" + published
                 verification = json.loads(
                     copy("exec", "-T", "web", "python", "-c", FIXTURE, "verify", private=True)
@@ -589,6 +596,8 @@ def main():
                     "core/selfhost.py",
                     "Dockerfile",
                     "scripts/compose_acceptance.py",
+                    "scripts/compose_sqlite_backup.py",
+                    "scripts/compose_sqlite_check.py",
                     "judge/gpu_policy.py",
                     "deploy/tutor.Dockerfile",
                     "scripts/build_compose_wasi.py",
@@ -619,4 +628,26 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            trace = error.__traceback__
+            line = None
+            while trace:
+                frame = trace.tb_frame.f_code
+                if frame.co_filename == __file__ and frame.co_name not in {
+                    "<module>",
+                    "run",
+                    "compose",
+                    "copy",
+                }:
+                    line = trace.tb_lineno
+                trace = trace.tb_next
+            if line:
+                print(
+                    f"::error file=scripts/compose_acceptance.py,line={line}::"
+                    "Compose acceptance failed at this check.",
+                    flush=True,
+                )
+        raise

@@ -7,18 +7,16 @@ import hashlib
 import json
 import os
 import re
-import sqlite3
 import stat
 import subprocess
+import sys
 import tarfile
-import tempfile
-from contextlib import ExitStack, closing, contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
 
 VOLUMES = {"/data": "app-data", "/ai": "ai-credentials"}
 DATABASE = "praximesh.sqlite3"
-SQLITE_FILES = {DATABASE + suffix for suffix in ("", "-wal", "-journal")}
 KEY = "preview-secret.key"
 HEX = re.compile(r"[0-9a-f]{64}")
 
@@ -139,25 +137,44 @@ def checksum(stream):
     return digest.hexdigest()
 
 
-def check_database(path):
-    # Only this disposable copy is opened. SQLite may recover a journal or
-    # rebuild its shared-memory index without touching the archive or the site.
-    with closing(sqlite3.connect(path)) as db:
-        db.execute("PRAGMA trusted_schema=OFF")
-        if (
-            db.execute("PRAGMA integrity_check").fetchall() != [("ok",)]
-            or db.execute("PRAGMA foreign_key_check").fetchone()
-        ):
-            raise BackupError("SQLite integrity or foreign key check failed.")
-        paused = db.execute("SELECT pause_token FROM core_queuelock WHERE id=1").fetchone()
-        active = db.execute(
-            "SELECT 1 FROM core_submission WHERE status IN ('queued','running') LIMIT 1"
-        ).fetchone()
-        if not paused or not paused[0] or active:
-            raise BackupError("Drain evaluation before stopping and backing up the source project.")
+def check_volume_database(stream, image):
+    stream.seek(0)
+    validator = Path(__file__).with_name("compose_sqlite_check.py").read_text(encoding="utf-8")
+    # The temporary disk volume can hold a database larger than /dev/shm.
+    # The helper has no site mounts, Docker socket, network or application environment.
+    result = subprocess.run(
+        [
+            "docker",
+            "run",
+            "--rm",
+            "--interactive",
+            "--pull=never",
+            "--network=none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--user=65532:65532",
+            "--volume=/tmp",
+            "--entrypoint=/usr/local/bin/python",
+            image,
+            "-I",
+            "-S",
+            "-c",
+            validator,
+        ],
+        stdin=stream,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    if result.returncode == 21:
+        raise BackupError("Drain evaluation before stopping and backing up the source project.")
+    if result.returncode == 22:
+        raise BackupError("The SQLite snapshot failed its schema, integrity or foreign key check.")
+    if result.returncode:
+        raise BackupError("Docker could not complete the SQLite check in the original Web image.")
 
 
-def inventory(stream, *, database_dir=None, empty=False):
+def inventory(stream, *, empty=False):
     entries = {}
     with tarfile.open(fileobj=stream, mode="r|") as archive:
         for member in archive:
@@ -177,12 +194,7 @@ def inventory(stream, *, database_dir=None, empty=False):
             content = None
             valid_key = name == KEY and member.size >= 50 and member.isfile()
             if member.isfile():
-                copy = (
-                    new_file(database_dir / name)
-                    if database_dir is not None and name in SQLITE_FILES
-                    else nullcontext()
-                )
-                with copy as output, archive.extractfile(member) as file:
+                with archive.extractfile(member) as file:
                     digest = hashlib.sha256()
                     while block := file.read(1024 * 1024):
                         digest.update(block)
@@ -190,8 +202,6 @@ def inventory(stream, *, database_dir=None, empty=False):
                             valid_key = block.isascii() and not any(
                                 c.isspace() for c in block.decode("ascii")
                             )
-                        if output is not None:
-                            output.write(block)
                     content = digest.hexdigest()
             entries[name] = FileEntry(member.uid, member.gid, member.mode, content, valid_key)
     if "." not in entries or entries["."].sha256 is not None:
@@ -258,10 +268,9 @@ def backup(project, directory):
             os.fsync(stream.fileno())
             hashes[name] = checksum(stream)
             if path == "/data":
-                with tempfile.TemporaryDirectory(prefix="praximesh-sqlite-check-") as tmp:
-                    files = inventory(stream, database_dir=Path(tmp))
-                    private_entry(files, DATABASE)
-                    check_database(Path(tmp) / DATABASE)
+                files = inventory(stream)
+                private_entry(files, DATABASE)
+                check_volume_database(stream, containers["web"].image)
                 stored_key = stored_signing_key(files, supplied)
             else:
                 private_entry(inventory(stream), KEY)
@@ -345,6 +354,10 @@ def restore(project, directory, expected):
     containers, mounts, supplied = state
     if set(info["archives"]) != {VOLUMES[p] for p in mounts}:
         raise BackupError("Create the target with the same local tutor selection as the backup.")
+    if manifest.get("services") != {
+        role: {"image": container.image} for role, container in containers.items()
+    }:
+        raise BackupError("Create the target with the original service images from backup.json.")
     if (supplied or info["stored_key"]) != info["signing_key"]:
         raise BackupError("Supply the original APP_SECRET_KEY when creating the restore project.")
     web = containers["web"].id
@@ -399,7 +412,16 @@ def main(argv=None):
         else:
             restore(args.project, args.directory, args.sha256)
             print("Contents and permissions verified. The restore project is still stopped.")
-    except (ValueError, OSError, KeyError, sqlite3.Error, tarfile.TarError) as error:
+    except (ValueError, OSError, KeyError, tarfile.TarError) as error:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            trace = error.__traceback__
+            while trace.tb_next and trace.tb_next.tb_frame.f_code.co_filename == __file__:
+                trace = trace.tb_next
+            print(
+                f"::error file=scripts/compose_sqlite_backup.py,line={trace.tb_lineno}::"
+                f"SQLite Compose {args.action} failed at this check.",
+                file=sys.stderr,
+            )
         parser.exit(1, f"SQLite Compose {args.action} failed: {error}\n")
 
 

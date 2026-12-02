@@ -12,6 +12,8 @@
 
 同次检查发现两种启动故障。旧版 `61f1b15` 在已有数据库缺少密钥时生成了新密钥，旧登录会话转到登录页。修复后会在迁移前退出，数据库字节保持原样，补回原密钥后同一会话恢复。另一次干净克隆使用 `umask 077`，旧镜像的非 root Web 用户读不到 `/app/core/__init__.py`。镜像内归一化应用权限后，宿主源码仍为 `0600/0700`，Web、CPU 评测器和本地模型均正常启动。
 
+经典存储和 containerd 的两次演练都遇到 rootless Docker 为副本选中已占用的宿主端口 `32768`。经典存储的恢复项目在原卷上换用空闲回环端口，原会话、草稿、旧成绩、新提交和模型提示全部通过。原 Web 镜像内的 SQLite 3.40.1 也通过了真实数据库的完整性检查，并分别拒绝了未排空的数据、违反 JSON 约束的行和失去外键关联的行。两项记录为 `docs-port-failure.json` 与 `sqlite-image-check.json`。
+
 ## 2026 年 10 月的验收
 
 日期：2026-10-30。范围为 [RFC-016](rfcs/016-compose-selfhost.md) 的 Web、真实 CPU/WASI worker 与可选本地 CPU 模型，使用 Linux x86_64、Docker Engine 29.9.2 和 Compose 5.6.1。基础组合与带模型组合均已通过完整容器验收。使用方法见 [Compose 指南](deployment/compose.md)。
