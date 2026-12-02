@@ -25,7 +25,14 @@
 
 将输出目录和新打印的 `RELEASE_SHA256` 用于目标机的 `verify`、`load` 或首次 `prepare_compose.py`。新清单中的 `image_configs` 可逐项与原清单的 `images` 对照。源归档逐字节保留，格式 3 交付 Web 和 CPU worker，格式 4 另含 GPU worker 与任务镜像。两种格式继续沿用原有评测准入、设备独占和备份要求。原站点切换版本时走该站点的维护流程。[身份设计](../adr/107-containerd-release-identities.md)
 
-## 构建
+<a id="self-build"></a>
+<a id="构建"></a>
+
+## 从仓库源码构建
+
+只有 Git 克隆时可以自行生成发布包。新建构建环境，按 [WASI 运行包](wasi.md#构建)依次构建 CPython、QuickJS 和 [NumPy 扩展](wasi.md#numpy)，将最后生成的格式 4 目录和清单摘要设为 `JUDGE_WASI_BUNDLE`、`JUDGE_WASI_SHA256`。首次构建需要访问这些固定上游制品和基础镜像。CPU 站点使用下方命令，CUDA 站点使用[四镜像命令](#gpu-release)。
+
+选择构建用的 Docker 后，`release.py build` 按其镜像存储直接生成适配的制品。经典存储生成格式 1 或 2，containerd 存储生成格式 3 或 4。构建过程中需要能存放 Docker 导出归档、最终的未压缩归档和一个展开中的镜像层。把输出的三个文件及独立记下的 `RELEASE_SHA256` 交给使用相应存储的部署机。
 
 在可信 Linux x86_64 工作区完成质量检查，按 [WASI 指南](wasi.md)构建当前策略的解释器，然后执行：
 
@@ -38,6 +45,13 @@ uv sync --frozen --group judge --group browser
 ```
 
 输出目录必须不存在。工具复制允许的源码目录与文件，排除运行状态、环境凭证、私钥、数据库和缓存，拒绝符号链接；从捕获的字节构建，不让工作区后续修改影响正在构建的版本。这不是通用秘密扫描器：维护者仍须审查源码和内容，不能把凭证写进正常代码文件。
+
+首次安装自建包时，在部署机同时指定该目录和构建时记下的清单摘要。以下命令启动 PostgreSQL 与 CPU 评测。使用四镜像包时可在同一命令增加 `--gpu 完整物理UUID --ai`。[设备准备与一键启动](compose-postgres.md#full-site)
+
+```sh
+.venv/bin/python scripts/start_compose.py --state "$HOME/praximesh-site" \
+  --release /absolute/path/to/candidate --sha256 "$RELEASE_SHA256"
+```
 
 构建不依赖调用者的 `umask`：白名单源码的嵌套目录固定为 0755、文件为 0644，确保镜像中的非 root 用户能读取管理命令、迁移和静态资源。外层临时工作区仍为私有目录，运行配置与凭据不进入快照；不能通过放宽整个工作区权限解决镜像读权限问题。
 
@@ -105,7 +119,7 @@ uv sync --frozen --group judge --group browser
 
 ## 同时制作 GPU 镜像的发布包
 
-适合准备容器 GPU 节点及后续协调升级的维护者。先准备与 [GPU worker 构建](container-gpu-worker.md#构建固定镜像不访问-gpu)相同的固定归档和受信库目录。五个 GPU 参数必须一并提供，CPU 与 GPU 构建须指向同一个已验证的私有 rootless engine；此过程不访问设备，不需要选择 UUID。
+适合准备容器 GPU 节点及后续协调升级的维护者。从全新克隆构建时，下载[固定 Docker CLI](gpu.md#container-controller)、[完整 gVisor 归档](gpu.md#提前保存固定镜像减少下载依赖)和 [NVIDIA NVRTC 归档](https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvrtc/linux-x86_64/cuda_nvrtc-linux-x86_64-13.1.115-archive.tar.xz)，放到下方命令指定的位置。构建器按内置摘要校验归档，并从构建机取得与部署节点驱动匹配的受信系统库。五个 GPU 参数必须一并提供，CPU 与 GPU 构建须指向同一个已验证的私有 rootless engine。打包阶段无需选择物理卡。[GPU worker 构建](container-gpu-worker.md#构建固定镜像不访问-gpu)
 
 ```sh
 export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
@@ -119,7 +133,7 @@ export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
   --gpu-management-library-dir /usr/lib64
 ```
 
-该 format 2 保存同一冻结源码的四个角色：`web`、`worker`、`gpu_worker`、`gpu_task`。GPU 有序源码范围和契约来自冻结构建器；校验时从归档重新计算，不用当前源码代替旧版本，也不执行归档代码。数据库凭据、GPU UUID、私有状态与运行凭证都留在部署节点，不进入发布包。构建使用临时镜像标签，导入前按上面的 `verify` / `load` 命令核对独立可信摘要。
+四镜像包以格式 2 或 4 保存同一冻结源码的 `web`、`worker`、`gpu_worker` 和 `gpu_task`。GPU 有序源码范围和契约来自冻结构建器；校验时从归档重新计算，不用当前源码代替旧版本，也不执行归档代码。数据库凭据、GPU UUID、私有状态与运行凭证都留在部署节点，不进入发布包。构建使用临时镜像标签，导入前按上面的 `verify` / `load` 命令核对独立可信摘要。
 
 构建清理按完整镜像 ID 和原临时标签核对，不删除同名替代对象，也不修剪父镜像。如果相同镜像仍有容器引用，且只剩本次临时标签，保留镜像与标签，在构建日志旁的 `cleanup.json` 记录 `retained-in-use`；未确认的构建身份也保留。不能为清理缓存强制删镜像或停止已有容器。制品核验、缓存保留和实际站点部署是三个独立结果，见[真实记录](../acceptance-gpu-site.md)。
 

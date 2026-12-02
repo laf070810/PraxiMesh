@@ -8,6 +8,7 @@
 - [从题目查看教程、私有历史和 CUDA 计时](editor.md#practice-history)。[设计与成绩比较规则](adr/105-private-practice-history.md)
 - [CUDA 矩阵乘法优化实验](adr/106-cuda-matrix-optimization-practice.md)涵盖双语教程、两种正确实现的比较和真实浏览器验收。
 - [Docker containerd 发布包](deployment/releases.md#containerd-release)说明不同镜像存储所需的制品。[身份与归档决策](adr/107-containerd-release-identities.md)
+- 从仓库源码在 Docker containerd 存储上构建 CPU 或四镜像发布包。[构建指南](deployment/releases.md#self-build) · [设计](rfcs/049-native-containerd-release-build.md) · [归档校验决策](adr/109-native-containerd-release-build.md)
 - GPU 任务在源码发出前失败时，worker 会核对已归档容器的原始身份，再报告最初的异常。[恢复决策](adr/108-confirm-original-task-cleanup.md)
 - [完整 PRD 需求追踪](requirements.md)列出当前自部署版本的功能与验收进度。
 - [RFC-025：宿主与 guest 的设备编号](rfcs/025-nvproxy-guest-device-identity.md)、[ADR-080](adr/080-nvproxy-guest-device-identity.md) — 实际 GPU 资源检查误拒绝的修复与验证边界

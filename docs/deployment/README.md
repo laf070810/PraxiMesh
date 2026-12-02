@@ -7,7 +7,7 @@
 | 你要做什么 | 选择 | 启动、数据与维护 |
 | --- | --- | --- |
 | 用服务器 IP 做题，尽快体验 CPU 评测或本地 AI | [默认 Docker Compose](compose.md) | 仓库根目录执行 `docker compose up --build -d`。Web 和 CPU worker 共用 SQLite 命名卷，本地 AI 使用可选覆盖文件。 |
-| 在独占单卡上一起运行 CUDA、CPU 评测和本地 AI，或单独使用 PostgreSQL | [固定版本 PostgreSQL Compose](compose-postgres.md) | 本地放好冻结包后，运行 `scripts/start_compose.py`；可选 `--gpu 完整UUID` 和 `--ai`。Web 默认监听 `0.0.0.0:8000`。使用独立 PostgreSQL 卷和私有安装目录。已有站点可先演练迁移，再按[维护窗口与版本切换](compose-postgres.md#apply-release)升级。 |
+| 在独占单卡上一起运行 CUDA、CPU 评测和本地 AI，或单独使用 PostgreSQL | [固定版本 PostgreSQL Compose](compose-postgres.md) | 取得推荐包或[从源码自建](releases.md#self-build)后，运行 `scripts/start_compose.py`，可选 `--gpu 完整UUID` 和 `--ai`。Web 默认监听 `0.0.0.0:8000`。使用独立 PostgreSQL 卷和私有安装目录。已有站点可先演练迁移，再按[维护窗口与版本切换](compose-postgres.md#apply-release)升级。 |
 | 运维有域名、HTTPS、可控升级和故障恢复的长期站点 | [PostgreSQL/HTTPS 发布协调器](production.md) | Caddy、固定镜像与分权数据库。`apply` 安装或切换版本，`recover` 处理发布中断。GPU 使用原节点绑定和四镜像包，AI 可连接 HTTPS 服务。 |
 | 修改页面、课程或评测代码 | [源码开发环境](#development) | 在独立 uv 环境启动 Django，默认使用回环地址和开发 SQLite 数据库。评测器、模型按开发需要配置。 |
 

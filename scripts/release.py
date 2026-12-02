@@ -9,6 +9,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -257,13 +258,43 @@ def inspect_images(manifest, *, runner=None):
             raise ReleaseError("Image evaluation artifact configuration mismatch")
 
 
+def publish_release(package, output):
+    """Select one publisher and expose the manifest after both verified payloads."""
+    output.mkdir(mode=0o700)
+    linked = []
+    directory_identity = output.lstat()
+    try:
+        for name in ("images.tar", "source.tar.gz", "release.json"):
+            os.link(package / name, output / name)
+            linked.append(name)
+    except OSError:
+        try:
+            if os.path.samestat(directory_identity, output.lstat()):
+                for name in reversed(linked):
+                    path = output / name
+                    if os.path.samestat((package / name).stat(), path.lstat()):
+                        path.unlink()
+                if not any(output.iterdir()):
+                    output.rmdir()
+        except OSError:
+            pass
+        raise
+
+
 def build(bundle, bundle_sha256, output, *, gpu=None):
-    if output.exists():
+    from scripts.release_oci import uses_containerd
+
+    if os.path.lexists(output):
         raise ReleaseError("Refusing to overwrite a release")
     if gpu is not None:
         from scripts.release_gpu import check_engine
 
         check_engine(gpu, docker)
+    status = json.loads(
+        docker("info", "--format", "{{json .DriverStatus}}", capture_output=True).stdout
+    )
+    # Older classic storage drivers may publish no driver-specific status rows.
+    native = uses_containerd([] if status is None else status)
     bundle_info = WasiSandbox(bundle, bundle_sha256).verify_bundle()
     output.parent.mkdir(parents=True, exist_ok=True)
     logs = ROOT / "test-results"
@@ -330,9 +361,14 @@ def build(bundle, bundle_sha256, output, *, gpu=None):
             )
             images.update(result["images"])
         source_archive(context, files, package / "source.tar.gz")
-        docker("image", "save", "--output", str(package / "images.tar"), *images.values())
+        if native:
+            from scripts.release_native import save_images
+
+            images, configs = save_images(docker, images, work, package / "images.tar")
+        else:
+            docker("image", "save", "--output", str(package / "images.tar"), *images.values())
         manifest = {
-            "format": 2 if gpu_identity else 1,
+            "format": (2 if gpu_identity else 1) + (2 if native else 0),
             "platform": "linux/amd64",
             "source_id": source_id,
             "source_files": files,
@@ -350,11 +386,15 @@ def build(bundle, bundle_sha256, output, *, gpu=None):
         }
         if gpu_identity:
             manifest["gpu"] = gpu_identity
+        if native:
+            manifest["image_configs"] = configs
         (package / "release.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n")
         digest = sha256(package / "release.json")
         verify(package, digest)
+        if native:
+            docker("image", "load", "--input", str(package / "images.tar"))
         inspect_images(manifest)
-        package.rename(output)
+        publish_release(package, output)
     print(f"Release directory: {output}")
     print(f"RELEASE_SHA256={digest}")
     print(f"Build log: {log_path}")
@@ -647,7 +687,7 @@ def main():
             build(
                 options.bundle.resolve(),
                 options.bundle_sha256,
-                options.output.resolve(),
+                options.output.absolute(),
                 gpu={k: v.absolute() for k, v in gpu.items()} if any(gpu.values()) else None,
             )
         elif options.action == "for-containerd":

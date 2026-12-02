@@ -21,6 +21,7 @@ from scripts.prepare_compose import (  # noqa: E402
     read_private,
     validate_site_options,
 )
+from scripts.release_oci import uses_containerd  # noqa: E402
 
 # Digests for the e8c1ee3 application in each supported image store.
 PACKAGES = {
@@ -49,18 +50,14 @@ def select_release(options, saved):
         return Path(active["release"]), active["release_sha256"]
 
     info = LocalEngine(options.docker_socket).verify()
-    rows = info.get("DriverStatus")
-    if not isinstance(rows, list) or not all(
-        isinstance(row, list) and len(row) == 2 and all(isinstance(item, str) for item in row)
-        for row in rows
-    ):
-        raise StartupInputError("Docker image store is unknown. Supply --release and --sha256.")
-    driver_types = [value for name, value in rows if name == "driver-type"]
     variant = "four-image" if options.gpu else "cpu"
-    if driver_types == ["io.containerd.snapshotter.v1"]:
-        variant += "-oci"
-    elif driver_types:
-        raise StartupInputError("Docker image store is unknown. Supply --release and --sha256.")
+    try:
+        if uses_containerd(info.get("DriverStatus")):
+            variant += "-oci"
+    except ValueError:
+        raise StartupInputError(
+            "Docker image store is unknown. Supply --release and --sha256."
+        ) from None
     path = ROOT / "var/releases" / f"2026-12-02-cuda-source-bytes-{variant}-1"
     digest = PACKAGES[variant]
     if not path.is_dir():
