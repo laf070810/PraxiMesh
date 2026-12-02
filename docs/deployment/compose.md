@@ -104,7 +104,7 @@ source_site stop
 receipt=$(python3 scripts/compose_sqlite_backup.py backup "$source_project" "$window/volumes")
 backup_sha=${receipt#BACKUP_SHA256=}
 printf 'Backup directory: %s\nBackup manifest SHA-256: %s\n' "$window" "$backup_sha"
-source_site start --wait --wait-timeout 900
+source_site up --no-build --no-recreate --pull never -d --wait --wait-timeout 900
 source_site exec -T web python -m core.selfhost manage judge_admission resume \
   --token "$(cat "$window/pause-token")" > /dev/null
 ```
@@ -113,7 +113,7 @@ source_site exec -T web python -m core.selfhost manage judge_admission resume \
 
 工具检查源容器已停止、卷归属正确且没有运行中的使用者。它保留根目录、权限和数值 UID/GID，再用原 Web 镜像的 SQLite 检查归档中的数据库、外键、暂停状态和待处理任务。检查在独立临时容器内进行，临时卷需要能容纳数据库和日志。所有检查通过才发布 `backup.json`。将整个私有备份、暂停令牌和所需配置保存到受保护的存储，把打印的清单 SHA-256 另行保管。备份含私人源码与凭据。失败留下的目录可用于诊断，下次备份使用新目录。
 
-若备份失败后要先恢复原站服务，按上面的 `source_site start` 和 `resume` 两步使用原卷与本次令牌。
+若备份失败后要先恢复原站服务，执行上面的 `source_site up --no-build --no-recreate` 完整命令，再用本次令牌恢复评测。
 
 ### 在新项目演练恢复
 
@@ -135,7 +135,7 @@ restore_site() {
 }
 restore_site create --no-build --pull never
 python3 scripts/compose_sqlite_backup.py restore "$restore_project" "$window/volumes" --sha256 "$backup_sha"
-restore_site start --wait --wait-timeout 900
+restore_site up --no-build --no-recreate --pull never -d --wait --wait-timeout 900
 restore_site port web 8000
 ```
 
@@ -145,7 +145,7 @@ restore_site port web 8000
 
 工具异常退出可能留下用于互斥的空容器。用 `docker ps -a --filter label=org.praximesh.sqlite-restore.web` 查找它，核对标签中的原 Web 完整 ID 与恢复进程已终止，再按标记容器自己的完整 ID 进行清理。
 
-在输出的地址核对原账号、会话、草稿与成绩。worker 健康后，副本仍沿用备份中的暂停状态。完成检查后执行以下命令，在副本正式提交一道题，并确认原站仍保留自己的记录。
+在输出的地址核对原账号、会话、草稿与成绩。worker 健康后，副本仍沿用备份中的暂停状态，也保留了每个账号当日已使用的 CPU 配额。完成检查后执行以下命令，用当日额度足够的账号在副本正式提交一道题，并确认原站仍保留自己的记录。
 
 ```bash
 restore_site exec -T web python -m core.selfhost manage judge_admission resume \

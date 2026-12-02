@@ -36,7 +36,7 @@ assert not settings.DEBUG
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.contrib.sessions.backends.db import SessionStore
-from core.models import AccountProfile, Draft, KnowledgeNode, Problem
+from core.models import AccountProfile, Draft, KnowledgeNode, Problem, Submission
 from projects.models import Project, ProjectStage
 from challenges.models import Challenge
 from localization.models import KnowledgeTranslation, ProblemTranslation
@@ -47,23 +47,29 @@ counts = dict(nodes=KnowledgeNode.objects.filter(published=True).count(),
     challenges=Challenge.objects.filter(published=True).count(),
     translated_nodes=KnowledgeTranslation.objects.filter(published=True).count(),
     translated_problems=ProblemTranslation.objects.filter(published=True).count())
+def learner(username):
+    user = get_user_model().objects.create_user(username, password=secrets.token_urlsafe(32))
+    AccountProfile.objects.create(user=user, recovery_hash=make_password(secrets.token_urlsafe(32)))
+    session = SessionStore()
+    session['_auth_user_id'] = str(user.pk)
+    session['_auth_user_backend'] = 'django.contrib.auth.backends.ModelBackend'
+    session['_auth_user_hash'] = user.get_session_auth_hash()
+    session.save()
+    return user, session.session_key
+
+restore_session = None
 if sys.argv[1] == 'prepare':
     assert counts == dict(nodes=63, problems=29, paths=9, projects=1, stages=4,
         challenges=1, translated_nodes=63, translated_problems=29), counts
-    user = get_user_model().objects.create_user('compose-preview-learner', password=secrets.token_urlsafe(32))
-    AccountProfile.objects.create(user=user, recovery_hash=make_password(secrets.token_urlsafe(32)))
+    user, session_key = learner('compose-preview-learner')
+    if 'restore' in sys.argv[2:]:
+        _, restore_session = learner('compose-restore-learner')
     Draft.objects.create(user=user, version=Problem.objects.get(pk='sum-positive').current,
         source='# Synthetic private draft; never executed')
     original = KnowledgeNode.objects.filter(kind='concept').first()
     data = dict(original.data, id='compose-retained-node', title='Retained local concept')
     KnowledgeNode.objects.create(id=data['id'], kind=original.kind, title=data['title'], data=data)
     Problem.objects.filter(pk='dot-product').update(published=False)
-    session = SessionStore()
-    session['_auth_user_id'] = str(user.pk)
-    session['_auth_user_backend'] = 'django.contrib.auth.backends.ModelBackend'
-    session['_auth_user_hash'] = user.get_session_auth_hash()
-    session.save()
-    session_key = session.session_key
 else:
     user = get_user_model().objects.get(username='compose-preview-learner')
     assert Draft.objects.get(user=user, version__problem_id='sum-positive').source == '# Synthetic private draft saved over HTTP; never executed'
@@ -72,10 +78,13 @@ else:
     session_key = None
 assert os.getuid() == 65532
 assert stat.S_IMODE(key.stat().st_mode) == 0o600
+reservations = list(Submission.objects.filter(user=user).order_by('pk').values_list(
+    'pk', 'budget_day', 'budget_policy', 'budget_units', 'budget_state'))
 print(json.dumps(dict(counts=counts, session_key=session_key, user_id=user.pk,
+    restore_session=restore_session, reservations=reservations,
     versions=dict(Problem.objects.values_list('id', 'current_id')),
     version_id=Problem.objects.get(pk='sum-positive').current_id,
-    key_sha256=hashlib.sha256(key.read_bytes()).hexdigest())))
+    key_sha256=hashlib.sha256(key.read_bytes()).hexdigest()), default=str))
 """
 
 
@@ -353,7 +362,7 @@ def main():
             "label=com.docker.compose.project=" + owner,
         )
 
-    def cold_restore(fixture):
+    def cold_restore(fixture, reservations):
         target = "px-restore-" + uuid.uuid4().hex[:12]
         token = str(uuid.uuid4())
         manage = ("exec", "-T", "web", "python", "-m", "core.selfhost", "manage", "judge_admission")
@@ -392,6 +401,7 @@ def main():
             assert all(not owned(kind, target) for kind in resources)
             try:
                 copy("create", "--no-build", "--pull", "never")
+                created = set(copy("ps", "--all", "--quiet").splitlines())
                 subprocess.run(
                     [*utility, "restore", target, str(snapshot), "--sha256", digest],
                     cwd=ROOT,
@@ -399,8 +409,19 @@ def main():
                     check=True,
                 )
                 free_port.close()
-                copy("start", "--wait", "--wait-timeout", "900")
+                copy(
+                    "up",
+                    "--no-build",
+                    "--no-recreate",
+                    "--pull",
+                    "never",
+                    "-d",
+                    "--wait",
+                    "--wait-timeout",
+                    "900",
+                )
                 published = copy("port", "web", "8000")
+                assert created and set(copy("ps", "--all", "--quiet").splitlines()) == created
                 assert published == "127.0.0.1:" + port
                 url = "http://" + published
                 verification = json.loads(
@@ -409,6 +430,10 @@ def main():
                 assert all(
                     verification[k] == fixture[k] for k in ("key_sha256", "versions", "user_id")
                 )
+                assert verification["reservations"] == reservations
+                assert {row[0] for row in reservations} == {
+                    job["id"] for job in report["real_submissions"]
+                }
                 get(url, "/me/", fixture["session_key"])
                 for job in report["real_submissions"]:
                     retained = json.loads(
@@ -424,9 +449,13 @@ def main():
                     resumed["admission"] == "open"
                     and json.loads(get(url, "/health/"))["evaluation"] == "available"
                 )
+                # The evaluator matrix consumes 118 of the original learner's
+                # 120 daily units. The second learner also retains their session.
+                restore_learner = dict(fixture, session_key=fixture["restore_session"])
+                get(url, "/me/", restore_learner["session_key"])
                 new = submit(
                     url,
-                    fixture,
+                    restore_learner,
                     "sum-positive",
                     "def solve(values):\n    return sum(n for n in values if n > 0)",
                 )
@@ -438,6 +467,10 @@ def main():
                     "retained_results": len(report["real_submissions"]),
                     "new_accepted": True,
                     "original_session_and_draft": True,
+                    "original_reservations_preserved": True,
+                    "consumed_cpu_units": sum(
+                        row[3] for row in reservations if row[4] == "consumed"
+                    ),
                     "paused_until_resumed": True,
                 }
             finally:
@@ -539,7 +572,17 @@ def main():
         if options.browsers:
             browser_journeys("http://127.0.0.1:" + base.rsplit(":", 1)[1])
         first = json.loads(
-            compose("exec", "-T", "web", "python", "-c", FIXTURE, "prepare", private=True)
+            compose(
+                "exec",
+                "-T",
+                "web",
+                "python",
+                "-c",
+                FIXTURE,
+                "prepare",
+                *(["restore"] if options.restore else []),
+                private=True,
+            )
         )
         get(base, "/me/", first["session_key"])
         real_judging(base, first)
@@ -572,7 +615,7 @@ def main():
             assert retained["status"] == "finished" and retained["verdict"] == job["verdict"]
         if options.restore:
             print("Restoring the stopped project into independent volumes", flush=True)
-            cold_restore(first)
+            cold_restore(first, second["reservations"])
         assert execution_digest() == expected_gpu_policy, "GPU policy sources changed during replay"
         report.update(
             passed=True,
