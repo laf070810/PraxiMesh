@@ -37,7 +37,7 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     monkeypatch.setattr(start_compose, "LocalEngine", engine)
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    package = tmp_path / "var/releases" / f"2026-12-02-editor-line-endings-{variant}-1"
+    package = tmp_path / "var/releases" / f"2026-12-02-cuda-source-bytes-{variant}-1"
     digest = start_compose.PACKAGES[variant]
     with pytest.raises(start_compose.StartupInputError, match=digest):
         start_compose.select_release(options, None)

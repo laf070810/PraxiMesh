@@ -75,7 +75,7 @@ python scripts/practice.py --server https://your-instance.example submit ./sum-p
 python scripts/practice.py --server https://your-instance.example status SUBMISSION_UUID
 ```
 
-提交前会打印一个请求编号。连接中断后无法仅凭客户端判断服务器是否收到请求；用 `--request-key REQUEST_UUID` 重试相同内容，服务器返回同一任务，不重复入队。改变源码、题目或模式后需要新编号。`--mode run` 只在服务器运行公开样例，不计正式完成。题目当前版本已变化时服务器返回 409，需下载新版本到新目录再迁移自己的代码。
+提交前会打印一个请求编号。连接中断后无法仅凭客户端判断服务器是否收到请求；用 `--request-key REQUEST_UUID` 重试相同内容，服务器返回同一任务，不重复入队。已经入队的请求会绑定当时的源码、题目版本和模式，修改后需使用新编号。若首次请求因 CUDA 源码超过字节上限而明确返回 400，可以缩短文件后沿用刚才的编号。查询成绩遇到 429 时，稍后用原提交编号继续查询。`--mode run` 只在服务器运行公开样例，不计正式完成。题目当前版本已变化时服务器返回 409，需下载新版本到新目录再迁移自己的代码。
 
 提交命令必须显式给出服务器，且须与练习的下载来源一致。远程连接要求 HTTPS；可用 `--ca-file` 指定受信任 CA，不能跳过证书验证。`--allow-local-http` 仅供显式指定 localhost、127.0.0.1 或 ::1 的开发实例使用。客户端拒绝重定向，不使用环境中的 HTTP 代理，不在错误消息中输出响应正文或凭证。
 

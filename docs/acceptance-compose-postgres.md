@@ -3,6 +3,25 @@
 更新于 2026-12-02。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="cuda-source-size-package"></a>
+
+## CUDA 源码在入队前校验的版本
+
+应用提交 `e8c1ee3` 让网页、令牌 API 和本地练习工具按 UTF-8 字节数校验 CUDA 源码。四个发布包的 1,113 个源码文件已逐一与该提交比对。将所需目录放到 `var/releases/` 后，启动器会按 Docker 的存储类型和所选评测方式核对清单。[一键安装](deployment/compose-postgres.md#full-site)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-02-cuda-source-bytes-cpu-1` | `068def08d3f828f1db37acc87acf19fa288d797888d892d3c29180b02f970641` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-02-cuda-source-bytes-four-image-1` | `df2abbad289eee0bfc719b8b04c468bec141d7c3e0b867cab360451682509b7f` |
+| containerd | CPU | `2026-12-02-cuda-source-bytes-cpu-oci-1` | `f62cee2d272a9f12644c2255f6318ef8c80b8d5eaeef261019b3e1a936139b1e` |
+| containerd | CPU 和单卡 CUDA | `2026-12-02-cuda-source-bytes-four-image-oci-1` | `7bf8b798f7c929aee21329d75b43550f3a3d5bf16aa1c90b9268efa2ae1a1f05` |
+
+经典 Docker 的 GPU 0 和 containerd 的 GPU 1 分别启动了 CPU、CUDA 与本地 AI 全部六个服务。两站各通过 140 项 CPU 和 24 项 GPU 启动检查。包含中文注释的 20,001 字节内核在预约前返回 400，学员仍可保存这份草稿。改短一个字节后，本地工具提交的公开运行均通过 2/2，重放原请求键得到同一任务。增强编辑器和无 JavaScript 表单各有一份正式提交通过 6/6，导出源码的摘要与输入一致。[输入与成绩的核对过程](acceptance-editor.md#cuda-source-bytes)
+
+两站的常规 CUDA API 验收另各产生 14 份预期结果，两题合计 2 次正确公开运行、6 次正确正式提交和 6 次预期错解。私有结果的访问控制及本地模型请求通过。两台完整站点和一个独立 CPU 站点都提交了 20,000 字符、20,008 字节的点积与梯形积分程序，两道题均通过 7/7。经典 Docker 的 CPU 包另完成了 10 月题目反馈版的 HTTPS 升级。[旧站升级](acceptance-f-current.md#cuda-source-size-upgrade)
+
+验收后已排空临时站点，清理容器、网络和卷，释放两个设备锁并停止测试 daemon。原 8000 站点的三个容器 ID、镜像、启动时间、重启次数及健康状态均与验收前一致。综合报告位于 `test-results/cuda-source-admission-20261202/audit.json`。
+
 <a id="editor-line-endings-package"></a>
 
 ## 支持写满 20,000 字符的编辑器版本

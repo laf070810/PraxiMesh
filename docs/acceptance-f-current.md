@@ -6,6 +6,12 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="cuda-source-size-upgrade"></a>
+
+## 升级到按字节校验 CUDA 源码的版本
+
+12 月 2 日，实际运行的 10 月 24 日题目反馈版在经典 Docker 临时站点升级到 `e8c1ee3` 的 CPU 包。冻结复制核对了 58 张表、550 条记录和 33 个序列，随后执行四项新增迁移。旧会话、令牌、成绩、课程、计划、反馈和预约均保留。通过 HTTPS 验证了题目反馈，并核对私有导出、原分享范围和数据库角色权限。临时服务和数据库卷均已清理。原始报告位于 `test-results/cuda-source-admission-20261202/classic/feedback-upgrade/deployment-acceptance.json`。[该次发布包](acceptance-compose-postgres.md#cuda-source-size-package)
+
 <a id="editor-line-endings-upgrade"></a>
 
 ## 升级到修复编辑器多行源码的版本

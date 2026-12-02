@@ -1,6 +1,6 @@
 # ADR-033：GPU 健康准入、独立额度与物理预约排空
 
-状态：接受，2026-10-31。依据 [RFC-019](../rfcs/019-gpu-kernel-evaluation.md#网页准入与部署排空)。正式 GPU 内容、硬件与容器部署仍待验收。
+状态：接受，2026-10-31。依据 [RFC-019](../rfcs/019-gpu-kernel-evaluation.md#网页准入与部署排空)。正式硬件和容器部署的后续结果见[自部署验收](../acceptance-compose-postgres.md#current-package)。
 
 GPU 准入使用显式完整 UUID 允许列表 `JUDGE_GPU_DEVICES`，默认关闭，复用现有 `JUDGE_ENABLED` 总开关。`core/gpu_admission.py` 只读设备状态；完整启动后发布的环境必须与设备指纹一致，并匹配当前 GPU 执行策略。空闲设备需新鲜心跳，忙碌设备还需同指纹、同租约、未过期的实际任务及正确预约单位。旧环境、未来/过期心跳、故障或不完整记录均不提供容量。
 
@@ -14,4 +14,4 @@ GPU 准入使用显式完整 UUID 允许列表 `JUDGE_GPU_DEVICES`，默认关�
 
 2026-12-02，普通队列在为新的 CUDA Run 或 Submit 分配整卡时段前，使用 `judge.gpu_contract.valid_source()` 核对原编译协议的 UTF-8 字节上限与文本约束。网页表单先恢复编辑器里的换行，令牌 API 和本地文件按原文计数。超限请求返回 400，既有草稿只能经显式保存或成功入队更新。令牌 API 先按原摘要处理已登记的请求键，旧提交仍可重放。[编辑器指南](../editor.md)
 
-验证见 [G17](../acceptance-g17.md)。不占 GPU 的测试只能证明数据库、HTTP、权限、迁移和故障关闭行为；不能据此向实际环境填入允许列表或发布 GPU 题目。Compose 与发布协调器的 GPU 部署接入仍在后续范围。
+验证见 [G17](../acceptance-g17.md)。不占 GPU 的测试只能证明数据库、HTTP、权限、迁移和故障关闭行为；不能据此向实际环境填入允许列表或发布 GPU 题目。两种部署方式的运行条件与实测范围见[部署方案选择](../deployment/README.md)。
