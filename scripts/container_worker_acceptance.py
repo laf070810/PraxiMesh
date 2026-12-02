@@ -57,6 +57,7 @@ def main():
     engine.verify()
     token = "px-container-worker-" + uuid.uuid4().hex[:12]
     output = ROOT / "test-results" / token
+    output.parent.mkdir(mode=0o700, exist_ok=True)
     output.mkdir(mode=0o700)
     temporary = Path(tempfile.mkdtemp(prefix=token + "-"))
     network, volume, tag = token + "-net", token + "-data", token + "-image"
