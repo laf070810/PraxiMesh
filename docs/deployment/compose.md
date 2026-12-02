@@ -72,13 +72,80 @@ docker compose up -d
 
 1. 用原 Compose 文件组合构建新镜像；此时旧容器继续运行。
 2. 安排维护窗口，通过 `python -m core.selfhost manage judge_admission drain --token UUID --timeout 180` 暂停新评测并等待已有任务结束。该命令在 Web 容器中执行；先生成并私密保存本次操作的 UUID，超时后仍保持暂停，不能换 token 重试。
-3. 停止整套服务，备份完整 `app-data`、启用时的 `ai-credentials` 和宿主私有配置。不要复制仍在写入的 SQLite 主文件；备份放在仅维护者可读的目录。
+3. 停止整套服务，保存应用卷、启用时的模型凭据卷和原私有配置。具体命令见[停机备份与独立恢复](#sqlite-backup)。
 4. 用原项目名、配置和卷运行 `up --build -d`，等待 worker 真实自检完成，核对账号、目录、草稿和历史。
 5. 用同一 UUID 执行 `python -m core.selfhost manage judge_admission resume --token UUID`，确认 `/health/` 的 `evaluation` 为 `available`。旧页面体验版原本没有评测任务，首次启用 worker 时无需暂停/恢复步骤。
 
 `UUID` 是本次操作生成并保存的值，不是直接照抄的字符串。暂停只关闭评测，直到停止 Web 前仍可能有草稿等写入；一致备份须在服务停止后完成。恢复演练使用独立项目和空卷，保留容器文件的 UID/GID `65532:65532`、数据库及密钥的私有权限，再核对真实数据；日常恢复不删除原卷。
 
 上述步骤由操作者执行，Compose 不自动完成排空、备份或失败回滚。需要自动协调 PostgreSQL、HTTPS 和受控升级时，选择[发布协调器](production.md)。通用备份与故障处理见[运维手册](operations.md)。
+
+<a id="sqlite-backup"></a>
+
+## 停机备份与独立恢复
+
+这套流程适用于本页的 SQLite Compose。操作终端使用 Bash、Docker Compose 和 Python 标准库。从原仓库目录操作，用 `docker compose ls` 确认源项目名。选择原来的 Compose 文件组合和私有配置。下例包含本地 AI，纯 CPU 项目将 `COMPOSE_FILE` 设为 `compose.yaml`。同一个维护窗口由一位操作者管理，期间保持卷没有其他写入者。
+
+### 备份原站点
+
+```bash
+set -eu
+umask 077
+source_project=praximesh
+export COMPOSE_FILE=compose.yaml:compose.ai.yaml
+window=$(mktemp -d "$HOME/praximesh-backup-XXXXXXXX")
+printf 'Maintenance directory: %s\n' "$window"
+cat /proc/sys/kernel/random/uuid > "$window/pause-token"
+if test -f .env; then install -m 600 .env "$window/site.env"; else touch "$window/site.env"; fi
+source_site() { docker compose -p "$source_project" --env-file "$window/site.env" "$@"; }
+source_site exec -T web python -m core.selfhost manage judge_admission drain \
+  --token "$(cat "$window/pause-token")" --timeout 180 > /dev/null
+source_site stop
+receipt=$(python3 scripts/compose_sqlite_backup.py backup "$source_project" "$window/volumes")
+backup_sha=${receipt#BACKUP_SHA256=}
+printf 'Backup directory: %s\nBackup manifest SHA-256: %s\n' "$window" "$backup_sha"
+source_site start --wait --wait-timeout 900
+source_site exec -T web python -m core.selfhost manage judge_admission resume \
+  --token "$(cat "$window/pause-token")" > /dev/null
+```
+
+若原站使用其他环境文件，用该文件替换示例中的 `.env`。通过 shell 或密钥管理器提供的 `APP_SECRET_KEY`、外部模型配置等，也要保留原值。自动生成的应用密钥和内置模型令牌随卷备份。排空超时后，保留本次暂停令牌并核对剩余任务，使用同一令牌重试。
+
+工具检查源容器已停止、卷归属正确且没有运行中的使用者。它保留根目录、权限和数值 UID/GID，并在独立的 SQLite 文件副本上检查完整性、外键、暂停状态和待处理任务。所有数据成功写入后才发布 `backup.json`。将整个私有备份、暂停令牌和所需配置保存到受保护的存储，把打印的清单 SHA-256 另行保管。备份含私人源码与凭据。失败留下的目录可用于诊断，下次备份使用新目录。
+
+若备份失败后要先恢复原站服务，按上面的 `source_site start` 和 `resume` 两步使用原卷与本次令牌。
+
+### 在新项目演练恢复
+
+准备原配置和镜像。以下命令适用于同一 Docker 引擎，备份清单可作为 Compose 覆盖文件，固定原 Web、worker 和可选 tutor 的镜像 ID。换到其他主机时，先准备匹配的镜像和相应版本的仓库。演练用新的项目名和回环端口。若在新终端操作，先设置 `window`、受信的 `backup_sha` 和原来的 `COMPOSE_FILE`。
+
+```bash
+set -eu
+printf '%s  %s\n' "$backup_sha" "$window/volumes/backup.json" | sha256sum -c -
+restore_project="praximesh-restore-$(cat /proc/sys/kernel/random/uuid)"
+restore_site() {
+  PRAXIMESH_BIND=127.0.0.1 PRAXIMESH_PORT=0 \
+    COMPOSE_FILE="$COMPOSE_FILE:$window/volumes/backup.json" \
+    docker compose -p "$restore_project" --env-file "$window/site.env" "$@"
+}
+restore_site create --no-build --pull never
+python3 scripts/compose_sqlite_backup.py restore "$restore_project" "$window/volumes" --sha256 "$backup_sha"
+restore_site start --wait --wait-timeout 900
+restore_site port web 8000
+```
+
+复制前会检查清单、全部归档、签名密钥配置以及目标卷均为空。目标容器须从未启动。复制后工具逐个核对文件内容、所有者和权限。若中途断开，保留未启动的目标，换一个新项目从原备份重新演练。相同目标同时只能有一个恢复操作。
+
+工具异常退出可能留下用于互斥的空容器。用 `docker ps -a --filter label=org.praximesh.sqlite-restore.web` 查找它，核对标签中的原 Web 完整 ID 与恢复进程已终止，再按标记容器自己的完整 ID 进行清理。
+
+在输出的地址核对原账号、会话、草稿与成绩。worker 健康后，副本仍沿用备份中的暂停状态。完成检查后执行以下命令，在副本正式提交一道题，并确认原站仍保留自己的记录。
+
+```bash
+restore_site exec -T web python -m core.selfhost manage judge_admission resume \
+  --token "$(cat "$window/pause-token")" > /dev/null
+```
+
+已有数据库若缺少原 `preview-secret.key` 且也未提供 `APP_SECRET_KEY`，Web 会在迁移前退出。补回原卷中的密钥，或按原配置显式提供正确的值，再启动同一项目。保留副本做进一步核对时用 `restore_site stop`。决定退役副本后，复核 `restore_project` 和 `restore_site ps --all`，再用 `restore_site down --volumes` 删除该演练项目。
 
 ## 使用已有模型服务
 
@@ -103,6 +170,7 @@ COACHING_PROVIDER_DESCRIPTION=填写实际服务方、发送范围和数据保�
 ```sh
 .venv/bin/python scripts/compose_acceptance.py
 .venv/bin/python scripts/compose_acceptance.py --ai --browsers
+.venv/bin/python scripts/compose_acceptance.py --ai --browsers --restore
 ```
 
 第二条需要独立开发环境的 judge/browser 依赖组及 Chromium；可用 `.venv/bin/playwright install chromium` 安装，若已有独立缓存则设置 `PLAYWRIGHT_BROWSERS_PATH` 指向它。脚本先确认浏览器能启动再创建测试服务；`--ai` 会自动包含浏览器检查。验收覆盖真实正确/错误提交、Run/Submit、全部 CPU 评测器、worker 离线关闭提交、重建后的数据与历史保留；浏览器检查包括注册、私有草稿、社区、项目、中英界面、类/API 和真实 AI 提示。结果在忽略目录 `test-results/px-compose-*/`，测试结束清理其自有容器、卷及网络。

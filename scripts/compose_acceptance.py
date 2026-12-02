@@ -8,6 +8,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -82,6 +83,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ai", action="store_true", help="Build and test the real CPU tutor")
     parser.add_argument("--browsers", action="store_true", help="Also run Playwright journeys")
+    parser.add_argument(
+        "--restore", action="store_true", help="Also restore a cold backup into new volumes"
+    )
     options = parser.parse_args()
     expected_gpu_policy = execution_digest()
     options.browsers = options.browsers or options.ai
@@ -119,13 +123,13 @@ def main():
         host = routing.getsockname()[0]
     assert not ipaddress.ip_address(host).is_loopback and host != "0.0.0.0", host
 
-    def run(*arguments, private=False, timeout=3600):
+    def run(*arguments, private=False, timeout=3600, env=None):
         nonlocal number
         number += 1
         result = subprocess.run(
             ["docker", *arguments],
             cwd=ROOT,
-            env=environment,
+            env=environment if env is None else env,
             text=True,
             capture_output=True,
             timeout=timeout,
@@ -136,14 +140,15 @@ def main():
             raise RuntimeError(f"Docker operation {number} failed; inspect {artifacts}")
         return result.stdout.strip()
 
-    def compose(*arguments, **kwargs):
+    def compose(*arguments, project_name=project, override=None, **kwargs):
         return run(
             "compose",
             "--project-name",
-            project,
+            project_name,
             "--file",
             str(ROOT / "compose.yaml"),
             *(["--file", str(ROOT / "compose.ai.yaml")] if options.ai else []),
+            *(["--file", str(override)] if override is not None else []),
             "--env-file",
             os.devnull,
             *arguments,
@@ -338,15 +343,99 @@ def main():
             )
         report["browser_journeys"] = scripts
 
-    def owned(resource):
+    def owned(resource, owner=project):
         return run(
             resource,
             "ls",
             "--quiet",
             *(["--all"] if resource == "container" else []),
             "--filter",
-            "label=com.docker.compose.project=" + project,
+            "label=com.docker.compose.project=" + owner,
         )
+
+    def cold_restore(fixture):
+        target = "px-restore-" + uuid.uuid4().hex[:12]
+        token = str(uuid.uuid4())
+        manage = ("exec", "-T", "web", "python", "-m", "core.selfhost", "manage", "judge_admission")
+        drained = json.loads(
+            compose(*manage, "drain", "--token", token, "--timeout", "180", private=True)
+        )
+        assert drained["token"] == token and drained["queued"] == drained["running"] == 0
+        compose("stop")
+        utility = [sys.executable, str(ROOT / "scripts/compose_sqlite_backup.py")]
+        with tempfile.TemporaryDirectory(prefix="praximesh-compose-restore-") as private_dir:
+            snapshot = Path(private_dir) / "backup"
+            line = subprocess.check_output(
+                [*utility, "backup", project, str(snapshot)], cwd=ROOT, env=environment, text=True
+            ).strip()
+            digest = hashlib.sha256((snapshot / "backup.json").read_bytes()).hexdigest()
+            assert line == "BACKUP_SHA256=" + digest
+            override = snapshot / "backup.json"
+            manifest = json.loads(override.read_bytes())["x-praximesh-sqlite-backup"]
+
+            def copy(*args, **kwargs):
+                return compose(
+                    *args,
+                    project_name=target,
+                    override=override,
+                    env=dict(environment, PRAXIMESH_BIND="127.0.0.1", PRAXIMESH_PORT="0"),
+                    **kwargs,
+                )
+
+            resources = ("container", "network", "volume")
+            assert all(not owned(kind, target) for kind in resources)
+            try:
+                copy("create", "--no-build", "--pull", "never")
+                subprocess.run(
+                    [*utility, "restore", target, str(snapshot), "--sha256", digest],
+                    cwd=ROOT,
+                    env=environment,
+                    check=True,
+                )
+                copy("start", "--wait", "--wait-timeout", "900")
+                published = copy("port", "web", "8000")
+                assert published.startswith("127.0.0.1:")
+                url = "http://" + published
+                verification = json.loads(
+                    copy("exec", "-T", "web", "python", "-c", FIXTURE, "verify", private=True)
+                )
+                assert all(
+                    verification[k] == fixture[k] for k in ("key_sha256", "versions", "user_id")
+                )
+                get(url, "/me/", fixture["session_key"])
+                for job in report["real_submissions"]:
+                    retained = json.loads(
+                        get(url, "/api/submissions/" + job["id"] + "/", fixture["session_key"])
+                    )
+                    assert (
+                        retained["status"] == "finished" and retained["verdict"] == job["verdict"]
+                    )
+                assert json.loads(get(url, "/health/"))["evaluation"] == "unavailable"
+                assert json.loads(copy(*manage, "status", private=True))["token"] == token
+                resumed = json.loads(copy(*manage, "resume", "--token", token, private=True))
+                assert (
+                    resumed["admission"] == "open"
+                    and json.loads(get(url, "/health/"))["evaluation"] == "available"
+                )
+                new = submit(
+                    url,
+                    fixture,
+                    "sum-positive",
+                    "def solve(values):\n    return sum(n for n in values if n > 0)",
+                )
+                assert new["verdict"] == "accepted" and new["id"] not in {
+                    j["id"] for j in report["real_submissions"]
+                }
+                report["cold_restore"] = {
+                    "verified_archives": sorted(manifest["archives"]),
+                    "retained_results": len(report["real_submissions"]),
+                    "new_accepted": True,
+                    "original_session_and_draft": True,
+                    "paused_until_resumed": True,
+                }
+            finally:
+                copy("down", "--volumes", private=True)
+                assert all(not owned(kind, target) for kind in resources)
 
     for resource in ("container", "network", "volume"):
         assert not owned(resource)
@@ -474,6 +563,9 @@ def main():
                 get(address(), "/api/submissions/" + job["id"] + "/", first["session_key"])
             )
             assert retained["status"] == "finished" and retained["verdict"] == job["verdict"]
+        if options.restore:
+            print("Restoring the stopped project into independent volumes", flush=True)
+            cold_restore(first)
         assert execution_digest() == expected_gpu_policy, "GPU policy sources changed during replay"
         report.update(
             passed=True,

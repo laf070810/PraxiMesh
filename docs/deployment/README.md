@@ -117,7 +117,7 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 
 | 操作或疑问 | 应采用的路径 |
 | --- | --- |
-| Compose 重建、旧页面体验版升级 | 保持原项目名、配置及数据卷，排空、停服务、备份后重建；已有内容不重导，见 [Compose 数据与更新](compose.md#数据停止与更新) |
+| SQLite Compose 重建或恢复 | 使用原卷重建见[数据与更新](compose.md#数据停止与更新)。从备份恢复已有账号、会话与历史成绩，见[停机备份与独立恢复](compose.md#sqlite-backup)。 |
 | 给已有 Compose 加本地 AI | 沿用原项目/卷，改用带 `compose.ai.yaml` 的组合；新增模型服务和令牌卷，共用原账号及数据 |
 | 发布协调器升级 | 使用新的已验证制品、匹配的控制器以及原配置/状态，执行 `apply`，不加 `--initial-content` |
 | 从 SQLite 改到 PostgreSQL | 当前没有一键跨数据库迁移工具；单独设计并验证数据迁移。源码数据库、Compose 卷和协调器代际库不会自动互相导入 |
