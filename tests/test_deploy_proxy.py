@@ -346,6 +346,13 @@ def test_tls_files_must_be_paired_and_safe(proxy, tmp_path):
         )
 
 
+@pytest.mark.parametrize("origin", ["http://127.0.0.1:8123", "https://localhost:8443"])
+def test_tls_reload_only_applies_to_explicit_certificates(proxy, origin):
+    other = DeploymentProxy({"caddy": str(proxy.caddy), "origin": origin}, proxy.state_dir)
+    with pytest.raises(ProxyError, match="configured tls_cert and tls_key"):
+        other.reload_tls(cafile=None, check_lock=lambda: None)
+
+
 def test_real_pinned_caddy_adapts_exact_proxy_and_maintenance_without_starting(tmp_path):
     caddy = Path(__file__).resolve().parents[1] / "var/tools/caddy-2.11.7"
     if not caddy.is_file():

@@ -93,8 +93,21 @@ def start(stack, command, env, log):
     return process
 
 
-def pki(directory):
-    ca, ca_key = directory / "ca.pem", directory / "ca.key"
+def _generate_test_key(path):
+    run(
+        "openssl",
+        "genpkey",
+        "-algorithm",
+        "EC",
+        "-pkeyopt",
+        "ec_paramgen_curve:P-256",
+        "-out",
+        str(path),
+    )
+    path.chmod(0o600)
+
+
+def issue_test_certificate(directory, authority):
     cert, key = directory / "server.pem", directory / "server.key"
     request = directory / "server.csr"
     extensions = directory / "server.ext"
@@ -102,18 +115,35 @@ def pki(directory):
         "subjectAltName=DNS:localhost,IP:127.0.0.1\nbasicConstraints=critical,CA:FALSE\n"
         "keyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n"
     )
-    for output in [ca_key, key]:
-        run(
-            "openssl",
-            "genpkey",
-            "-algorithm",
-            "EC",
-            "-pkeyopt",
-            "ec_paramgen_curve:P-256",
-            "-out",
-            str(output),
-        )
-        output.chmod(0o600)
+    _generate_test_key(key)
+    run("openssl", "req", "-new", "-key", str(key), "-out", str(request), "-subj", "/CN=localhost")
+    run(
+        "openssl",
+        "x509",
+        "-req",
+        "-in",
+        str(request),
+        "-CA",
+        str(authority / "ca.pem"),
+        "-CAkey",
+        str(authority / "ca.key"),
+        "-CAcreateserial",
+        "-days",
+        "1",
+        "-extfile",
+        str(extensions),
+        "-out",
+        str(cert),
+    )
+    public_key = run("openssl", "x509", "-in", str(cert), "-pubkey", "-noout")
+    der = run("openssl", "pkey", "-pubin", "-outform", "DER", input=public_key)
+    pin = base64.b64encode(hashlib.sha256(der).digest()).decode()
+    return cert, key, pin
+
+
+def pki(directory):
+    ca, ca_key = directory / "ca.pem", directory / "ca.key"
+    _generate_test_key(ca_key)
     run(
         "openssl",
         "req",
@@ -132,28 +162,7 @@ def pki(directory):
         "-addext",
         "keyUsage=critical,keyCertSign",
     )
-    run("openssl", "req", "-new", "-key", str(key), "-out", str(request), "-subj", "/CN=localhost")
-    run(
-        "openssl",
-        "x509",
-        "-req",
-        "-in",
-        str(request),
-        "-CA",
-        str(ca),
-        "-CAkey",
-        str(ca_key),
-        "-CAcreateserial",
-        "-days",
-        "1",
-        "-extfile",
-        str(extensions),
-        "-out",
-        str(cert),
-    )
-    public_key = run("openssl", "x509", "-in", str(cert), "-pubkey", "-noout")
-    der = run("openssl", "pkey", "-pubin", "-outform", "DER", input=public_key)
-    pin = base64.b64encode(hashlib.sha256(der).digest()).decode()
+    cert, key, pin = issue_test_certificate(directory, directory)
     context = ssl.create_default_context(cafile=str(ca))
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     return cert, key, pin, context

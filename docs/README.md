@@ -5,6 +5,7 @@
 **运行与部署从[统一部署指南](deployment/README.md)开始**：方案选择、Compose、PostgreSQL/HTTPS、源码开发、AI、运维和构建验收均集中在 `docs/deployment/`。下方保留设计与历史验收索引。
 
 - [阶段计划与安全发布门槛](plan.md)
+- 协调器可在原监听地址重载外部签发的 TLS 证书。[证书重载决策](adr/110-manual-tls-reload.md)
 - [从题目查看教程、私有历史和 CUDA 计时](editor.md#practice-history)。[设计与成绩比较规则](adr/105-private-practice-history.md)
 - [CUDA 矩阵乘法优化实验](adr/106-cuda-matrix-optimization-practice.md)涵盖双语教程、两种正确实现的比较和真实浏览器验收。
 - [Docker containerd 发布包](deployment/releases.md#containerd-release)说明不同镜像存储所需的制品。[身份与归档决策](adr/107-containerd-release-identities.md)

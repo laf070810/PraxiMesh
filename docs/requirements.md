@@ -59,7 +59,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 | AC-04 真实判题、AC-08 扩展题型 | WASI 数值题和 CUDA 设备函数均使用原有账户、题库、提交历史和进度。前者核对矩阵形状和误差，后者逐例比较结果、测量可比环境中的批次往返时间。单卡平台故障保留原记录，恢复后可以继续提交。[数值验收](acceptance-numpy-attention.md) · [单卡提交与恢复](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |
-| AC-07 新环境交付与维护 | 临时站点已验证一键启动、PostgreSQL、HTTPS 升级和恢复，GitHub 托管 CI 已运行。专用部署 runner 的真实远程派单，以及长期主机的证书续期和备份保留仍待现场验收。[自部署制品](acceptance-compose-postgres.md#current-package) · [后续条件](#remaining-gates) |
+| AC-07 新环境交付与维护 | 临时站点已验证一键启动、PostgreSQL、HTTPS 升级和恢复。外部证书轮换时，维护页和活动站点均经新的 TLS 连接核对了证书。GitHub 托管 CI 已运行。专用部署 runner 的远程派单，以及长期主机的证书续期和备份保留待现场验收。[自部署制品](acceptance-compose-postgres.md#current-package) · [证书续期](deployment/production.md#external-tls-renewal) · [后续条件](#remaining-gates) |
 
 <a id="remaining-gates"></a>
 

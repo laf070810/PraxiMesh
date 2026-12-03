@@ -1027,7 +1027,15 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--state", type=Path, required=True)
     commands = parser.add_subparsers(dest="action", required=True)
-    for action in ["init", "status", "recover", "serve-proxy", "maintain", "attach-gpu"]:
+    for action in [
+        "init",
+        "status",
+        "recover",
+        "serve-proxy",
+        "maintain",
+        "attach-gpu",
+        "reload-tls",
+    ]:
         commands.add_parser(action)
     apply = commands.add_parser("apply")
     apply.add_argument("--release", type=Path, required=True)
@@ -1044,6 +1052,16 @@ def main():
                 environment = deployment.proxy.environment()
             os.execvpe(command[0], command, environment)
         with deployment.locked(attach_gpu=options.action == "attach-gpu"):
+            if options.action == "reload-tls":
+                if not deployment.state:
+                    raise ProxyError(
+                        "Initialize the deployment before reloading its TLS certificate"
+                    )
+                result = deployment.proxy.reload_tls(
+                    cafile=deployment.config.get("health_ca"), check_lock=deployment.require_locked
+                )
+                print(json.dumps({"instance": deployment.state["instance"], **result}, indent=2))
+                return
             if options.action in {"apply", "recover", "maintain"}:
                 deployment.check_gpu_attachment()
             if options.action == "apply":
@@ -1089,6 +1107,8 @@ def main():
                 )
             )
     except Exception as error:
+        if options.action == "reload-tls" and isinstance(error, ProxyError):
+            parser.exit(1, f"TLS certificate reload failed: {error}\n")
         location = ""
         if isinstance(error, DeploymentError) and error.diagnostic:
             location = f" Private diagnostic: {error.diagnostic} in the state directory."

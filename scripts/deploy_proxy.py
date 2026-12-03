@@ -19,12 +19,15 @@ import json
 import os
 import re
 import socket
+import ssl
 import stat
 import struct
 import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from scripts.deploy_tls import served_leaf, verified_leaf
 
 MAX_CONFIG_BYTES = 1024 * 1024
 
@@ -434,18 +437,76 @@ class DeploymentProxy:
     def probe(self):
         return self.status()
 
+    def _post_config(self, candidate, etag, *, force=False):
+        headers = {"Content-Type": "application/json", "If-Match": etag}
+        if force:
+            headers["Cache-Control"] = "must-revalidate"
+        self._request("POST", "/config/", body=json.dumps(candidate).encode(), headers=headers)
+
+    def _tls_files(self):
+        identities = []
+        for path in (self.tls_cert, self.tls_key):
+            try:
+                details = _path(path, "TLS file").stat()
+            except OSError as error:
+                raise ProxyError("Cannot inspect the configured TLS certificate and key") from error
+            if not stat.S_ISREG(details.st_mode):
+                raise ProxyError("Expected a regular TLS certificate and key")
+            identities.append(
+                (details.st_dev, details.st_ino, details.st_size, details.st_ctime_ns)
+            )
+        return identities
+
+    def reload_tls(self, *, cafile, check_lock):
+        if self.tls_cert is None:
+            raise ProxyError("TLS reload requires configured tls_cert and tls_key files")
+        observed, etag = self._current()
+        source = self._render(observed["port"])
+        files = self._tls_files()
+
+        def check_inputs():
+            check_lock()
+            if self._read_restart() != source:
+                raise ProxyError("The restart route differs from the running route; check recovery")
+            if self._tls_files() != files:
+                raise ProxyError("The TLS files changed during reload; check the installed pair")
+
+        check_inputs()
+        hostname = urlsplit(self.origin).hostname
+        try:
+            context = ssl.create_default_context(cafile=cafile)
+            expected = verified_leaf(context, hostname, self.tls_cert, self.tls_key)
+        except (OSError, ValueError) as error:
+            raise ProxyError(
+                "Check the TLS certificate chain, hostname, validity and matching key"
+            ) from error
+        candidate = self._adapt(source, validate=True)
+        check_inputs()
+        self._post_config(candidate, etag, force=True)
+        try:
+            leaf, expiry = served_leaf(context, hostname, self.bind, self.port)
+        except (OSError, ValueError) as error:
+            raise ProxyError(
+                "Cannot verify a new TLS handshake on the configured listener"
+            ) from error
+        if leaf != expected:
+            raise ProxyError("The listener did not present the verified replacement certificate")
+        if self.status() != observed:
+            raise ProxyError("The running route changed during TLS reload")
+        check_inputs()
+        return {
+            "proxy_mode": observed["mode"],
+            "certificate_sha256": hashlib.sha256(leaf).hexdigest(),
+            "not_after": expiry,
+        }
+
     def _transition(self, port):
         source = self._render(port)
         candidate = self._adapt(source, validate=True)
         # Compare-and-swap protects the ownership inspection from concurrent edits.
         _, etag = self._current()
         self._persist(source)
-        self._request(
-            "POST",
-            "/config/",
-            body=json.dumps(candidate).encode(),
-            headers={"Content-Type": "application/json", "If-Match": etag},
-        )
+        self._post_config(candidate, etag)
         observed = self.status()
         if observed["port"] != port:
             raise ProxyError("live proxy did not confirm the requested configuration")

@@ -202,3 +202,24 @@ def test_cpu_recovery_and_status_preserve_existing_boundaries(entry, capsys):
     entry.invoke("status")
     assert entry.events == ["lock"]
     assert json.loads(capsys.readouterr().out)["instance"] == "example"
+
+
+def test_tls_reload_uses_initialized_site_lock_without_database_or_worker_access(entry, capsys):
+    def reload(*, cafile, check_lock):
+        check_lock()
+        assert cafile == "/private/ca.pem"
+        entry.events.append("proxy-reload")
+        return {"proxy_mode": "maintenance", "certificate_sha256": "a" * 64, "not_after": "date"}
+
+    entry.config.update(health_ca="/private/ca.pem", gpu={})
+    entry.proxy = SimpleNamespace(reload_tls=reload)
+    entry.invoke("reload-tls")
+    assert entry.events == ["lock", "proxy-reload"]
+    result = json.loads(capsys.readouterr().out)
+    assert result["instance"] == "example" and result["proxy_mode"] == "maintenance"
+    entry.state = None
+    entry.events.clear()
+    with pytest.raises(SystemExit) as refused:
+        entry.invoke("reload-tls")
+    assert refused.value.code == 1 and entry.events == ["lock"]
+    assert "Initialize the deployment" in capsys.readouterr().err

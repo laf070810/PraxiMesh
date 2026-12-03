@@ -16,6 +16,7 @@
 | 日后升级 | [激活发布包](#激活发布包) | 原配置/状态及新的可信制品；不加 initial-content；预留维护窗口和备份空间 |
 | 失败恢复 | [中断、失败与恢复](#中断失败与恢复) | 原状态、token 和数据库；先 status，再 recover |
 | 日常维护 | [监控与备份](operations.md) | 同一实例的 maintain、数据库备份、应用密钥及部署状态 |
+| 外部证书续期 | [更新已签发的证书](#external-tls-renewal) | 在原路径安装新证书链和私钥，用 `reload-tls` 核对监听端口实际提供的证书 |
 
 ## 发布包准备
 
@@ -66,6 +67,24 @@ docker exec praximesh-postgres pg_isready --username postgres
 ```
 
 `serve-proxy` 前台运行，应交给专用账号的服务管理器。它从已持久保存的维护/活动配置启动，不依赖 PostgreSQL 在线。提供 [proxy service](../../deploy/praximesh-proxy.service.example)、[维护 service](../../deploy/praximesh-maintain.service.example)和[timer](../../deploy/praximesh-maintain.timer.example) 示例；修改路径、检查目标主机资源和端口权限后再安装，当前工作区没有安装这些服务。Web/worker 容器使用 `unless-stopped`，旧代停止后不会在 Docker 重启时自动重新启动。
+
+<a id="external-tls-renewal"></a>
+
+### 更新外部签发的 HTTPS 证书
+
+配置了 `proxy.tls_cert` 和 `proxy.tls_key` 的站点，可以在提供服务或显示维护页时更新证书。由 Caddy 自动管理证书的站点沿用其自动续期机制。
+
+1. 在私有目录保存上一份可用的证书链和私钥。在原配置路径安装新文件，PEM 证书链以站点叶证书开头，随后是中间证书。匹配的私钥须能由部署账户读取。两个路径及其上级目录都须使用实际路径。签发工具若使用符号链接，可在续期钩子中将文件复制到私有暂存文件，再分别原子替换两个目标。
+2. 两份文件都安装完成后，让部署账户从控制器目录执行下列命令。私有 CA 使用站点原先配置的 `health_ca`。
+
+   ```sh
+   .venv/bin/python scripts/deploy.py --config /srv/praximesh/config.json \
+       --state /srv/praximesh/state reload-tls
+   ```
+
+3. 命令成功时，输出的 `certificate_sha256` 是新连接实际收到的叶证书指纹，`not_after` 是其到期时间，`proxy_mode` 是当前的 `active` 或 `maintenance`。控制器直接连接配置的监听地址并验证站点主机名。监听所有地址时走同一地址族的回环接口。若公网入口另有负载均衡或 CDN，还应从外部按实际域名核对该入口的证书。
+
+重载前的证书链、主机名、有效期或私钥校验失败时，代理继续提供已装载的证书。修正磁盘文件后重试，确保代理下次启动也能读取有效的一对文件。若重载响应丢失或文件在操作期间又被替换，重新核对两份文件并再次执行命令。若提示持久路由与运行路由不同，先按原站的[中断恢复流程](#中断失败与恢复)处理。续期检查与数据库、评测进程独立。[验收入口](#full-deployment-validation) · [设计决策](../adr/110-manual-tls-reload.md)
 
 ## 激活发布包
 
@@ -228,6 +247,8 @@ PRAXIMESH_WEB_IMAGE=$(docker inspect --format '{{.Image}}' praximesh-web-1)
 ### 完整发布与数据库检查
 
 完整演练包含真实浏览器操作，先在独立验收环境按 [HTTPS 验收准备](validation.md#准备与运行)配置浏览器及系统库。使用自定义 `PLAYWRIGHT_BROWSERS_PATH` 时，安装和运行须使用同一路径；它与服务容器中的依赖无关。
+
+下方完整的 `deploy_acceptance.py` 演练还会在维护页和正常服务时各轮换一次外部证书及私钥。它用临时 CA 验证错配时仍提供旧证书，成功后新连接收到新证书，两次响应分别为 503 和 200。长期站点的签发方、域名和公网入口由维护者在现场复验。
 
 当前通过记录见 [G59](../acceptance-g59.md)：同一 CPU 发布包的代际替换、真实失败迁移、曝光前后中断与自动重启恢复均通过。[G60](../acceptance-g60.md)另行验证了重建的历史 F 数据库结构到当前结构的实际迁移；[旧 F 应用到当前版本的整站升级](../acceptance-f-current.md)也已实测通过。真实 GPU 发布和目标主机运维仍分别验收。
 

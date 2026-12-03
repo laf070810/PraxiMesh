@@ -1,5 +1,10 @@
 # 变更记录
 
+## 自部署版本与 HTTPS 证书续期 · 2026-12-04
+
+- 长期站点使用外部签发的证书时，部署账户可以运行 `reload-tls`，在原监听端口读取新证书的指纹和到期时间。适用于正常服务和维护页。[证书更新步骤](docs/deployment/production.md#external-tls-renewal)
+- 推荐的 PostgreSQL Compose 包使用应用版本 `a32a177`。撤回某一题库的共享知识点后，学习者仍能在另一已发布题库中搜索、做题和查看教程。经典 Docker 和 containerd 的 CPU 与单卡站点均已实测。[发布包与验收记录](docs/acceptance-compose-postgres.md#shared-knowledge-package)
+
 ## CUDA 源码大小与提交反馈 · 2026-12-02
 
 - CUDA 编辑区显示 UTF-8 字节数。超出 20,000 字节的代码可以先存为草稿，再缩短后提交。网页、令牌 API 和本地工具均在预约评测前提示超限，普通文本框保留刚提交的内容。[编辑器指南](docs/editor.md) · [该版自部署包](docs/acceptance-compose-postgres.md#cuda-source-size-package)

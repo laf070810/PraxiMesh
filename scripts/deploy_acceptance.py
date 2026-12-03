@@ -12,11 +12,13 @@ alter its journal, database, verdicts or production implementation.
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import re
 import secrets
 import signal
+import ssl
 import stat
 import subprocess
 import sys
@@ -33,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from scripts.deploy import CONTROL_DIAGNOSTIC_MAX_BYTES, Deployment  # noqa: E402
 from scripts.deploy_proxy import DeploymentProxy  # noqa: E402
-from scripts.production_acceptance import POSTGRES, Client, pki, port  # noqa: E402
+from scripts.production_acceptance import POSTGRES, Client, issue_test_certificate, pki, port  # noqa: E402
 from scripts.release import image_configs, inspect_images, verify  # noqa: E402
 
 CORRECT = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
@@ -356,6 +358,49 @@ class Rehearsal:
     def journal(self):
         # Read only. No acceptance test ever creates/edits this authoritative file.
         return json.loads((self.state_dir / "deployment.json").read_text())
+
+    def verify_tls_renewal(self, mode):
+        before = self.proxy.status()
+        assert before["mode"] == mode
+        journal = self.state_dir / "deployment.json"
+        saved_journal = journal.read_bytes()
+        saved_route = self.proxy.config_path.read_bytes()
+
+        def handshake():
+            connection = http.client.HTTPSConnection(
+                "127.0.0.1", self.proxy.port, context=self.context, timeout=10
+            )
+            try:
+                connection.connect()
+                leaf = connection.sock.getpeercert(binary_form=True)
+                connection.request("GET", "/health/")
+                response = connection.getresponse()
+                response.read()
+                assert response.status == (503 if mode == "maintenance" else 200)
+                return hashlib.sha256(leaf).hexdigest()
+            finally:
+                connection.close()
+
+        old = handshake()
+        with tempfile.TemporaryDirectory(dir=self.directory) as staging:
+            cert, key, pin = issue_test_certificate(Path(staging), self.directory)
+            expected = hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert.read_text())).hexdigest()
+            assert expected != old
+            cert.replace(self.proxy.tls_cert)
+            rejected = self.spawn("reload-tls", log=f"tls-{mode}-mismatched-key")
+            assert rejected.wait(timeout=30) == 1 and handshake() == old
+            key.replace(self.proxy.tls_key)
+            self.run("reload-tls", log=f"tls-{mode}")
+        result = json.loads((self.options.artifacts / f"tls-{mode}.log").read_text())
+        assert result["instance"] == self.instance and result["proxy_mode"] == mode
+        assert result["certificate_sha256"] == expected == handshake()
+        assert self.proxy.status() == before and self.proxy_process.poll() is None
+        assert (
+            journal.read_bytes() == saved_journal
+            and self.proxy.config_path.read_bytes() == saved_route
+        )
+        self.pin = pin
+        self.result.setdefault("external_certificate_reload", {})[mode] = result
 
     def apply_args(self, *, initial=False, previous=False):
         if previous and not (initial and self.options.upgrade_only):
@@ -1053,6 +1098,7 @@ class Rehearsal:
         )
 
     def exercise(self):
+        self.verify_tls_renewal("maintenance")
         print(
             "Applying the first immutable generation and exercising real HTTPS judging", flush=True
         )
@@ -1060,6 +1106,7 @@ class Rehearsal:
         first = self.journal()["current"]
         assert self.journal()["operation"]["phase"] == "active"
         assert self.proxy.status()["mode"] == "active"
+        self.verify_tls_renewal("active")
         self.browser()
         first_user = self.register("before")
         before = self.snapshot(first, [first_user])
