@@ -53,3 +53,5 @@
 `.venv/bin/python scripts/browser_organizations.py --local` 在关闭判题的临时库验证投稿、检索和撤回。要验证实际成绩，可运行[冻结镜像验收](deployment/releases.md#重放镜像验收)，在输出目录的 `release-advanced/organizations-browser.json` 查看投稿摘要、题目版本和逐次评测结果。
 
 在 `bff0e2f` 的独立 SQLite 站点上，两个经审核的题库共享一个知识点。上游撤回后，中英文浏览器仍能按标题找到下游题目。对这道题，去重求和的错解通过了 2/2 个公开样例，正式提交仅通过 4/6，正确实现通过 6/6。重新发布上游后，学员仍能看到已读标记，私有导出中的一次 Run 和两次正式提交均与重新发布前逐项一致。撤回期间首页、题库及学习路径共处理 120 次 HTTPS 请求，8 个并发客户端均成功，p95 为 0.244 秒。发布、撤回和类型变更也在独立 PostgreSQL 测试库验证。可用 `.venv/bin/pytest -q tests/test_organizations.py -k 'filters_follow_published_dependencies or links_follow_withdrawal'` 重放链接和筛选回归。
+
+经典 Docker 和 containerd 的固定安装包也已在 CPU 与单卡站点重放上述投稿、撤回和重新发布流程。[四种安装包的实际成绩](acceptance-compose-postgres.md#shared-knowledge-package)

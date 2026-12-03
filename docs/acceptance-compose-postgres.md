@@ -1,8 +1,25 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-02。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-04。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="shared-knowledge-package"></a>
+
+## 撤回共享知识点后仍可做题的版本
+
+应用版本 `a32a177` 修复了一个题库撤回知识点时，另一个已发布题库的搜索及教程页面报错的问题。下列四份包各自的 1,121 个源码文件均与该提交逐字节核对。[一键安装](deployment/compose-postgres.md#full-site) · [组织题库的引用规则](content.md#组织投稿的题库)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-03-shared-knowledge-cpu-1` | `c8a24b452586c2d3939df2803694562b29a9ea47922aef9843a40496f85d468f` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-03-shared-knowledge-four-image-1` | `ed3fd55bee46f4ab137da66048ebe799bdaf54064bbcab8f69fab4d9ccfa9226` |
+| containerd | CPU | `2026-12-03-shared-knowledge-cpu-oci-1` | `4ecc1b9f8002c79fb0da771dc5e2e25b1c2993c85b8e01f196eebbd49456f7d5` |
+| containerd | CPU 和单卡 CUDA | `2026-12-03-shared-knowledge-four-image-oci-1` | `74233b22b1ce0abd2db95156190de3b91b2aebf29781736bf46229a03e471fa2` |
+
+在经典 Docker 和 containerd 上，CPU 站点及启用单卡 CUDA 与本地 AI 的站点都经普通安装入口启动。在这四个独立站点，学员均能在共享知识点撤回后搜索并提交下游题目。中英文教程继续可读，同一份错解公开运行通过 2/2，正式提交通过 4/6 并判错，正确程序通过 6/6。重新发布知识点后，教程链接恢复，已读状态和原有三条私有记录均核对通过。
+
+四个站点的 CPU worker 各通过 140 项真实自检。两个单卡站点各通过 24 项 GPU 启动检查、两题共 14 份实际 CUDA 结果和真实本地 AI 提示。经典存储的 CPU 包也完成了从 2026 年 10 月题目反馈版的 HTTPS 升级。[升级记录](acceptance-f-current.md#shared-knowledge-upgrade)
+
 <a id="unicode-editor-package"></a>
 
 ## CLI 与网页源码可往返编辑的版本
