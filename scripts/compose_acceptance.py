@@ -5,6 +5,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -88,6 +89,36 @@ print(json.dumps(dict(counts=counts, session_key=session_key, user_id=user.pk,
 """
 
 
+def compose_start_annotation(output):
+    # BuildKit prints the Dockerfile location above a separator and source excerpt.
+    tail = output[-65536:]
+    locations = re.findall(
+        r"^(Dockerfile|(?:deploy/)?tutor\.Dockerfile):([1-9][0-9]{0,3})[ \t]*\r?\n"
+        r"(?:[ \t]*\r?\n)*-{8,}[ \t]*\r?$",
+        tail,
+        re.MULTILINE,
+    )
+    if locations:
+        name, line = locations[-1]
+        path = "Dockerfile" if name == "Dockerfile" else "deploy/tutor.Dockerfile"
+        try:
+            line_count = len((ROOT / path).read_bytes().splitlines())
+        except OSError:
+            line_count = 0
+        if int(line) <= line_count:
+            return f"::error file={path},line={line},title=Compose image build::BuildKit reported a failure at this instruction."
+    lower = tail.casefold()
+    for marker, description in (
+        ("port is already allocated", "The published host port was already allocated."),
+        ("address already in use", "A requested address was already in use."),
+        ("is unhealthy", "A required Compose service reported unhealthy."),
+        ("failed to solve", "BuildKit failed before the services became ready."),
+    ):
+        if marker in lower:
+            return f"::error title=Compose startup::{description}"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ai", action="store_true", help="Build and test the real CPU tutor")
@@ -146,6 +177,14 @@ def main():
         if not private:
             (artifacts / f"{number:02d}.log").write_text(result.stdout + result.stderr)
         if result.returncode:
+            if (
+                not private
+                and "--build" in arguments
+                and os.environ.get("GITHUB_ACTIONS") == "true"
+            ):
+                annotation = compose_start_annotation(result.stdout + result.stderr)
+                if annotation:
+                    print(annotation, flush=True)
             raise RuntimeError(f"Docker operation {number} failed; inspect {artifacts}")
         return result.stdout.strip()
 

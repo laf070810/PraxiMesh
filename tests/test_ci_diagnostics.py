@@ -9,6 +9,33 @@ import pytest
 from scripts import ci_diagnostics
 
 
+def test_compose_start_diagnostic_exposes_only_a_known_location_or_fixed_reason():
+    from scripts.compose_acceptance import compose_start_annotation
+
+    private = "private-build-detail"
+    for name, expected in (
+        ("Dockerfile", "Dockerfile"),
+        ("tutor.Dockerfile", "deploy/tutor.Dockerfile"),
+    ):
+        output = f"{name}:2\n\n--------------------\n2 | >>> RUN {private}\n"
+        assert compose_start_annotation(output) == (
+            f"::error file={expected},line=2,title=Compose image build::"
+            "BuildKit reported a failure at this instruction."
+        )
+    for marker in ("subdir/Dockerfile:2", "Dockerfile:9999", "#6 Dockerfile:2"):
+        assert compose_start_annotation(f"{marker}\n--------------------\n{private}") is None
+    for output, reason in (
+        ("port is already allocated", "The published host port was already allocated."),
+        ("address already in use", "A requested address was already in use."),
+        ("is unhealthy", "A required Compose service reported unhealthy."),
+        ("failed to solve", "BuildKit failed before the services became ready."),
+    ):
+        assert (
+            compose_start_annotation(f"{private} {output}")
+            == f"::error title=Compose startup::{reason}"
+        )
+
+
 def git(root, *arguments):
     return subprocess.check_output(
         [
