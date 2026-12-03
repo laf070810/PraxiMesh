@@ -29,4 +29,21 @@ def preflight():
 
 
 if __name__ == "__main__":
-    print(json.dumps(preflight()))
+    try:
+        print(json.dumps(preflight()))
+    except Exception as error:
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            try:
+                from scripts.ci_diagnostics import ROOT, https_failure_locations
+
+                for path, line in https_failure_locations(
+                    error, ROOT, os.environ.get("GITHUB_SHA", "")
+                ):
+                    print(
+                        f"::error file={path},line={line},title=Chromium rendering preflight::"
+                        "The browser rendering check failed at this line.",
+                        flush=True,
+                    )
+            except (ImportError, OSError, ValueError):
+                pass
+        raise
