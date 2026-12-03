@@ -35,6 +35,7 @@
 - 协调器恢复时的无状态 Web 重建在 `scripts/deploy_web.py`；保留实际维护路由、原数据库及严格运行契约。先保存原 ID/配置摘要与意图，移除只用已核对的完整 ID，新容器保存 ID 后才启动；不能按同名认领替代，也不能将此流程套用于 worker。按[集中恢复检查](docs/deployment/production.md#web-recovery-check)验证真实端口和中断，再重放完整 CPU 发布矩阵。固定 HTTP 专项可使用已有自有 Compose Web 的不可变镜像 ID，仅从镜像派生测试命令；不改动运行中的容器，清理保留基镜像，结果不替代冻结发布包的完整应用验收。
 - 外部证书重载持原部署锁，先核对运行与重启路由、站点信任链及私钥，再重载同一路由。成功须由原监听端口的新 TLS 握手确认。变更后用完整 CPU 发布演练核对维护页、活动站点、错配私钥及持久状态。[证书续期与验收](docs/deployment/production.md#external-tls-renewal)
 - 修改协调器的用户级 systemd 模板时，在独立站点核对代理退出后的 HTTPS 路由、维护服务的实际执行结果及数据库中的过期记录。运行时 unit 使用本次专属名称，保留宿主的常驻配置。[服务监管](docs/deployment/production.md#systemd-services)
+- 独立 Compose 的 Gunicorn worker 在 `core/compose_web.py`，后台线程仅复用 `expire_jobs()`，每轮关闭自己的数据库连接。修改时核对 SQLite 和受限 PostgreSQL Web 角色、任务自然超时、额度及 GPU 物理预约，另外验证协调器的原定时器。[离线队列](docs/adr/111-compose-queue-expiry.md)
 - GPU 发布使用同一冻结源码的四镜像 format 2，默认 CPU format 1 保持兼容。构建与核验在 `scripts/release.py`、`scripts/release_gpu.py`；有序源码契约从归档字节计算，导入前核对完整镜像层、角色和入口，不能执行归档代码或借用当前工作树/daemon 缓存。按[发布指南](docs/deployment/releases.md#gpu-release)串行验证导入后的无设备 worker 和 CPU 应用。制品通过不代表 GPU 激活或升级通过；未接入完整 GPU 生命周期的协调器必须拒绝激活。
 - 构建清理只处理原完整镜像 ID 对应的临时标签，不修剪父镜像。唯一标签仍有容器引用时保留并记录独立 `cleanup.json`；未确认身份也保留，不能强制删镜像或停止已有容器来清理缓存。发布制品身份与缓存清理结果分别核对。
 - Docker containerd 的格式 3/4 由 `scripts/release_oci.py` 根据已核验配置及有序原始层生成。直接构建还经 `scripts/release_native.py` 按原构建 ID 选取 Linux/amd64 manifest，分别核对压缩层和 DiffID。覆盖带构建证明的索引和直接返回单一 manifest 的构建。两套索引、文件集合及角色均离线核验后才导入。部署与恢复沿用原代运行 ID，应用升级按配置摘要核对。[格式与转换](docs/adr/107-containerd-release-identities.md) · [直接构建](docs/adr/109-native-containerd-release-build.md)

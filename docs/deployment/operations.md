@@ -70,7 +70,13 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 
 它与发布共享文件锁和数据库会话锁，忙时可在下个周期重试。安装定时器、查看最近运行时间和退出码的命令见[代理与维护服务](production.md#systemd-services)。独立运行的默认 SQLite Compose 可调度 `docker compose exec -T web python -m core.selfhost manage maintain`（启用内置 AI 时带原两个 `-f` 参数），源码环境使用固定虚拟环境的 `manage.py maintain`。
 
-维护将租约过期任务/等待超过 10 分钟任务记为平台故障，清理到期会话/限流桶。worker 活跃时也回收过期任务；**worker 全停时仍必须安排维护**，避免用户一直看到排队。
+独立 SQLite 和 PostgreSQL Compose 的新版 Web 启动后会自动检查队列，此后约每分钟检查一次。排队超过 10 分钟或执行租约到期的任务会显示平台故障。尚未使用的额度会释放，已开始执行的消耗继续保留。CUDA 物理预约由原设备控制器处理。较早的固定包（含 `a32a177`）需要评测进程或安排的维护任务处理超时。[提交超时设计](../adr/111-compose-queue-expiry.md)
+
+新版固定 PostgreSQL Compose 站点若需清理到期会话和限流记录，可由运维定期执行下列命令。它使用本站 Web 角色处理提交及过期的 Web 数据，保留 worker 健康表的写权限给评测端。默认 SQLite Compose 可继续使用上面的 `core.selfhost manage maintain`。[固定版本的安装与升级](compose-postgres.md#apply-release)
+
+```sh
+sh "$SITE/compose.sh" exec -T web python manage.py maintain --web-only
+```
 
 协调器部署发生中断时先查看 `deploy.py status` 与私有日志，再使用相同配置的 `recover`；状态记录不是实时健康证明。独立 gVisor 实例故障处置时，先关闭评测入口、停 worker，再按 `praximesh.judge=true` 标签逐个核对和清理自己的容器，修复后重新进行隔离/功能检查。不要使用全局 prune。数据库任务因 lease token 校验不会被迟到 worker 覆写。
 

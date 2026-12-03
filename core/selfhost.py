@@ -80,6 +80,19 @@ def worker_health():
     return 0 if workers.filter(pk=socket.gethostname()).exists() else 1
 
 
+def web_command():
+    return [
+        "gunicorn",
+        "praximesh.wsgi:application",
+        "--worker-class=core.compose_web.ComposeWebWorker",
+        "--bind=0.0.0.0:8000",
+        "--workers=1",
+        "--threads=2",
+        "--worker-tmp-dir=/tmp",
+        "--access-logfile=-",
+    ]
+
+
 def main():
     role = sys.argv[1] if len(sys.argv) > 1 else "web"
     if role not in {"web", "worker", "health", "manage"}:
@@ -97,15 +110,7 @@ def main():
             from coaching.configuration import current
 
             current()  # Validate without printing credentials or contacting a provider.
-        args = [
-            "gunicorn",
-            "praximesh.wsgi:application",
-            "--bind=0.0.0.0:8000",
-            "--workers=1",
-            "--threads=2",
-            "--worker-tmp-dir=/tmp",
-            "--access-logfile=-",
-        ]
+        args = web_command()
     elif role == "health":
         return worker_health()
     else:

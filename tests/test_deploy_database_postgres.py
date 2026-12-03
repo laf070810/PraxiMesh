@@ -169,21 +169,14 @@ def test_cpu_heartbeat_matches_the_same_database_clock_and_container_start(migra
         )
 
 
-def test_monitoring_command_runs_with_the_web_role_in_read_only_postgres(migrated_pg):
-    item = migrated_pg
+def web_management_command(item, *arguments, read_only):
     database = item.database
-    with item.runtime(item.name, "worker") as worker:
-        worker.execute(
-            "INSERT INTO core_workerhealth (id, ready, checked_at, fingerprint) "
-            "VALUES ('private-worker', true, statement_timestamp() + interval '1 hour', %s)",
-            ("a" * 64,),
-        )
     url = (
         f"postgresql://{quote(database.roles['web'], safe='')}:"
         f"{quote(database.config['web_password'], safe='')}@127.0.0.1:{database.port}/{item.name}"
     )
-    process = subprocess.run(
-        [sys.executable, "manage.py", "judge_metrics"],
+    return subprocess.run(
+        [sys.executable, "manage.py", *arguments],
         cwd=ROOT,
         capture_output=True,
         check=True,
@@ -193,12 +186,43 @@ def test_monitoring_command_runs_with_the_web_role_in_read_only_postgres(migrate
             PRAXIMESH_MODE="local",
             DB_SSLMODE="disable",
             DATABASE_URL=url,
-            PGOPTIONS="-c default_transaction_read_only=on",
+            PGOPTIONS="-c default_transaction_read_only=" + ("on" if read_only else "off"),
         ),
     )
+
+
+def test_monitoring_command_runs_with_the_web_role_in_read_only_postgres(migrated_pg):
+    item = migrated_pg
+    with item.runtime(item.name, "worker") as worker:
+        worker.execute(
+            "INSERT INTO core_workerhealth (id, ready, checked_at, fingerprint) "
+            "VALUES ('private-worker', true, statement_timestamp() + interval '1 hour', %s)",
+            ("a" * 64,),
+        )
+    process = web_management_command(item, "judge_metrics", read_only=True)
     report = json.loads(process.stdout)
     assert report["cpu"]["future_heartbeats"] == 1 and not report["paused"]
     assert b"private-worker" not in process.stdout
+
+
+def test_web_role_can_remove_only_expired_web_records(migrated_pg):
+    item = migrated_pg
+    with item.runtime(item.name, "web") as web:
+        assert not web.execute(
+            "SELECT has_table_privilege(current_user, 'core_workerhealth', 'UPDATE')"
+        ).fetchone()[0]
+        web.execute(
+            "INSERT INTO django_session (session_key, session_data, expire_date) VALUES "
+            "('expired', '', now() - interval '1 day'), ('retained', '', now() + interval '1 day')"
+        )
+        web.execute(
+            "INSERT INTO core_ratebucket (key, count, expires_at) VALUES "
+            "('expired', 1, now() - interval '1 day'), ('retained', 1, now() + interval '1 day')"
+        )
+    web_management_command(item, "maintain", "--web-only", read_only=False)
+    with item.runtime(item.name, "web") as web:
+        assert web.execute("SELECT session_key FROM django_session").fetchall() == [("retained",)]
+        assert web.execute("SELECT key FROM core_ratebucket").fetchall() == [("retained",)]
 
 
 def test_real_owned_exists_distinguishes_absence_without_creating_database(owned_pg):

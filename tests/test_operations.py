@@ -43,7 +43,8 @@ def test_tls_forwarding_requires_trusted_peer_and_one_protocol(
     assert response.status_code == expected
 
 
-def test_maintenance_works_without_worker(catalog, user):
+@pytest.mark.parametrize("web_only", [False, True])
+def test_maintenance_works_without_worker(catalog, user, web_only):
     now = timezone.now()
     job = Submission.objects.create(
         user=user,
@@ -60,11 +61,11 @@ def test_maintenance_works_without_worker(catalog, user):
         id="future", checked_at=now + timedelta(hours=1), ready=True, fingerprint="current"
     )
     RateBucket.objects.create(key="expired", count=1, expires_at=now - timedelta(seconds=1))
-    call_command("maintain")
+    call_command("maintain", web_only=web_only)
     job.refresh_from_db()
     assert job.status == "finished" and job.verdict == "internal_error"
-    assert not WorkerHealth.objects.get(pk="dead").ready
-    assert not WorkerHealth.objects.get(pk="future").ready
+    assert WorkerHealth.objects.get(pk="dead").ready is web_only
+    assert WorkerHealth.objects.get(pk="future").ready is web_only
     assert not RateBucket.objects.exists()
 
 

@@ -8,6 +8,12 @@
 
 默认 `docker compose up --build -d` 启动 Web 和独立 WASI worker。构建阶段从现有固定摘要的 CPython、QuickJS、WASI SDK 和 Wasmtime 来源生成联合 bundle；不要求宿主 Python、预先存在的 `var/` 或手工填写 bundle 摘要。Web 镜像只保存构建得到的摘要，worker 镜像携带同一 bundle；不让 Web 安装执行运行时或挂载 Docker socket。
 
+### 已接收的任务遇到 worker 离线
+
+SQLite 与固定版本 PostgreSQL 的独立 Compose 都需要在评测进程退出后，向学员报告已经超过排队或租约期限的任务。结果页和轮询接口继续只读。验收从普通提交入口进入，按数据库实际接收时间观察状态、未用额度与恢复后的新提交。
+
+采用这两个 Compose 入口现有的 Gunicorn Web 进程，每分钟从独立线程调用队列已有的过期处理。它随 Web 启停，使用已有数据库角色，只处理任务状态。评测启动、设备预约处置及正式成绩仍由原控制端负责。独立维护容器会增加备份、排空和版本切换需要协调的写入进程。发布协调器已经由原部署锁和定时器调度维护。过期会话及限流记录可由运维单独清理，固定 PostgreSQL 的 Web 角色使用与其既有权限相符的维护命令。[离线队列决策](../adr/111-compose-queue-expiry.md)
+
 沿用 `app-data` 卷及 SQLite，保留当前体验实例的账号、密钥、会话、草稿、目录和历史。此选择避免一次启动隐式迁移数据库引擎。功能覆盖现有七种 CPU 评测器、项目、学习、社区、组织、挑战与多语言；生产 PostgreSQL 角色、HTTPS 及代际升级仍沿用既有发布协调器。GPU 未实现的边界不变。
 
 ## 启动、健康与恢复

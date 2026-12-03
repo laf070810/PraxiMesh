@@ -9,7 +9,7 @@ import re
 import sys
 
 from core.preview import PreviewError
-from core.selfhost import coaching_environment, worker_health
+from core.selfhost import coaching_environment, web_command, worker_health
 from judge.container_worker_config import database_settings
 from judge.gpu_device_lock import GPU_UUID
 
@@ -85,15 +85,7 @@ def main():
             from coaching.configuration import current
 
             current()
-        command = [
-            "gunicorn",
-            "praximesh.wsgi:application",
-            "--bind=0.0.0.0:8000",
-            "--workers=1",
-            "--threads=2",
-            "--worker-tmp-dir=/tmp",
-            "--access-logfile=-",
-        ]
+        command = web_command()
     else:
         command = [sys.executable, "manage.py", "wasi_service"]
     os.execvpe(command[0], command, dict(os.environ))

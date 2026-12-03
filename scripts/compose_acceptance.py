@@ -59,6 +59,19 @@ def learner(username):
     return user, session.session_key
 
 restore_session = None
+if sys.argv[1] == 'overdue':
+    from datetime import timedelta
+    from django.utils import timezone
+    from core.resources import BUDGET_POLICY
+    user, session_key = learner('compose-offline-learner')
+    source = '# Synthetic overdue queue fixture'
+    now = timezone.now()
+    job = Submission.objects.create(user=user, version=Problem.objects.get(pk='sum-positive').current,
+        source=source, source_digest=hashlib.sha256(source.encode()).hexdigest(), mode='run',
+        budget_policy=BUDGET_POLICY, budget_day=now.date(), budget_units=1, budget_state='reserved')
+    Submission.objects.filter(pk=job.pk).update(created_at=now - timedelta(minutes=11))
+    print(json.dumps(dict(id=str(job.pk), session_key=session_key)))
+    sys.exit(0)
 if sys.argv[1] == 'prepare':
     assert counts == dict(nodes=63, problems=29, paths=9, projects=1, stages=4,
         challenges=1, translated_nodes=63, translated_problems=29), counts
@@ -635,6 +648,23 @@ def main():
         submit(base, first, "sum-positive", "def solve(values): return -1", expected_status=503)
         get(base, "/practice/")
         report["worker_offline_closes_admission"] = True
+        overdue = json.loads(
+            compose("exec", "-T", "web", "python", "-c", FIXTURE, "overdue", private=True)
+        )
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            status = json.loads(
+                get(base, "/api/submissions/" + overdue["id"] + "/", overdue["session_key"])
+            )
+            if status["status"] == "finished":
+                assert status["verdict"] == "internal_error"
+                break
+            time.sleep(1)
+        else:
+            raise AssertionError(
+                "Compose Web did not expire the overdue fixture with the worker offline"
+            )
+        report["web_expired_overdue_fixture_without_worker"] = True
         compose("logs", "--no-color", "web")
         compose("down")
         print("Recreating the service with the preserved data volume", flush=True)

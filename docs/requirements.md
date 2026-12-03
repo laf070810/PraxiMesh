@@ -67,6 +67,8 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 R-09 与 AC-07 的默认 SQLite 站点已验证从停机备份恢复到独立数据卷，原会话、草稿和成绩可读回，副本能够产生新成绩并使用恢复的本地模型凭据。私有克隆的源码权限和缺失实例密钥的启动行为均已核对。[SQLite 恢复验收](acceptance-compose.md#sqlite-cold-restore)
 
+R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在较早的 `a32a177` PostgreSQL 站点，正常接收的提交在 worker 离线 672.9 秒后仍在排队，未使用的额度仍被预约。源码改动复用原有队列规则和数据库权限，实际发布包的验收按版本记录。[超时规则](adr/111-compose-queue-expiry.md) · [运行与维护](deployment/operations.md#定时维护)
+
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
 当前自部署新安装使用 `a32a177` 的固定包。经典 Docker 和 containerd 的 CPU 及单卡安装均已验证跨题库撤回后的检索、真实成绩与私有记录。两套单卡站点也通过真实 CUDA 评测和本地 AI，经典 CPU 包完成了从 10 月题目反馈版的升级。长期站点运维及 GitHub 远程派单仍待现场验收。[推荐版本与实测范围](acceptance-compose-postgres.md#shared-knowledge-package)

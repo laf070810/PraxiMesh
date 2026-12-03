@@ -1,5 +1,9 @@
 # 变更记录
 
+## 独立 Compose 的排队与执行超时 · 2026-12-04
+
+- 从本次源码构建的 SQLite 和 PostgreSQL Compose 站点在 CPU 评测进程退出后也会结束超时提交。结果页显示平台故障，并按实际执行情况结算额度。PostgreSQL 运维可用 Web 角色清理到期会话和限流记录。[定时维护](docs/deployment/operations.md#定时维护)
+
 ## 自部署版本与 HTTPS 证书续期 · 2026-12-04
 
 - 发布协调器的手册补齐了用户级 systemd 安装步骤。部署者可以检查代理的重启次数、维护定时器的下次触发时间和最近一次维护命令的退出码。[代理与维护服务](docs/deployment/production.md#systemd-services)
