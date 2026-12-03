@@ -154,6 +154,16 @@ restore_site exec -T web python -m core.selfhost manage judge_admission resume \
 
 已有数据库若缺少原 `preview-secret.key` 且也未提供 `APP_SECRET_KEY`，Web 会在迁移前退出。补回原卷中的密钥，或按原配置显式提供正确的值，再启动同一项目。保留副本做进一步核对时用 `restore_site stop`。决定退役副本后，复核 `restore_project` 和 `restore_site ps --all`，再用 `restore_site down --volumes` 删除该演练项目。
 
+<a id="sqlite-image-recovery"></a>
+
+### 镜像文件缺失时恢复原站
+
+如果 worker 重启时报应用模块缺失，即使 `/health/` 仍返回 200，也要实际打开 `/accounts/login/`、`/practice/` 和一道题，检查浏览器能否加载页面引用的 CSS 与 JavaScript。健康响应中的 `evaluation` 表示 CPU 评测能否接受提交。
+
+备份清单记录每个服务的镜像 ID。需要离线恢复时，在镜像完好时用 `docker image save` 将这些镜像单独归档，记录归档的 SHA-256，并将它与私有卷备份保存在 Docker 存储之外。在接收端用 `docker image load` 导入后，逐一核对清单中的镜像 ID。可用 `docker info --format '{{.DockerRootDir}}'` 查看数据根目录。若路径位于按龄清理的临时目录，由主机管理员核对其保留策略。使用 containerd 镜像存储时，还要核对实际的镜像和快照目录。[Docker 数据目录](https://docs.docker.com/engine/daemon/#daemon-data-directory)
+
+源镜像已经无法完整导出时，先保存一致的 SQLite 备份和原密钥，在无公开端口的独立副本上验证恢复镜像。用原应用版本、WASI 制品与评测策略核对新 worker 的真实自检，再用测试账号正式提交一份正解和一份错解。准备切换时按上面的步骤排空原站，用最新停机副本逐表核对数据。保留原项目名、原卷和端口重建服务。本地 AI 与 Web 共用网络命名空间，Web 替换后须确认 tutor 已接入新 Web。重新开放评测时核对本次启动的回执和心跳，再从原地址登录、打开编辑器并验证实际成绩。[恢复验收记录](../acceptance-compose.md#sqlite-image-repair)
+
 ## 使用已有模型服务
 
 不使用 `compose.ai.yaml`，在私有 `.env` 中设置：

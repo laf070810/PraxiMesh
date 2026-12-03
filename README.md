@@ -29,7 +29,7 @@
 
 已有 PostgreSQL Compose 站点可先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。
 
-默认 SQLite 站点可以在维护窗口备份应用卷和本地 AI 凭据卷，恢复到独立项目后，用原会话检查草稿与成绩。操作步骤集中在[SQLite 停机备份与恢复](docs/deployment/compose.md#sqlite-backup)。
+默认 SQLite 站点可以在维护窗口备份应用卷和本地 AI 凭据卷，恢复到独立项目后，用原会话检查草稿与成绩。[SQLite 停机备份与恢复](docs/deployment/compose.md#sqlite-backup) · [镜像损坏时恢复原站](docs/deployment/compose.md#sqlite-image-recovery)
 
 只有仓库源码时，可以在 Docker 29 的 containerd 存储上直接构建 CPU 或四镜像发布包。已有经典包也可以离线转换。[从源码构建](docs/deployment/releases.md#self-build) · [转换已有包](docs/deployment/releases.md#containerd-release)
 

@@ -14,6 +14,14 @@
 
 经典存储和 containerd 的两次演练都遇到 rootless Docker 为副本选中已占用的宿主端口 `32768`。经典存储的恢复项目在原卷上换用空闲回环端口，原会话、草稿、旧成绩、新提交和模型提示全部通过。原 Web 镜像内的 SQLite 3.40.1 也通过了真实数据库的完整性检查，并分别拒绝了未排空的数据、违反 JSON 约束的行和失去外键关联的行。两项记录为 `docs-port-failure.json` 与 `sqlite-image-check.json`。
 
+<a id="sqlite-image-repair"></a>
+
+### 已有站点的镜像修复
+
+2026-12-03，一处既有 SQLite 部署的健康页仍可访问，但登录页、练习目录及样式文件返回 500，CPU worker 重启后无法导入应用。隔离副本从备份恢复，逐表比对数据库，使用匹配历史版本的 WASI 制品完成 129 项启动自检，正式提交正解和错解得到预期结果。
+
+切换时再次排空并冷备份原站，在原数据卷和端口上启动恢复镜像。开放评测前，只有 worker 心跳表发生变化。浏览器通过服务器 IP 登录并使用编辑器正式提交，成绩分别为 Accepted 和 Wrong Answer。测试账号已删除，原用户、草稿、成绩与原会话逐表比对一致。交接用的最终冷备份也通过正式恢复命令在独立空卷重放，原暂停令牌、CPU 评测和本地模型健康均得到验证。[原站恢复步骤](deployment/compose.md#sqlite-image-recovery)
+
 ## 2026 年 10 月的验收
 
 日期：2026-10-30。范围为 [RFC-016](rfcs/016-compose-selfhost.md) 的 Web、真实 CPU/WASI worker 与可选本地 CPU 模型，使用 Linux x86_64、Docker Engine 29.9.2 和 Compose 5.6.1。基础组合与带模型组合均已通过完整容器验收。使用方法见 [Compose 指南](deployment/compose.md)。
