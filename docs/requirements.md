@@ -71,10 +71,14 @@ R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四
 
 当前自部署新安装使用 `a32a177` 的固定包。经典 Docker 和 containerd 的 CPU 及单卡安装均已验证跨题库撤回后的检索、真实成绩与私有记录。两套单卡站点也通过真实 CUDA 评测和本地 AI，经典 CPU 包完成了从 10 月题目反馈版的升级。长期站点运维及 GitHub 远程派单仍待现场验收。[推荐版本与实测范围](acceptance-compose-postgres.md#shared-knowledge-package)
 
+<a id="systemd-site"></a>
+
+2026-12-04，独立 CPU 站点用控制器 `14a48f2` 的三份用户级 systemd 模板验证了服务监管。维护页和活动站点的代理进程各被终止一次，systemd 均自动启动了新进程。原 HTTPS 地址分别返回 503 和 200，证书、路由、测试账号的草稿及已通过的成绩均可核对。部署锁被占用时维护命令退出，释放后定时器清除了到期会话并保留有效会话。CPU worker 停止后，一份经网页接口入队的提交在 606.7 秒后显示为平台故障，未使用的预约额度已释放。试验使用临时用户服务、回环 HTTPS 和独立 PostgreSQL。[安装与复查](deployment/production.md#systemd-services)
+
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。独立临时站点也实际执行过部署 job 的 `status`、`apply`、`recover`，升级并核对了旧站数据。[托管 CI](acceptance-hosted-ci.md) · [本地部署 job](acceptance-f-current.md#runner-upgrade) | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | 本机已验证独立数据库、回环 HTTPS、评测节点、备份恢复、升级与容量样本。[生产部署](deployment/production.md) | 指定长期主机，验证其服务监管、实际容量、证书续期、日志与备份保留，以及故障恢复。 |
+| 长期目标站点（§8.2、AC-07） | 本机已验证独立数据库、回环 HTTPS、评测节点、升级、备份恢复及容量样本，也已实测[代理自动重启与定时维护](#systemd-site)。 | 在指定主机核对注销和开机后的服务、实际容量、域名证书续期、日志与备份保留以及故障恢复。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人；若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 较早版本的核验范围

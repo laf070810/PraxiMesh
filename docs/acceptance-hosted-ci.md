@@ -1,6 +1,6 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-02。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-04。对应 PRD R-09、AC-07。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`；两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -12,6 +12,8 @@
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过；本记录不借用其他版本或本地运行的用例数量。
 
 ## 已关闭的验收缺口
+
+证书重载提交 `14a48f2` 的 SQLite、PostgreSQL、浏览器、编辑器、容器与真实 WASI 六项作业均在首次运行成功。WASI 作业实际完成了失败迁移、中断恢复及 CPU 发布包上传。12 月 4 日复核时，运行页面列出的 `immutable-release` 到期时间为 2026-12-10 17:53 UTC。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/47156793529) · [WASI 验收及制品](https://github.com/laf070810/PraxiMesh/actions/runs/47156793632)
 
 containerd 直接构建提交 `ce00d6a` 的五项应用作业与独立 WASI 作业均在首次运行通过。两种 Docker 存储的实际构建及自部署接收端另有[现场记录](acceptance-compose-postgres.md#native-source-build)。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/46803024308) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/46803024310)
 

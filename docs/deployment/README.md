@@ -44,8 +44,8 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 1. 准备经过审查的控制器及锁定 Python 环境、Caddy、专用 PostgreSQL 和网络。
 2. 获得经验证的发布目录及独立确认的摘要；目录包含 `release.json`、`source.tar.gz`、`images.tar`。自行制作时再读[发布包构建](releases.md)。
 3. 首次 `init` 前填写私有配置，包括域名/HTTPS、数据库凭证、应用密钥、是否开放注册及可选 AI；初始化后配置受摘要约束。
-4. 启动受监管的代理，通过 `apply` 安装或升级，首次导入示例内容才加 `--initial-content`。
-5. 持续监控并安排维护、异机备份和恢复演练。中断时使用同一配置、状态目录的 `status` / `recover`。
+4. 按[用户级 systemd 服务](production.md#systemd-services)启动代理，通过 `apply` 安装或升级，首次导入示例内容才加 `--initial-content`。
+5. 首次发布后启用维护定时器，安排异机备份和恢复演练。中断时使用同一配置、状态目录的 `status` / `recover`。
 
 协调器在维护窗口排空任务、备份/恢复到候选库、迁移、验证真实正确与错误提交，再开放服务。升级期间会返回维护页；候选可能接收用户写入后，恢复保留当前库，避免回退旧快照丢失新写入或恢复已删除账号。
 

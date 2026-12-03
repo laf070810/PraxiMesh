@@ -68,7 +68,7 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
     --state /srv/praximesh/state maintain
 ```
 
-它与发布共享文件锁和数据库会话锁，忙时可在下个周期重试；服务和 timer 示例见部署指南。不要让另一个后台 `manage.py maintain` 绕过协调锁写数据库。独立运行、未使用协调器的实例才直接调度该管理命令：Compose 使用 `docker compose exec -T web python -m core.selfhost manage maintain`（启用内置 AI 时带原两个 `-f` 参数），源码环境使用固定虚拟环境的 `manage.py maintain`。
+它与发布共享文件锁和数据库会话锁，忙时可在下个周期重试。安装定时器、查看最近运行时间和退出码的命令见[代理与维护服务](production.md#systemd-services)。独立运行的默认 SQLite Compose 可调度 `docker compose exec -T web python -m core.selfhost manage maintain`（启用内置 AI 时带原两个 `-f` 参数），源码环境使用固定虚拟环境的 `manage.py maintain`。
 
 维护将租约过期任务/等待超过 10 分钟任务记为平台故障，清理到期会话/限流桶。worker 活跃时也回收过期任务；**worker 全停时仍必须安排维护**，避免用户一直看到排队。
 

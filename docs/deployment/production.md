@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | 准备制品 | [发布包准备](#发布包准备) | 三个发布文件及独立确认的清单摘要；控制器与目标版本匹配 |
 | 准备主机与配置 | [部署配置](#部署配置) | PostgreSQL、两个网络、私有配置、域名/TLS、Caddy；在首次 init 前决定注册与 AI |
-| 首次安装 | [激活发布包](#激活发布包) | init → 受监管的 serve-proxy → apply；需要示例目录才加 initial-content |
+| 首次安装 | [启动代理与定时维护](#systemd-services) · [激活发布包](#激活发布包) | 初始化站点、启动代理、激活发布包，再启用维护定时器 |
 | 日后升级 | [激活发布包](#激活发布包) | 原配置/状态及新的可信制品；不加 initial-content；预留维护窗口和备份空间 |
 | 失败恢复 | [中断、失败与恢复](#中断失败与恢复) | 原状态、token 和数据库；先 status，再 recover |
 | 日常维护 | [监控与备份](operations.md) | 同一实例的 maintain、数据库备份、应用密钥及部署状态 |
@@ -62,11 +62,48 @@ docker exec praximesh-postgres pg_isready --username postgres
 # 示例路径；控制器、配置、状态与发布目录互相独立。
 .venv/bin/python scripts/deploy.py --config /srv/praximesh/config.json \
     --state /srv/praximesh/state init
-.venv/bin/python scripts/deploy.py --config /srv/praximesh/config.json \
-    --state /srv/praximesh/state serve-proxy
 ```
 
-`serve-proxy` 前台运行，应交给专用账号的服务管理器。它从已持久保存的维护/活动配置启动，不依赖 PostgreSQL 在线。提供 [proxy service](../../deploy/praximesh-proxy.service.example)、[维护 service](../../deploy/praximesh-maintain.service.example)和[timer](../../deploy/praximesh-maintain.timer.example) 示例；修改路径、检查目标主机资源和端口权限后再安装，当前工作区没有安装这些服务。Web/worker 容器使用 `unless-stopped`，旧代停止后不会在 Docker 重启时自动重新启动。
+<a id="systemd-services"></a>
+
+### 用 systemd 启动代理与定时维护
+
+在长期 Linux 站点，用专用部署账户的用户级 systemd 运行 `serve-proxy`。代理从原状态目录读取维护页或活动路由。首次安装时，在控制器源码根目录将下列模板复制到该账户的 unit 目录。已有同名 unit 的站点先比较现有配置，保留本机的路径和 socket。[代理服务](../../deploy/praximesh-proxy.service.example) · [维护服务](../../deploy/praximesh-maintain.service.example) · [维护定时器](../../deploy/praximesh-maintain.timer.example)
+
+```sh
+unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+mkdir -p "$unit_dir"
+for name in praximesh-proxy.service praximesh-maintain.service praximesh-maintain.timer
+do
+    install -m 0644 "deploy/$name.example" "$unit_dir/$name"
+done
+```
+
+在两个 `.service` 文件中核对控制器、虚拟环境、配置和状态目录。模板假定 rootless Docker 的用户服务名为 `docker.service`，socket 位于 `%t/docker.sock`。使用专用 daemon 的站点将 `After=` 和 `DOCKER_HOST` 改为本站实际值。确认部署账户可以监听配置端口，然后校验文件并启动代理。
+
+```sh
+systemd-analyze --user verify "$unit_dir/praximesh-proxy.service" \
+    "$unit_dir/praximesh-maintain.service" "$unit_dir/praximesh-maintain.timer"
+systemctl --user daemon-reload
+systemctl --user enable --now praximesh-proxy.service
+systemctl --user show praximesh-proxy.service -p ActiveState -p MainPID -p NRestarts
+```
+
+首次 `init` 后按配置的地址访问 `/health/`，代理应返回维护页和 HTTP 503。接下来按[激活发布包](#激活发布包)完成首次 `apply`，再从相同地址核对 HTTP 200 与 CPU 评测状态。临时前台运行代理时，可用同一配置与状态执行 `serve-proxy`，同一站点只运行一个代理实例。Web 和 worker 由 Docker 的 `unless-stopped` 策略管理。
+
+首次发布成功后启用维护定时器。它约每分钟调用一次当前站点的 `deploy.py maintain`。可用下一次触发时间、最近一次实际执行时间和退出码分别检查定时器与维护命令。
+
+```sh
+systemctl --user enable --now praximesh-maintain.timer
+systemctl --user list-timers --all praximesh-maintain.timer
+systemctl --user show praximesh-maintain.service \
+    -p ExecMainStartTimestamp -p ExecMainExitTimestamp -p Result -p ExecMainStatus
+journalctl --user -u praximesh-maintain.service -n 20 --no-pager
+```
+
+在首次实际执行后，`Result=success` 和 `ExecMainStatus=0` 表示该次命令成功退出。若当时正在发布，维护可能因锁被占用而退出，发布结束后再核对下一次执行。
+
+需要开机启动且在部署账户退出登录后继续服务时，该账户可用 `loginctl show-user "$USER" -p Linger` 查看现状。例如部署账户名为 `praximesh`，管理员可按站点策略用 `loginctl enable-linger praximesh` 启用。应在目标主机实际重启后再核对代理、定时器、数据库与评测。[systemd 定时器](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) · [loginctl](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html)
 
 <a id="external-tls-renewal"></a>
 
