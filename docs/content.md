@@ -51,3 +51,5 @@
 可在独立测试站点使用相同的组织命名空间、题库名和投稿内容演练。用维护者控制的测试学员账号在 Practice 搜索题目标题，先运行公开样例，再正式提交错解和参考实现。核对公开与正式测试的数量、实际判定、题目修订和源摘要。测试站点的 `org_package_withdraw` 只撤回该包拥有的内容。确认题目从题库消失后，原学员仍可在自己的提交记录中查看当时的代码和成绩。实际站点使用本次测试所对应的投稿摘要核对待发布修订。
 
 `.venv/bin/python scripts/browser_organizations.py --local` 在关闭判题的临时库验证投稿、检索和撤回。要验证实际成绩，可运行[冻结镜像验收](deployment/releases.md#重放镜像验收)，在输出目录的 `release-advanced/organizations-browser.json` 查看投稿摘要、题目版本和逐次评测结果。
+
+在 `bff0e2f` 的独立 SQLite 站点上，两个经审核的题库共享一个知识点。上游撤回后，中英文浏览器仍能按标题找到下游题目。对这道题，去重求和的错解通过了 2/2 个公开样例，正式提交仅通过 4/6，正确实现通过 6/6。重新发布上游后，学员仍能看到已读标记，私有导出中的一次 Run 和两次正式提交均与重新发布前逐项一致。撤回期间首页、题库及学习路径共处理 120 次 HTTPS 请求，8 个并发客户端均成功，p95 为 0.244 秒。发布、撤回和类型变更也在独立 PostgreSQL 测试库验证。可用 `.venv/bin/pytest -q tests/test_organizations.py -k 'filters_follow_published_dependencies or links_follow_withdrawal'` 重放链接和筛选回归。
