@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-12-02。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
+更新于 2026-12-03。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -18,7 +18,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 
 | 要求 | 交付与验收依据 | 当前状态 |
 | --- | --- | --- |
-| R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。[检索用法](challenges.md#按实际环境选题) |
+| R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。当前源码中，共享知识点撤回后，其他题库的教程和练习仍可独立访问。按原类型重新发布后恢复双向链接。[检索用法](challenges.md#按实际环境选题) · [跨包引用与撤回](content.md#组织投稿的题库) |
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 当前 29 题、206 个用例、79 个针对性错解。含原有 [26 道 CPU 题](acceptance-e.md)、[NumPy Attention](acceptance-numpy-attention.md)及[两道硬件验收的 CUDA 题](acceptance-compose-postgres.md#gpu-compose)。默认发布锁定完整内容包摘要 |

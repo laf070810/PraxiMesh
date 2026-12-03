@@ -8,14 +8,13 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import check_password, make_password
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from coaching.export import export_user_data as export_coaching
 from community.services import export_user_data as export_community
-from core.content import digest
 from core.discovery import (
     EVALUATORS,
     KNOWLEDGE_KINDS,
@@ -43,7 +42,6 @@ from learning.services import export_user_data as export_learning
 from localization.presentation import VERDICTS as LABELS
 from localization.presentation import (
     localized_graph,
-    localized_node,
     localized_problem_cards,
     localized_public_cases,
 )
@@ -55,8 +53,25 @@ from showcase.services import SharingError, result_metrics
 from showcase.services import export_user_data as export_showcase
 
 
+def has_node(nodes, target, kind):
+    return target in nodes and nodes[target]["kind"] == kind
+
+
 def graph(*, searchable=False):
-    return localized_graph(KnowledgeNode.objects.filter(published=True), searchable=searchable)
+    nodes = localized_graph(KnowledgeNode.objects.filter(published=True), searchable=searchable)
+    # One package can stay published after another withdraws a target it referenced.
+    for node in nodes.values():
+        for field, kind in (("domains", "domain"), ("topics", "topic"), ("concepts", "concept")):
+            node[field] = [key for key in node[field] if has_node(nodes, key, kind)]
+        node["relations"] = [
+            edge for edge in node["relations"] if has_node(nodes, edge["target"], "concept")
+        ]
+        node["steps"] = [
+            step
+            for step in node["steps"]
+            if step["kind"] == "problem" or has_node(nodes, step["target"], "tutorial")
+        ]
+    return nodes
 
 
 def states(user):
@@ -144,15 +159,16 @@ def learn(request):
 
 @require_GET
 def node_detail(request, slug):
-    node = get_object_or_404(KnowledgeNode, id=slug, published=True)
     nodes = graph()
+    if slug not in nodes:
+        raise Http404
+    data = nodes[slug]
     cards = problem_cards(request.user)
-    data = localized_node(node)
     related_nodes = [
         n for n in nodes.values() if slug in n["domains"] + n["topics"] + n["concepts"]
     ]
-    concepts = {slug} if node.kind == "concept" else set(data["concepts"])
-    if node.kind in {"domain", "topic"}:
+    concepts = {slug} if data["kind"] == "concept" else set(data["concepts"])
+    if data["kind"] in {"domain", "topic"}:
         concepts |= {n["id"] for n in related_nodes if n["kind"] == "concept"}
     problems = [p for p in cards if concepts.intersection(p["concepts"])]
     edges = [{**edge, "node": nodes[edge["target"]]} for edge in data["relations"]]
@@ -172,11 +188,11 @@ def node_detail(request, slug):
     completed = sum(s["item"]["state"] == "completed" for s in exercise_steps)
     enrolled = (
         request.user.is_authenticated
-        and Enrollment.objects.filter(user=request.user, path=node).exists()
+        and Enrollment.objects.filter(user=request.user, path_id=slug).exists()
     )
     reading = None
-    if request.user.is_authenticated and node.kind == "tutorial":
-        reading = TutorialReading.objects.filter(user=request.user, tutorial=node).first()
+    if request.user.is_authenticated and data["kind"] == "tutorial":
+        reading = TutorialReading.objects.filter(user=request.user, tutorial_id=slug).first()
     return render(
         request,
         "node.html",
@@ -192,7 +208,8 @@ def node_detail(request, slug):
             "completed": completed,
             "enrolled": enrolled,
             "reading": reading,
-            "reading_current": reading is not None and reading.content_digest == digest(node.data),
+            "reading_current": reading is not None
+            and reading.content_digest == data["source_digest"],
         },
     )
 
@@ -213,6 +230,8 @@ def practice(request):
     query = request.GET.get("q", "")[:100].strip().casefold()
     nodes = graph(searchable=bool(query))
     cards = problem_cards(request.user, searchable=True)
+    for card in cards:
+        card["concepts"] = [key for key in card["concepts"] if has_node(nodes, key, "concept")]
     tag = request.GET.get("tag", "")
     tag_choices = {name for card in cards for name in card["tags"]}
     if tag and any(tag in card["search_tags"] for card in cards):
@@ -271,8 +290,6 @@ def practice(request):
 def current_problem(slug):
     problem = get_object_or_404(Problem.objects.select_related("current"), id=slug, published=True)
     if problem.current is None:
-        from django.http import Http404
-
         raise Http404
     return problem
 
@@ -334,7 +351,8 @@ def render_problem(request, problem, *, submission=None, submitted_source=None, 
         if draft:
             source = draft.source
     nodes = graph()
-    concepts = set(data["concepts"])
+    linked_concepts = [nodes[key] for key in data["concepts"] if has_node(nodes, key, "concept")]
+    concepts = {node["id"] for node in linked_concepts}
     tutorials = sorted(
         (
             n
@@ -360,7 +378,7 @@ def render_problem(request, problem, *, submission=None, submitted_source=None, 
             else None,
             "run_units": reservation_units(problem.current, "run"),
             "submit_units": reservation_units(problem.current, "submit"),
-            "concepts": [nodes[c] for c in data["concepts"] if c in nodes],
+            "concepts": linked_concepts,
             "tutorials": tutorials,
             "judge_available": status["available"],
             "judge_message": status["message"],

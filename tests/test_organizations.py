@@ -564,6 +564,149 @@ def test_explicit_external_dependencies_are_validated_but_never_claimed(
         publishing.publish_package(revision2.pk, revision2.digest)
 
 
+@pytest.fixture
+def linked_packages(org, user, reviewer, payload, catalog):
+    base_domain = "sample-org--base--domain"
+    base_topic = "sample-org--base--topic"
+    base_concept = "sample-org--base--concept"
+    base_lesson = "sample-org--base--lesson"
+    extension = copy.deepcopy(payload)
+    domain, concept = payload["content"]["nodes"]
+    tutorial = next(node for node in catalog["nodes"] if node["kind"] == "tutorial")
+    lesson = dict(tutorial, id="lesson", domains=["domain"], topics=[], concepts=["concept"])
+    payload["content"]["nodes"].extend(
+        [
+            dict(domain, id="topic", kind="topic", title="Base topic", domains=["domain"]),
+            lesson,
+        ]
+    )
+    concept.update(topics=["topic"], aliases=["upstream-only-keyword"])
+    base = publish(approved(user, org, reviewer, payload, "base"))
+    for target in (base_domain, base_topic, base_concept, base_lesson):
+        node = KnowledgeNode.objects.get(pk=target)
+        extension["external"].append({"kind": "node", "id": target, "digest": digest(node.data)})
+    local_concept = extension["content"]["nodes"][1]
+    local_concept.update(
+        title="Surviving concept",
+        domains=["domain", base_domain],
+        topics=[base_topic],
+        relations=[{"target": base_concept, "kind": "required"}],
+    )
+    extension["content"]["nodes"].extend(
+        [
+            dict(lesson, id="guide", concepts=[base_concept]),
+            dict(
+                domain,
+                id="path",
+                kind="path",
+                steps=[
+                    {"kind": "tutorial", "target": base_lesson},
+                    {"kind": "problem", "target": "positive-sum"},
+                ],
+            ),
+        ]
+    )
+    exercise = extension["content"]["problems"][0]
+    exercise.update(title="Bridge exercise", concepts=[base_concept, "concept"])
+    extension["content"]["problems"].append(
+        dict(exercise, id="solo", title="Standalone exercise", concepts=[base_concept])
+    )
+    publish(approved(user, org, reviewer, extension, "extension"))
+    return base
+
+
+def withdraw_base(user, base):
+    packages.request_withdrawal(user, base.package.organization_id, base.package_id)
+    call_command(
+        "org_package_withdraw", str(base.package_id), digest=base.digest, stdout=io.StringIO()
+    )
+
+
+@pytest.mark.parametrize("locale", ["zh-hans", "en"])
+def test_filters_follow_published_dependencies(linked_packages, client, user, locale):
+    def results(route, **params):
+        page = client.get(reverse(route), params, HTTP_ACCEPT_LANGUAGE=locale).context["page"]
+        return {item["id"] for item in page}
+
+    exercise = "sample-org--extension--positive-sum"
+    solo = "sample-org--extension--solo"
+    concept = "sample-org--extension--concept"
+    domain = "sample-org--base--domain"
+    topic = "sample-org--base--topic"
+    upstream = "sample-org--base--concept"
+    assert {exercise, solo} <= results("practice", q="upstream-only-keyword")
+    assert concept in results("learn", domain=domain, kind="concept")
+    withdraw_base(user, linked_packages)
+
+    assert results("practice", q="Surviving concept") == {exercise}
+    assert results("practice", q="Standalone exercise") == {solo}
+    assert results("practice", domain="sample-org--extension--domain", concept=concept) == {
+        exercise
+    }
+    for params in (
+        {"q": "upstream-only-keyword"},
+        {"domain": domain},
+        {"topic": topic},
+        {"concept": upstream},
+    ):
+        assert not results("practice", **params)
+    assert not results("learn", domain=domain, kind="concept")
+
+
+def test_links_follow_withdrawal_and_republication(linked_packages, logged_client, user, reviewer):
+    base = linked_packages
+    concept = "sample-org--extension--concept"
+    guide = "sample-org--extension--guide"
+    exercise = "sample-org--extension--positive-sum"
+    upstream = "sample-org--base--concept"
+    problem = Problem.objects.get(pk=exercise)
+    original_version = problem.current
+
+    def page(route, target):
+        response = logged_client.get(reverse(route, args=[target]))
+        assert response.status_code == 200
+        return response
+
+    def has_link(response, route, target):
+        return f'href="{reverse(route, args=[target])}"' in response.content.decode()
+
+    def check_links(visible):
+        guide_page = page("node", guide)
+        assert guide_page.context["reading_current"]
+        assert has_link(page("node", concept), "node", upstream) == visible
+        assert has_link(guide_page, "node", upstream) == visible
+        assert has_link(guide_page, "problem", exercise) == visible
+        problem_page = page("problem", exercise)
+        assert has_link(problem_page, "node", guide) == visible
+        assert {item["id"] for item in problem_page.context["concepts"]} == (
+            {concept, upstream} if visible else {concept}
+        )
+        path_page = page("node", "sample-org--extension--path")
+        assert has_link(path_page, "node", "sample-org--base--lesson") == visible
+        assert has_link(path_page, "problem", exercise)
+
+    logged_client.post(reverse("learning:reading_mark", args=[guide]), {"action": "complete"})
+    check_links(True)
+    withdraw_base(user, base)
+    assert logged_client.get(reverse("node", args=[upstream])).status_code == 404
+    check_links(False)
+    publish(approved(user, base.package.organization, reviewer, base.payload, "base"))
+    check_links(True)
+
+    # A later package can retain the stable IDs with a different knowledge type.
+    revised = copy.deepcopy(base.payload)
+    nodes = {node["id"]: node for node in revised["content"]["nodes"]}
+    nodes["concept"]["kind"] = "domain"
+    nodes["lesson"].update(kind="concept", concepts=[], outcomes=nodes["concept"]["outcomes"])
+    revised["content"]["problems"][0].update(revision=2, concepts=["lesson"])
+    publish(approved(user, base.package.organization, reviewer, revised, "base"))
+    assert page("node", upstream).context["node"]["kind"] == "domain"
+    check_links(False)
+    problem.refresh_from_db()
+    assert problem.published and problem.current_id == original_version.pk
+    assert problem.current.digest == digest(original_version.data) == digest(problem.current.data)
+
+
 @pytest.mark.parametrize(
     "change",
     [
