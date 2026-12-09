@@ -100,7 +100,16 @@ def main():
         action="store_true",
         help="Only run the real NumPy attention journey with a format-4 WASI bundle",
     )
+    parser.add_argument(
+        "--project",
+        action="store_true",
+        help="Check all four project stages with real submissions and private progress",
+    )
     options = parser.parse_args()
+    if options.project:
+        if options.interface or options.gpu_results or options.numpy:
+            parser.error("--project runs the real project journey separately")
+        options.judge = True
     if options.numpy:
         if options.interface or options.gpu_results:
             parser.error("--numpy requires the real numerical worker")
@@ -203,6 +212,9 @@ def main():
                 else:
                     raise RuntimeError("Application or real judge did not become ready.")
                 if options.judge:
+                    if options.project:
+                        run("tests/browser_practice.py", "--complete-project", timeout=300)
+                        return
                     identity = json.loads(Path(env["JUDGE_RECEIPT"]).read_text())["identity"]
                     if options.numpy and not identity.get("numpy"):
                         raise RuntimeError(

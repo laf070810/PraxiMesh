@@ -58,7 +58,7 @@ python manage.py content_import --translations content/en.json
 
 英文脚本沿用 `BROWSER_URL`、`BROWSER_TEST_SPKI` 的约束：自签例外仅允许回环 HTTPS 的明确临时 SPKI，不关闭上下文 TLS 校验或安装系统信任。receipt 只记录步骤、布尔结果和失败行号；不保存凭证、恢复码或私有代码。`scripts/browser_acceptance.py` 在一次性数据库中运行中文 smoke、社区、英文个人流程和只读项目页面；`--judge` 还实际执行三种契约的 CLI 提交及自愿分享。
 
-项目目录与阶段页面提供英文界面，计划和阶段说明目前保留中文并明确标注。阶段题目按其固定版本选择译文，不能借用当前另一版本的译文。`tests/browser_projects_i18n.py` 检查四个阶段及原文回退，只读浏览验收不代表项目评测或完成证据已通过。
+项目目录与阶段页面提供英文界面，计划和阶段说明目前保留中文并明确标注。阶段题目按其固定版本选择译文，不能借用当前另一版本的译文。`tests/browser_projects_i18n.py` 检查四个阶段的英文页面和原文回退。正式成绩、逐阶段完成度及另一账号的访问由 `scripts/browser_acceptance.py --project` 在真实 worker 上核对。[工程项目验收](../projects/README.md#check-the-complete-learner-journey)
 
 2026-11-29 在独立的 `1333890` PostgreSQL Compose 站点中，先保存私有草稿并取得真实 CPU 正式成绩，再导入两份新增译文。故意改错第二个包的源摘要时，数据库完整回滚；Web 角色写译文也被拒绝。有效导入后重复一次，两轮得到相同的译文数据。61 个知识节点与 29 道题的中英文页面共 180 次请求均通过，英文浏览器完成 320 像素 CUDA 阅读、语言切换和真实 CPU 正式提交。原会话可读取原成绩，知识快照、题目版本、草稿和成绩的逐表摘要及四个服务的容器与启动时间均一致。最终脚本已在第二个新站点重放，记录位于 `test-results/catalog-english-2026-11-29-final/frozen-compose.json`。
 

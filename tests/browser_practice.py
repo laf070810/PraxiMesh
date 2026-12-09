@@ -4,6 +4,7 @@ Requires BROWSER_JUDGE=1 and a verified local bundle. The launcher supplies an
 ephemeral CA for HTTPS; this script never creates results or users via the DB.
 """
 
+import argparse
 import json
 import os
 import secrets
@@ -14,8 +15,9 @@ import time
 import uuid
 from pathlib import Path
 
-from browser_community import export_account, launch_arguments
+from browser_community import delete_account, export_account, launch_arguments, register
 from browser_runtime import launch_chromium
+from browser_smoke import editor
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,7 +57,109 @@ def edit_cli_submission(page, base, original_id, source):
     return identity, edited
 
 
+def complete_sensor_project(page, guest, base, problems, final_job):
+    plan = next(
+        project
+        for project in json.loads((ROOT / "content/projects.json").read_text())["projects"]
+        if project["id"] == "sensor-analysis" and project["revision"] == 1
+    )
+    stages = plan["stages"]
+    assert (
+        len(stages) == 4
+        and stages[-1]["final"]
+        and stages[-1]["problem"] == "sensor-analysis-report"
+    )
+    path = "/projects/sensor-analysis/revisions/1/"
+    completed = {stages[-1]["id"]: final_job}
+
+    def check_progress():
+        page.goto(base + path)
+        expect(page.locator("main")).to_contain_text(f"固定版本阶段通过 {len(completed)} / 4")
+        cards = page.locator("main article.card")
+        expect(cards).to_have_count(len(stages))
+        for position, stage in enumerate(stages):
+            card = cards.nth(position)
+            expect(card.locator(":scope > a")).to_have_attribute(
+                "href", f"{path}stages/{stage['id']}/"
+            )
+            evidence = card.locator('a[href^="/submissions/"]')
+            if job := completed.get(stage["id"]):
+                expect(evidence).to_have_attribute("href", f"/submissions/{job}/")
+            else:
+                expect(evidence).to_have_count(0)
+
+    def grade(stage, source, mode, verdict):
+        page.locator(f'article.card > a[href="{path}stages/{stage["id"]}/"]').click()
+        exercise = page.locator(f'a.button[href="/problems/{stage["problem"]}/"]')
+        expect(exercise).to_contain_text(f"v{stage['problem_revision']}")
+        exercise.click()
+        editor(page, source)
+        page.locator(f'button[name="mode"][value="{mode}"]').click()
+        expect(page.get_by_role("heading", name=verdict, exact=True)).to_be_visible(timeout=120000)
+        job = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
+        assert page.url == base + f"/submissions/{job}/"
+        return job
+
+    check_progress()
+    # The final integration already passed through the CLI. Complete its recommended
+    # components out of order and verify links to the exact private submissions.
+    first = stages[-2]
+    answer = problems[first["problem"]]["reference"]
+    public_run = grade(first, answer, "run", "通过")
+    check_progress()
+    wrong = grade(first, "def solve(*args): return None", "submit", "答案有误")
+    check_progress()
+    for stage in reversed(stages[:-1]):
+        completed[stage["id"]] = grade(
+            stage, problems[stage["problem"]]["reference"], "submit", "通过"
+        )
+        check_progress()
+    expect(page.locator("main")).to_contain_text("全部阶段已有正式通过记录")
+    repeat = grade(first, answer, "submit", "通过")
+    check_progress()
+    assert len({*completed.values(), public_run, wrong, repeat}) == 7
+    for stage in stages:
+        job = completed[stage["id"]]
+        page.goto(base + path)
+        page.locator(f'main a[href="/submissions/{job}/"]').click()
+        expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible()
+        assert page.url == base + f"/submissions/{job}/"
+        assert (
+            page.locator("pre.source-view code")
+            .inner_text()
+            .startswith(problems[stage["problem"]]["reference"])
+        )
+
+    other = {
+        "page": guest,
+        "username": "project-" + uuid.uuid4().hex[:12],
+        "password": secrets.token_urlsafe(32),
+        "created": False,
+        "deleted": False,
+    }
+    try:
+        register(other, base)
+        guest.goto(base + path)
+        expect(guest.locator("main")).to_contain_text("固定版本阶段通过 0 / 4")
+        expect(guest.locator('main a[href^="/submissions/"]')).to_have_count(0)
+        for job in completed.values():
+            assert guest.goto(base + f"/submissions/{job}/").status == 404
+    finally:
+        if other["created"]:
+            delete_account(other, base)
+    return {
+        "formal_stages": completed,
+        "public_run": public_run,
+        "wrong_submit": wrong,
+        "repeat_submit": repeat,
+        "other_account_deleted": other["deleted"],
+    }
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--complete-project", action="store_true")
+    options = parser.parse_args()
     base = os.environ["BROWSER_URL"].rstrip("/")
     if os.environ.get("BROWSER_JUDGE") != "1":
         raise RuntimeError("This acceptance journey requires actual server judging")
@@ -209,6 +313,15 @@ def main():
             receipt["phase"] = "project_progress_and_public_consent"
             page.goto(base + "/projects/sensor-analysis/")
             expect(page.locator("main")).to_contain_text("1 / 4")
+            if options.complete_project:
+                receipt["phase"] = "four_formal_project_stages"
+                final_job = next(
+                    row["accepted"] for row in results if row["problem"] == "sensor-analysis-report"
+                )
+                receipt["project_progress"] = complete_sensor_project(
+                    page, guest, base, problems, final_job
+                )
+                receipt["phase"] = "project_progress_and_public_consent"
             assert guest.goto(base + f"/showcase/profiles/{username}/").status == 404
             page.goto(base + "/showcase/settings/")
             page.locator("#id_public_name").fill("Explicit public learner")

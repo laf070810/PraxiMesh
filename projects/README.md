@@ -46,3 +46,22 @@ but cannot accept old-version submissions through the current core workflow;
 current-version practice is clearly separate. Publishing a new project revision
 is the explicit way to update pins. Withdrawing a problem removes its stage
 content and practice links while retaining the learner's old private evidence.
+
+## Check the complete learner journey
+
+Configure a WASI functions bundle in a development environment with the judge
+and browser dependencies, then run the following command. It starts a temporary
+site, imports the reviewed sensor analysis project and runs a real worker.
+[WASI setup](../docs/deployment/wasi.md) · [Browser setup](../docs/deployment/validation.md)
+
+```sh
+.venv/bin/python scripts/browser_acceptance.py --project
+```
+
+The learner submits the final report first, then follows each component's link
+to its pinned exercise. The check reads back the private grade linked on each
+stage card as progress advances from 1/4 to 4/4. A public Run, an incorrect
+submission and a second correct submission for the same stage leave the count
+unchanged. A second learner sees 0/4 and cannot open the first learner's four
+results. The run writes the submission IDs to `practice-browser.json` in
+`BROWSER_ARTIFACTS` (by default `test-results/`) and deletes both test accounts.
