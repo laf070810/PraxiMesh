@@ -34,14 +34,18 @@ def main():
     django.setup()
     from browser_cuda_editor import check_cuda_editor
     from browser_gpu_showcase import check_gpu_showcase, prepare_gpu_showcase
-    from browser_practice_history import check_history, check_submission_editor
+    from browser_practice_history import (
+        check_history,
+        check_pending_status,
+        check_submission_editor,
+    )
     from browser_runtime import launch_chromium
     from django.conf import settings
     from django.contrib.auth import get_user_model
     from django.urls import reverse
     from playwright.sync_api import expect, sync_playwright
 
-    from core.models import GPUDevice
+    from core.models import GPUDevice, Problem, Submission
     from tests.gpu_evidence_fixtures import job_fixture, version_fixture
 
     assert Path(settings.DATABASES["default"]["NAME"]).resolve() == database
@@ -63,8 +67,22 @@ def main():
     jobs["corrupt"].result["total"] = "PROTECTED_COUNT_SENTINEL"
     jobs["corrupt"].save(update_fields=["result"])
     showcase_fixtures = prepare_gpu_showcase(user, other, version)
+    status_version = Problem.objects.get(pk="sum-positive").current
+    status_source = "# Pending status fixture"
+    pending_jobs = {
+        language: Submission.objects.create(
+            user=other,
+            version=status_version,
+            mode=Submission.Mode.SUBMIT,
+            source=status_source,
+            source_digest=hashlib.sha256(status_source.encode()).hexdigest(),
+        )
+        for language in ("zh-hans", "en")
+    }
+    status_jobs = Submission.objects.filter(user=other, version=status_version)
+    original_status_ids = set(status_jobs.values_list("pk", flat=True))
     record = {
-        "scope": "Synthetic GPU result UI only; no CUDA, startup receipt or performance acceptance",
+        "scope": "Synthetic GPU results and pending submissions on a judge-disabled local site",
         "database": str(database),
         "gpu_executed": False,
         "passed": False,
@@ -73,9 +91,11 @@ def main():
         "cuda_editor_checks": [],
         "discovery_checks": [],
         "history_checks": [],
+        "pending_status": [],
         "sources": {
             name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
             for name in (
+                "static/app.js",
                 "core/gpu_evidence.py",
                 "core/gpu_admission.py",
                 "core/queue.py",
@@ -318,10 +338,24 @@ def main():
                     and "PRIVATE_LEARNER_SOURCE_SENTINEL" not in page.locator("body").inner_text()
                 )
                 record["other_account_denied"] = True
+                for language, job in pending_jobs.items():
+                    record["pending_status"].append(
+                        check_pending_status(
+                            browser, address, context.storage_state(), job, language
+                        )
+                    )
                 context.close()
             finally:
                 browser.close()
         assert not GPUDevice.objects.exists()
+        assert set(status_jobs.values_list("pk", flat=True)) == original_status_ids
+        assert (
+            status_jobs.filter(
+                pk__in=[j.pk for j in pending_jobs.values()], status="running"
+            ).count()
+            == 2
+        )
+        record["manual_refresh_preserved_submission_ids"] = True
         record["passed"] = True
     finally:
         save()

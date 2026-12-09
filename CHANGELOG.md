@@ -1,5 +1,9 @@
 # 变更记录
 
+## 结果页刷新与断线提示 · 2026-12-09
+
+- 源码版的提交结果页支持手动刷新同一条记录。读取短暂中断后，页面会恢复显示当前评测状态。连续读取失败或登录过期时，页面会提示下一步操作。[使用说明](docs/editor.md#practice-history) · [中英文浏览器验收](docs/acceptance-editor.md#submission-polling)
+
 ## 独立 Compose 的排队与执行超时 · 2026-12-04
 
 - 从本次源码构建的 SQLite 和 PostgreSQL Compose 站点在 CPU 评测进程退出后也会结束超时提交。结果页显示平台故障，并按实际执行情况结算额度。PostgreSQL 运维可用 Web 角色清理到期会话和限流记录。[定时维护](docs/deployment/operations.md#定时维护)

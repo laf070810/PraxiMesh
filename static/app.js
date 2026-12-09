@@ -155,29 +155,45 @@ if (editor) {
 
 const resultPanel = document.querySelector("[data-poll-url]");
 if (resultPanel) {
+  const state = resultPanel.querySelector("#submission-state");
+  const feedback = resultPanel.querySelector("#poll-status");
   let failures = 0;
+  const stopPolling = () => {
+    feedback.textContent = gettext("暂时无法读取状态，请刷新页面或重新登录。");
+  };
   const poll = async () => {
     try {
       const response = await fetch(resultPanel.dataset.pollUrl, {
         headers: { Accept: "application/json" },
         cache: "no-store",
       });
-      if (!response.ok || response.redirected)
-        throw new Error(gettext("暂时无法读取状态，请刷新页面或重新登录。"));
+      if (response.redirected || [401, 403, 404].includes(response.status)) {
+        stopPolling();
+        return;
+      }
+      if (!response.ok) throw new Error();
       const data = await response.json();
       if (data.status === "finished") {
         window.location.reload();
         return;
       }
-      document.querySelector("#poll-status").textContent = data.status_label;
+      if (!data.status_label) throw new Error();
+      if (state.textContent !== data.status_label)
+        state.textContent = data.status_label;
+      if (failures) feedback.textContent = "";
       failures = 0;
-    } catch (error) {
-      document.querySelector("#poll-status").textContent =
-        gettext("连接暂时中断，正在重试。你也可以稍后在提交历史查看结果。");
+    } catch {
       failures += 1;
+      if (failures >= 10) {
+        stopPolling();
+        return;
+      }
+      if (failures === 1)
+        feedback.textContent = gettext(
+          "连接暂时中断，正在重试。你也可以稍后在提交历史查看结果。",
+        );
     }
-    if (failures < 10)
-      window.setTimeout(poll, Math.min(15000, 1500 * (failures + 1)));
+    window.setTimeout(poll, Math.min(15000, 1500 * (failures + 1)));
   };
   window.setTimeout(poll, 1500);
 }

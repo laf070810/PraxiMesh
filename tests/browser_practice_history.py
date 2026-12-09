@@ -1,7 +1,92 @@
 """Walk the private practice history through the same links a learner uses."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+
+from django.conf import settings
+from django.db import connection
 from django.urls import reverse
 from playwright.sync_api import expect
+
+
+def check_pending_status(browser, base, storage_state, job, language):
+    """Exercise reads of one pending fixture in the runner's private, judge-disabled DB."""
+    path = reverse("submission", args=[job.pk])
+    api = base + reverse("submission_status", args=[job.pk])
+    cookie = {"name": "django_language", "value": language, "url": base}
+    english = language == "en"
+    queued, running = ("Queued", "Judging") if english else ("排队中", "正在评测")
+    refresh = "Refresh submission status" if english else "刷新提交状态"
+    stopped = (
+        "Cannot read the status right now. Refresh or log in again."
+        if english
+        else "暂时无法读取状态，请刷新页面或重新登录。"
+    )
+    context = browser.new_context(locale=language, storage_state=storage_state)
+    try:
+        context.add_cookies([cookie])
+        page = context.new_page()
+        page.clock.install()
+        calls = []
+        page.on(
+            "request", lambda request: calls.append(request.method) if request.url == api else None
+        )
+        page.route(api, lambda route: route.fulfill(status=503, body=""))
+        page.goto(base + path)
+        heading = page.locator("#submission-state")
+        notice = page.locator("#poll-status")
+        expect(heading).to_have_text(queued)
+        expect(page.get_by_role("link", name=refresh)).to_have_attribute("href", path)
+
+        def poll():
+            with page.expect_response(lambda response: response.url == api):
+                page.clock.fast_forward(15_000)
+
+        poll()
+        expect(notice).to_contain_text("retrying" if english else "正在重试")
+        page.unroute(api)
+
+        def advance_fixture():
+            # Playwright's event loop is active on this thread. The DB thread owns its connection.
+            with closing(connection):
+                return type(job).objects.filter(pk=job.pk, status="queued").update(status="running")
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            assert executor.submit(advance_fixture).result() == 1
+        poll()
+        expect(heading).to_have_text(running)
+        expect(notice).to_be_empty()
+
+        page.route(api, lambda route: route.fulfill(status=503, body=""))
+        for _ in range(10):
+            poll()
+        expect(notice).to_have_text(stopped)
+        page.clock.fast_forward(60_000)
+        assert calls == ["GET"] * 12
+
+        page.unroute(api)
+        page.get_by_role("link", name=refresh).press("Enter")
+        expect(page).to_have_url(base + path)
+        expect(notice).to_be_empty()
+        context.clear_cookies(name=settings.SESSION_COOKIE_NAME)
+        poll()
+        expect(notice).to_have_text(stopped)
+        page.clock.fast_forward(60_000)
+        assert calls == ["GET"] * 13
+    finally:
+        context.close()
+
+    native = browser.new_context(java_script_enabled=False, storage_state=storage_state)
+    try:
+        native.add_cookies([cookie])
+        page = native.new_page()
+        page.goto(base + path)
+        page.get_by_role("link", name=refresh).press("Enter")
+        expect(page).to_have_url(base + path)
+        expect(page.locator("#submission-state")).to_have_text(running)
+    finally:
+        native.close()
+    return {"language": language, "manual_refresh": True, "status_reads": len(calls)}
 
 
 def check_history(page, base, problem, first, second, expected_scores, width):

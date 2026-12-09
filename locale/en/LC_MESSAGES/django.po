@@ -3187,8 +3187,8 @@ msgstr "Submission result · %(value1)s"
 msgid "%(value1)s · 题目 v%(value2)s · %(value3)s UTC"
 msgstr "%(value1)s · Problem v%(value2)s · %(value3)s UTC"
 
-msgid "请稍候，结果会自动更新。"
-msgstr "Please wait. The result will update automatically."
+msgid "刷新提交状态"
+msgstr "Refresh submission status"
 
 #, python-format
 msgid "%(value1)s / %(value2)s 个用例通过 · 总等待 %(value3)s ms（包括启动，不是性能成绩）"
