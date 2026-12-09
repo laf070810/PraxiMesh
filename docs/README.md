@@ -8,6 +8,7 @@
 - 协调器可在原监听地址重载外部签发的 TLS 证书。[证书重载决策](adr/110-manual-tls-reload.md)
 - 独立 Compose 站点在评测进程离线后也按原有时限结束提交。[提交超时决策](adr/111-compose-queue-expiry.md)
 - 受信任务监督器在五秒启动窗口内确认就绪。控制器可在 Docker 启动响应返回后读取原实例的完整记录。[启动与首次观察](adr/112-trusted-supervisor-readiness-observation.md)
+- Docker 创建请求超时后，任务容器可能稍后才出现。原任务、设备预约与容器身份的恢复方案正在核对。[迟创建任务容器的现场记录与提案](rfcs/051-delayed-task-container-creation.md)
 - [从题目查看教程、私有历史和 CUDA 计时](editor.md#practice-history)。[设计与成绩比较规则](adr/105-private-practice-history.md)
 - [CUDA 矩阵乘法优化实验](adr/106-cuda-matrix-optimization-practice.md)涵盖双语教程、两种正确实现的比较和真实浏览器验收。
 - [Docker containerd 发布包](deployment/releases.md#containerd-release)说明不同镜像存储所需的制品。[身份与归档决策](adr/107-containerd-release-identities.md)
