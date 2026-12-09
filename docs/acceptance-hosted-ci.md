@@ -11,6 +11,10 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过；本记录不借用其他版本或本地运行的用例数量。
 
+## 开发依赖审计
+
+12 月 9 日，提交 `0f7277e` 和 `b2f633c` 的应用工作流在 `pip-audit` 步骤返回 1。用同一份锁文件新建开发环境后，审计对 `filelock 4.2.4` 报告了 30 条公告。它由 `pip-audit` 的 CacheControl 文件缓存引入。将这个锁定项更新到 4.4.1 后，开发环境的 50 个包和包含评测、浏览器工具的 54 个包分别通过审计。两份 Docker 运行依赖的导出文件均与此前逐字节一致。新锁文件会改变评测策略摘要，采用它的发布包需要重新生成启动回执。[应用检查 0f7277e](https://github.com/laf070810/PraxiMesh/actions/runs/48228582315) · [应用检查 b2f633c](https://github.com/laf070810/PraxiMesh/actions/runs/48231731002) · [filelock 4.4.1](https://pypi.org/project/filelock/4.4.1/)
+
 ## 已关闭的验收缺口
 
 独立 Compose 队列超时修复 `672f80a` 的两项主分支工作流均在首次运行通过。12 月 9 日复核了全部六项作业的终态，涵盖 SQLite、PostgreSQL、编辑器、浏览器、容器和真实 WASI。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/47181653768) · [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/47181653733)

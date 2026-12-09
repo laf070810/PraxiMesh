@@ -1,5 +1,9 @@
 # 变更记录
 
+## 开发环境依赖审计 · 2026-12-09
+
+- 修复托管 CI 的 Python 依赖审计。开发工具使用的 `filelock` 已由 4.2.4 更新到 4.4.1，Web 和评测镜像的运行依赖清单已逐字节核对。[审计与版本记录](docs/acceptance-hosted-ci.md)
+
 ## 结果页刷新与断线提示 · 2026-12-09
 
 - 源码版的提交结果页支持手动刷新同一条记录。读取短暂中断后，页面会恢复显示当前评测状态。连续读取失败或登录过期时，页面会提示下一步操作。[使用说明](docs/editor.md#practice-history) · [中英文浏览器验收](docs/acceptance-editor.md#submission-polling)
