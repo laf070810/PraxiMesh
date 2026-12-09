@@ -1,5 +1,13 @@
 # Compose 单机部署验收
 
+<a id="offline-queue"></a>
+
+## CPU 评测进程离线时的提交结果
+
+12 月 4 日，使用提交 `672f80a` 的默认 SQLite Compose 站点，从网页接口正式提交了一份正确程序。取得通过成绩后，测试停止唯一的 CPU worker，并在最后一次心跳仍有效时提交第二份程序。它没有开始执行。数据库记录显示，从入队到 Web 将其标记为平台故障共 643.4 秒，未使用的 CPU 额度已释放。期间保存的私有草稿仍可读回，原 worker 重启后，第三份正式提交通过。[队列时限与维护](deployment/operations.md#定时维护)
+
+同一提交的另一次完整 Compose 演练覆盖了八种 CPU 题型。停机备份恢复到独立卷后，原会话、草稿、10 条运行与提交记录、预约和已用的 118 个 CPU 单位均保留，副本也能接受新的正确提交。[SQLite 备份与恢复](deployment/compose.md#sqlite-backup)
+
 <a id="sqlite-cold-restore"></a>
 
 ## SQLite 冷备份与独立恢复
