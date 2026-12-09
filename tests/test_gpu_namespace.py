@@ -89,7 +89,8 @@ def test_directory_replacement_is_detected_before_cleanup(tmp_path, service, rep
 def test_workspace_root_must_be_private_and_not_a_symlink(tmp_path, service, defect):
     root = tmp_path / "jobs"
     if defect == "public":
-        root.mkdir(mode=0o755)
+        root.mkdir(mode=0o700)
+        root.chmod(0o755)
     else:
         root.symlink_to(tmp_path, target_is_directory=True)
     with pytest.raises((SandboxUnavailable, OSError)):

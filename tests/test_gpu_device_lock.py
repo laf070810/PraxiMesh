@@ -54,7 +54,9 @@ os._exit(0)
 @pytest.mark.parametrize("defect", ["public_directory", "symlink", "hardlink"])
 def test_insecure_or_aliased_lock_paths_are_rejected(tmp_path, defect):
     directory = tmp_path / "locks"
-    directory.mkdir(mode=0o755 if defect == "public_directory" else 0o700)
+    directory.mkdir(mode=0o700)
+    if defect == "public_directory":
+        directory.chmod(0o755)
     protected = tmp_path / "untouched"
     protected.write_text("must remain unchanged")
     protected.chmod(0o600)
