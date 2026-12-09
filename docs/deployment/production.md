@@ -287,7 +287,9 @@ PRAXIMESH_WEB_IMAGE=$(docker inspect --format '{{.Image}}' praximesh-web-1)
 
 下方完整的 `deploy_acceptance.py` 演练还会在维护页和正常服务时各轮换一次外部证书及私钥。它用临时 CA 验证错配时仍提供旧证书，成功后新连接收到新证书，两次响应分别为 503 和 200。长期站点的签发方、域名和公网入口由维护者在现场复验。
 
-当前通过记录见 [G59](../acceptance-g59.md)：同一 CPU 发布包的代际替换、真实失败迁移、曝光前后中断与自动重启恢复均通过。[G60](../acceptance-g60.md)另行验证了重建的历史 F 数据库结构到当前结构的实际迁移；[旧 F 应用到当前版本的整站升级](../acceptance-f-current.md)也已实测通过。真实 GPU 发布和目标主机运维仍分别验收。
+CPU 站点已验证同一发布包的代际替换、迁移失败后的恢复、切换流量前后的中断恢复和 worker 自动重启。2026 年 10 月 24 日题目反馈版（F）的数据库结构通过了迁移检查，原版 Web 与 CPU worker 也已在临时 HTTPS 站点完成整站升级。[CPU 发布恢复](../acceptance-g59.md) · [历史数据库迁移](../acceptance-g60.md) · [题目反馈版整站升级](../acceptance-f-current.md)
+
+独立 GPU 站点已通过协调器的 `apply` 发布和 `recover` 中断恢复验收。部署 runner 的 GitHub 远程派单、长期主机上的证书续期和备份保留仍需到目标环境核对。[GPU 发布与恢复](../acceptance-gpu-site.md#public-command-success) · [后续现场验收](../requirements.md#remaining-gates)
 
 ```sh
 # PostgreSQL 并发矩阵；使用独立容器和显式数据库卷并自动清理。

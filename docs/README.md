@@ -12,7 +12,7 @@
 - [Docker containerd 发布包](deployment/releases.md#containerd-release)说明不同镜像存储所需的制品。[身份与归档决策](adr/107-containerd-release-identities.md)
 - 从仓库源码在 Docker containerd 存储上构建 CPU 或四镜像发布包。[构建指南](deployment/releases.md#self-build) · [设计](rfcs/049-native-containerd-release-build.md) · [归档校验决策](adr/109-native-containerd-release-build.md)
 - GPU 任务在源码发出前失败时，worker 会核对已归档容器的原始身份，再报告最初的异常。[恢复决策](adr/108-confirm-original-task-cleanup.md)
-- [完整 PRD 需求追踪](requirements.md)列出当前自部署版本的功能与验收进度。
+- 历史记录中的 E 指类与 API 练习版，F 指 2026 年 10 月 24 日发布的题目反馈版。每条记录对应当时使用的制品。当前自部署版本及后续事项见[完整 PRD 需求追踪](requirements.md)。
 - [RFC-025：宿主与 guest 的设备编号](rfcs/025-nvproxy-guest-device-identity.md)、[ADR-080](adr/080-nvproxy-guest-device-identity.md) — 实际 GPU 资源检查误拒绝的修复与验证边界
 - [GPU 0 启动检查与修复](acceptance-gpu0-startup.md) — 真实失败、独立诊断及回归范围
 - [RFC-026：真实 GPU 整站验收](rfcs/026-gpu-site-hardware-rehearsal.md) — 新建临时站点、正式队列、切换和恢复的验收边界
@@ -42,7 +42,7 @@
 - [ADR-101：独立 Compose 的跨版本数据库副本](adr/101-compose-upgrade-copy.md) — 冻结应用迁移、权限与切换边界
 - [ADR-102：独立 Compose 的站点切换与恢复](adr/102-compose-site-release.md) — 最终快照、代际数据卷、设备锁与曝光后的恢复方向
 - [PostgreSQL Compose 验收](acceptance-compose-postgres.md) — CPU/AI 与单卡 GPU 同版本重建、两题正式 API、数据保留及原失败记录
-- [GitHub 托管应用与 WASI 验收](acceptance-hosted-ci.md) — 按确切提交记录工作流结果和故障定位；专用部署节点与 GPU 仍需分别验收
+- GitHub 托管检查按提交记录，单卡发布与恢复在独立 GPU 站点完成。专用部署 runner 的远程派单仍待现场验收。[托管 CI](acceptance-hosted-ci.md) · [单卡发布与恢复](acceptance-gpu-site.md#public-command-success) · [目标环境](requirements.md#remaining-gates)
 - [从 2026 年 10 月 24 日题目反馈版升级到当前 CPU 版](acceptance-f-current.md)记录了旧站已有账号、草稿和成绩时的实际升级。
 - [题目反馈版升级的准备记录](acceptance-upgrade-preparation.md)保留历次目标包和最初的失败。
 - [11 月 13 至 15 日的 CPU 与四镜像发布包](acceptance-current-releases.md)记录三个旧版本的制品核验、导入和应用验收。新安装使用[当前自部署制品](acceptance-compose-postgres.md#current-package)。
@@ -94,7 +94,7 @@
 - [G57：真实 PostgreSQL 权限、冻结与复制验证](acceptance-g57.md) — 完整迁移 schema、数据库恢复与事务竞争；不执行 GPU
 - [G58：真实 Web 端口恢复与中断续跑](acceptance-g58.md) — 六项 Docker/HTTP 专项通过
 - [G59：当前 CPU 发布制品与完整恢复演练](acceptance-g59.md) — 修正私有构建的源码目录权限；真实迁移故障、曝光前后中断及自动重启恢复通过
-- [G60：历史 F 数据库结构到当前版本的迁移验证](acceptance-g60.md) — 实际复制、旧数据/序列保留和最小权限通过；旧应用整站升级待验收
+- G60 验证了题目反馈版数据库的复制、旧数据与序列保留及最小权限。后续升级演练实际运行了旧版 Web 和 CPU worker。[G60 数据库迁移](acceptance-g60.md) · [题目反馈版整站升级](acceptance-f-current.md)
 - [G61：无头浏览器绘制环境与发布包复验](acceptance-g61.md) — 桌面会话隔离、实际截图预检、200 组布局及冻结 CPU 发布包复验通过；托管 CI 待验收
 - [G62：完整应用双数据库回归](acceptance-g62.md) — 修正旧资源单位英文断言；完整 SQLite/PostgreSQL 套件及 91 项数据库专属检查通过
 - [RFC-023：恢复时重建无状态 Web 容器](rfcs/023-web-container-recovery.md) — 真实 Web 专项及当前 CPU 发布恢复矩阵通过
