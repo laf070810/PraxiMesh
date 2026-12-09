@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -416,10 +417,16 @@ class ContainerService:
         if time.monotonic() >= before:
             raise SandboxUnavailable("Container missed its startup window; recover it")
         self._run("container", "start", self.container_id, on_tick=on_tick)
-        while time.monotonic() < before:
+        # A checked Docker start can return after PID 1's cutoff. Read the original
+        # instance once for its timely status; retries use only the startup window.
+        first_read = True
+        while (now := time.monotonic()) < until and (first_read or now < before):
+            first_read = False
             state = self.inspect()
             if state is None or not state["running"]:
                 raise SandboxUnavailable("Trusted supervisor exited before readiness")
+            if time.monotonic() >= until:
+                break
             result = self._run(
                 "container",
                 "exec",
@@ -453,7 +460,14 @@ class ContainerService:
                 if current is None or not current["running"] or time.monotonic() >= until:
                     raise SandboxUnavailable("Supervisor ended before readiness was confirmed")
                 self.record_started(status)
+                if now >= before:
+                    logging.getLogger(__name__).info(
+                        "supervisor_ready_observed_after_start_cutoff delay_ms=%.1f",
+                        (now - before) * 1000,
+                    )
                 return status
+            if time.monotonic() >= before:
+                break
             on_tick()
             time.sleep(0.05)
         raise SandboxUnavailable("Trusted supervisor did not become ready in time")

@@ -366,7 +366,7 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 ## 不占 GPU 的可信容器监督检查
 
-此入口验证后续容器部署所需的任务监督基础，尚未连接 GPU worker、设备或提交准入。需要当前用户的 rootless Docker、systemd/cgroup v2 和可用的 CPU、内存、swap、PID 限额。它不安装或修改 daemon，不需要 NVIDIA 工具、GPU 或 privileged 容器。
+此入口用固定 CPU 程序验证任务监督、原容器接管和期限处理。需要当前用户的 rootless Docker、systemd/cgroup v2 和可用的 CPU、内存、swap、PID 限额。实际 CUDA 提交使用单卡站点的[题库验收入口](#cuda-content)。
 
 明确选择自己的私有 Unix socket，在仓库根目录执行：
 
@@ -377,7 +377,9 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 工具从固定 Python 基础镜像构建独立监督目标，使用空白 Docker 客户端配置和最小环境；不继承代理或应用凭证。首次构建需要能取得固定镜像元数据，构建失败会保留日志，不会启动 GPU 或调整网络配置。
 
-预期 `test-results/px-container-supervision-*/result.json` 包含七个通过项：`deadline-busy`、`parent-exit`、`owner-exit`、`takeover`、`replacement`、`foreign-label`、`late-start`。还应有 `passed: true`、`gpu_executed: false`、八个自有容器清理记录和 `owned_image_tag_removed: true`。检查实际 cgroup 数值、CPU 节流及进程树消失；首次创建者退出后，容器仍须按原截止时间停止。
+预期 `test-results/px-container-supervision-*/result.json` 中有八项通过，包含 `delayed-start-observation`、`deadline-busy`、`parent-exit`、`owner-exit`、`takeover`、`replacement`、`foreign-label` 和 `late-start`。核对 `passed: true`、`gpu_executed: false`、九个自有容器清理记录及 `owned_image_tag_removed: true`。首次创建者退出后，容器仍须按原截止时间停止。
+
+迟观察一项先从真实容器读到就绪记录，再延迟 Docker 启动调用返回。报告中的 `ready_before_cutoff_seconds` 是读到记录时剩余的启动时间，`response_after_cutoff_seconds` 是启动调用返回时超过截止点的时间。worker 的 `supervisor_ready_observed_after_start_cutoff` 日志表示首次观察开始时已超过启动截止点，`delay_ms` 为相差的毫秒数。在同一五秒窗口下，`late-start` 让实际迟启动的容器退出。[启动与首次观察](../adr/112-trusted-supervisor-readiness-observation.md)
 
 全部进程只运行固定的可信 CPU 探针。合成设备 UUID 仅命名临时文件锁，不读显卡、不创建正式设备行或凭证。失败时保留私有报告与已知身份；不能删除未知容器、重置 GPU，或把该结果当作学员 guest 隔离通过。设计与范围见 [RFC-021](../rfcs/021-gpu-container-supervision.md)、[G21](../acceptance-g21.md)。
 

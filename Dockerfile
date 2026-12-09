@@ -54,7 +54,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 LABEL io.praximesh.supervision.protocol="praximesh-container-supervision-v1"
 COPY judge/container_contract.py judge/container_entry.py /opt/praximesh/
 COPY scripts/container_supervision_fixture.py /opt/praximesh/
-RUN mkdir -p /run/praximesh && chown 65532:65532 /run/praximesh && chmod 700 /run/praximesh
+RUN chmod 0755 /opt/praximesh \
+    && chmod 0644 /opt/praximesh/container_contract.py /opt/praximesh/container_entry.py /opt/praximesh/container_supervision_fixture.py \
+    && mkdir -p /run/praximesh && chown 65532:65532 /run/praximesh && chmod 700 /run/praximesh
 USER 65532:65532
 WORKDIR /run/praximesh
 ENTRYPOINT ["/usr/local/bin/python", "-I", "/opt/praximesh/container_entry.py"]

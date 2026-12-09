@@ -72,6 +72,21 @@ def reap_children(child):
             child.returncode = os.waitstatus_to_exitcode(status)
 
 
+def publish_status(status, before):
+    pending = Path(STATE) / "status.pending"
+    descriptor = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(descriptor, "w") as stream:
+            json.dump(status, stream)
+        if time.monotonic() >= before:
+            return False
+        # Readers see the complete record. A pre-existing final name fails closed.
+        os.link(pending, pending.with_name("status.json"), follow_symlinks=False)
+        return True
+    finally:
+        pending.unlink()
+
+
 def main(values=None):
     values = sys.argv[1:] if values is None else values
     try:
@@ -103,20 +118,16 @@ def main(values=None):
             env=environment,
             start_new_session=True,
         )
-        path = Path(STATE) / "status.json"
-        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        with os.fdopen(descriptor, "w") as stream:
-            json.dump(
-                {
-                    "protocol": PROTOCOL,
-                    "source_digest": source_digest(),
-                    "nonce": nonce,
-                    "deadline": deadline,
-                    "child": child.pid,
-                    "limits": limits,
-                },
-                stream,
-            )
+        status = {
+            "protocol": PROTOCOL,
+            "source_digest": source_digest(),
+            "nonce": nonce,
+            "deadline": deadline,
+            "child": child.pid,
+            "limits": limits,
+        }
+        if not publish_status(status, before):
+            return 70
         while not stopping:
             if time.monotonic() >= deadline:
                 return 124

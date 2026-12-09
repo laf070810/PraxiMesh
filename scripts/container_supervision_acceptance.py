@@ -133,6 +133,48 @@ def owned_cleanup(engine, service, image, report, *, expected_owner=None):
     report["cleanup"].append({"container": actual, "removed": True})
 
 
+def check_delayed_start_observation(engine, image, path, report):
+    path.mkdir(mode=0o700)
+    with DeviceLock(path / "locks", "GPU-" + str(uuid.uuid4())) as guard:
+        service = ContainerService(guard, uuid.uuid4(), uuid.uuid4(), engine=engine, image=image)
+        original_run = engine.run
+        observed = {}
+
+        def delayed_response(*args, **kwargs):
+            result = original_run(*args, **kwargs)
+            if args[:2] == ("container", "start"):
+                assert args[2] == service.container_id
+                state = service.inspect()
+                before = float(state["arguments"][0])
+                status = read_fixture(engine, service, "status")
+                seen = time.monotonic()
+                assert status["nonce"] == state["arguments"][2] and seen < before
+                time.sleep(max(0, before + 0.1 - seen))
+                observed.update(
+                    status=status,
+                    ready_before_cutoff_seconds=before - seen,
+                    response_after_cutoff_seconds=time.monotonic() - before,
+                )
+                report["delayed_start_observation"] = {
+                    key: value for key, value in observed.items() if key != "status"
+                }
+            return result
+
+        try:
+            engine.run = delayed_response
+            status = service.start(
+                [PYTHON, "-I", FIXTURE, "tree"],
+                deadline=time.monotonic() + 30,
+                on_tick=lambda: None,
+            )
+            assert status == observed["status"] and observed["response_after_cutoff_seconds"] >= 0
+            report["checks"].append({"name": "delayed-start-observation", "passed": True})
+            print("PASS delayed-start-observation", flush=True)
+        finally:
+            engine.run = original_run
+            owned_cleanup(engine, service, image, report)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--docker-socket", help="Explicit private rootless Docker Unix socket")
@@ -147,7 +189,7 @@ def main():
     engine.verify()
     token = uuid.uuid4().hex[:12]
     out = ROOT / "test-results" / ("px-container-supervision-" + token)
-    out.mkdir(mode=0o700)
+    out.mkdir(mode=0o700, parents=True)
     tag = "px-container-supervision-" + token
     report = {
         "scope": "Trusted container supervision with fixed CPU fixtures; no GPU or learner sandbox acceptance",
@@ -207,6 +249,7 @@ def main():
             )
         image = (out / "image-id").read_text().strip()
         report["image"] = image
+        check_delayed_start_observation(engine, image, out / "delayed-start-observation", report)
         for scenario in ("deadline-busy", "parent-exit", "owner-exit", "takeover", "replacement"):
             path = out / scenario
             path.mkdir(mode=0o700)

@@ -241,6 +241,109 @@ def test_held_lock_and_independent_purposes_are_required(service):
         service.inspect()
 
 
+@pytest.mark.parametrize(
+    "start_return,outcome,read_seconds,reads,accepted",
+    [
+        (1, "ready", 0, 1, True),
+        (6, "ready", 0, 1, True),
+        (6, "missing", 0, 1, False),
+        (6, "wrong-nonce", 0, 1, False),
+        (6, "old-source", 0, 1, False),
+        (24, "ready", 1, 1, False),
+        (30, "ready", 0, 0, False),
+    ],
+)
+def test_first_read_after_timely_start_uses_original_lifetime(
+    service, monkeypatch, caplog, start_return, outcome, read_seconds, reads, accepted
+):
+    clock = [100.0]
+    caplog.set_level("INFO", logger=container_service.__name__)
+    monkeypatch.setattr(
+        container_service,
+        "time",
+        SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda seconds: None),
+    )
+    service.engine = SimpleNamespace(verify=lambda: None)
+    arguments = []
+    monkeypatch.setattr(service, "record_intent", arguments.extend)
+    monkeypatch.setattr(
+        service, "inspect", lambda: {"running": True} if service.container_id else None
+    )
+    observations = []
+
+    def run(*args, **kwargs):
+        if args[:2] == ("container", "create"):
+            return SimpleNamespace(stdout=ID.encode())
+        if args[:2] == ("container", "start"):
+            assert args[2] == ID and clock[0] < float(arguments[0])
+            clock[0] += start_return
+            return response({})
+        assert args[:3] == ("container", "exec", ID)
+        observations.append(clock[0])
+        clock[0] += read_seconds
+        data = {
+            "protocol": PROTOCOL,
+            "source_digest": "0" * 64
+            if outcome == "old-source"
+            else container_service.source_digest(),
+            "nonce": "wrong" if outcome == "wrong-nonce" else arguments[2],
+            "deadline": float(arguments[1]),
+            "child": 2,
+            "limits": container_service.resource_limits(service.resource_profile),
+        }
+        return SimpleNamespace(
+            returncode=int(outcome == "missing"), stdout=json.dumps(data).encode()
+        )
+
+    monkeypatch.setattr(service, "_run", run)
+    if accepted:
+        assert service.start(["/usr/bin/true"], deadline=130, on_tick=lambda: None)["child"] == 2
+    else:
+        with pytest.raises(SandboxUnavailable):
+            service.start(["/usr/bin/true"], deadline=130, on_tick=lambda: None)
+    assert len(observations) == reads
+    assert tuple(map(float, arguments[:2])) == (105, 125)
+    assert ("supervisor_ready_observed_after_start_cutoff" in caplog.text) == (
+        accepted and start_return >= 5
+    )
+
+
+@pytest.mark.parametrize("finished,expected", [(4.9, True), (5, False), (6, False)])
+def test_supervisor_checks_cutoff_after_writing_complete_status(
+    tmp_path, monkeypatch, finished, expected
+):
+    monkeypatch.setattr(container_entry, "STATE", str(tmp_path))
+    monkeypatch.setattr(container_entry, "time", SimpleNamespace(monotonic=lambda: finished))
+    path = tmp_path / "status.json"
+    status = {"nonce": "original", "child": 2}
+
+    def write_in_parts(value, stream):
+        encoded = json.dumps(value)
+        stream.write(encoded[:4])
+        stream.flush()
+        assert not path.exists()
+        stream.write(encoded[4:])
+
+    monkeypatch.setattr(container_entry, "json", SimpleNamespace(dump=write_in_parts))
+    assert container_entry.publish_status(status, 5) is expected
+    assert not (tmp_path / "status.pending").exists()
+    if expected:
+        assert json.loads(path.read_bytes()) == status and path.stat().st_mode & 0o777 == 0o600
+    else:
+        assert not path.exists()
+
+
+@pytest.mark.parametrize("name", ["status.json", "status.pending"])
+def test_publication_keeps_existing_names(tmp_path, monkeypatch, name):
+    monkeypatch.setattr(container_entry, "STATE", str(tmp_path))
+    path = tmp_path / name
+    path.write_bytes(b"original")
+    with pytest.raises(FileExistsError):
+        container_entry.publish_status({"child": 2}, time.monotonic() + 5)
+    assert path.read_bytes() == b"original"
+    assert set(tmp_path.iterdir()) == {path}
+
+
 def test_local_client_ignores_ambient_context_and_proxy_credentials(tmp_path, monkeypatch):
     path = tmp_path / "docker.sock"
     with socket.socket(socket.AF_UNIX) as server:

@@ -1,5 +1,9 @@
 # 变更记录
 
+## GPU 任务启动与就绪读取 · 2026-12-09
+
+- 源码版监督器在原五秒窗口内准备好完整状态，控制器可在 Docker 启动调用返回后读取原实例的就绪记录。此项已通过实际 CPU 监督容器的迟观察和迟启动对照。GPU 固定包的硬件结果按对应版本记录。[时限与实测](docs/adr/112-trusted-supervisor-readiness-observation.md) · [自部署制品](docs/acceptance-compose-postgres.md#current-package)
+
 ## 开发环境依赖审计 · 2026-12-09
 
 - 修复托管 CI 的 Python 依赖审计。开发工具使用的 `filelock` 已由 4.2.4 更新到 4.4.1，Web 和评测镜像的运行依赖清单已逐字节核对。[审计与版本记录](docs/acceptance-hosted-ci.md)
