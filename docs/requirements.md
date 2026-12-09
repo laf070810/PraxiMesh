@@ -71,7 +71,7 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
-当前自部署新安装使用 `a32a177` 的固定包。经典 Docker 和 containerd 的 CPU 及单卡安装均已验证跨题库撤回后的检索、真实成绩与私有记录。两套单卡站点也通过真实 CUDA 评测和本地 AI，经典 CPU 包完成了从 10 月题目反馈版的升级。长期站点运维及 GitHub 远程派单仍待现场验收。[推荐版本与实测范围](acceptance-compose-postgres.md#shared-knowledge-package)
+当前自部署新安装使用 `672f80a` 的固定包。两种 Docker 存储的 CPU 站点均经正常接口验证了超时提交、未用额度释放和原 worker 恢复。两个单卡站点实际运行了 CPU、CUDA 和本地 AI，经典 CPU 包完成了从 10 月题目反馈版的升级。长期站点与 GitHub 部署 runner 仍待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#offline-queue-package)
 
 <a id="systemd-site"></a>
 

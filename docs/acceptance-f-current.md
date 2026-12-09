@@ -6,6 +6,14 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="offline-queue-upgrade"></a>
+
+## 升级到支持独立 Compose 队列超时的 CPU 发布包
+
+12 月 9 日首次重跑时，旧版 CPU worker 的 Agent 自检 `agent/loop-turn-budget` 返回 `time_limit`，预期为 `wrong_answer`。部署在迁移前结束，临时容器和测试卷已清理。下列升级使用同一对发布包和原时限。
+
+从 2026 年 10 月的题目反馈版升级到 `672f80a` 的经典 CPU 包时，协调器在临时 HTTPS 站点备份、恢复并核对了 58 张表、553 条记录和 33 个序列。原会话、令牌幂等、私有课程与计划、反馈、正式成绩及其预约均保留。原账号在新版本完成了真实提交和删除，GPU 表为空。[制品清单与独立 Compose 验收](acceptance-compose-postgres.md#offline-queue-package)
+
 <a id="shared-knowledge-upgrade"></a>
 
 ## 升级到支持跨题库撤回的 CPU 版本

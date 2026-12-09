@@ -1,8 +1,27 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-04。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-09。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="offline-queue-package"></a>
+
+## 评测进程离线后能结束超时提交的版本
+
+应用版本 `672f80a` 的四份发布包各自包含 1,127 个与该提交逐字节核对过的源码文件。按 Docker 镜像存储和是否启用 CUDA 选包。[安装指南](deployment/compose-postgres.md#full-site) · [队列超时与维护](deployment/operations.md#定时维护)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-04-compose-expiry-cpu-1` | `21ab3df116e5df376223349814d5872bd5c7453937cfa9488ad6469d400461fc` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-04-compose-expiry-four-image-1` | `223118cb5c6954fdb4f60e6e40ed59cd7c176d1e0df3682390adb54bf549335a` |
+| containerd | CPU | `2026-12-04-compose-expiry-cpu-oci-1` | `f2f97e28446dbcda0eddaeeda50a1804115f4cfa87fb61f9810e7ab79ea133ef` |
+| containerd | CPU 和单卡 CUDA | `2026-12-04-compose-expiry-four-image-oci-1` | `e1d5cb68db39d4de61a81bd390b93057d6dc95b8893bcb557dc0db560ac65682` |
+
+在两个独立的 CPU 站点，正常接收的提交在唯一 worker 退出后经历了完整的十分钟期限。经典存储站点在 645.3 秒后、containerd 站点在 652.3 秒后显示平台故障并释放未使用的预约。学员在这段时间保存的草稿和之前的通过成绩仍可读回。原 worker 重启后，新提交再次通过。两个站点的 Web 数据库角色均可执行 `maintain --web-only`，清理过期会话及限流记录并保留有效会话。
+
+四个站点各通过 140 项 CPU 启动检查和实际提交。两个单卡站点各通过 24 项 GPU 启动检查、两道 CUDA 题共 14 份实际结果和本地 AI 提示。经典 CPU 包还完成了从 10 月题目反馈版的升级。[升级记录](acceptance-f-current.md#offline-queue-upgrade) · [默认 SQLite 站点](acceptance-compose.md#offline-queue)
+
+containerd 站点在首次公开运行时另记录了一次平台故障。受信任务容器未在原有启动时限内就绪，学员代码尚未执行。Web 释放了未用额度，原物理预约保留到同一 GPU worker 在原卡上完成恢复。恢复前后的六个站点容器 ID 与镜像一致。原故障结果仍可读回，之后重新运行的 14 份 CUDA 程序得到预期结果。[GPU worker 恢复操作](deployment/compose-postgres.md#gpu-worker-recovery)
+
 <a id="shared-knowledge-package"></a>
 
 ## 撤回共享知识点后仍可做题的版本

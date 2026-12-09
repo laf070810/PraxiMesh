@@ -47,7 +47,7 @@ docker compose up --build -d
 docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 ```
 
-打开 `http://服务器IP:8000`。首次启动会构建解释器、初始化新数据库，并在 CPU worker 通过隔离检查后开放评测。默认监听 `0.0.0.0:8000`。即使 worker 中途退出，从当前源码构建的 Compose Web 也会结束已超时的提交，并在结果页提示平台故障。使用 AI 时，后续命令也带这两个 `-f` 参数。[部署指南](docs/deployment/README.md) · [超时与维护](docs/deployment/operations.md#定时维护)
+打开 `http://服务器IP:8000`。首次启动会构建解释器、初始化新数据库，并在 CPU worker 通过隔离检查后开放评测。默认监听 `0.0.0.0:8000`。即使 worker 中途退出，默认 SQLite 和新推荐的 PostgreSQL Compose 站点也会结束已超时的提交，并在结果页提示平台故障。使用 AI 时，后续命令也带这两个 `-f` 参数。[部署指南](docs/deployment/README.md) · [超时与维护](docs/deployment/operations.md#定时维护)
 
 | 其他任务 | 入口 |
 | --- | --- |

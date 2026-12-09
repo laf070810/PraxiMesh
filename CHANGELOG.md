@@ -10,13 +10,13 @@
 
 ## 独立 Compose 的排队与执行超时 · 2026-12-04
 
-- 从本次源码构建的 SQLite 和 PostgreSQL Compose 站点在 CPU 评测进程退出后也会结束超时提交。结果页显示平台故障，并按实际执行情况结算额度。PostgreSQL 运维可用 Web 角色清理到期会话和限流记录。[定时维护](docs/deployment/operations.md#定时维护)
+- 默认 SQLite Compose 和使用新推荐包 `672f80a` 的 PostgreSQL Compose 站点在 CPU 评测进程退出后也会结束超时提交。结果页显示平台故障，并按实际执行情况结算额度。PostgreSQL 运维可用 Web 角色清理到期会话和限流记录。[定时维护](docs/deployment/operations.md#定时维护)
 
 ## 自部署版本与 HTTPS 证书续期 · 2026-12-04
 
 - 发布协调器的手册补齐了用户级 systemd 安装步骤。部署者可以检查代理的重启次数、维护定时器的下次触发时间和最近一次维护命令的退出码。[代理与维护服务](docs/deployment/production.md#systemd-services)
 - 长期站点使用外部签发的证书时，部署账户可以运行 `reload-tls`，在原监听端口读取新证书的指纹和到期时间。适用于正常服务和维护页。[证书更新步骤](docs/deployment/production.md#external-tls-renewal)
-- 推荐的 PostgreSQL Compose 包使用应用版本 `a32a177`。撤回某一题库的共享知识点后，学习者仍能在另一已发布题库中搜索、做题和查看教程。经典 Docker 和 containerd 的 CPU 与单卡站点均已实测。[发布包与验收记录](docs/acceptance-compose-postgres.md#shared-knowledge-package)
+- 本次题库修复的 PostgreSQL Compose 包使用应用版本 `a32a177`。撤回某一题库的共享知识点后，学习者仍能在另一已发布题库中搜索、做题和查看教程。经典 Docker 和 containerd 的 CPU 与单卡站点均已实测。[发布包与验收记录](docs/acceptance-compose-postgres.md#shared-knowledge-package)
 
 ## CUDA 源码大小与提交反馈 · 2026-12-02
 
