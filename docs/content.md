@@ -36,11 +36,28 @@
 
 1. 修改 JSON 包，执行 `uv run python manage.py content_check path/to/package.json`。
 2. 审核知识语义、关系、文字可独立理解性、许可来源；人工核对样例。不能凭 schema 通过就标记“已审核”。
-3. 在隔离的测试 worker 上运行所有参考实现和典型错误变体。内容贡献同样不可信，不允许在 Web/CI 宿主直接 `exec(reference)`。
+3. 在隔离的测试 worker 上运行所有参考实现和典型错误变体。内容贡献同样不可信，不允许在 Web/CI 宿主直接 `exec(reference)`。组织投稿在独立站点用普通 Run 和 Submit 核对公开样例及正式结果。[官方题库复验](#reference-review) · [组织投稿](#组织投稿的题库)
 4. 官方内容由维护者审核后运行 `content_import`，在一个事务内替换未由组织包管理的内容：该范围内缺失 ID 会下线，旧记录及题目版本保留。导入拒绝覆盖已归属组织包的 ID，并在全量撤回时排除这些 ID。
 5. 已存在的 `(problem_id, revision)` 不可修改；更新题意、测试、环境契约或参考实现都增加 revision 并写 changelog。历史提交保留旧版本数据和摘要。导入旧版本不能自动回滚当前版本。
 
 路径进度按当前题目版本正式通过的记录统计。公开样例运行和旧版本成绩保存在个人提交历史中。撤回路径或题目后仍可查阅原有记录。正式版权/许可和独立审核尚未完成前，内容包的 `LicenseRef-Pending-Maintainer-Approval` 表示内部开发状态，不能当作可再许可素材。
+
+<a id="reference-review"></a>
+
+### 复验官方题库的参考解和错解
+
+在独立的 Linux x86_64 开发环境中准备包含 NumPy 的 format 4 WASI 运行包，配置 `JUDGE_WASI_BUNDLE`、`JUDGE_WASI_SHA256`，并将 `JUDGE_RECEIPT` 指向本次检查的私有文件。以下命令先验证实际隔离环境，再用正式提交的评分规则重放 CPU 题。[WASI 与 NumPy 配置](deployment/wasi.md#numpy)
+
+```sh
+export JUDGE_BACKEND=wasi
+.venv/bin/python manage.py sandbox_check &&
+  RUN_SANDBOX_TESTS=1 .venv/bin/python -m pytest -q \
+    tests/test_sandbox_integration.py::test_every_reference_and_constant_mutant \
+    tests/test_sandbox_integration.py::test_targeted_mistakes_and_forged_scores \
+    tests/test_numpy_attention.py::test_real_numpy_references_and_targeted_wrong_programs
+```
+
+预期三项检查均通过。前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。最后一项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
 
 ### 组织投稿的题库
 
