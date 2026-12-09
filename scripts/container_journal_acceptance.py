@@ -18,11 +18,11 @@ from judge.container_connection import ContainerConnection  # noqa: E402
 from judge.container_contract import PYTHON, STATE  # noqa: E402
 from judge.container_journal import ContainerJournal, PersistentRuntimeService, RecoveryContainer  # noqa: E402
 from judge.container_runtime_service import SOURCES, RuntimeContainerService, contract_digest  # noqa: E402
-from judge.container_service import PREFIX, LocalEngine  # noqa: E402
+from judge.container_service import HEX_ID, PREFIX, LocalEngine  # noqa: E402
 from judge.gpu_device_lock import DeviceLock  # noqa: E402
 from judge.sandbox import SandboxUnavailable  # noqa: E402
 from scripts.container_runtime_acceptance import build_image, read_report  # noqa: E402
-from scripts.container_supervision_acceptance import gone, owned_cleanup, tree  # noqa: E402
+from scripts.container_supervision_acceptance import gone, tree  # noqa: E402
 
 EXTRA = (
     "judge/container_compiler.py",
@@ -326,11 +326,29 @@ def main():
                             )
                             (path / "release-client").touch(exist_ok=False)
                             end = time.monotonic() + 12
-                            while (state := recovery.inspect()) is None:
+                            while True:
+                                visible = (
+                                    engine.run(
+                                        "container",
+                                        "ls",
+                                        "--all",
+                                        "--no-trunc",
+                                        "--quiet",
+                                        "--filter",
+                                        "name=^/" + recovery.name + "$",
+                                    )
+                                    .stdout.decode()
+                                    .strip()
+                                )
+                                if visible:
+                                    break
                                 assert time.monotonic() < end, (
                                     "Original Docker create did not finish"
                                 )
                                 time.sleep(0.05)
+                            assert HEX_ID.fullmatch(visible)
+                            state = recovery.inspect()
+                            assert state is not None and state["id"] == visible
                             assert state["status"] == "created" and not state["running"]
                             record["late_created_id"] = state["id"]
                         elif phase in {"unrecorded-create", "created"}:
@@ -418,14 +436,21 @@ def main():
             except BaseException as error:
                 record["failure"] = type(error).__name__ + ": " + str(error)
                 report["failed_scenario"] = record
-                # Failed acceptance still removes only its own recorded identity.
-                with DeviceLock(path / "locks", config["device"]) as guard:
-                    with ContainerJournal(path / "journal", guard, engine) as journal:
-                        pending = journal.load()
-                        if pending is not None:
-                            owned_cleanup(
-                                engine, RecoveryContainer(journal, pending), image, report
-                            )
+                # Preserve the same ID-before-removal and uncertain-create rules
+                # on a failed observation as on a successful rehearsal.
+                try:
+                    with DeviceLock(path / "locks", config["device"]) as guard:
+                        with ContainerJournal(path / "journal", guard, engine) as journal:
+                            cleanup = journal.recover()
+                            if cleanup is not None:
+                                record["failure_cleanup"] = cleanup
+                                if cleanup["container"] is not None:
+                                    report["cleanup"].append(
+                                        {"container": cleanup["container"], "removed": True}
+                                    )
+                except Exception as cleanup_error:
+                    record["unconfirmed_cleanup"] = type(cleanup_error).__name__
+                    report["owned_image_tag_retained"] = True
                 raise
         assert all(
             hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == value
@@ -433,9 +458,21 @@ def main():
         )
     finally:
         try:
-            if image is not None:
-                engine.run("image", "rm", "--no-prune", out.name)
-                report["owned_image_tag_removed"] = True
+            if image is not None and not report.get("owned_image_tag_retained"):
+                named = engine.run("image", "inspect", "--format", "{{.Id}}", out.name, check=False)
+                if (
+                    named.returncode == 0
+                    and named.stdout.decode().strip() == image
+                    and not (
+                        engine.run(
+                            "ps", "--all", "--quiet", "--filter", "ancestor=" + image
+                        ).stdout.strip()
+                    )
+                ):
+                    engine.run("image", "rm", "--no-prune", out.name)
+                    report["owned_image_tag_removed"] = True
+                else:
+                    report["owned_image_tag_retained"] = True
         finally:
             save(result_path, report)
     report["passed"] = True
