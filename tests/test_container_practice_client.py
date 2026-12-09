@@ -27,7 +27,7 @@ import json, sys, time
 from pathlib import Path
 from types import SimpleNamespace
 sys.path.insert(0, sys.argv[1])
-from judge.container_journal import ContainerJournal
+from judge.container_journal import ContainerJournal, owner
 from judge.container_practice_state import LocalPracticeState, OPERATION
 from judge.container_practice_transport import PipeChannel
 from judge.gpu_device_lock import DeviceLock
@@ -40,8 +40,18 @@ identity = json.loads((root / 'journal/installation.json').read_text())
 class Engine:
     def verify(self): pass
     def run(self, *args, **kwargs):
-        assert args[0] == 'info'
-        return SimpleNamespace(returncode=0, stdout=identity['engine'].encode())
+        if args == ('info', '--format', '{{.ID}}'):
+            return SimpleNamespace(returncode=0, stdout=identity['engine'].encode())
+        operation = json.loads((root / 'journal' / OPERATION).read_text())
+        expected = {
+            'name=^/praximesh-gpu-container-' + owner(
+                identity, record['hello']['device'], operation['job'], operation['reservation'], purpose
+            )[:40] + '$'
+            for purpose in ('task', 'maintenance')
+        }
+        assert args[:5] == ('container', 'ls', '--all', '--no-trunc', '--filter')
+        assert len(args) == 7 and args[5] in expected and args[6] == '--quiet'
+        return SimpleNamespace(returncode=0, stdout=b'')
 with DeviceLock(root / 'locks', record['hello']['device']) as guard:
   with ContainerJournal(root / 'journal', guard, Engine()) as journal:
     with LocalPracticeState(journal) as state:

@@ -315,6 +315,10 @@ def observed_task(journal, request):  # noqa: F811
     service, state = intent(journal, purpose=getattr(request, "param", "task"))
     service.inspect()
     journal.update(service, "created")
+    state["State"].update(
+        Status="running", Running=True, Pid=1234, StartedAt="2026-10-31T00:00:00Z"
+    )
+    service.inspect()
     journal.update(service, "running")
     group = "0::/../docker-" + ID + ".scope"
     members = {
