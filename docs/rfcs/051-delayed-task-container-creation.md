@@ -1,6 +1,6 @@
 # RFC-051 Docker 创建响应超时后的任务容器恢复
 
-2026-12-09，提议中。适用于独立评测引擎上由受信控制器创建的任务容器。持久记录绑定设备、安装、任务预约、命令和镜像。[持久身份](../adr/040-durable-container-ownership.md) · [数据库恢复](../adr/042-container-recovery-database-fence.md)
+2026-12-09，已采纳为 [ADR-113](../adr/113-task-container-create-recovery.md)。适用于独立评测引擎上由受信控制器创建的任务容器。持久记录绑定设备、安装、任务预约、命令和镜像。[持久身份](../adr/040-durable-container-ownership.md) · [数据库恢复](../adr/042-container-recovery-database-fence.md)
 
 ## 现场记录
 

@@ -1,5 +1,9 @@
 # 变更记录
 
+## Docker 创建超时后的评测恢复 · 2026-12-09
+
+- 源码版在任务容器创建超时后保留原请求和预约。迟出现的容器会按原配置核对并通过完整 ID 清理。旧版的原始平台错误和归档可以保留并复查。[恢复说明](docs/deployment/compose-postgres.md#gpu-worker-recovery) · [实际容器和数据库检查](docs/adr/113-task-container-create-recovery.md)
+
 ## GPU 任务启动与就绪读取 · 2026-12-09
 
 - 源码版监督器在原五秒窗口内准备好完整状态，控制器可在 Docker 启动调用返回后读取原实例的就绪记录。此项已通过实际 CPU 监督容器的迟观察和迟启动对照。GPU 固定包的硬件结果按对应版本记录。[时限与实测](docs/adr/112-trusted-supervisor-readiness-observation.md) · [自部署制品](docs/acceptance-compose-postgres.md#current-package)

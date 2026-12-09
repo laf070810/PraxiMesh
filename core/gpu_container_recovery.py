@@ -5,7 +5,8 @@ import uuid
 from core import gpu_resources
 from core.gpu_control import bounded_database
 from core.gpu_identity import startup_identity
-from judge.container_journal import ContainerJournal
+from judge.container_create_recovery import legacy_unbound_archive, recover_archived_create
+from judge.container_journal import ContainerJournal, bound_record
 from judge.sandbox import SandboxUnavailable
 
 
@@ -32,11 +33,15 @@ class BoundContainerRecovery:
 
     def stop(self):
         self.unchanged()
+        if legacy_unbound_archive(self.record):
+            # This frozen phase never recorded an ID. Only the database-bound
+            # finish can identify a never-started object and retire it.
+            self.stopped = True
+            return None
         result = self.journal.stop()
         # stop() may fence an interrupted create by persisting its original ID.
         current = self.journal.load()
         if current != self.record:
-            changed = {"container_id", "started_at", "phase"}
             if (
                 self.record is None
                 or current is None
@@ -44,8 +49,7 @@ class BoundContainerRecovery:
                 or result is None
                 or current["container_id"] != result["container"]
                 or current["phase"] not in {"created", "running"}
-                or {k: v for k, v in self.record.items() if k not in changed}
-                != {k: v for k, v in current.items() if k not in changed}
+                or current != bound_record(self.record, result["container"], current["started_at"])
             ):
                 raise SandboxUnavailable("Container recovery record changed while stopping")
         self.record = current
@@ -78,7 +82,18 @@ class BoundContainerRecovery:
         on_tick()
         check_database()
         self.unchanged()
-        cleanup = self.journal.recover()
+        if self.record is None or legacy_unbound_archive(self.record):
+            cleanup = recover_archived_create(
+                self.journal,
+                self.record["job"] if self.record else job_id,
+                self.record["reservation"] if self.record else reservation_token,
+                on_tick,
+                lambda _record: check_database(),
+                active=self.record,
+                purposes=(self.record["purpose"],) if self.record else ("task",),
+            )
+        else:
+            cleanup = self.journal.recover()
         check_database()
         on_tick()
-        return {"had_record": self.record is not None, "cleanup": cleanup, "ready": False}
+        return {"had_record": cleanup is not None, "cleanup": cleanup, "ready": False}

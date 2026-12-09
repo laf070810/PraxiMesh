@@ -65,6 +65,7 @@ def stage_context(archive, out):
     (context / "judge").chmod(0o755)
     host_only = {
         "judge/container_service.py",
+        "judge/container_create.py",
         "judge/container_runtime_service.py",
         "judge/container_connection.py",
         "judge/container_journal.py",

@@ -21,7 +21,10 @@ from judge.gpu_probes import VECTOR_REFERENCE
 from judge.sandbox import SandboxUnavailable
 from scripts import build_container_compiler
 from scripts.container_runtime_acceptance import build_context
-from tests.test_container_journal import journal  # noqa: F401
+from tests.test_container_journal import (
+    journal,  # noqa: F401
+    legacy_intent,
+)
 from tests.test_container_supervision import IMAGE, snapshot
 
 
@@ -127,7 +130,7 @@ def test_new_compiler_image_retains_frozen_journal_cleanup(journal):  # noqa: F8
     service.image_env = []
     state = snapshot(service)
     state["Config"]["Labels"].update(service.required_image_labels())
-    service.record_intent(state["Config"]["Cmd"])
+    legacy_intent(service, state["Config"]["Cmd"])
     original = copy.deepcopy(journal.load())
     assert original["labels"][PREFIX + "runtime"] == compiler_digest()
     state["HostConfig"]["SecurityOpt"] = [

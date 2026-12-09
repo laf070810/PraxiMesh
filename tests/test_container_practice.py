@@ -27,7 +27,7 @@ from judge.sandbox import SandboxUnavailable
 from tests.test_container_adapter import configured as configured
 from tests.test_container_driver import bundle as bundle
 from tests.test_container_isolation import resource_report
-from tests.test_container_journal import Engine
+from tests.test_container_journal import Engine, legacy_intent
 from tests.test_container_kernel_checks import check_report
 from tests.test_container_lifecycle import cleanup
 from tests.test_container_lifecycle import report as fault_report
@@ -334,7 +334,7 @@ def local_intent(local, operation, *, purpose="task", job=None, command=None):
     value["HostConfig"].update(
         docker_resources(WORKLOAD_PROFILE), Devices=docker_devices(service.device_spec)
     )
-    service.record_intent(value["Config"]["Cmd"])
+    legacy_intent(service, value["Config"]["Cmd"])
     value["HostConfig"]["SecurityOpt"] = [
         "no-new-privileges",
         "seccomp=" + json.dumps(local.journal.load()["security"][1]),

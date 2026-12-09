@@ -7,6 +7,7 @@ from judge.container_connection import ContainerConnection
 from judge.container_contract import PYTHON, WORKLOAD_PROFILE, resource_limits
 from judge.container_devices import encoded_selection
 from judge.container_gpu import GPUContainerService, gpu_task_digest
+from judge.container_journal import resource_version
 from judge.container_kernel_protocol import (
     check_prepared,
     checked_completion,
@@ -59,7 +60,7 @@ class KernelTask:
         if (
             record["owner"] != self.service.owner
             or record["image"] != self.service.image
-            or record["version"] != 3
+            or resource_version(record) != 3
             or record["resource_profile"] != WORKLOAD_PROFILE
             or record["device_spec"] != self.service.device_spec
             or record["container_id"] != self.service.container_id

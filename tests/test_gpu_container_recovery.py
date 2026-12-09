@@ -50,12 +50,83 @@ def pending(guard, gpu_version, user, tmp_path, request, bundle):
                 journal, bundle[1], device_selection(guard), job.id, job.lease_token
             )
         else:
-            service, _state = intent(journal, job.id, job.lease_token)
+            service, _state = intent(journal, job.id, job.lease_token, legacy=True)
         yield journal, job, service, engine
 
 
 def finish(recovery, job):
     return recovery.finish(job_id=job.id, reservation_token=job.lease_token)
+
+
+@pytest.mark.parametrize(
+    "interruption", ["before-appearance", "after-identification", "after-removal"]
+)
+@pytest.mark.parametrize("legacy_stage", ["before-archive", "after-archive", "archived"])
+def test_archived_empty_id_recovers_only_original_late_create(
+    guard, gpu_version, user, tmp_path, monkeypatch, interruption, legacy_stage
+):
+    queued(user, gpu_version)
+    job = gpu_resources.claim(guard)
+    gpu_resources.quarantine(guard)
+    engine = Engine()
+    with ContainerJournal(tmp_path / "journal", guard, engine) as journal:
+        _service, state = intent(journal, job.id, job.lease_token, legacy=True)
+        original = {**journal.load(), "phase": "removed"}
+        history = f"{guard.device_uuid}.{original['arguments'][2]}.done.json"
+        journal.write(journal.filename, original)
+        archived_bytes = (journal.directory / journal.filename).read_bytes()
+        if legacy_stage != "before-archive":
+            journal.write(history, original, create=True)
+        if legacy_stage == "archived":
+            (journal.directory / journal.filename).unlink()
+        state["State"].update(
+            Status="created", Running=False, Pid=0, StartedAt="0001-01-01T00:00:00Z"
+        )
+        engine.state = None
+        recovery = BoundContainerRecovery(journal)
+        recovery.stop()
+        with pytest.raises(SandboxUnavailable, match="creation is unconfirmed"):
+            finish(recovery, job)
+        assert GPUDevice.objects.get(pk=guard.device_uuid).job_id == job.id
+        engine.state = state
+        evidence = history.removesuffix(".done.json") + ".late-create.json"
+        write = journal.write
+
+        def interrupt(name, value, **kwargs):
+            if name == evidence and interruption == "after-removal" and value["phase"] == "removed":
+                raise OSError("fixed interruption")
+            write(name, value, **kwargs)
+            if (
+                name == evidence
+                and interruption == "after-identification"
+                and value["phase"] == "identified"
+            ):
+                raise OSError("fixed interruption")
+
+        if interruption != "before-appearance":
+            monkeypatch.setattr(journal, "write", interrupt)
+            with pytest.raises(OSError, match="fixed interruption"):
+                finish(recovery, job)
+            assert journal.read(evidence)["container"] == state["Id"]
+            monkeypatch.setattr(journal, "write", write)
+        report = finish(recovery, job)
+        assert report["had_record"] and report["ready"] is False
+        assert report["cleanup"] == {
+            "container": state["Id"],
+            "removed": True,
+            "ready": False,
+            "history": history,
+        }
+        assert journal.read(evidence)["phase"] == "removed" and engine.state is None
+        assert (journal.directory / history).read_bytes() == archived_bytes
+        retry = BoundContainerRecovery(journal)
+        retry.stop()
+        assert finish(retry, job) == report
+        assert GPUDevice.objects.get(pk=guard.device_uuid).job_id == job.id
+        assert not any(
+            c[:2] in {("container", "start"), ("container", "kill"), ("container", "exec")}
+            for c in engine.calls
+        )
 
 
 @pytest.mark.parametrize("consumed", [False, True])

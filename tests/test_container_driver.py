@@ -26,7 +26,10 @@ from judge.driver_artifacts import (
 )
 from scripts import build_container_driver as builder
 from scripts.container_driver_acceptance import preserve_journal
-from tests.test_container_journal import journal  # noqa: F401
+from tests.test_container_journal import (
+    journal,  # noqa: F401
+    legacy_intent,
+)
 from tests.test_container_supervision import IMAGE, snapshot
 
 
@@ -157,7 +160,7 @@ def test_driver_identity_retains_existing_journal_recovery(bundle, journal):  # 
     service.image_env = []
     state = snapshot(service)
     state["Config"]["Labels"].update(labels)
-    service.record_intent(state["Config"]["Cmd"])
+    legacy_intent(service, state["Config"]["Cmd"])
     record = journal.load()
     state["HostConfig"]["SecurityOpt"] = [
         "no-new-privileges",

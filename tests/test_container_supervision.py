@@ -266,16 +266,23 @@ def test_first_read_after_timely_start_uses_original_lifetime(
     service.engine = SimpleNamespace(verify=lambda: None)
     arguments = []
     monkeypatch.setattr(service, "record_intent", arguments.extend)
-    monkeypatch.setattr(
-        service, "inspect", lambda: {"running": True} if service.container_id else None
-    )
+    started = False
+
+    def inspect():
+        if service.container_id:
+            return {"running": started, "status": "running" if started else "created"}
+        return None
+
+    monkeypatch.setattr(service, "inspect", inspect)
     observations = []
 
     def run(*args, **kwargs):
+        nonlocal started
         if args[:2] == ("container", "create"):
             return SimpleNamespace(stdout=ID.encode())
         if args[:2] == ("container", "start"):
             assert args[2] == ID and clock[0] < float(arguments[0])
+            started = True
             clock[0] += start_return
             return response({})
         assert args[:3] == ("container", "exec", ID)

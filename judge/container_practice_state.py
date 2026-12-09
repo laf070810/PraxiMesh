@@ -11,9 +11,10 @@ import uuid
 from copy import deepcopy
 
 from judge.container_contract import PYTHON, WORKLOAD_PROFILE
+from judge.container_create_recovery import legacy_unbound_archive, recover_archived_create
 from judge.container_devices import encoded_selection
 from judge.container_environment import validate_environment
-from judge.container_journal import ContainerJournal, private
+from judge.container_journal import ContainerJournal, private, resource_version
 from judge.gpu_execution_contract import canonical_digest
 from judge.gpu_session import decode_frame
 from judge.sandbox import SandboxUnavailable
@@ -215,10 +216,12 @@ class LocalPracticeState:
         if value is None or value["phase"] != "pending":
             require(record is None, "No local operation owns the original container")
             return {"status": "idle", "ready": False, "formal_result": False}
-        if record is not None:
+
+        def authorize(record):
+            self.assert_operation(value)
             environment = value["environment"]
             require(
-                record["version"] == 3
+                resource_version(record) == 3
                 and record["resource_profile"] == WORKLOAD_PROFILE
                 and record["purpose"] in {"maintenance", "task"}
                 and record["job"] == value["job"]
@@ -228,7 +231,20 @@ class LocalPracticeState:
                 and record["arguments"][4:] == [*KERNEL, encoded_selection(record["device_spec"])],
                 "The pending container does not belong to this local operation",
             )
-        cleanup = self.journal.recover() if record is not None else None
+
+        if record is None or legacy_unbound_archive(record):
+            cleanup = recover_archived_create(
+                self.journal,
+                value["job"],
+                value["reservation"],
+                self.check,
+                authorize,
+                active=record,
+                purposes=("task", "maintenance"),
+            )
+        else:
+            authorize(record)
+            cleanup = self.journal.recover()
         self.finish(value, recovered=True)
         return {"status": "recovered", "ready": False, "formal_result": False, "cleanup": cleanup}
 

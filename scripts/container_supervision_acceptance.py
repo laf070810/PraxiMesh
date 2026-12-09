@@ -204,6 +204,7 @@ def main():
                 "judge/container_contract.py",
                 "judge/container_entry.py",
                 "judge/container_service.py",
+                "judge/container_create.py",
                 "judge/gpu_device_lock.py",
                 "judge/gpu_command.py",
                 "scripts/container_supervision_fixture.py",

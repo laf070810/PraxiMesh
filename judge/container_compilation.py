@@ -15,7 +15,7 @@ from judge.container_compile_protocol import (
 from judge.container_compiler import CompilerContainerService, compiler_digest
 from judge.container_connection import ContainerConnection
 from judge.container_contract import PYTHON, WORKLOAD_PROFILE, resource_limits
-from judge.container_journal import ContainerJournal
+from judge.container_journal import ContainerJournal, resource_version
 from judge.sandbox import SandboxUnavailable
 
 GUEST_CLEANUP = [{"id": "compiler", "stopped": True, "removed": True}]
@@ -91,7 +91,7 @@ class CompilationTask:
         if (
             record["owner"] != self.service.owner
             or record["image"] != self.service.image
-            or record["version"] != 2
+            or resource_version(record) != 2
             or record["resource_profile"] != WORKLOAD_PROFILE
             or record["container_id"] != self.service.container_id
         ):

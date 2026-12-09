@@ -9,11 +9,31 @@ from types import SimpleNamespace
 import pytest
 
 from judge import container_journal
+from judge.container_create_recovery import recover_archived_create
 from judge.container_journal import ContainerJournal, PersistentRuntimeService, RecoveryContainer
 from judge.container_service import PREFIX, digest
 from judge.gpu_device_lock import DeviceLock
 from judge.sandbox import SandboxUnavailable
 from tests.test_container_supervision import ID, IMAGE, snapshot
+
+REQUEST = {
+    "boot": "3b35f46a-8c69-42a7-b0d0-690e04e6f745",
+    "pid_namespace": [4, 11],
+    "socket": [7, 19],
+    "client": [124, 300],
+    "daemon": [120, 220],
+}
+
+
+def legacy_intent(service, arguments):
+    """Reconstruct the original v1, v2 or v3 pre-ID wire record for upgrade tests."""
+    service.record_intent(arguments)
+    journal = service.journal
+    record = journal.load()
+    assert record.pop("create_request") is None and record["version"] == 4
+    record["version"] = record.pop("resource_version")
+    record["phase"] = "intent"
+    journal.write(journal.filename, record)
 
 
 class Engine:
@@ -54,7 +74,7 @@ def journal(tmp_path):
             yield value
 
 
-def intent(journal, job_id=None, reservation_token=None, *, purpose="task"):
+def intent(journal, job_id=None, reservation_token=None, *, purpose="task", legacy=False):
     service = PersistentRuntimeService(
         journal,
         job_id or uuid.uuid4(),
@@ -65,7 +85,14 @@ def intent(journal, job_id=None, reservation_token=None, *, purpose="task"):
     service.image_env = []
     state = snapshot(service)
     state["Config"]["Labels"].update(service.required_image_labels())
-    service.record_intent(state["Config"]["Cmd"])
+    if legacy:
+        legacy_intent(service, state["Config"]["Cmd"])
+    else:
+        service.record_intent(state["Config"]["Cmd"])
+        service.record_create_request(REQUEST)
+        state["State"].update(
+            Status="created", Running=False, Pid=0, StartedAt="0001-01-01T00:00:00Z"
+        )
     state["HostConfig"]["SecurityOpt"] = [
         "no-new-privileges",
         "seccomp=" + json.dumps(journal.load()["security"][1]),
@@ -218,8 +245,135 @@ def test_unrecovered_intent_prevents_another_launch(journal):
         journal.begin(service, state["Config"]["Cmd"])
 
 
-def test_recovery_binds_lost_create_before_kill_and_archives_after_removal(journal):
+def test_late_create_retains_intent_until_full_id_can_be_saved(journal, monkeypatch):
+    service, state = intent(journal)
+    journal.engine.state = None
+    original = journal.load()
+    monkeypatch.setattr(
+        journal.engine, "create_request_ended", lambda request: False, raising=False
+    )
+    with pytest.raises(SandboxUnavailable, match="creation is unconfirmed"):
+        journal.recover()
+    assert journal.load() == original and not list(journal.directory.glob("*.done.json"))
+    with pytest.raises(SandboxUnavailable, match="previous device"):
+        journal.begin(service, state["Config"]["Cmd"])
+    journal.engine.state = state
+    run = journal.engine.run
+
+    def observe(*args, **kwargs):
+        if args[:2] in {("container", "kill"), ("container", "rm")}:
+            assert args[-1] == ID and journal.read(journal.filename)["container_id"] == ID
+        return run(*args, **kwargs)
+
+    monkeypatch.setattr(journal.engine, "run", observe)
+    proof = journal.recover()
+    assert proof["container"] == ID and journal.read(proof["history"])["container_id"] == ID
+    assert journal.load() is None and journal.engine.state is None
+
+
+def test_prepared_but_unissued_request_can_be_archived_without_an_id(journal):
+    service = PersistentRuntimeService(journal, uuid.uuid4(), uuid.uuid4(), image=IMAGE)
+    service.image_env = []
+    service.record_intent(snapshot(service)["Config"]["Cmd"])
+    original = journal.load()
+    assert original["phase"] == "prepared" and original["create_request"] is None
+    revoke = service.record_create_request(REQUEST)
+    assert journal.load()["phase"] == "creating"
+    revoke()
+    assert journal.load() == original
+    result = journal.recover()
+    assert result["container"] is None
+    assert journal.read(result["history"]) == {**original, "phase": "removed"}
+
+
+def test_observe_again_after_old_daemon_and_client_are_proven_gone(journal, monkeypatch):
     _service, state = intent(journal)
+    journal.engine.state = None
+
+    def ended(request):
+        assert request == REQUEST
+        journal.engine.state = state
+        return True
+
+    monkeypatch.setattr(journal.engine, "create_request_ended", ended, raising=False)
+    result = journal.recover()
+    assert result["container"] == ID and journal.read(result["history"])["container_id"] == ID
+
+
+def test_unknown_legacy_empty_intent_and_unexpected_started_object_are_retained(journal):
+    _service, state = intent(journal, legacy=True)
+    original = journal.load()
+    journal.engine.state = None
+    with pytest.raises(SandboxUnavailable, match="creation is unconfirmed"):
+        journal.recover()
+    assert journal.load() == original
+    pending = {
+        **original,
+        "version": 4,
+        "resource_version": original["version"],
+        "phase": "creating",
+        "create_request": REQUEST,
+    }
+    journal.write(journal.filename, pending)
+    journal.engine.state = state
+    with pytest.raises(SandboxUnavailable, match="unexpectedly started"):
+        journal.recover()
+    assert journal.load() == pending and state["State"]["Running"]
+
+
+@pytest.mark.parametrize(
+    "change", ["replacement", "started", "false-created", "evidence", "archive"]
+)
+def test_interrupted_legacy_repair_leaves_a_different_object_untouched(
+    journal, monkeypatch, change
+):
+    service, state = intent(journal, legacy=True)
+    original = {**journal.load(), "phase": "removed"}
+    history = f"{journal.guard.device_uuid}.{original['arguments'][2]}.done.json"
+    journal.write(history, original, create=True)
+    (journal.directory / journal.filename).unlink()
+    state["State"].update(Status="created", Running=False, Pid=0, StartedAt="0001-01-01T00:00:00Z")
+    side = history.removesuffix(".done.json") + ".late-create.json"
+    write = journal.write
+
+    def interrupt(name, value, **kwargs):
+        write(name, value, **kwargs)
+        if name == side:
+            raise OSError("fixed interruption after ID")
+
+    def recover():
+        return recover_archived_create(
+            journal, service.job_id, service.reservation_token, lambda: None, lambda _record: None
+        )
+
+    monkeypatch.setattr(journal, "write", interrupt)
+    with pytest.raises(OSError, match="after ID"):
+        recover()
+    monkeypatch.setattr(journal, "write", write)
+    if change == "replacement":
+        state["Id"] = "d" * 64
+    elif change == "started":
+        state["State"].update(
+            Status="running", Running=True, Pid=1234, StartedAt="2026-10-31T00:00:00Z"
+        )
+    elif change == "false-created":
+        state["State"]["StartedAt"] = "2026-10-31T00:00:00Z"
+    elif change == "evidence":
+        journal.write(side, {**journal.read(side), "archive_sha256": "e" * 64})
+    else:
+        journal.write(history, {**original, "image": "sha256:" + "f" * 64})
+    before = len(journal.engine.calls)
+    with pytest.raises(SandboxUnavailable):
+        recover()
+    assert journal.engine.state is state and journal.read(side)["phase"] == "identified"
+    assert not any(
+        c[:2] in {("container", "rm"), ("container", "kill"), ("container", "start")}
+        for c in journal.engine.calls[before:]
+    )
+
+
+def test_recovery_binds_lost_create_before_kill_and_archives_after_removal(journal):
+    _service, state = intent(journal, legacy=True)
     original_run = journal.engine.run
 
     def run(*args, **kwargs):
@@ -316,6 +470,9 @@ def test_replacement_or_config_drift_never_stops_a_container(journal, change):
     service, state = intent(journal)
     service.container_id = ID
     service.record_created()
+    state["State"].update(
+        Status="running", Running=True, Pid=1234, StartedAt="2026-10-31T00:00:00Z"
+    )
     service.started_at = state["State"]["StartedAt"]
     service.record_started({})
     if change == "id":

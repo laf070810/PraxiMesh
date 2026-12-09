@@ -143,6 +143,8 @@ sh "$SITE/compose.sh" logs --tail 50 gpu-worker
 sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 ```
 
+如果任务在 Docker 创建阶段遇到平台错误，先保留原安装目录、任务记录和设备预约。在含创建恢复修复的版本上，原 worker 会查找迟出现的任务容器，核对原命令与资源配置后按完整 ID 清理。任务仍未出现时，反复查询会保留这份预约。原运行用户、引擎、锁或挂载身份发生变化，需要按原安装记录核对。对应版本和实测条件见[创建请求恢复](../adr/113-task-container-create-recovery.md)。
+
 启动检查中的 `ProcessDisappeared` 若带有 `field=directory`，表示设备清单刚列出的 PID 在读取宿主进程目录时已经消失，worker 无法确认它属于哪项任务。本次启动会退出，`/health/` 中的 `gpu_evaluation` 继续显示 `unavailable`。这也可能发生在第一份提交之前，此时数据库可以同时显示零任务、零设备预约。先核对原容器和退出时间，用调度器分配记录及完整设备进程列表确认原卡已空闲，再启动原 worker。[共享节点的单卡检查](#slurm-gpu)
 
 设备管理库 NVML 与 `nvidia-smi` 的完整进程清单出现冲突时，worker 也会退出。先确认调度器未分配原卡，且两种物理查询均成功并显示空闲，再按下面的命令启动原 worker。[实际恢复记录](../acceptance-compose-postgres.md#unicode-editor-package)

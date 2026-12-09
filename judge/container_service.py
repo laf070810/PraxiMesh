@@ -13,6 +13,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 
+from judge import container_create
 from judge.container_contract import (
     ENTRY,
     MAX_SECONDS,
@@ -70,21 +71,37 @@ class LocalEngine:
             raise SandboxUnavailable("Docker socket changed; explicit recovery is required")
         self.identity = identity
 
-    def run(self, *args, on_tick=lambda: None, check=True):
+    def run(self, *args, on_tick=lambda: None, check=True, record_creation=None):
         self.check_socket()
         # Even docker create can otherwise inject configured proxy credentials.
         with tempfile.TemporaryDirectory(prefix="px-docker-client-") as config:
-            result = run_command(
-                ["docker", "--config", config, "--host", "unix://" + str(self.path), *args],
-                env={"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C.UTF-8"},
-                deadline=time.monotonic() + 4,
-                seconds=4,
-                on_tick=on_tick,
-                check=check,
-                max_output=256 * 1024,
-            )
+            env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LC_ALL": "C.UTF-8"}
+            deadline = time.monotonic() + 4
+            if record_creation is None:
+                result = run_command(
+                    ["docker", "--config", config, "--host", "unix://" + str(self.path), *args],
+                    env=env,
+                    deadline=deadline,
+                    seconds=4,
+                    on_tick=on_tick,
+                    check=check,
+                    max_output=256 * 1024,
+                )
+            else:
+                result = container_create.run_create(
+                    self,
+                    args,
+                    config=config,
+                    env=env,
+                    deadline=deadline,
+                    on_tick=on_tick,
+                    record=record_creation,
+                )
         self.check_socket()
         return result
+
+    def create_request_ended(self, request):
+        return container_create.request_ended(self, request)
 
     def verify(self):
         try:
@@ -106,6 +123,7 @@ class LocalEngine:
 
 class ContainerService:
     SCOPE = PROTOCOL
+    record_create_request = None
 
     def required_image_labels(self):
         return {PREFIX + "protocol": PROTOCOL}
@@ -307,6 +325,12 @@ class ContainerService:
             ):
                 raise ValueError
             started_at = state["StartedAt"]
+            if state["Status"] == "created" and (
+                state["ExitCode"] != 0
+                or state["OOMKilled"]
+                or not re.fullmatch(r"0001-01-01T00:00:00(?:\.0{1,9})?Z", started_at)
+            ):
+                raise ValueError
             if self.started_at is not None and started_at != self.started_at:
                 raise ValueError
             if state["Running"]:
@@ -405,6 +429,7 @@ class ContainerService:
                     self.image,
                     *arguments,
                     on_tick=on_tick,
+                    record_creation=self.record_create_request,
                 )
                 .stdout.decode()
                 .strip()
@@ -412,8 +437,10 @@ class ContainerService:
         if not HEX_ID.fullmatch(created):
             raise SandboxUnavailable("Container creation did not return an identity")
         self.container_id = created
-        self.inspect()
         self.record_created()
+        current = self.inspect()
+        if current is None or current["status"] != "created":
+            raise SandboxUnavailable("Created container could not be verified before startup")
         if time.monotonic() >= before:
             raise SandboxUnavailable("Container missed its startup window; recover it")
         self._run("container", "start", self.container_id, on_tick=on_tick)

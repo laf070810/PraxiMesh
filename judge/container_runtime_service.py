@@ -16,6 +16,7 @@ SOURCES = (
     "judge/container_contract.py",
     "judge/container_entry.py",
     "judge/container_service.py",
+    "judge/container_create.py",
     "judge/container_runtime_service.py",
     "judge/container_oci.py",
     "judge/container_resources.py",

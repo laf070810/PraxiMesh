@@ -22,7 +22,10 @@ from judge.container_oci import ContainerRuntime
 from judge.container_service import PREFIX, digest
 from judge.sandbox import SandboxUnavailable
 from tests.test_container_driver import bundle  # noqa: F401
-from tests.test_container_journal import journal  # noqa: F401
+from tests.test_container_journal import (
+    journal,  # noqa: F401
+    legacy_intent,
+)
 from tests.test_container_supervision import IMAGE, snapshot
 
 
@@ -61,7 +64,7 @@ def device_intent(record_store, manifest, selection, job_id=None, reservation=No
     state["HostConfig"].update(
         docker_resources(WORKLOAD_PROFILE), Devices=docker_devices(selection)
     )
-    service.record_intent(state["Config"]["Cmd"])
+    legacy_intent(service, state["Config"]["Cmd"])
     state["HostConfig"]["SecurityOpt"] = [
         "no-new-privileges",
         "seccomp=" + json.dumps(record_store.load()["security"][1]),

@@ -39,6 +39,8 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 
 R-09 的运维入口可以在现有 Web 数据库权限下读取 CPU/GPU 队列深度、等待时长、最近一小时平台故障率和保留预约。心跳时钟异常、暂停保留及原 CPU worker 恢复已在独立站点用真实 WASI 提交验证。[运维命令与时钟检查](deployment/operations.md#judge-metrics)。
 
+R-09 和 R-16 的源码版会保留仍可能生成任务容器的 Docker 创建请求。由冻结旧控制器生成的空 ID 归档，已在真实 PostgreSQL 和独立 Docker 引擎上验证迟出现容器的清理、原预约保留及重复恢复。该项使用固定 CPU 容器。单卡成绩仍按正式运行的版本记录。[容器创建与恢复](adr/113-task-container-create-recovery.md)
+
 当前源码还能按开始调用之前、之后及缺少记录三种情况统计平台故障。对单卡临时站点使用真实 Web 角色和只读 PostgreSQL 事务核对时，一条已开始调用的 CUDA 平台故障计入 `after_start`，原有成绩及预约仍由原 worker 的恢复流程管理。[故障指标说明](deployment/operations.md#judge-metrics)
 
 R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样例与评分条件，覆盖九种评测类型。项目、挑战及私有课程的中英文回归包括两个 CUDA 操作、新版发布后的归档阅读、撤回和课程成员权限。[工程项目说明](../projects/README.md)。

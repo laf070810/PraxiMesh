@@ -19,7 +19,10 @@ from judge.container_contract import (
 from judge.container_journal import RecoveryContainer
 from judge.container_service import PREFIX, digest
 from judge.sandbox import SandboxUnavailable
-from tests.test_container_journal import journal  # noqa: F401
+from tests.test_container_journal import (
+    journal,  # noqa: F401
+    legacy_intent,
+)
 from tests.test_container_supervision import IMAGE, snapshot
 
 
@@ -34,7 +37,7 @@ def intent(journal, profile):  # noqa: F811
     state["Config"]["Labels"].update(service.required_image_labels())
     state["Config"]["Labels"][PREFIX + "command"] = digest(args)
     state["HostConfig"].update(docker_resources(profile))
-    service.record_intent(args)
+    legacy_intent(service, args)
     state["HostConfig"]["SecurityOpt"] = [
         "no-new-privileges",
         "seccomp=" + json.dumps(journal.load()["security"][1]),

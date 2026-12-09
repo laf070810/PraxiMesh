@@ -22,7 +22,17 @@ class CommandFailure(SandboxUnavailable):
 
 
 def run_command(
-    command, *, env, deadline, on_tick, seconds=10, data=b"", max_output=MAX_OUTPUT, check=True
+    command,
+    *,
+    env,
+    deadline,
+    on_tick,
+    seconds=10,
+    data=b"",
+    max_output=MAX_OUTPUT,
+    check=True,
+    pass_fds=(),
+    on_spawn=None,
 ):
     if (
         not math.isfinite(seconds)
@@ -55,12 +65,15 @@ def run_command(
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            pass_fds=pass_fds,
         )
     except OSError:
         raise CommandFailure("Private runtime command could not start") from None
     output, errors = bytearray(), bytearray()
     sent = 0
     try:
+        if on_spawn is not None:
+            on_spawn(process.pid)
         with selectors.DefaultSelector() as selector:
             for stream, kind in ((process.stdout, "out"), (process.stderr, "err")):
                 os.set_blocking(stream.fileno(), False)

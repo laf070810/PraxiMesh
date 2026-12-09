@@ -19,6 +19,7 @@ from judge.container_contract import (
     WORKLOAD_PROFILE,
     resource_marker,
 )
+from judge.container_create import validate_request
 from judge.container_devices import docker_devices, validate_selection
 from judge.container_runtime_service import RuntimeContainerService, seccomp_profile
 from judge.container_service import HEX_ID, IMAGE_ID, PREFIX, ContainerService, digest
@@ -77,9 +78,40 @@ def private(info, *, directory=False):
         raise SandboxUnavailable("Container journal must be private and owned")
 
 
+def resource_version(record):
+    return record["resource_version"] if record["version"] == 4 else record["version"]
+
+
+def bound_record(record, container_id, started_at):
+    original = {k: v for k, v in record.items() if k not in {"resource_version", "create_request"}}
+    return {
+        **original,
+        "version": resource_version(record),
+        "phase": "running" if started_at else "created",
+        "container_id": container_id,
+        "started_at": started_at,
+    }
+
+
 def validate_record(record, identity, device):
     """Check original task identity without executing or adopting its image."""
     try:
+        if type(record["version"]) is int and record["version"] == 4:
+            if (
+                type(record["resource_version"]) is not int
+                or record["resource_version"] not in {1, 2, 3}
+                or record["phase"] not in {"prepared", "creating", "removed"}
+                or record["container_id"] is not None
+                or record["started_at"] is not None
+                or (record["phase"] == "prepared" and record["create_request"] is not None)
+                or (record["phase"] == "creating" and record["create_request"] is None)
+            ):
+                raise ValueError
+            if record["create_request"] is not None:
+                validate_request(record["create_request"])
+            original = bound_record(record, None, None)
+            validate_record({**original, "phase": "intent"}, identity, device)
+            return record
         args = record["arguments"]
         job, reservation = uuid.UUID(record["job"]), uuid.UUID(record["reservation"])
         expected_owner = owner(identity, device, job, reservation, record["purpose"])
@@ -273,7 +305,7 @@ class ContainerJournal:
         finally:
             self.publication_thread.release()
 
-    def write(self, name, value, *, create=False):
+    def write(self, name, value, *, create=False, expected=None):
         self.check()
         if not re.fullmatch("[A-Za-z0-9][A-Za-z0-9._-]{0,159}", name):
             raise ValueError("A fixed journal basename is required")
@@ -295,6 +327,8 @@ class ContainerJournal:
                 os.fsync(target.fileno())
             self.check()
             with self.publication():
+                if expected is not None and self.read(name) != expected:
+                    raise SandboxUnavailable("Original container record changed during publication")
                 if create:
                     try:
                         os.stat(name, dir_fd=self.fd, follow_symlinks=False)
@@ -350,21 +384,60 @@ class ContainerJournal:
             ):
                 raise SandboxUnavailable("Device task does not match its lock or total budget")
             record.update(version=3, device_spec=selection)
-        self.write(self.filename, record, create=True)
+        self.write(
+            self.filename,
+            {
+                **record,
+                "version": 4,
+                "resource_version": record["version"],
+                "phase": "prepared",
+                "create_request": None,
+            },
+            create=True,
+        )
+
+    def dispatch(self, service, request):
+        validate_request(request)
+        record = self.load()
+        if (
+            record is None
+            or record["phase"] != "prepared"
+            or record["owner"] != service.owner
+            or record["arguments"][2] != service.creation_nonce
+        ):
+            raise SandboxUnavailable("Original prepared container is missing")
+        issuing = {**record, "phase": "creating", "create_request": request}
+        self.write(self.filename, issuing, expected=record)
+
+        def revoke_unsent():
+            # Called only while no permission byte has entered the private pipe.
+            self.write(self.filename, record, expected=issuing)
+
+        return revoke_unsent
 
     def update(self, service, phase):
         record = self.load()
-        if record is None or record["owner"] != service.owner:
+        if (
+            record is None
+            or record["owner"] != service.owner
+            or record["arguments"][2] != service.creation_nonce
+        ):
             raise SandboxUnavailable("Original container intent is missing")
-        expected = "intent" if phase == "created" else "created"
+        expected = "creating" if phase == "created" else "created"
         if phase not in {"created", "running"} or record["phase"] != expected:
             raise SandboxUnavailable("Unexpected durable container transition")
-        record.update(
-            phase=phase,
-            container_id=service.container_id,
-            started_at=service.started_at if phase == "running" else None,
+        if not HEX_ID.fullmatch(service.container_id or "") or (
+            phase == "running"
+            and (record["container_id"] != service.container_id or not service.started_at)
+        ):
+            raise SandboxUnavailable("Original container instance changed")
+        self.write(
+            self.filename,
+            bound_record(
+                record, service.container_id, service.started_at if phase == "running" else None
+            ),
+            expected=record,
         )
-        self.write(self.filename, record)
 
     def _stop_original(self):
         record = self.load()
@@ -372,15 +445,26 @@ class ContainerJournal:
             return None
         service = RecoveryContainer(self, record)
         state = service.inspect()
-        if state is not None and record["container_id"] is None:
+        if record["container_id"] is None:
+            if record["phase"] == "creating" and state is None:
+                if not self.engine.create_request_ended(record["create_request"]):
+                    raise SandboxUnavailable(
+                        "Docker container creation is unconfirmed; retain the original request"
+                    )
+                # Observe again after both original processes and the endpoint have ended.
+                state = service.inspect()
+            elif record["version"] != 4 and state is None:
+                raise SandboxUnavailable("Legacy Docker container creation is unconfirmed")
+            if state is None:
+                # No full ID can be stopped or removed. A later lookup must never
+                # turn a previously empty observation into authority over a name.
+                return record, None
+            if record["phase"] not in {"intent", "creating"}:
+                raise SandboxUnavailable("Unexpected container for an unissued or archived request")
             # Fence a create whose CLI never returned before any destructive action.
-            record = {
-                **record,
-                "container_id": service.container_id,
-                "started_at": service.started_at,
-                "phase": "running" if state["running"] else "created",
-            }
-            self.write(self.filename, record)
+            original = record
+            record = bound_record(original, service.container_id, service.started_at)
+            self.write(self.filename, record, expected=original)
         service.stop()
         return record, service
 
@@ -389,18 +473,19 @@ class ContainerJournal:
         stopped = self._stop_original()
         if stopped is None:
             return None
-        _record, service = stopped
-        return {"container": service.container_id, "stopped": True, "ready": False}
+        record, _service = stopped
+        return {"container": record["container_id"], "stopped": True, "ready": False}
 
     def recover(self):
         stopped = self._stop_original()
         if stopped is None:
             return None
         record, service = stopped
-        service.remove()
+        if service is not None:
+            service.remove()
         # No new execution or claimed device recovery: only this container is gone.
         removed = {**record, "phase": "removed"}
-        self.write(self.filename, removed)
+        self.write(self.filename, removed, expected=record)
         history = self.guard.device_uuid + "." + record["arguments"][2] + ".done.json"
         old = self.read(history)
         if old is not None and old != removed:
@@ -413,7 +498,7 @@ class ContainerJournal:
         os.unlink(self.filename, dir_fd=self.fd)
         os.fsync(self.fd)
         return {
-            "container": service.container_id,
+            "container": record["container_id"],
             "removed": True,
             "ready": False,
             "history": history,
@@ -471,6 +556,7 @@ class PersistentRuntimeService(RuntimeContainerService):
         resource_profile=SUPERVISION_PROFILE,
     ):
         self.journal, self.purpose = journal, purpose
+        self.creation_nonce = None
         journal.check_engine()
         super().__init__(
             journal.guard,
@@ -488,6 +574,10 @@ class PersistentRuntimeService(RuntimeContainerService):
 
     def record_intent(self, arguments):
         self.journal.begin(self, arguments)
+        self.creation_nonce = arguments[2]
+
+    def record_create_request(self, request):
+        return self.journal.dispatch(self, request)
 
     def journal_device_spec(self):
         return None
@@ -502,8 +592,9 @@ class PersistentRuntimeService(RuntimeContainerService):
 class RecoveryContainer(ContainerService):
     """Stop/remove with the saved version's budget; never starts or attaches."""
 
-    def __init__(self, journal, record):
+    def __init__(self, journal, record, *, unstarted_only=False):
         self.journal, self.record = journal, record
+        self.unstarted_only = unstarted_only or record["phase"] in {"prepared", "creating"}
         super().__init__(
             journal.guard,
             record["job"],
@@ -524,7 +615,7 @@ class RecoveryContainer(ContainerService):
         return self.record["labels"]
 
     def valid_devices(self, value):
-        if self.record["version"] == 3:
+        if resource_version(self.record) == 3:
             return value == docker_devices(self.record["device_spec"])
         return super().valid_devices(value)
 
@@ -544,6 +635,8 @@ class RecoveryContainer(ContainerService):
         state = super().inspect()
         if state is not None and state["arguments"] != self.record["arguments"]:
             raise SandboxUnavailable("Container does not match the durable startup intent")
+        if state is not None and self.unstarted_only and state["status"] != "created":
+            raise SandboxUnavailable("An unacknowledged container was unexpectedly started")
         return state
 
     def start(self, *_args, **_kwargs):
