@@ -42,6 +42,7 @@ def main():
     engine = LocalEngine(options.docker_socket)
     engine.verify()
     output = ROOT / "test-results" / ("px-container-database-" + uuid.uuid4().hex[:12])
+    output.parent.mkdir(mode=0o700, exist_ok=True)
     output.mkdir(mode=0o700)
     probes = output / "scenarios"
     probes.mkdir(mode=0o700)

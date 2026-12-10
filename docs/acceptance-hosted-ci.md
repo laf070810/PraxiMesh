@@ -21,6 +21,10 @@
 
 同一应用提交在自部署验收机上的 SQLite 回归通过 4,678 项，按环境跳过 220 项。PostgreSQL 使用真实 WASI 运行包，通过 140 项启动检查后按七组执行，通过 4,878 项，按环境跳过 20 项。两套均收集 4,898 项。
 
+PostgreSQL 回归中跳过的 20 项随后在各自所需的环境中通过。18 项用真实 PostgreSQL 与固定 CPU 容器验证中断、预约保留和清理，两种资源配置各 9 项。该专项共通过 211 项，使用了与原镜像 ID 核对一致的本地基础镜像。另两项分别使用固定版本 Caddy 和 SQLite 连接。[数据库预约恢复检查](deployment/gpu.md#container-database)
+
+维护脚本提交 `35f81ba` 在同一验收机上用一次 pytest 运行完成 PostgreSQL 与真实 WASI 回归，耗时 39 分 30 秒，通过 4,878 项，跳过 20 项。将整套测试时限设为 1 秒时，脚本返回 124，专用数据库容器与卷均已清理。[整套测试的时限](deployment/production.md#database-validation)
+
 ## 开发依赖审计
 
 12 月 9 日，提交 `0f7277e` 和 `b2f633c` 的应用工作流在 `pip-audit` 步骤返回 1。用同一份锁文件新建开发环境后，审计对 `filelock 4.2.4` 报告了 30 条公告。它由 `pip-audit` 的 CacheControl 文件缓存引入。将这个锁定项更新到 4.4.1 后，开发环境的 50 个包和包含评测、浏览器工具的 54 个包分别通过审计。两份 Docker 运行依赖的导出文件均与此前逐字节一致。新锁文件会改变评测策略摘要，采用它的发布包需要重新生成启动回执。[应用检查 0f7277e](https://github.com/laf070810/PraxiMesh/actions/runs/48228582315) · [应用检查 b2f633c](https://github.com/laf070810/PraxiMesh/actions/runs/48231731002) · [filelock 4.4.1](https://pypi.org/project/filelock/4.4.1/)
