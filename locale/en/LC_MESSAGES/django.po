@@ -2488,7 +2488,7 @@ msgstr "Reset"
 
 #, python-format
 msgid "找到 %(value1)s 道练习"
-msgstr "%(value1)s exercises found"
+msgstr "Matching exercises (%(value1)s)"
 
 msgid "公开成绩榜单"
 msgstr "Public results leaderboard"
