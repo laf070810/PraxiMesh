@@ -1,11 +1,13 @@
 import json
 import re
+from unittest.mock import Mock
 
 import pytest
 from django.contrib.auth.hashers import check_password
 from django.test import Client
 from django.urls import reverse
 
+from core import limits
 from core.models import AccountProfile, Draft, ProblemVersion, Submission
 
 
@@ -182,7 +184,23 @@ def test_registration_can_be_closed(db, settings, client):
     assert client.post("/accounts/register/").status_code == 403
 
 
-def test_rate_limit_shared_by_account(db, client):
+@pytest.fixture
+def rate_window_clock(monkeypatch):
+    """Keep requests in one quota window while real password checks run."""
+    clock = Mock(spec_set=["time"])
+    clock.time.return_value = limits.time.time()
+    monkeypatch.setattr(limits, "time", clock)
+    return clock.time
+
+
+def test_rate_limit_renews_at_the_next_window(db, rate_window_clock):
+    rate_window_clock.side_effect = [59.9, 59.9, 60.0]
+    assert limits.consume("test-window", "learner", limit=1, seconds=60)
+    assert not limits.consume("test-window", "learner", limit=1, seconds=60)
+    assert limits.consume("test-window", "learner", limit=1, seconds=60)
+
+
+def test_rate_limit_shared_by_account(db, client, rate_window_clock):
     for _ in range(15):
         client.post("/accounts/login/", {"username": "target", "password": "bad"})
     assert (
@@ -194,7 +212,9 @@ def test_rate_limit_shared_by_account(db, client):
 
 
 @pytest.mark.parametrize("username", ["  learner  ", "ｌｅａｒｎｅｒ"])
-def test_equivalent_login_names_cannot_bypass_account_quota(user, client, username):
+def test_equivalent_login_names_cannot_bypass_account_quota(
+    user, client, username, rate_window_clock
+):
     for index in range(15):
         assert (
             client.post(
