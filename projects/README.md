@@ -58,7 +58,8 @@ site, imports the reviewed sensor analysis project and runs a real worker.
 .venv/bin/python scripts/browser_acceptance.py --project
 ```
 
-The learner submits the final report first, then follows each component's link
+The learner submits the final report first, then opens the project revision
+from the completed-stage filter in Practice and follows each component's link
 to its pinned exercise. The check reads back the private grade linked on each
 stage card as progress advances from 1/4 to 4/4. A public Run, an incorrect
 submission and a second correct submission for the same stage leave the count

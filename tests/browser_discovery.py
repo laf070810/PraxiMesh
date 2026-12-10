@@ -1,5 +1,6 @@
 """Guest discovery through the public Learn and Practice forms, with JavaScript disabled."""
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,59 @@ from urllib.parse import parse_qs, urlsplit
 from browser_community import launch_arguments
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
+
+
+def switch_language(page, language):
+    switch = page.locator("form:has(#language-select)")
+    switch.get_by_role("combobox").select_option(language)
+    switch.get_by_role("button").click()
+    expect(page.locator("html")).to_have_attribute("lang", language)
+
+
+def project_stages(page, base, language, width, artifacts):
+    page.goto(base + "/practice/")
+    form = page.locator("form.filters")
+    projects = form.locator('select[name="project"]')
+    projects.select_option("*")
+    form.get_by_role("searchbox").press("Enter")
+    rows = page.locator("a.problem-row")
+    expect(rows).to_have_count(4)
+    links = sorted(rows.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))"))
+    assert links == [
+        "/problems/population-stats/",
+        "/problems/range-sums/",
+        "/problems/sensor-analysis-report/",
+        "/problems/trapezoid-samples/",
+    ]
+    projects.select_option("sensor-analysis")
+    form.locator('select[name="evaluator"]').select_option("python-stdio-v1")
+    form.get_by_role("button").click()
+    expect(rows).to_have_count(1)
+    expect(rows).to_have_attribute("href", "/problems/sensor-analysis-report/")
+    other = "en" if language == "zh-hans" else "zh-hans"
+    switch_language(page, other)
+    expect(projects).to_have_value("sensor-analysis")
+    expect(form.locator('select[name="evaluator"]')).to_have_value("python-stdio-v1")
+    expect(rows).to_have_attribute("href", "/problems/sensor-analysis-report/")
+    if other == "en":
+        expect(projects.locator("option:checked")).to_contain_text("Chinese original")
+    link = page.get_by_role(
+        "link", name="View the full project" if other == "en" else "查看完整项目"
+    )
+    revision = "/projects/sensor-analysis/revisions/1/"
+    expect(link).to_have_attribute("href", revision)
+    assert page.locator("body").evaluate("(e) => e.scrollWidth <= innerWidth")
+    if width == 320:
+        assert (
+            abs(projects.bounding_box()["x"] - form.get_by_role("searchbox").bounding_box()["x"])
+            <= 1
+        )
+    page.screenshot(path=str(artifacts / f"project-filter-{other}-{width}.png"), full_page=True)
+    link.click()
+    page.locator(f'main a[href="{revision}stages/report/"]').click()
+    expect(page.locator('main a[href="/problems/sensor-analysis-report/"]')).to_be_visible()
+    switch_language(page, language)
+    return links
 
 
 def journey(page, base, language, width, artifacts):
@@ -55,16 +109,16 @@ def journey(page, base, language, width, artifacts):
     form.get_by_role("searchbox").press("Enter")
     expect(page.locator("a.problem-row")).to_have_count(1)
     expect(page.locator("a.problem-row")).to_have_attribute("href", "/problems/transpose/")
-    switch = page.locator("form:has(#language-select)")
     other = "en" if language == "zh-hans" else "zh-hans"
-    switch.get_by_role("combobox").select_option(other)
-    switch.get_by_role("button").click()
-    expect(page.locator("html")).to_have_attribute("lang", other)
+    switch_language(page, other)
     expect(form.locator('[name="tag"]')).to_have_value(tag)
     expect(page.locator("a.problem-row")).to_have_attribute("href", "/problems/transpose/")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project-filter", action="store_true")
+    options = parser.parse_args()
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
     artifacts.mkdir(parents=True, exist_ok=True)
@@ -83,8 +137,14 @@ def main():
                         java_script_enabled=False,
                         viewport={"width": width, "height": 900},
                     ) as context:
-                        journey(context.new_page(), base, language, width, artifacts)
-                        result["checks"].append({"language": language, "width": width})
+                        page = context.new_page()
+                        check = {"language": language, "width": width}
+                        if options.project_filter:
+                            check["project_stages"] = project_stages(
+                                page, base, language, width, artifacts
+                            )
+                        journey(page, base, language, width, artifacts)
+                        result["checks"].append(check)
             result["passed"] = True
         finally:
             browser.close()

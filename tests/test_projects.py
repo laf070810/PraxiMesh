@@ -108,6 +108,112 @@ def next_problem_revision(version):
     return item
 
 
+def test_practice_filters_shared_project_stages_without_duplicating_cards(
+    project_package, published, client
+):
+    other = copy.deepcopy(project_package)
+    other_plan = other["projects"][0]
+    other_plan.update(id="second-project", title="Second project")
+    additional = current("sum-positive")
+    other_plan["stages"][0].update(
+        problem=additional.problem_id,
+        problem_revision=additional.revision,
+        problem_digest=additional.digest,
+    )
+    import_package(other)
+
+    def results(**filters):
+        response = client.get(reverse("practice"), filters)
+        assert response.status_code == 200
+        return [card["id"] for card in response.context["page"]]
+
+    shared = {"range-sums", "trapezoid-samples"}
+    original = {"population-stats", *shared}
+    assert set(results(project=published.pk)) == original
+    assert set(results(project=other_plan["id"])) == {additional.problem_id, *shared}
+    any_project = results(project="*")
+    assert len(any_project) == 4 and set(any_project) == original | {additional.problem_id}
+    assert results(project=published.pk, q="population-stats", language="python") == [
+        "population-stats"
+    ]
+    assert results(project=published.pk, evaluator="javascript-function-v1") == []
+    assert results(project="missing-project") == []
+
+
+def test_practice_project_choices_use_only_visible_current_bindings(
+    project_package, published, client
+):
+    def selected():
+        response = client.get(reverse("practice"), {"project": published.pk})
+        assert response.status_code == 200
+        return response, {card["id"] for card in response.context["page"]}
+
+    newer = next_problem_revision(current("population-stats"))
+    response, cards = selected()
+    assert "population-stats" not in cards
+    assert url("revision", published.pk, 1) in response.content.decode()
+    archived = client.get(url("stage", published.pk, 1, "stage-0"))
+    assert archived.status_code == 200 and archived.context["stage"]["archived"]
+
+    plan = project_package["projects"][0]
+    plan.update(revision=2, title="Revised project")
+    plan["stages"][0].update(problem_revision=newer.revision, problem_digest=newer.digest)
+    import_package(project_package)
+    response, cards = selected()
+    assert "population-stats" in cards
+    assert url("revision", published.pk, 2) in response.content.decode()
+    assert "Revised project" in response.content.decode()
+    assert "Reviewed test project" not in response.content.decode()
+    Problem.objects.filter(pk="range-sums").update(published=False)
+    assert "range-sums" not in selected()[1]
+
+    call_command("project_withdraw", published.pk, stdout=io.StringIO())
+    response, cards = selected()
+    assert not cards and b'name="project"' not in response.content
+    assert b"Revised project" not in response.content
+    assert client.get(reverse("practice")).context["page"].paginator.count > 0
+
+
+def test_project_filter_paginates_and_keeps_learner_state_private(
+    project_package, logged_client, user, other_user
+):
+    versions = [
+        problem.current
+        for problem in Problem.objects.select_related("current").order_by("pk")
+        if problem.current.data["evaluator"] == "python-function-v1"
+    ][:13]
+    plan = project_package["projects"][0]
+    stage = plan["stages"][0]
+    plan["stages"] = [
+        dict(
+            stage,
+            id=f"part-{index}",
+            problem=version.problem_id,
+            problem_revision=version.revision,
+            problem_digest=version.digest,
+            recommended=[f"part-{index - 1}"] if index else [],
+            final=index == len(versions) - 1,
+        )
+        for index, version in enumerate(versions)
+    ]
+    import_package(project_package)
+    filters = {"project": plan["id"], "language": "python"}
+    response = logged_client.get(reverse("practice"), filters)
+    page = response.context["page"]
+    assert page.paginator.count == 13 and len(page) == 12
+    assert f"?{response.context['params']}&page=2" in unescape(response.content.decode())
+    last = logged_client.get(reverse("practice"), {**filters, "page": 2}).context["page"]
+    assert len(last) == 1 and {p["version_id"] for p in [*page, *last]} == {v.pk for v in versions}
+
+    record(user, versions[0])
+    filters["state"] = "completed"
+    assert [
+        p["version_id"] for p in logged_client.get(reverse("practice"), filters).context["page"]
+    ] == [versions[0].pk]
+    logged_client.force_login(other_user)
+    assert not logged_client.get(reverse("practice"), filters).context["page"].object_list
+
+
 def test_owner_import_check_then_publish_is_idempotent_and_preserves_pins(
     project_package, tmp_path
 ):

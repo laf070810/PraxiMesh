@@ -49,6 +49,7 @@ from localization.presentation import localized_problem as public_problem
 from organizations.export import export_user_data as export_organizations
 from practice_api.models import AccessToken
 from practice_api.services import export_user_data as export_practice_api
+from projects.presentation import filter_practice_projects
 from showcase.services import SharingError, result_metrics
 from showcase.services import export_user_data as export_showcase
 
@@ -243,6 +244,10 @@ def practice(request):
         "has_gpu": any(card["resource_kind"] == "gpu" for card in cards),
         "tag_choices": sorted(tag_choices, key=lambda name: (name.casefold(), name)),
     }
+    project = request.GET.get("project", "")
+    cards, projects = filter_practice_projects(cards, project)
+    options["project_choices"] = projects.values()
+    options["selected_project"] = projects.get(project)
     cards = filter_resources(cards, request.GET)
     if tag:
         cards = [card for card in cards if tag in card["search_tags"]]

@@ -426,6 +426,11 @@ def main():
                 arguments = [sys.executable, f"tests/{script}.py"]
                 if script == "browser_i18n" and "content/en-paths.json" in manifest["source_files"]:
                     arguments.append("--complete-catalog")
+                if (
+                    script == "browser_discovery"
+                    and "templates/projects/practice_filter.html" in manifest["source_files"]
+                ):
+                    arguments.append("--project-filter")
                 subprocess.run(
                     arguments,
                     cwd=ROOT,

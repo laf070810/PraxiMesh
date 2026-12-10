@@ -213,7 +213,12 @@ def main():
                     raise RuntimeError("Application or real judge did not become ready.")
                 if options.judge:
                     if options.project:
-                        run("tests/browser_practice.py", "--complete-project", timeout=300)
+                        run(
+                            "tests/browser_practice.py",
+                            "--complete-project",
+                            "--project-filter",
+                            timeout=300,
+                        )
                         return
                     identity = json.loads(Path(env["JUDGE_RECEIPT"]).read_text())["identity"]
                     if options.numpy and not identity.get("numpy"):
@@ -228,7 +233,7 @@ def main():
                     run("tests/browser_gpu_results.py", timeout=300)
                     return
                 run("tests/browser_editor.py", "--reviewed-catalog", timeout=300)
-                run("tests/browser_discovery.py", timeout=120)
+                run("tests/browser_discovery.py", "--project-filter", timeout=120)
                 if options.interface:
                     return
                 run("tests/browser_smoke.py", timeout=300)

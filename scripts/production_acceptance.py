@@ -50,7 +50,7 @@ from scripts.release import NUMERICAL_CPU_STARTUP_SECONDS  # noqa: E402
 POSTGRES = (
     "postgres:17-alpine@sha256:e4cb93687b062cd25a0e8f672d85a7708235009d70d31f8a7698d9370092a9c4"
 )
-READ_SAMPLES = 120
+READ_SAMPLES = 160
 READ_CONCURRENCY = 8
 JOB_SAMPLES = 6
 
@@ -395,17 +395,24 @@ def transport_checks(base, http_port, backend_port, context):
 
 
 def browse(base, context):
-    paths = ["/", "/practice/", "/learn/python-to-numerical/"]
+    project = "/practice/?project=sensor-analysis&evaluator=python-stdio-v1"
+    paths = ["/", "/practice/", "/learn/python-to-numerical/", project]
 
     def one(index):
+        path = paths[index % len(paths)]
         begin = time.monotonic()
-        assert Client(base, context).request(paths[index % len(paths)])[0] == 200
+        status, _, body = Client(base, context).request(path)
+        assert status == 200
+        if path == project:
+            assert body.count(b'class="problem-row"') == 1
+            assert b'href="/problems/sensor-analysis-report/"' in body
         return time.monotonic() - begin
 
     begin = time.monotonic()
     with ThreadPoolExecutor(max_workers=READ_CONCURRENCY) as pool:
         timings = list(pool.map(one, range(READ_SAMPLES)))
     duration = time.monotonic() - begin
+    project_timings = timings[paths.index(project) :: len(paths)]
     summary = {
         "requests": READ_SAMPLES,
         "clients": READ_CONCURRENCY,
@@ -413,6 +420,10 @@ def browse(base, context):
         "seconds": round(duration, 3),
         "requests_per_second": round(READ_SAMPLES / duration, 2),
         "latency_seconds": percentiles(timings),
+        "project_filter": {
+            "requests": len(project_timings),
+            "latency_seconds": percentiles(project_timings),
+        },
     }
     assert summary["latency_seconds"]["p95"] < 1, summary
     return summary
@@ -753,6 +764,7 @@ def main():
         output = run(
             sys.executable,
             "tests/browser_discovery.py",
+            "--project-filter",
             env=dict(web_env, BROWSER_ARTIFACTS=str(artifacts)),
         )
         (artifacts / "production-discovery-browser.log").write_bytes(output)

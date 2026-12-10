@@ -1,5 +1,9 @@
 # 变更记录
 
+## 题库的工程项目筛选 · 2026-12-11
+
+- 源码版的 Practice 可筛选全部工程项目的阶段练习，或选择一个具体项目，再按语言、评测题型和本人完成状态查找题目。“查看完整项目”打开对应修订的阶段与成绩。[筛选示例](docs/challenges.md#按实际环境选题)
+
 ## 自部署推荐版本 `94a40b1` · 2026-12-10
 
 - GPU 评测可以恢复在创建超时后才出现的任务容器。CPU 和 GPU 站点的提交结果页均支持手动刷新。经典 Docker 与 containerd 安装均已通过真实 CPU、单卡 CUDA 和本地 AI 验收。已有站点可按维护指南安排升级。[部署方案](docs/deployment/README.md) · [推荐包与整站实测](docs/acceptance-compose-postgres.md#create-recovery-package)

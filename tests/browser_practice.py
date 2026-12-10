@@ -57,7 +57,7 @@ def edit_cli_submission(page, base, original_id, source):
     return identity, edited
 
 
-def complete_sensor_project(page, guest, base, problems, final_job):
+def complete_sensor_project(page, guest, base, problems, final_job, *, project_filter=False):
     plan = next(
         project
         for project in json.loads((ROOT / "content/projects.json").read_text())["projects"]
@@ -71,9 +71,23 @@ def complete_sensor_project(page, guest, base, problems, final_job):
     )
     path = "/projects/sensor-analysis/revisions/1/"
     completed = {stages[-1]["id"]: final_job}
+    filtered_counts = []
+
+    def open_plan(actor, passed_stages):
+        if project_filter:
+            actor.goto(base + "/practice/?project=sensor-analysis&state=completed")
+            links = actor.locator("a.problem-row")
+            expected = {f"/problems/{s['problem']}/" for s in stages if s["id"] in passed_stages}
+            expect(links).to_have_count(len(expected))
+            observed = links.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))")
+            assert set(observed) == expected
+            filtered_counts.append(len(observed))
+            actor.locator(f'main a[href="{path}"]').click()
+        else:
+            actor.goto(base + path)
 
     def check_progress():
-        page.goto(base + path)
+        open_plan(page, completed)
         expect(page.locator("main")).to_contain_text(f"固定版本阶段通过 {len(completed)} / 4")
         cards = page.locator("main article.card")
         expect(cards).to_have_count(len(stages))
@@ -139,7 +153,7 @@ def complete_sensor_project(page, guest, base, problems, final_job):
     }
     try:
         register(other, base)
-        guest.goto(base + path)
+        open_plan(guest, {})
         expect(guest.locator("main")).to_contain_text("固定版本阶段通过 0 / 4")
         expect(guest.locator('main a[href^="/submissions/"]')).to_have_count(0)
         for job in completed.values():
@@ -153,13 +167,17 @@ def complete_sensor_project(page, guest, base, problems, final_job):
         "wrong_submit": wrong,
         "repeat_submit": repeat,
         "other_account_deleted": other["deleted"],
+        **({"filtered_completed_counts": filtered_counts} if project_filter else {}),
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--complete-project", action="store_true")
+    parser.add_argument("--project-filter", action="store_true")
     options = parser.parse_args()
+    if options.project_filter and not options.complete_project:
+        parser.error("--project-filter requires --complete-project")
     base = os.environ["BROWSER_URL"].rstrip("/")
     if os.environ.get("BROWSER_JUDGE") != "1":
         raise RuntimeError("This acceptance journey requires actual server judging")
@@ -319,7 +337,7 @@ def main():
                     row["accepted"] for row in results if row["problem"] == "sensor-analysis-report"
                 )
                 receipt["project_progress"] = complete_sensor_project(
-                    page, guest, base, problems, final_job
+                    page, guest, base, problems, final_job, project_filter=options.project_filter
                 )
                 receipt["phase"] = "project_progress_and_public_consent"
             assert guest.goto(base + f"/showcase/profiles/{username}/").status == 404

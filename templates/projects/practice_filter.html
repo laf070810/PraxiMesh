@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if project_choices %}
+  {% get_current_language as project_language %}
+  <label>{% translate "工程项目" %}
+    <select name="project">
+      <option value="">{% translate "不限工程项目" %}</option>
+      <option value="*"{% if request.GET.project == '*' %} selected{% endif %}>{% translate "任一项目的阶段练习" %}</option>
+      {% for project in project_choices %}
+        <option value="{{ project.project_id }}"{% if request.GET.project == project.project_id %} selected{% endif %}>{{ project.title }}{% if project_language == 'en' %} · {% translate "中文原文" %}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </label>
+{% endif %}

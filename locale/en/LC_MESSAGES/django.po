@@ -996,6 +996,18 @@ msgstr "Community"
 msgid "工程项目"
 msgstr "Engineering projects"
 
+msgid "不限工程项目"
+msgstr "All exercises"
+
+msgid "任一项目的阶段练习"
+msgstr "Stages from any project"
+
+msgid "查看完整项目"
+msgstr "View the full project"
+
+msgid "浏览工程项目"
+msgstr "Browse engineering projects"
+
 msgid "挑战活动"
 msgstr "Challenges"
 
