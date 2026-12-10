@@ -6,6 +6,12 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="practice-count-upgrade"></a>
+
+## 题目反馈版升级到 `7f9fa77`
+
+独立站点从 10 月 24 日冻结的 Web 和 CPU 评测器启动，经 HTTPS 升级至 `7f9fa77` 的经典 CPU 包。数据库备份恢复核对了 58 张表、550 条记录和 33 个序列。原会话、令牌重试、私有课程与计划、题目反馈、成绩及资源预约保留，既有成绩的公开范围也经原账号核对。[对应发布包](acceptance-compose-postgres.md#practice-count-package)
+
 <a id="project-filter-upgrade"></a>
 
 ## 题目反馈版升级到 `9810d6a`

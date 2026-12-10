@@ -25,8 +25,8 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。当前源码中，共享知识点撤回后，其他题库的教程和练习仍可独立访问。按原类型重新发布后恢复双向链接。[检索用法](challenges.md#按实际环境选题) · [跨包引用与撤回](content.md#组织投稿的题库) |
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
-| R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用提交 `36b77dc` 的 27 份 CPU 参考解在真实 WASI 上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `9810d6a` 的四个包均已安装。两种 Docker 存储均验证了 GPU 正式判题和本地 AI，经典 CPU 包通过 10 月旧站的 HTTPS 升级。SQLite 备份在独立数据卷恢复后取得了新成绩。长期主机和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#project-filter-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
+| R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用 `7f9fa77` 的 27 份 CPU 参考解在发布包锁定的 WASI 运行库上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `7f9fa77` 的四个包均已安装。两种 Docker 存储均验证了 GPU 正式判题和本地 AI，经典 CPU 包通过 10 月旧站的 HTTPS 升级。SQLite 备份在独立数据卷恢复后取得了新成绩。长期主机和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#practice-count-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的真实正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
@@ -60,7 +60,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 | 场景 | 已实际验证的行为 |
 | --- | --- |
-| AC-01 游客导航、AC-02 自由学习路径 | 游客能从知识页进入练习。登录后可直接运行、提交，再加入路径并查看进度。冻结 CPU 站点的中英文浏览器还检查了知识检索、语言切换与私有学习记录。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
+| AC-01 游客导航、AC-02 自由学习路径 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。登录后可直接运行、提交，再加入路径并查看进度。冻结 CPU 站点的中英文浏览器还检查了知识检索、语言切换与私有学习记录。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
 | AC-03 直接练习 | 从题库筛到 NumPy Attention，编写代码、查看数值反馈，再从题目进入形状教程并返回练习。[NumPy 做题验收](acceptance-numpy-attention.md) |
 | AC-04 真实判题、AC-08 扩展题型 | WASI 数值题和 CUDA 设备函数均使用原有账户、题库、提交历史和进度。前者核对矩阵形状和误差，后者逐例比较结果、测量可比环境中的批次往返时间。单卡平台故障保留原记录，恢复后可以继续提交。[数值验收](acceptance-numpy-attention.md) · [单卡提交与恢复](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
@@ -77,7 +77,7 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
-当前自部署新安装使用 `9810d6a` 的固定包。四套 PostgreSQL Compose 新站均能从 Practice 筛出传感器项目的 4 道阶段题。两种 Docker 存储分别通过了真实 CPU、CUDA 评测和本地 AI 验收。长期目标主机与 GitHub 部署 runner 的远程派单仍待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#project-filter-package)
+当前自部署新安装使用 `7f9fa77` 的固定包。四套 PostgreSQL Compose 新站都能按项目筛选练习并显示中英文题数。经典 Docker 与 containerd 均已验证真实 CPU、CUDA 评测和本地 AI。长期主机与 GitHub 部署 runner 的远程派单待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#practice-count-package)
 
 <a id="systemd-site"></a>
 

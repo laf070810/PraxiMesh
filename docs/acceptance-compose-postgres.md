@@ -3,6 +3,25 @@
 更新于 2026-12-11。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="practice-count-package"></a>
+
+## 双语题库的工程项目筛选
+
+应用 `7f9fa77` 支持按工程项目、语言、题型及本人学习状态筛选练习。英文题库统一显示匹配题数，例如 `Matching exercises (1)`。四个发布包各有 1,135 个源码文件与此提交逐字节核对。[一键启动](deployment/compose-postgres.md#full-site)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-11-practice-count-cpu-1` | `04be22be1ccb9ce271e6a46f79e4f4cbdc8287803f0c1e05c3d10ef540c34cd7` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-11-practice-count-four-image-1` | `1ef0c017728befb17a0fb09875439f560941660f7f4fec0f80044fdfe037eced` |
+| containerd | CPU | `2026-12-11-practice-count-cpu-oci-1` | `c764a5c37028ec1daf124d05eee054ce0fb53d6a91ab2761319745c0c53f6a0c` |
+| containerd | CPU 和单卡 CUDA | `2026-12-11-practice-count-four-image-oci-1` | `66a71ebb26c8fb2f2c593a005a3aee86b2baa3d804fae898fad4014a75c84a02` |
+
+四个新站均核对了中英文题库在匹配 0、1 和 4 道题时的计数。传感器分析项目有 4 道阶段练习，选中 Python 完整程序后剩下 1 道最终报告题。手机和桌面浏览器都能从题库打开项目。各站 CPU worker 分别通过了 140 项启动检查，并实际评测了从本地提交的解答。[项目练习与进度](../projects/README.md#check-the-complete-learner-journey)
+
+经典 Docker 和 containerd 的两个完整站点各通过 24 项 GPU 启动检查。每站的向量加法与矩阵乘法共得到 2 次公开运行通过、6 次正式提交通过和 6 份错解判错，均可查看中英文成绩页。本地 AI 在两个站点均返回了真实辅导答复。10 月题目反馈版也通过了本版经典 CPU 包的 HTTPS 升级。[旧站升级](acceptance-f-current.md#practice-count-upgrade)
+
+本版相对 `9810d6a` 只修改了英文翻译源文件和编译后的消息文件。前一版已实测 worker 离线时的排队超时、GPU worker 清理迟创建的任务，以及从 SQLite 冷备份恢复站点。[前一版恢复与评测](#project-filter-package)
+
 <a id="project-filter-package"></a>
 
 ## 工程项目筛选版

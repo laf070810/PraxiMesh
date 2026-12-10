@@ -13,6 +13,10 @@
 
 ## 当前推荐应用
 
+应用 `7f9fa77` 的 SQLite、PostgreSQL、容器、浏览器、编辑器和真实 WASI 六项作业均通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48602964631) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48602964651)
+
+容器作业从仅部署账号可读的源码启动默认 SQLite Compose，再将冷备份恢复到新卷。原会话、草稿和成绩可读回，恢复后的账号取得了新成绩。[源码安装与冷备份恢复作业](https://github.com/laf070810/PraxiMesh/actions/runs/48602964631/job/149354119734)
+
 工程项目筛选版 `9810d6a` 的五项应用检查和独立 WASI 作业均通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48595976472) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48595976452)
 
 首个候选 `6f40e7d` 的 SQLite 作业报告了登录限流测试失败。本机使用两组受控时钟复验，旧测试在单一窗口内通过，跨窗口时仍要求沿用原额度。`9810d6a` 将单窗口断言固定在同一时刻，并单独检查窗口切换。[原 SQLite 作业](https://github.com/laf070810/PraxiMesh/actions/runs/48588888713/job/149302939279)
@@ -96,7 +100,7 @@ CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和�
 
 6 份正式提交均通过了全部 6 个用例，从入队到完成最长 23.28 秒。实际浏览器还在中英文和 320、1440 像素两种宽度下核对了 4 道阶段题及其项目链接。复验使用锁定的数值 WASI 运行包和 `scripts/production_acceptance.py`。[部署验收入口](deployment/production.md) · [项目筛选说明](challenges.md#按实际环境选题)
 
-最终推荐应用 `9810d6a` 在另一套独立 HTTPS 临时站点重放了同样的两轮负载。320 次请求全部成功，工程项目筛选页在空闲、同时评测时的 p95 分别为 256 和 280 毫秒。
+应用 `9810d6a` 在另一套独立 HTTPS 临时站点重放了同样的两轮负载。320 次请求全部成功，工程项目筛选页在空闲、同时评测时的 p95 分别为 256 和 280 毫秒。
 
 ## 默认 CUDA 目录与 HTTPS 浏览性能
 

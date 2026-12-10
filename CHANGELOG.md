@@ -1,9 +1,12 @@
 # 变更记录
 
+## 自部署版本 `7f9fa77` 的英文题库计数 · 2026-12-11
+
+- 英文题库只匹配一道题时显示 `Matching exercises (1)`。四种 Compose 安装均已核对中英文界面在匹配 0、1 和 4 道题时的计数。[当前发布包](docs/acceptance-compose-postgres.md#practice-count-package)
+
 ## 自部署版本 `9810d6a` 的工程项目筛选 · 2026-12-11
 
-- 推荐版本的 Practice 可筛选全部工程项目的阶段练习，或选择一个具体项目，再按语言、评测题型和本人完成状态查找题目。“查看完整项目”打开对应修订的阶段与成绩。[筛选示例](docs/challenges.md#按实际环境选题) · [四种推荐包](docs/acceptance-compose-postgres.md#project-filter-package)
-- 后续源码 `7f9fa77` 统一英文题库的计数文案，例如 `Matching exercises (1)`。
+- 此版的 Practice 可筛选全部工程项目的阶段练习，或选择一个具体项目，再按语言、评测题型和本人完成状态查找题目。“查看完整项目”打开对应修订的阶段与成绩。[筛选示例](docs/challenges.md#按实际环境选题) · [四种推荐包](docs/acceptance-compose-postgres.md#project-filter-package)
 
 ## 自部署推荐版本 `94a40b1` · 2026-12-10
 
