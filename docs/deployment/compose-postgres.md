@@ -113,6 +113,8 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
 
 若报 `Missing`，记录所选 socket 和缺失程序。实测中两个存储返回同一镜像 ID，只有其中一个具备全部工具。新安装可使用上面的独立存储，检查通过再准备站点。运行中的站点沿用原数据库与 daemon，备份步骤见[数据库备份与恢复](#database-backup)。
 
+若 PostgreSQL 容器在创建时提示找不到 `docker-entrypoint.sh`，即使 `docker image inspect` 能列出镜像，也可以用上述命令检查容器能否启动 `sh`。一次临时 containerd 存储中，固定摘要的镜像连 `/bin/sh` 都无法启动。在新的独立空存储重新拉取同一摘要后，PostgreSQL 17.11 正常启动，入口和上列八个工具均可读取。新站可以按此方法复查所选存储，已有数据的站点按[备份恢复演练](#database-backup)验证数据库副本。
+
 ## 启动与同版本管理
 
 含 NumPy 的新版 CPU worker 需要通过 140 项自检。新模板为 CPU 启动预留 10 分钟，进度可用 `sh "$SITE/compose.sh" logs -f worker` 查看。GPU 的 24 项自检独立进行。Web 的 `/health/` 分别报告两类评测的可用性。[实际启动时间与运行契约](../adr/103-numpy-wasi-functions.md)。

@@ -6,7 +6,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 功能要求
 
-PRD §3.3、R-02 和 R-15 的源码版题库支持按工程项目筛选。默认传感器项目有 4 道当前阶段题，选“Python 完整程序”后只显示最终报告。中英界面和关闭 JavaScript 的键盘流程已验证。真实 WASI 提交后，本人的“已通过”筛选从 1 题增长到 4 题，另一账号看到 0 题。[项目筛选](challenges.md#按实际环境选题) · [真实项目复验](../projects/README.md#check-the-complete-learner-journey)
+PRD §3.3、R-02 和 R-15 的源码版题库支持按工程项目筛选。默认传感器项目有 4 道当前阶段题，选“Python 完整程序”后只显示最终报告。中英界面和关闭 JavaScript 的键盘流程已验证。真实 WASI 提交后，本人的“已通过”筛选从 1 题增长到 4 题，另一账号看到 0 题。[项目筛选](challenges.md#按实际环境选题) · [真实项目复验](../projects/README.md#check-the-complete-learner-journey) · [HTTPS 并发实测](acceptance-hosted-ci.md#project-filter-https)
 
 R-15 的本地工具已在自部署 PostgreSQL 站点提交三份各 20,000 字符的 UTF-8 解答，覆盖 Python 函数、JavaScript 函数和 Python 完整程序。三份解答均通过本地公开样例和正式评测，私有导出逐字一致。同一份含中文注释的 Python 解答从网页和 CLI 分别提交，均通过 6/6。[本地练习与提交](local-practice.md#下载与编辑)
 
