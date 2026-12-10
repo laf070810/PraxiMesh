@@ -1,5 +1,9 @@
 # 变更记录
 
+## 自部署推荐版本 `94a40b1` · 2026-12-10
+
+- GPU 评测可以恢复在创建超时后才出现的任务容器。CPU 和 GPU 站点的提交结果页均支持手动刷新。经典 Docker 与 containerd 安装均已通过真实 CPU、单卡 CUDA 和本地 AI 验收。已有站点可按维护指南安排升级。[部署方案](docs/deployment/README.md) · [推荐包与整站实测](docs/acceptance-compose-postgres.md#create-recovery-package)
+
 ## Docker 创建超时后的评测恢复 · 2026-12-09
 
 - 源码版在任务容器创建超时后保留原请求和预约。迟出现的容器会按原配置核对并通过完整 ID 清理。旧版的原始平台错误和归档可以保留并复查。[恢复说明](docs/deployment/compose-postgres.md#gpu-worker-recovery) · [实际容器和数据库检查](docs/adr/113-task-container-create-recovery.md)

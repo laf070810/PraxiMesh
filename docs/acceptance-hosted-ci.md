@@ -1,6 +1,6 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-09。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-10。对应 PRD R-09、AC-07。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`；两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -10,6 +10,16 @@
 | [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/41413486898) | `success` | 固定解释器构建、真实启动探针与评测测试、HTTPS/浏览器/数据库权限和容量、发布包构建与导入、迁移失败及中断恢复、依赖审计、制品上传 |
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过；本记录不借用其他版本或本地运行的用例数量。
+
+## 当前推荐应用
+
+推荐应用 `94a40b1` 的五项应用检查和真实 WASI 作业均在 GitHub 完成并通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48285463434) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48285463555)
+
+较早的依赖修正 `36b77dc` 和启动观察修正 `424bd29` 各通过六项托管作业。[依赖修正的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48234143974) · [依赖修正的 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/48234143943) · [启动观察的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48265543136) · [启动观察的 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/48265543015)
+
+创建恢复的功能提交 `59c73c0` 在两种数据库的测试中暴露了旧夹具的两处假设。监测夹具需要先记录实际启动，未完成的本地练习还需要查询原任务容器。推荐版本 `94a40b1` 补齐了这两项，另调整了独立验收脚本观察迟创建容器的时机。这三份文件均位于评测运行契约之外。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48281087838)
+
+同一应用提交在自部署验收机上的 SQLite 回归通过 4,678 项，按环境跳过 220 项。PostgreSQL 使用真实 WASI 运行包，通过 140 项启动检查后按七组执行，通过 4,878 项，按环境跳过 20 项。两套均收集 4,898 项。
 
 ## 开发依赖审计
 

@@ -87,7 +87,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 .venv/bin/pytest -q tests/test_content.py
 ```
 
-- 先复现具体失败，再修改和验证对应路径。优先有意义的状态、权限、边界与恢复检查；无需为纯文字调整增加重复实现的测试。相关检查通过后，仅在新改动或未解决问题需要时扩大测试范围。
+- 先复现具体失败，再修改和验证对应路径。权限测试应显式设置用作反例的目录模式。测试协调器副本的绑定身份时，先确认两边的 Unix socket 路径都在长度上限内。优先有意义的状态、权限、边界与恢复检查；无需为纯文字调整增加重复实现的测试。相关检查通过后，仅在新改动或未解决问题需要时扩大测试范围。
 - 上例以内容检查为例，测试路径按改动模块选择。涉及 PostgreSQL 锁、角色权限或迁移时使用 `scripts/postgres_tests.py`，例如 `.venv/bin/python scripts/postgres_tests.py -q tests/test_community.py`；它创建并清理自有临时数据库。
 - 完整迁移 schema、角色权限、冻结/解冻和实际数据库复制使用 `tests/test_deploy_database_postgres.py`，沿上述 runner 提供的自有容器身份运行。它核对容器标签和回环端口，为每项检查建立随机数据库/角色，按原标记清理；不能把最小 schema 或 SQLite 结果当作完整 PostgreSQL 恢复验证。集中入口见[数据库验证](docs/deployment/production.md#database-validation)。
 - 历史 F schema 升级使用同一 runner 的 `tests/test_deploy_schema_upgrade_postgres.py`。冻结清单在 `tests/fixtures/f_migration_history.json`；先核对历史迁移、内容字节和 Django 版本，再用历史模型在自有空库建立合成数据，经真实复制及当前迁移逐列比较。不能改写旧迁移来满足摘要，也不能把重建的历史数据库当作旧应用镜像到新版本的整站验收。

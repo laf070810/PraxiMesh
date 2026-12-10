@@ -10,6 +10,8 @@
 
 两种语言各观察到 13 次状态查询，全部为 GET。浏览器时钟再前进一分钟，终止查询的页面均未发起更多请求。使用键盘刷新和关闭 JavaScript 后刷新，都打开原提交地址。用例在独立数据库中设置排队与评测中两种状态，通过真实页面和登录重定向检查显示行为。[提交历史与结果页](editor.md#practice-history)
 
+刷新功能在 `b2f633c` 的实际浏览器与 WASI 站点完成验证。四份 NumPy 运行与提交中，三份通过，一份错解判错。评测结束后原页面显示结果，私有源码和草稿可读回，中英界面共检查了 232 组布局。推荐应用 `94a40b1` 另在两个 PostgreSQL 站点上核对了同一提交的中英排队与超时页面。[独立安装实测](acceptance-compose-postgres.md#create-recovery-package)
+
 <a id="unicode-source"></a>
 
 ## 从 CLI 到网页编辑 20,000 个 Unicode 字符

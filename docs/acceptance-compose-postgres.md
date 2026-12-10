@@ -1,8 +1,31 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-09。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-10。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="create-recovery-package"></a>
+
+## 任务容器创建恢复与结果页刷新
+
+应用版本 `94a40b1` 的四份包各含 1,134 个与该提交逐字节核对的源码文件。安装器按 Docker 镜像存储和是否启用 CUDA 选包。[完整安装](deployment/compose-postgres.md#full-site)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-09-create-recovery-cpu-2` | `eeea5e5589bb2d338f8a944b77e1b40b95e49c266cece785521da33bd8aae959` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-09-create-recovery-four-image-2` | `ca9bba2acd92c41b6b369d4bd06987275874e945ff807ab19b9d9f6012bbb6b1` |
+| containerd | CPU | `2026-12-09-create-recovery-cpu-oci-2` | `59e5102d75ffa9c034a34ed3b124aeeffe24b025c9375445c61dcd6cf3078ce0` |
+| containerd | CPU 和单卡 CUDA | `2026-12-09-create-recovery-four-image-oci-2` | `a421cabd0413eb7dc23e262fdba83002919603421b921b29420f6b9823377ce1` |
+
+经典存储站点使用 GPU 0，containerd 站点使用 GPU 1。两站各通过 24 项 GPU 启动检查，第一次向量加法公开运行即通过。向量加法与矩阵乘法在每站合计 2 次公开运行通过、6 次正式提交通过、6 份错解判错。每站各用中英文读回 4 份正式提交的结果页，共检查 8 页。本地 AI 也返回了辅导答复。两站各有 14 份任务的创建请求与原容器的完整 ID 和最终清理记录对应。
+
+经典站点随后在队列排空时停止并重新启动同一个 GPU worker。它在原卡上再次完成 24 项启动检查。之前的 14 份结果全部可读回，恢复后的第一份正式向量加法提交也通过。[原 worker 恢复](deployment/compose-postgres.md#gpu-worker-recovery)
+
+在此前的应用版本 `36b77dc` 上，真实的 Docker 创建请求曾在客户端超时后才产生容器。原任务保留为平台错误，未用额度已退还。新版的恢复检查用冻结旧控制器生成了同格式的原始归档，在独立 PostgreSQL 和 Docker 上验证了迟创建清理及重复恢复。[故障经过](rfcs/051-delayed-task-container-creation.md) · [创建与恢复边界](adr/113-task-container-create-recovery.md)
+
+四个站点的 CPU worker 各通过 140 项启动检查。两个 CPU 站点里，已有提交在 worker 离线时仍可从中英文结果页手动刷新。经典与 containerd 存储分别在 646.9 秒和 650.6 秒后结束排队并退还未用额度。原草稿与成绩可读回，worker 恢复后新提交通过。经典 PostgreSQL 站点还完成了四阶段传感器项目，另一账号显示 0/4，访问四份成绩均返回 404。[提交状态](acceptance-editor.md#submission-polling) · [项目复验](../projects/README.md#check-the-complete-learner-journey)
+
+同一源码的默认 SQLite 站点经 Compose 重建、停机备份并恢复到独立卷。原会话和草稿可继续使用，10 份成绩与已用的 118 个 CPU 额度单位核对一致，恢复后再次提交通过。旧 PostgreSQL 站点另经临时 HTTPS 环境完成升级。[SQLite 恢复](deployment/compose.md#sqlite-backup) · [旧站升级记录](acceptance-f-current.md#create-recovery-upgrade)
+
 <a id="offline-queue-package"></a>
 
 ## 评测进程离线后能结束超时提交的版本
@@ -20,7 +43,7 @@
 
 四个站点各通过 140 项 CPU 启动检查和实际提交。两个单卡站点各通过 24 项 GPU 启动检查、两道 CUDA 题共 14 份实际结果和本地 AI 提示。经典 CPU 包还完成了从 10 月题目反馈版的升级。[升级记录](acceptance-f-current.md#offline-queue-upgrade) · [默认 SQLite 站点](acceptance-compose.md#offline-queue)
 
-containerd 站点在首次公开运行时另记录了一次平台故障。受信任务容器未在原有启动时限内就绪，学员代码尚未执行。Web 释放了未用额度，原物理预约保留到同一 GPU worker 在原卡上完成恢复。恢复前后的六个站点容器 ID 与镜像一致。原故障结果仍可读回，之后重新运行的 14 份 CUDA 程序得到预期结果。[GPU worker 恢复操作](deployment/compose-postgres.md#gpu-worker-recovery)
+containerd 站点在首次公开运行时另记录了一次平台故障。控制器在启动检查中未取得该容器的就绪记录，学员代码尚未执行。Web 释放了未用额度，原物理预约保留到同一 GPU worker 在原卡上完成恢复。恢复前后的六个站点容器 ID 与镜像一致。原故障结果仍可读回，之后重新运行的 14 份 CUDA 程序得到预期结果。[GPU worker 恢复操作](deployment/compose-postgres.md#gpu-worker-recovery)
 
 <a id="shared-knowledge-package"></a>
 

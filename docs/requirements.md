@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-12-09。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
+更新于 2026-12-10。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -8,13 +8,13 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 R-15 的本地工具已在自部署 PostgreSQL 站点提交三份各 20,000 字符的 UTF-8 解答，覆盖 Python 函数、JavaScript 函数和 Python 完整程序。三份解答均通过本地公开样例和正式评测，私有导出逐字一致。同一份含中文注释的 Python 解答从网页和 CLI 分别提交，均通过 6/6。[本地练习与提交](local-practice.md#下载与编辑)
 
-四阶段传感器项目在应用提交 `36b77dc` 的独立 SQLite 与 WASI 站点完成了全程浏览器验收。学员先用 CLI 提交最终报告，再从项目页进入三个组件题，进度从 1/4 逐项增加到 4/4。公开 Run、错解和重复通过都保留原计数。学员可从每个阶段打开对应的正式成绩和源码，第二个账号显示 0/4，访问这四份成绩均返回 404。[项目复验命令](../projects/README.md#check-the-complete-learner-journey)
+四阶段传感器项目在 `36b77dc` 的独立 SQLite 站点和 `94a40b1` 的 PostgreSQL Compose 站点均完成了全程浏览器验收，CPU 评测使用真实 WASI worker。学员先用 CLI 提交最终报告，再从项目页进入三个组件题，进度从 1/4 逐项增加到 4/4。公开 Run、错解和重复通过都保留原计数。学员可从每个阶段打开对应的正式成绩和源码，第二个账号显示 0/4，访问这四份成绩均返回 404。[项目复验命令](../projects/README.md#check-the-complete-learner-journey)
 
 R-07 与 R-15 共用 20,000 个 Unicode 码点的源码上限。真实 JavaScript 评测已覆盖从 CLI 提交、从成绩页修改后再提交，以及关闭 JavaScript 后粘贴中文源码并提交。三份源码均从私有导出逐字核对。CUDA 运行和提交另限 20,000 个 UTF-8 字节，只超出字节上限的代码可先存私有草稿。[跨端编辑与提交](acceptance-editor.md#unicode-source) · [字符与换行](acceptance-editor.md#multiline-limit) · [CUDA 字节限制](acceptance-editor.md#cuda-source-bytes)
 
 R-03、R-07 和 R-16 的推荐版本支持题目与相关教程双向访问、查看本题历次运行与提交，以及比较自己在同版本、同评测环境下的正确 CUDA 成绩。结果页可从本人的原代码继续编辑，另存的草稿会保留到主动保存或发起新评测。双语「CUDA 矩阵乘法优化实验」引导学习者在原矩阵题上提交直接累加和共享内存分块两种实现。[使用说明](editor.md#practice-history)
 
-R-07 的题目页可以就地复查该版本的评测状态。NumPy 题使用数值 worker 的就绪条件，CUDA 题使用独立的设备准入条件。学习者等待服务恢复时可以保留尚未保存的代码。源码版的结果页能在短暂断线后继续读取原任务，也支持手动刷新。[编辑器与评测状态验收](acceptance-editor.md#readiness) · [提交状态与刷新](acceptance-editor.md#submission-polling)
+R-07 的题目页可以就地复查该版本的评测状态。NumPy 题使用数值 worker 的就绪条件，CUDA 题使用独立的设备准入条件。学习者等待服务恢复时可以保留尚未保存的代码。结果页能在短暂断线后继续读取原任务，也支持手动刷新。[编辑器与评测状态验收](acceptance-editor.md#readiness) · [提交状态与刷新](acceptance-editor.md#submission-polling)
 
 R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同版恢复和跨版本数据库演练，两次均通过冻结应用核对了 14 份原始 CUDA 结果。[跨镜像存储恢复](acceptance-compose-postgres.md#portable-image-stores)
 
@@ -24,7 +24,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用提交 `36b77dc` 的 27 份 CPU 参考解在真实 WASI 上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | `dfde1c5` 四镜像包已在 GPU 1 完成 24 项启动检查、两道 CUDA 题的正常提交、本地 AI、离线准入及[包含 14 份真实 CUDA 成绩的恢复演练](acceptance-compose-postgres.md#complete-catalog-package)。CPU 包已通过[从 10 月 24 日题目反馈版升级](acceptance-f-current.md#complete-catalog-upgrade)。两组备份还能在源站关闭、原目录不可用时[恢复到另一套 Docker 并真实判题](acceptance-compose-postgres.md#portable-application-recovery)。`f663a89` 已在经典与 containerd 存储的独立站点完成 CUDA 优化实验、真实 AI、备份及旧 CPU 站点升级。[制品与范围](acceptance-compose-postgres.md#cuda-optimization-package) · [CI 验收](acceptance-hosted-ci.md)。长期目标主机与 GitHub 部署 runner 的远程派单待验收。 |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `94a40b1` 的四个包均已安装。两种 Docker 存储均验证了 GPU 正式判题和本地 AI，经典 CPU 包通过 10 月旧站的 HTTPS 升级。SQLite 备份在独立数据卷恢复后取得了新成绩。长期主机和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#create-recovery-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的真实正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
@@ -39,7 +39,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 
 R-09 的运维入口可以在现有 Web 数据库权限下读取 CPU/GPU 队列深度、等待时长、最近一小时平台故障率和保留预约。心跳时钟异常、暂停保留及原 CPU worker 恢复已在独立站点用真实 WASI 提交验证。[运维命令与时钟检查](deployment/operations.md#judge-metrics)。
 
-R-09 和 R-16 的源码版会保留仍可能生成任务容器的 Docker 创建请求。由冻结旧控制器生成的空 ID 归档，已在真实 PostgreSQL 和独立 Docker 引擎上验证迟出现容器的清理、原预约保留及重复恢复。该项使用固定 CPU 容器。单卡成绩仍按正式运行的版本记录。[容器创建与恢复](adr/113-task-container-create-recovery.md)
+R-09 和 R-16 的推荐版本 `94a40b1` 会保留仍可能生成任务容器的 Docker 创建请求。由冻结旧控制器生成的空 ID 归档，已在真实 PostgreSQL 和独立 Docker 引擎上验证迟出现容器的清理、原预约保留及重复恢复。该项使用固定 CPU 容器。单卡成绩仍按正式运行的版本记录。[容器创建与恢复](adr/113-task-container-create-recovery.md)
 
 当前源码还能按开始调用之前、之后及缺少记录三种情况统计平台故障。对单卡临时站点使用真实 Web 角色和只读 PostgreSQL 事务核对时，一条已开始调用的 CUDA 平台故障计入 `after_start`，原有成绩及预约仍由原 worker 的恢复流程管理。[故障指标说明](deployment/operations.md#judge-metrics)
 
@@ -75,7 +75,7 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
-当前自部署新安装使用 `672f80a` 的固定包。两种 Docker 存储的 CPU 站点均经正常接口验证了超时提交、未用额度释放和原 worker 恢复。两个单卡站点实际运行了 CPU、CUDA 和本地 AI，经典 CPU 包完成了从 10 月题目反馈版的升级。长期站点与 GitHub 部署 runner 仍待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#offline-queue-package)
+当前自部署新安装使用 `94a40b1` 的固定包。两种 Docker 存储均已验证真实 CPU 和 CUDA 提交、worker 离线超时、额度释放、私有草稿与本地 AI。经典站点在同一 GPU worker 重启后读回原 14 份结果，新提交也通过。10 月的题目反馈站点已实际升级到本版经典 CPU 包。长期目标主机与 GitHub 部署 runner 的远程派单仍待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#create-recovery-package)
 
 <a id="systemd-site"></a>
 

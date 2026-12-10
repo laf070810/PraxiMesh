@@ -23,12 +23,12 @@ from scripts.prepare_compose import (  # noqa: E402
 )
 from scripts.release_oci import uses_containerd  # noqa: E402
 
-# Digests for the 672f80a application in each supported image store.
+# Digests for the 94a40b1 application in each supported image store.
 PACKAGES = {
-    "cpu": "21ab3df116e5df376223349814d5872bd5c7453937cfa9488ad6469d400461fc",
-    "four-image": "223118cb5c6954fdb4f60e6e40ed59cd7c176d1e0df3682390adb54bf549335a",
-    "cpu-oci": "f2f97e28446dbcda0eddaeeda50a1804115f4cfa87fb61f9810e7ab79ea133ef",
-    "four-image-oci": "e1d5cb68db39d4de61a81bd390b93057d6dc95b8893bcb557dc0db560ac65682",
+    "cpu": "eeea5e5589bb2d338f8a944b77e1b40b95e49c266cece785521da33bd8aae959",
+    "four-image": "ca9bba2acd92c41b6b369d4bd06987275874e945ff807ab19b9d9f6012bbb6b1",
+    "cpu-oci": "59e5102d75ffa9c034a34ed3b124aeeffe24b025c9375445c61dcd6cf3078ce0",
+    "four-image-oci": "a421cabd0413eb7dc23e262fdba83002919603421b921b29420f6b9823377ce1",
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
@@ -58,7 +58,7 @@ def select_release(options, saved):
         raise StartupInputError(
             "Docker image store is unknown. Supply --release and --sha256."
         ) from None
-    path = ROOT / "var/releases" / f"2026-12-04-compose-expiry-{variant}-1"
+    path = ROOT / "var/releases" / f"2026-12-09-create-recovery-{variant}-2"
     digest = PACKAGES[variant]
     if not path.is_dir():
         raise StartupInputError(

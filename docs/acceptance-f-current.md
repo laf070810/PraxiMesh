@@ -2,9 +2,15 @@
 
 阶段 F 是[开发计划](plan.md)给 2026 年 10 月 24 日交付的编号。这一版新增了针对具体题目版本的错误报告和修订建议，因此也称「题目反馈版」。下文的 F 整站指用当时冻结的 Web 和 CPU 判题镜像、PostgreSQL 启动的完整站点。F → 当前版表示在这个旧站已有账号、草稿和成绩后，升级并核对它们是否保留。[题目反馈版交付记录](acceptance-f.md)
 
-首次验收为 2026-11-15，最新一次为 2026-12-04（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
+首次验收为 2026-11-15，最新一次为 2026-12-09（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、真实 WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
+
+<a id="create-recovery-upgrade"></a>
+
+## 题目反馈版升级到 `94a40b1`
+
+独立 HTTPS 站点先运行 2026 年 10 月 24 日的原应用，再升级到当前推荐 CPU 包。数据库副本核对了 58 张表、552 条记录和 33 个序列。旧会话、令牌重放、私有课程与计划、题目反馈、正式成绩和预约均保留。旧成绩的分享范围、原站内容目录、升级后的实际提交与账号删除也通过核对。[推荐制品与整站实测](acceptance-compose-postgres.md#create-recovery-package)
 
 <a id="offline-queue-upgrade"></a>
 
