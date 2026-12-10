@@ -7,6 +7,7 @@
 | 现象 | 检查与处理 |
 | --- | --- |
 | 页面正常，运行或提交按钮不可用 | 先查下方的[题目评测状态](#problem-readiness)。CPU 与 GPU 分别看 `/health/` 的 `evaluation` 和 `gpu_evaluation`。查看对应 worker 的启动与心跳，执行过排空的站点还应核对暂停状态。 |
+| 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | CUDA 提交已结束，GPU worker 退出，设备仍有预约 | 核对原容器和物理卡，按[原 GPU worker 恢复流程](compose-postgres.md#gpu-worker-recovery)恢复单卡 Compose 站点。 |
 | 提示额度或排队已满 | 默认每用户最多 2 个待处理任务，每 UTC 日 120 个 CPU 调用预约单位；这不是实际 CPU 秒。等待已有任务完成或额度恢复，不删除任务来绕过限制 |
 | 模型不可用，评测正常 | Compose 本地模型检查 tutor 健康状态；已有服务检查 HTTPS、凭证和模型配置。模型故障不会改变正式成绩 |
@@ -58,6 +59,41 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 - `internal_errors_by_execution` 给出平台故障发生在执行过程中的哪个阶段。已采用资源预约的任务在 worker 登记开始调用前结束，计入 `before_start`。已经登记开始的任务计入 `after_start`。采用预约之前的旧记录缺少执行标记，计入 `unknown`。三项之和等于 `internal_errors`。例如 `after_start: 1` 表示有一次平台故障发生在开始调用之后，排查时可结合同次 worker 日志和 `gpu.reservations` 查看设备恢复情况。
 - 顶层 `cpu` 和 `gpu` 汇总数据库中的 worker 和设备记录。`future_heartbeats` 是超出本类允许时间上界的条数。`latest_heartbeat_age_seconds` 使用其余记录中的最新时间，无可用时间时为 `null`。CPU 容许的小幅超前会显示负秒数。
 - `paused` 显示准入是否暂停。`gpu.reservations` 包括仍保留的物理预约，`gpu.quarantined` 是隔离状态的设备数。各项取自本次运行中的数据库读取。当前能否提交仍查 `/health/`，实际恢复使用原部署记录。
+
+<a id="incident-admission"></a>
+
+### 事故期间暂停评测
+
+默认 SQLite 和固定版本 PostgreSQL 的 Compose 启动程序都会为 Web 设置 `JUDGE_ENABLED=1`。运行中的站点通过数据库暂停新的 CPU 和 CUDA 评测。先在运维终端按实际部署选择一个命令入口。
+
+SQLite 站点使用原项目目录、项目名和配置。启动时显式指定的 `-p`、`--env-file` 和 `-f` 选项也放在下面的 `docker compose` 后面。带本地 AI 的站点沿用 `compose.yaml` 和 `compose.ai.yaml`。
+
+```sh
+judge_admission() {
+    docker compose exec -T web python -m core.selfhost manage judge_admission "$@"
+}
+```
+
+固定版本 PostgreSQL 站点将 `SITE` 设为原私有安装目录。
+
+```sh
+judge_admission() {
+    sh "$SITE/compose.sh" exec -T web python manage.py judge_admission "$@"
+}
+```
+
+先执行 `judge_admission status`。已有暂停由持有其 UUID 的维护操作继续处理。若返回 `admission=open`，为本次事件生成一次 UUID，私密保存供重试和恢复。
+
+```sh
+PRAXIMESH_DEPLOYMENT_TOKEN=$(python3 -c 'import uuid; print(uuid.uuid4())')
+judge_admission pause --token "$PRAXIMESH_DEPLOYMENT_TOKEN"
+```
+
+返回 `admission=paused` 后，新 Run 和 Submit 会被拒绝，用户仍可阅读题面和保存草稿。命令超时时，先用 `judge_admission status` 核对已保存的状态和 UUID，再用本次 UUID 重试。暂停期间的 `worker_available=true` 表示匹配当前策略的 CPU worker 仍有新鲜心跳。已入队的任务仍可被 worker 领取，执行中的任务也会继续。
+
+若执行环境可能受影响，立即停用对应的评测器。SQLite 站点用 `docker compose stop worker`。固定版本 PostgreSQL 站点用 `sh "$SITE/compose.sh" stop worker` 停 CPU 评测器，用 `sh "$SITE/compose.sh" stop gpu-worker` 停已配置的 GPU 评测器。停止后核对原节点上的实际执行进程，以及 `status` 中的 `queued`、`running` 和 `gpu_reserved`。遗留的 GPU 预约由原设备控制器按原记录处理。[原 GPU worker 恢复](compose-postgres.md#gpu-worker-recovery)
+
+修复并确认隔离安全后，按本站维护流程启动经验证的评测器，核对本次自检和心跳。使用 `judge_admission resume --token "$PRAXIMESH_DEPLOYMENT_TOKEN"` 恢复新评测，确认返回 `admission=open`，再查看本站 `/health/`。HTTPS 发布协调器使用该站的维护通道与部署记录。[协调器暂停与排空](production.md#后续暂停与排空)
 
 ### 定时维护
 
