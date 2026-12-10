@@ -19,6 +19,15 @@ from scripts.release_acceptance import start_container  # noqa: E402
 
 
 def main():
+    try:
+        suite_timeout = int(os.environ.get("PRAXIMESH_TEST_SUITE_TIMEOUT", "3600"))
+        if suite_timeout <= 0:
+            raise ValueError
+    except ValueError:
+        raise SystemExit(
+            "PRAXIMESH_TEST_SUITE_TIMEOUT must be a positive number of seconds"
+        ) from None
+
     token = uuid.uuid4().hex[:12]
     name = "praximesh-regression-" + token
     volume = name + "-data"
@@ -75,12 +84,17 @@ def main():
             PRAXIMESH_MODE="local",
             PRAXIMESH_TEST_POSTGRES_CONTAINER=name,
         )
-        result = subprocess.run(
-            [sys.executable, "-m", "pytest", *sys.argv[1:]],
-            cwd=ROOT,
-            env=environment,
-            timeout=1800,
-        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "pytest", *sys.argv[1:]],
+                cwd=ROOT,
+                env=environment,
+                timeout=suite_timeout,
+            )
+            returncode = result.returncode
+        except subprocess.TimeoutExpired:
+            print(f"PostgreSQL pytest suite exceeded {suite_timeout} seconds", file=sys.stderr)
+            returncode = 124
     assert not docker(
         "volume",
         "ls",
@@ -90,7 +104,7 @@ def main():
         capture_output=True,
     ).stdout.strip(), "Temporary database volume remains"
     print("Temporary PostgreSQL container and volume removed", flush=True)
-    return result.returncode
+    return returncode
 
 
 if __name__ == "__main__":

@@ -388,7 +388,8 @@ def altered_engine_coordinator(prepared):
 
 def test_copied_coordinator_cannot_claim_original_gpu_owner(prepared):
     attach(prepared)
-    duplicate = prepared.directory.with_name("copied-site")
+    # Match the length of "site" so both proxy socket paths fit the same limit.
+    duplicate = prepared.directory.with_name("copy")
     duplicate.mkdir(mode=0o700)
     (duplicate / "deployment.json").write_bytes(
         (prepared.directory / "deployment.json").read_bytes()

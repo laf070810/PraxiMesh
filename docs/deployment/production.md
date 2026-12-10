@@ -257,6 +257,8 @@ PRAXIMESH_WEB_IMAGE=$(docker inspect --format '{{.Image}}' praximesh-web-1)
 
 在独立验收环境执行以下命令。入口自动创建有资源上限的临时 PostgreSQL 容器和卷，使用回环端口；完整 schema 检查在额外的随机代际库运行当前真实迁移，按原 owner/marker 创建和清理角色及数据库。测试容器身份由入口自动提供，不使用已有站点数据库。
 
+当前源码的 PostgreSQL 测试入口为整次 pytest 运行预留 3600 秒。较慢的主机可以用 `PRAXIMESH_TEST_SUITE_TIMEOUT` 指定正整数秒数。整套测试超时后，入口清理本次容器和卷并返回 124。
+
 ```sh
 .venv/bin/python scripts/postgres_tests.py -q \
     tests/test_deploy_database_postgres.py \
