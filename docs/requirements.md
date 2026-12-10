@@ -6,7 +6,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 功能要求
 
-PRD §3.3、R-02 和 R-15 的源码版题库支持按工程项目筛选。默认传感器项目有 4 道当前阶段题，选“Python 完整程序”后只显示最终报告。中英界面和关闭 JavaScript 的键盘流程已验证。真实 WASI 提交后，本人的“已通过”筛选从 1 题增长到 4 题，另一账号看到 0 题。[项目筛选](challenges.md#按实际环境选题) · [真实项目复验](../projects/README.md#check-the-complete-learner-journey) · [HTTPS 并发实测](acceptance-hosted-ci.md#project-filter-https)
+PRD §3.3、R-02 和 R-15 的推荐版本题库支持按工程项目筛选。默认传感器项目有 4 道当前阶段题，选“Python 完整程序”后只显示最终报告。中英界面和关闭 JavaScript 的键盘流程已验证。真实 WASI 提交后，本人的“已通过”筛选从 1 题增长到 4 题，另一账号看到 0 题。[项目筛选](challenges.md#按实际环境选题) · [真实项目复验](../projects/README.md#check-the-complete-learner-journey) · [HTTPS 并发实测](acceptance-hosted-ci.md#project-filter-https)
 
 R-15 的本地工具已在自部署 PostgreSQL 站点提交三份各 20,000 字符的 UTF-8 解答，覆盖 Python 函数、JavaScript 函数和 Python 完整程序。三份解答均通过本地公开样例和正式评测，私有导出逐字一致。同一份含中文注释的 Python 解答从网页和 CLI 分别提交，均通过 6/6。[本地练习与提交](local-practice.md#下载与编辑)
 
@@ -26,7 +26,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用提交 `36b77dc` 的 27 份 CPU 参考解在真实 WASI 上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `94a40b1` 的四个包均已安装。两种 Docker 存储均验证了 GPU 正式判题和本地 AI，经典 CPU 包通过 10 月旧站的 HTTPS 升级。SQLite 备份在独立数据卷恢复后取得了新成绩。长期主机和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#create-recovery-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `9810d6a` 的四个包均已安装。两种 Docker 存储均验证了 GPU 正式判题和本地 AI，经典 CPU 包通过 10 月旧站的 HTTPS 升级。SQLite 备份在独立数据卷恢复后取得了新成绩。长期主机和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#project-filter-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的真实正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
@@ -41,7 +41,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 
 R-09 的运维入口可以在现有 Web 数据库权限下读取 CPU/GPU 队列深度、等待时长、最近一小时平台故障率和保留预约。心跳时钟异常、暂停保留及原 CPU worker 恢复已在独立站点用真实 WASI 提交验证。[运维命令与时钟检查](deployment/operations.md#judge-metrics)。
 
-R-09 和 R-16 的推荐版本 `94a40b1` 会保留仍可能生成任务容器的 Docker 创建请求。由冻结旧控制器生成的空 ID 归档，已在真实 PostgreSQL 和独立 Docker 引擎上验证迟出现容器的清理、原预约保留及重复恢复。该项使用固定 CPU 容器。单卡成绩仍按正式运行的版本记录。[容器创建与恢复](adr/113-task-container-create-recovery.md)
+应用版本 `94a40b1` 会保留仍可能生成任务容器的 Docker 创建请求。由冻结旧控制器生成的空 ID 归档，已在真实 PostgreSQL 和独立 Docker 引擎上验证迟出现容器的清理、原预约保留及重复恢复。该项使用固定 CPU 容器。单卡成绩仍按正式运行的版本记录。[容器创建与恢复](adr/113-task-container-create-recovery.md)
 
 当前源码还能按开始调用之前、之后及缺少记录三种情况统计平台故障。对单卡临时站点使用真实 Web 角色和只读 PostgreSQL 事务核对时，一条已开始调用的 CUDA 平台故障计入 `after_start`，原有成绩及预约仍由原 worker 的恢复流程管理。[故障指标说明](deployment/operations.md#judge-metrics)
 
@@ -77,7 +77,7 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
-当前自部署新安装使用 `94a40b1` 的固定包。两种 Docker 存储均已验证真实 CPU 和 CUDA 提交、worker 离线超时、额度释放、私有草稿与本地 AI。经典站点在同一 GPU worker 重启后读回原 14 份结果，新提交也通过。10 月的题目反馈站点已实际升级到本版经典 CPU 包。长期目标主机与 GitHub 部署 runner 的远程派单仍待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#create-recovery-package)
+当前自部署新安装使用 `9810d6a` 的固定包。四套 PostgreSQL Compose 新站均能从 Practice 筛出传感器项目的 4 道阶段题。两种 Docker 存储分别通过了真实 CPU、CUDA 评测和本地 AI 验收。长期目标主机与 GitHub 部署 runner 的远程派单仍待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#project-filter-package)
 
 <a id="systemd-site"></a>
 

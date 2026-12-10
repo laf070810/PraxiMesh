@@ -13,11 +13,15 @@
 
 ## 当前推荐应用
 
-推荐应用 `94a40b1` 的五项应用检查和真实 WASI 作业均在 GitHub 完成并通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48285463434) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48285463555)
+工程项目筛选版 `9810d6a` 的五项应用检查和独立 WASI 作业均通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48595976472) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48595976452)
+
+首个候选 `6f40e7d` 的 SQLite 作业报告了登录限流测试失败。本机使用两组受控时钟复验，旧测试在单一窗口内通过，跨窗口时仍要求沿用原额度。`9810d6a` 将单窗口断言固定在同一时刻，并单独检查窗口切换。[原 SQLite 作业](https://github.com/laf070810/PraxiMesh/actions/runs/48588888713/job/149302939279)
+
+上一版 `94a40b1` 的五项应用检查和真实 WASI 作业均在 GitHub 完成并通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48285463434) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48285463555)
 
 较早的依赖修正 `36b77dc` 和启动观察修正 `424bd29` 各通过六项托管作业。[依赖修正的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48234143974) · [依赖修正的 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/48234143943) · [启动观察的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48265543136) · [启动观察的 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/48265543015)
 
-创建恢复的功能提交 `59c73c0` 在两种数据库的测试中暴露了旧夹具的两处假设。监测夹具需要先记录实际启动，未完成的本地练习还需要查询原任务容器。推荐版本 `94a40b1` 补齐了这两项，另调整了独立验收脚本观察迟创建容器的时机。这三份文件均位于评测运行契约之外。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48281087838)
+创建恢复的功能提交 `59c73c0` 在两种数据库的测试中暴露了旧夹具的两处假设。监测夹具需要先记录实际启动，未完成的本地练习还需要查询原任务容器。版本 `94a40b1` 补齐了这两项，另调整了独立验收脚本观察迟创建容器的时机。这三份文件均位于评测运行契约之外。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48281087838)
 
 同一应用提交在自部署验收机上的 SQLite 回归通过 4,678 项，按环境跳过 220 项。PostgreSQL 使用真实 WASI 运行包，通过 140 项启动检查后按七组执行，通过 4,878 项，按环境跳过 20 项。两套均收集 4,898 项。
 
@@ -91,6 +95,8 @@ CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和�
 | 6 个账号同时提交 | 160/160 | 233 毫秒 | 243 毫秒 |
 
 6 份正式提交均通过了全部 6 个用例，从入队到完成最长 23.28 秒。实际浏览器还在中英文和 320、1440 像素两种宽度下核对了 4 道阶段题及其项目链接。复验使用锁定的数值 WASI 运行包和 `scripts/production_acceptance.py`。[部署验收入口](deployment/production.md) · [项目筛选说明](challenges.md#按实际环境选题)
+
+最终推荐应用 `9810d6a` 在另一套独立 HTTPS 临时站点重放了同样的两轮负载。320 次请求全部成功，工程项目筛选页在空闲、同时评测时的 p95 分别为 256 和 280 毫秒。
 
 ## 默认 CUDA 目录与 HTTPS 浏览性能
 

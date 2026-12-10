@@ -1,8 +1,31 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-10。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-11。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
+<a id="project-filter-package"></a>
+
+## 工程项目筛选版
+
+应用 `9810d6a` 在 Practice 中支持按工程项目及其阶段筛题。下列四个包各含 1,135 个与该提交逐字节核对的源码文件。安装器按 Docker 镜像存储和评测类型选包。[完整安装](deployment/compose-postgres.md#full-site)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-11-project-discovery-cpu-2` | `eb48bc0e036050ee9bfa7c69556dcb39a03bda7ef1f3683cbb8a42e6bfe63918` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-11-project-discovery-four-image-2` | `884a1059394d2df9318a68e9d11808458c6baec766449544403137a962a7d19c` |
+| containerd | CPU | `2026-12-11-project-discovery-cpu-oci-2` | `071d5b591edbd5274588b7575fc87948823865f8d7879ea84425bda9b892c230` |
+| containerd | CPU 和单卡 CUDA | `2026-12-11-project-discovery-four-image-oci-2` | `7eedd8d74db7b0ca48fce9ecc1cb74775e4589ce9306058ccf109422a2f93052` |
+
+经典站点在 CPU 已就绪、GPU 仍在启动时，仍可从中英文题库打开项目和 CUDA 编辑器。四个新站均从中英文题库找到 4 道工程项目阶段题，用“Python 完整程序”缩小范围后只显示最终报告题。经典存储站点通过 CLI 和网页逐项完成四个阶段，公开 Run、错解和重复提交都保留原计数。另一账号的“已通过”筛选为 0 道题。[学习者复验](../projects/README.md#check-the-complete-learner-journey) · [HTTPS 并发实测](acceptance-hosted-ci.md#project-filter-https)
+
+四个 CPU worker 分别通过 140 项启动检查。经典存储在 GPU 0 上、containerd 在 GPU 1 上分别完成 24 项启动检查。两站均运行向量加法和矩阵乘法，每站得到 2 次公开运行通过、6 次正式提交通过、6 份错解判错，以及本地 AI 的实际答复。经典站点重启同一 GPU worker 后读回原 14 份结果，新提交也通过。
+
+两套纯 CPU 站点分别在 worker 离线 618.1 秒和 644.2 秒后结束超时提交，退还未用额度。SQLite 站点在独立卷读回原会话、草稿、10 份成绩和 118 个已用 CPU 单位，并由原账号取得新成绩。10 月题目反馈版也在独立 HTTPS 站点升级到了本版经典 CPU 包。[SQLite 冷备份](acceptance-compose.md#sqlite-cold-restore) · [旧站升级](acceptance-f-current.md#project-filter-upgrade) · [托管 CI](acceptance-hosted-ci.md)
+
+<a id="matrix-late-create-recovery"></a>
+
+containerd 站点首次验收矩阵乘法时，有一份提交在 Docker 创建请求尚未取得完整容器 ID 时结束。该提交记为平台故障，学员代码尚未开始执行，未用额度已退还，物理预约继续保留。随后查到原请求对应的容器，状态为已创建、从未启动。同一个 GPU worker 重新启动后按完整 ID 清理了它，并再次通过 24 项启动检查。原 11 份结果均可读回，包括这次平台故障。恢复后在原站点重跑两道 CUDA 题，取得上面列出的 14 份预期结果。[原 worker 恢复步骤](deployment/compose-postgres.md#gpu-worker-recovery) · [创建请求的恢复规则](adr/113-task-container-create-recovery.md)
+
 <a id="create-recovery-package"></a>
 
 ## 任务容器创建恢复与结果页刷新

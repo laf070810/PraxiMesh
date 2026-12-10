@@ -84,6 +84,22 @@ uv sync --frozen --group judge --group browser
 
 Web 不含 Wasmtime 或解释器，只记录匹配的制品摘要；worker 包含运行时。worker 的 `wasi_service` 入口要求显式 `JUDGE_ENABLED=1`，先在当前实例运行完整策略的真实探针，再启动 worker；E/F 策略为 129 项。失败不发布健康记录。所有 guest 代码仍只在 WASI 内执行；打包成普通容器不改变隔离策略，不引入宿主执行回退。
 
+<a id="image-entrypoint-check"></a>
+
+### 核对已导入的 Web 镜像
+
+如果维护命令在导入 `execute_from_command_line` 时失败，可以检查 `load` 输出的完整 Web 镜像 ID。将它设为 `WEB_IMAGE`，在对应的私有 Docker 上运行以下命令。检查无需数据库凭据或站点数据卷。
+
+```sh
+docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
+  --pull=never --network=none --read-only --user 65532:65532 \
+  --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=24 --memory=128m \
+  --entrypoint /usr/local/bin/python "$WEB_IMAGE" -IBc \
+  'from django.core.management import execute_from_command_line'
+```
+
+入口可用时退出码为 0。在一次旧版升级演练中，有缓存的引擎找得到 Web 镜像，但容器内无法导入 Django 管理入口。在独立空存储导入同一发布包后，Web 镜像 ID 一致，管理入口可以执行，旧站完成了升级。[实际升级记录](../acceptance-f-current.md#project-filter-upgrade)
+
 ## 重放镜像验收
 
 本节在独立验收环境运行。除了镜像内的 worker，它还在宿主执行公开任务的本地 CLI 测试，因此需要 browser/judge 依赖及与该 release 匹配的已验证 WASI bundle。先按 [WASI 指南](wasi.md)准备本地 bundle，设置 `JUDGE_BACKEND=wasi`、绝对路径 `JUDGE_WASI_BUNDLE` 及经可信构建记录确认的 `JUDGE_WASI_SHA256`；后者必须等于 release manifest 的 `judge.bundle_sha256`。仅执行 `verify`、`load` 或协调器部署不需要宿主安装 Wasmtime 或单独提供 bundle。不要在运行中的服务环境执行以下依赖同步。
