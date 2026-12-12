@@ -686,7 +686,11 @@ def test_links_follow_withdrawal_and_republication(linked_packages, logged_clien
         path_page = page("node", "sample-org--extension--path")
         assert has_link(path_page, "node", "sample-org--base--lesson") == visible
         assert has_link(path_page, "problem", exercise)
+        dashboard = logged_client.get(reverse("dashboard"))
+        assert has_link(dashboard, "node", "sample-org--base--lesson") == visible
+        assert has_link(dashboard, "problem", exercise)
 
+    logged_client.post(reverse("enroll", args=["sample-org--extension--path"]))
     logged_client.post(reverse("learning:reading_mark", args=[guide]), {"action": "complete"})
     check_links(True)
     withdraw_base(user, base)

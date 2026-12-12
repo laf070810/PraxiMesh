@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.content import digest
-from core.models import KnowledgeNode, Problem, ProblemVersion, Submission
+from core.models import Enrollment, KnowledgeNode, Problem, ProblemVersion, Submission
 from learning.models import Bookmark, Note, TutorialReading
 from learning.services import export_user_data
 
@@ -62,6 +62,163 @@ def job(user, version=None, verdict="accepted", *, mode="submit", status="finish
         environment=environment,
         evaluation_fingerprint=hashlib.sha256(f"wasi:{'b' * 64}:{'a' * 64}".encode()).hexdigest(),
     )
+
+
+FIRST_PATH = "python-to-numerical"
+
+
+def test_continue_path_from_dashboard_and_verified_current_submit(catalog, logged_client, user):
+    assert b'href="/learn/?kind=path"' in logged_client.get("/me/").content
+    logged_client.post(reverse("enroll", args=[FIRST_PATH]))
+    for attempt in (
+        job(user, mode="run"),
+        job(user, verdict="wrong_answer"),
+        job(user, status="queued", verdict=""),
+        job(user, verdict="internal_error"),
+    ):
+        page = logged_client.get(reverse("submission", args=[attempt.pk]))
+        assert page.status_code == 200
+        assert b"data-path-progress" not in page.content
+    incomplete = job(user)
+    Submission.objects.filter(pk=incomplete.pk).update(result={"verdict": "accepted"})
+    assert (
+        b"data-path-progress"
+        not in logged_client.get(reverse("submission", args=[incomplete.pk])).content
+    )
+    start = logged_client.get("/me/")
+    assert b'href="/problems/sum-positive/"' in start.content
+    assert b'href="/learn/tutorial-functions/"' in start.content
+    assert b'<progress value="0" max="8"' in start.content
+
+    first = job(user)
+    job(user)
+    for location in ["/me/", reverse("submission", args=[first.pk])]:
+        page = logged_client.get(location)
+        assert page["Cache-Control"] == "no-store"
+        assert b'<progress value="1" max="8"' in page.content
+        assert b'href="/learn/tutorial-data/"' in page.content
+        assert b'href="/problems/unique-stable/"' in page.content
+        assert b'href="/learn/tutorial-functions/"' not in page.content
+    next_version(first.version)
+    assert b'<progress value="0" max="8"' in logged_client.get("/me/").content
+    assert (
+        b"data-path-progress"
+        not in logged_client.get(reverse("submission", args=[first.pk])).content
+    )
+
+
+def test_path_recommendations_follow_each_enrollment_without_skipping_earlier_work(
+    catalog, logged_client, user, other_user
+):
+    second = "functions-to-tool-workflows"
+    for slug in (FIRST_PATH, second):
+        Enrollment.objects.create(user=user, path_id=slug)
+    later = job(user, current("word-count"))
+    location = reverse("submission", args=[later.pk])
+    result = logged_client.get(location)
+    assert result.content.count(b"data-path-progress") == 2
+    assert b'<progress value="1" max="8"' in result.content
+    assert b'<progress value="1" max="2"' in result.content
+    assert b'href="/problems/sum-positive/"' in result.content
+    assert b'href="/problems/approved-ledger-report/"' in result.content
+    logged_client.post(reverse("enroll", args=[second]), {"action": "leave"})
+    assert b'href="/problems/approved-ledger-report/"' not in logged_client.get(location).content
+    logged_client.force_login(other_user)
+    assert logged_client.get(location).status_code == 404
+    assert b"data-path-progress" not in logged_client.get("/me/").content
+    logged_client.post(reverse("enroll", args=[FIRST_PATH]))
+    assert b'<progress value="0" max="8"' in logged_client.get("/me/").content
+    other_job = job(other_user, current("range-sums"))
+    assert (
+        b"data-path-progress"
+        not in logged_client.get(reverse("submission", args=[other_job.pk])).content
+    )
+
+
+def test_path_reading_and_progress_respect_publication_and_revision(
+    catalog, logged_client, user, other_user
+):
+    enrollment = Enrollment.objects.create(user=user, path_id=FIRST_PATH)
+    lesson = KnowledgeNode.objects.get(pk="tutorial-functions")
+    link = b'href="/learn/tutorial-functions/"'
+    path = reverse("node", args=[FIRST_PATH])
+    logged_client.post(url("reading_mark", lesson.pk), {"action": "complete"})
+    assert link not in logged_client.get("/me/").content
+    assert "已读" in logged_client.get(path).content.decode()
+    logged_client.force_login(other_user)
+    assert "已读" not in logged_client.get(path).content.decode()
+    logged_client.force_login(user)
+    lesson.data["body"] += " 增加了一个例子。"
+    lesson.save()
+    assert link in logged_client.get("/me/").content
+    assert "教程已更新" in logged_client.get(path).content.decode()
+    lesson.published = False
+    lesson.save()
+    assert link not in logged_client.get("/me/").content
+    Problem.objects.filter(pk="sum-positive").update(published=False)
+    for location in (path, "/me/"):
+        page = logged_client.get(location)
+        assert b'href="/problems/sum-positive/"' not in page.content
+        assert b'href="/problems/unique-stable/"' in page.content
+        assert b'<progress value="0" max="7"' in page.content
+
+    tracked = enrollment.path
+    tracked.kind = tracked.data["kind"] = "topic"
+    tracked.data["steps"] = []
+    tracked.save()
+    assert b'href="/learn/python-to-numerical/"' not in logged_client.get("/me/").content
+    assert Enrollment.objects.filter(pk=enrollment.pk).exists()
+
+
+def test_suggest_first_unread_tutorial_in_this_group_only(catalog, logged_client, user):
+    path = KnowledgeNode.objects.get(pk=FIRST_PATH)
+    path.data["steps"] = [
+        {"kind": "tutorial", "target": "tutorial-functions"},
+        {"kind": "tutorial", "target": "tutorial-data"},
+        {"kind": "problem", "target": "sum-positive"},
+        {"kind": "problem", "target": "unique-stable"},
+    ]
+    path.save()
+    Enrollment.objects.create(user=user, path=path)
+
+    def summary():
+        return logged_client.get("/me/").context["tracked_paths"][0]
+
+    assert summary()["next_tutorial"]["id"] == "tutorial-functions"
+    logged_client.post(url("reading_mark", "tutorial-functions"), {"action": "complete"})
+    assert summary()["next_tutorial"]["id"] == "tutorial-data"
+    Problem.objects.filter(pk="sum-positive").update(published=False)
+    progress = summary()
+    assert progress["next_exercise"]["id"] == "unique-stable"
+    assert progress["next_tutorial"] is None
+    Problem.objects.filter(pk="sum-positive").update(published=True)
+    assert summary()["next_tutorial"]["id"] == "tutorial-data"
+    first = job(user)
+    result = logged_client.get(reverse("submission", args=[first.pk]))
+    assert result.context["tracked_paths"][0]["next_tutorial"] is None
+
+
+def test_completed_path_and_tutorial_only_path_have_no_invalid_next_exercise(
+    catalog, logged_client, user
+):
+    path = KnowledgeNode.objects.get(pk=FIRST_PATH)
+    Enrollment.objects.create(user=user, path=path)
+    path.data["steps"] = path.data["steps"][:2]
+    path.save()
+    passed = job(user)
+    page = logged_client.get(reverse("submission", args=[passed.pk]))
+    assert b'<progress value="1" max="1"' in page.content
+    assert "练习已全部通过" in page.content.decode()
+    assert b"data-next-exercise" not in page.content
+    Problem.objects.filter(pk="sum-positive").update(published=False)
+    for location in ("/me/", reverse("node", args=[path.pk])):
+        page = logged_client.get(location)
+        assert b"<progress" not in page.content
+        assert "暂无可用练习" in page.content.decode()
+        assert b'href="/learn/tutorial-functions/"' in page.content
+    path.published = False
+    path.save()
+    assert b"data-path-progress" not in logged_client.get("/me/").content
 
 
 @pytest.mark.parametrize("name", ["index", "bookmarks", "notes", "note_create", "reading"])

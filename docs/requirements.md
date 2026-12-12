@@ -14,7 +14,7 @@
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用 `7f9fa77` 的 27 份 CPU 参考解在发布包锁定的 WASI 运行库上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
 | R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `927f4f5` 的四个包均已校验并在相应 Docker 引擎上导入。独立站点已验证换卡、备份与恢复。SQLite 备份在独立数据卷恢复后取得了新成绩。主机重启和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#current-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | 说明用法、设计理由和维护流程 | [文档首页](README.md)按任务导航。[部署指南](deployment/README.md)集中说明安装与维护。已验证空环境初始化、页面访问和旧发布包兼容性。 |
-| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PostgreSQL 和 WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
+| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 当前源码可以从[已加入的路径继续练习](editor.md#continuing-paths)。多条路径分别显示进度。学习记录、辅导页与题库按知识点标注的领域统计题目，同一领域内按题目去重。已用积分和点积的正式成绩核对中英文统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 编程语言和工程练习 | 多种语言、完整程序、库和工程项目共用同一套版本与评测规则 | JavaScript 函数、Python 完整程序和项目通过应用和镜像检查。[类和 API 练习](acceptance-e.md)还在 WASI、PostgreSQL、HTTPS 和固定镜像上验证过。 |
 | R-13 社区、榜单与活动 | 题解、讨论、评论、按版本反馈、举报、审核、申诉、撤回、成就与挑战 | [社区功能](acceptance-b1.md)、[题目反馈](acceptance-f.md)和[挑战](acceptance-d.md)均完成相应版本的检查。两道 CUDA 题用两个账号验证逐条公开、按版本和环境分榜以及撤回。中英页面各检查了四种宽度。 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 当前默认目录的 63 个节点与 29 道题均有精确版本英文内容。已覆盖中英检索、手机 CUDA 路径和题面、草稿及语言切换。项目与组织自编说明保留源语言。见[语言与内容版本](localization.md) |
@@ -29,7 +29,8 @@
 
 | 场景 | 已实际验证的行为 |
 | --- | --- |
-| AC-01 游客导航、AC-02 自由学习路径 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。登录后可直接运行、提交，再加入路径并查看进度。冻结 CPU 站点的中英文浏览器还检查了知识检索、语言切换与私有学习记录。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
+| AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
+| AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。当前源码的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) |
 | AC-03 直接练习 | 从题库筛到 NumPy Attention，编写代码、查看数值反馈，再从题目进入形状教程并返回练习。[NumPy 做题验收](acceptance-numpy-attention.md) |
 | AC-04 真实判题、AC-08 扩展题型 | WASI 数值题和 CUDA 设备函数均使用原有账户、题库、提交历史和进度。前者核对矩阵形状和误差，后者逐例比较结果、测量可比环境中的批次往返时间。单卡平台故障保留原记录，恢复后可以继续提交。[数值验收](acceptance-numpy-attention.md) · [单卡提交与恢复](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |

@@ -14,11 +14,13 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-006 阶段 B 和 C 的学习、练习及社区功能](rfcs/006-complete-product.md)
 - [RFC-043 将已验收的 CUDA 练习纳入默认教学目录](rfcs/043-default-cuda-catalog.md)
 - [RFC-056 练习中的前置知识](rfcs/056-exercise-prerequisites.md)
+- [RFC-057 从个人进度继续一条学习路径](rfcs/057-continue-learning-paths.md)
 
 - [ADR-001 模块化 Django 应用与版本化内容](adr/001-application.md)
 - [ADR-003 账号隐私、分层测试和发布前检查](adr/003-operations.md)
 - [ADR-099 新安装导入已验收的 CPU 与 CUDA 完整目录](adr/099-reviewed-default-catalog.md)
 - [ADR-118 题目版本与当前前置知识](adr/118-exercise-prerequisites.md)
+- [ADR-119 按当前题目版本继续学习路径](adr/119-continue-learning-paths.md)
 
 <a id="topic-2"></a>
 

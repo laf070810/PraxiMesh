@@ -641,10 +641,66 @@ form.card > p,
 }
 .steps li > div {
   flex: 1;
+  min-width: 0;
 }
 .steps small {
   display: block;
   color: var(--muted);
+}
+.steps .next-step {
+  border-color: var(--green);
+  background: #f0f6e8;
+}
+.steps .next-step small {
+  color: var(--green);
+}
+.path-summary + .path-summary {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.card .path-summary h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.45;
+}
+.path-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--green);
+  font-variant-numeric: tabular-nums;
+}
+.path-progress progress {
+  flex: 1 1 68px;
+  height: 12px;
+  min-width: 0;
+  max-width: 100%;
+  accent-color: var(--green);
+}
+.path-summary .path-action {
+  display: flex;
+  gap: 0 12px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  padding: 6px 0;
+  font-size: 15px;
+}
+.path-action > span {
+  color: var(--muted);
+  font-size: 14px;
+}
+.path-action strong {
+  min-width: 0;
+  text-decoration: underline;
+  text-decoration-color: #b7c7be;
+  text-underline-offset: 3px;
+}
+.result-paths {
+  margin-bottom: 24px;
 }
 .step-number {
   color: #6f8f55;
@@ -1116,6 +1172,13 @@ form.card > p,
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+.submission-log td > span[aria-hidden] {
+  display: none;
+}
+.submission-log td:first-child,
+.submission-log td:nth-child(3) {
+  white-space: normal;
+}
 .attempt-list {
   margin: 0;
   padding: 0;
@@ -1334,6 +1397,41 @@ footer .brand {
   }
 }
 @media (max-width: 760px) {
+  .submission-log table,
+  .submission-log tbody,
+  .submission-log tr {
+    display: block;
+    white-space: normal;
+  }
+  .submission-log thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .submission-log tr {
+    padding: 12px 18px;
+  }
+  .submission-log tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .submission-log td {
+    display: grid;
+    grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+    gap: 12px;
+    border-bottom: 0;
+    padding: 4px 0;
+  }
+  .submission-log td:first-child {
+    display: block;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+  .submission-log td > span[aria-hidden] {
+    display: block;
+    color: var(--muted);
+  }
   .site-header {
     padding: 18px 22px;
     flex-wrap: wrap;

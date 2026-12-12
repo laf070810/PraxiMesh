@@ -11,4 +11,13 @@
 <a href="{% url 'problem_history' problem.id %}">{% translate "我的本题提交" %}</a>
 {% if is_current %}<a href="{% url 'problem' problem.id %}">{% translate "返回题目" %}</a>{% endif %}
 {% if can_compare %}<a href="{% url 'problem_history' problem.id %}?baseline={{ job.pk }}">{% translate "以这次计时为基准" %}</a>{% endif %}
-</nav><p><a href="{% url 'coaching:diagnosis' job.pk %}">{% translate "查看有依据的复查建议" %}</a></p>{% if shareable %}<p><a href="{% url 'showcase:share' job.pk %}">{% translate "选择公开这条评测结果" %}</a></p>{% endif %}{% include "resource_reservation.html" %}<h2>{% translate "本次提交的代码（仅你可见）" %}</h2><pre class="source-view"><code>{{ job.source }}</code></pre><details><summary>{% translate "本次题意与版本" %}</summary><p>{{ problem.statement }}</p><p>{{ problem.constraints }}</p><p>{% translate "内容摘要：" %}<code>{{ job.version.digest }}</code></p><p>{% translate "代码摘要：" %}<code>{{ job.source_digest }}</code></p>{% if evaluation_image %}<p>{% translate "评测环境：" %}<code>{{ evaluation_image }}</code></p>{% endif %}<p>{{ problem.changelog }}</p></details></section>{% endblock %}
+</nav>
+{% if tracked_paths %}
+  <section class="card result-paths">
+    <h2>{% translate "我的路径" %}</h2>
+    {% for progress in tracked_paths %}
+      {% include "path_summary.html" %}
+    {% endfor %}
+  </section>
+{% endif %}
+<p><a href="{% url 'coaching:diagnosis' job.pk %}">{% translate "查看有依据的复查建议" %}</a></p>{% if shareable %}<p><a href="{% url 'showcase:share' job.pk %}">{% translate "选择公开这条评测结果" %}</a></p>{% endif %}{% include "resource_reservation.html" %}<h2>{% translate "本次提交的代码（仅你可见）" %}</h2><pre class="source-view"><code>{{ job.source }}</code></pre><details><summary>{% translate "本次题意与版本" %}</summary><p>{{ problem.statement }}</p><p>{{ problem.constraints }}</p><p>{% translate "内容摘要：" %}<code>{{ job.version.digest }}</code></p><p>{% translate "代码摘要：" %}<code>{{ job.source_digest }}</code></p>{% if evaluation_image %}<p>{% translate "评测环境：" %}<code>{{ evaluation_image }}</code></p>{% endif %}<p>{{ problem.changelog }}</p></details></section>{% endblock %}

@@ -1,0 +1,21 @@
+{% load i18n %}
+<article class="path-summary" data-path-progress="{{ progress.path.id }}">
+  <h3>
+    <a href="{% url 'node' progress.path.id %}" lang="{{ progress.path.content_language }}">{{ progress.path.title }}{% include "localization/badge.html" with content=progress.path %}</a>
+  </h3>
+  {% include "path_progress.html" %}
+  {% if progress.next_exercise %}
+    <a class="path-action" data-next-exercise href="{% url 'problem' progress.next_exercise.id %}">
+      <span>{% translate "继续练习" %}</span>
+      <strong lang="{{ progress.next_exercise.content_language }}">{{ progress.next_exercise.title }}{% include "localization/badge.html" with content=progress.next_exercise %}</strong>
+    </a>
+  {% elif progress.exercise_count %}
+    <p>{% translate "这条路径的练习已全部通过。" %}</p>
+  {% endif %}
+  {% if progress.next_tutorial %}
+    <a class="path-action" data-next-tutorial href="{% url 'node' progress.next_tutorial.id %}">
+      <span>{% if progress.exercise_count %}{% translate "选读教程" %}{% else %}{% translate "继续阅读" %}{% endif %}</span>
+      <strong lang="{{ progress.next_tutorial.content_language }}">{{ progress.next_tutorial.title }}{% include "localization/badge.html" with content=progress.next_tutorial %}</strong>
+    </a>
+  {% endif %}
+</article>

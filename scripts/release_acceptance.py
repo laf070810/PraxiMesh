@@ -396,6 +396,9 @@ def main():
         browser_env["BROWSER_PINNED_STATEMENT"] = (
             "1" if "templates/pinned_problem_statement.html" in manifest["source_files"] else "0"
         )
+        browser_env["BROWSER_PATH_PROGRESS"] = (
+            "1" if "templates/path_summary.html" in manifest["source_files"] else "0"
+        )
         if options.output_directory is not None:
             browser_env["BROWSER_ARTIFACTS"] = str(artifacts.resolve())
         with (artifacts / "release-browser.log").open("wb") as log:

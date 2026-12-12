@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if progress.exercise_count %}
+  <div class="path-progress">
+    <progress value="{{ progress.completed }}" max="{{ progress.exercise_count }}"
+              aria-label="{% blocktranslate with title=progress.path.title %}{{ title }} 的练习进度{% endblocktranslate %}"></progress>
+    <span>{% blocktranslate with count_done=progress.completed count_total=progress.exercise_count %}已通过 {{ count_done }} / {{ count_total }}{% endblocktranslate %}</span>
+  </div>
+{% else %}
+  <p class="muted">{% translate "这条路径暂无可用练习。" %}</p>
+{% endif %}

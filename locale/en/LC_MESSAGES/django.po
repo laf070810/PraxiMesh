@@ -1679,21 +1679,21 @@ msgstr "Page %(value1)s / %(value2)s"
 msgid "我的学习 · PraxiMesh"
 msgstr "My learning · PraxiMesh"
 
-msgid "YOUR WORKSPACE / 仅自己可见"
-msgstr "YOUR WORKSPACE / Visible only to you"
+msgid "已通过 0 道当前版本练习。"
+msgstr "You haven’t passed any of the current exercises yet."
 
-msgid "每一次尝试，都向前一步。"
-msgstr "Every attempt moves you forward."
+msgid "已通过 1 道当前版本练习。"
+msgstr "You’ve passed the current version of one exercise."
 
 #, python-format
-msgid "已通过 %(value1)s 道当前版本练习。这是实践记录，不是知识掌握认证。"
-msgstr "Passed %(value1)s current exercises. This is a practice record, not a certification of mastery."
+msgid "已通过 %(count_done)s 道当前版本练习。"
+msgstr "You’ve passed the current versions of %(count_done)s exercises."
 
 msgid "我的路径"
 msgstr "My paths"
 
 msgid "还没有加入路径。你可以直接练习，也可以选择一个学习方向。"
-msgstr "You have not joined a path yet. Start practising directly or choose a learning direction."
+msgstr "You haven’t joined a path yet. Pick a path or go straight to an exercise."
 
 msgid "探索路径 →"
 msgstr "Explore paths →"
@@ -3447,3 +3447,35 @@ msgstr "CUDA source must be UTF-8 text without NUL characters, up to %(limit)s b
 #, python-format
 msgid "CUDA 运行与提交上限为 %(limit)s 个 UTF-8 字节。"
 msgstr "CUDA runs and submissions accept up to %(limit)s UTF-8 bytes."
+
+msgid "练习进度"
+msgstr "Exercise progress"
+
+#, python-format
+msgid "%(title)s 的练习进度"
+msgstr "Exercise progress in %(title)s"
+
+#, python-format
+msgid "已通过 %(count_done)s / %(count_total)s"
+msgstr "%(count_done)s / %(count_total)s passed"
+
+msgid "这条路径暂无可用练习。"
+msgstr "There are no exercises available on this path yet."
+
+msgid "这条路径的练习已全部通过。"
+msgstr "You’ve passed all the exercises on this path."
+
+msgid "选读教程"
+msgstr "Optional reading"
+
+msgid "继续阅读"
+msgstr "Continue reading"
+
+msgid "推荐下一题"
+msgstr "Suggested next exercise"
+
+msgid "教程 · 已读"
+msgstr "Tutorial · Read"
+
+msgid "教程已更新"
+msgstr "Tutorial updated"

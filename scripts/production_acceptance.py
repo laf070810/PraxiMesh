@@ -578,6 +578,7 @@ def main():
                 "BROWSER_TEST_SPKI": pin,
                 "BROWSER_JUDGE": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
+                "BROWSER_PATH_PROGRESS": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,
                 "XDG_DATA_HOME": str(temporary / "data"),

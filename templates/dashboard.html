@@ -1,2 +1,95 @@
-{% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "我的学习 · PraxiMesh" %}{% endblock %}
-{% block content %}<section class="page-heading"><p class="eyebrow">{% translate "YOUR WORKSPACE / 仅自己可见" %}</p><h1>{% translate "每一次尝试，都向前一步。" %}</h1><p>{% blocktranslate with value1=completed %}已通过 {{ value1 }} 道当前版本练习。这是实践记录，不是知识掌握认证。{% endblocktranslate %}</p></section><section class="section compact"><div class="grid"><div class="card"><h2>{% translate "我的路径" %}</h2>{% for item in enrollments %}<p><a href="{% url 'node' item.path_id %}">{% node_field item.path "title" %} →</a></p>{% empty %}<p>{% translate "还没有加入路径。你可以直接练习，也可以选择一个学习方向。" %}</p><a href="{% url 'learn' %}">{% translate "探索路径 →" %}</a>{% endfor %}</div><div class="card"><h2>{% translate "我的草稿" %}</h2>{% for draft in drafts %}<p><a href="{% url 'draft_detail' draft.pk %}">{% problem_field draft.version "title" %} →</a> <small>{% blocktranslate with value1=draft.version.revision %}草稿 v{{ value1 }}{% endblocktranslate %}</small></p>{% empty %}<p>{% translate "保存的草稿会出现在这里。" %}</p><a href="{% url 'practice' %}">{% translate "开始练习 →" %}</a>{% endfor %}{% if drafts.has_other_pages %}<nav class="pagination" aria-label="{% translate '草稿分页' %}">{% if drafts.has_previous %}<a href="?draft_page={{ drafts.previous_page_number }}&amp;page={{ page.number }}">{% translate "上一页" %}</a>{% endif %}<span>{{ drafts.number }} / {{ drafts.paginator.num_pages }}</span>{% if drafts.has_next %}<a href="?draft_page={{ drafts.next_page_number }}&amp;page={{ page.number }}">{% translate "下一页" %}</a>{% endif %}</nav>{% endif %}</div></div><nav class="workspace-links" aria-label="{% translate '学习工具' %}"><a href="{% url 'learning:index' %}">{% translate "知识与实践证据" %}</a><a href="{% url 'learning:bookmarks' %}">{% translate "我的收藏" %}</a><a href="{% url 'learning:notes' %}">{% translate "私人笔记" %}</a><a href="{% url 'learning:reading' %}">{% translate "教程阅读记录" %}</a><a href="{% url 'community:mine' %}">{% translate "我的社区内容" %}</a></nav><h2>{% translate "提交历史" %}</h2><div class="table-wrap"><table><thead><tr><th>{% translate "题目 / 版本" %}</th><th>{% translate "方式" %}</th><th>{% translate "状态 / 结果" %}</th><th>{% translate "时间（UTC）" %}</th></tr></thead><tbody>{% for job in page %}<tr><td><a href="{% url 'submission' job.id %}">{% problem_field job.version "title" %} · v{{ job.version.revision }}</a></td><td>{{ job.get_mode_display }}</td><td>{% if job.status == 'finished' %}{{ job|result_text }}{% else %}{{ job.get_status_display }}{% endif %}</td><td>{{ job.created_at|date:'m-d H:i' }}</td></tr>{% empty %}<tr><td colspan="4">{% translate "还没有提交。选择一道题，从第一次尝试开始。" %}</td></tr>{% endfor %}</tbody></table></div>{% if page.has_other_pages %}<nav class="pagination" aria-label="{% translate '历史分页' %}">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;draft_page={{ drafts.number }}">{% translate "上一页" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;draft_page={{ drafts.number }}">{% translate "下一页" %}</a>{% endif %}</nav>{% endif %}</section>{% endblock %}
+{% extends 'base.html' %}
+{% load i18n localized %}
+{% block title %}{% translate "我的学习 · PraxiMesh" %}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <p class="eyebrow">{% translate "仅自己可见" %}</p>
+  <h1>{% translate "我的学习" %}</h1>
+  <p>
+    {% if not completed %}
+      {% translate "已通过 0 道当前版本练习。" %}
+    {% elif completed == 1 %}
+      {% translate "已通过 1 道当前版本练习。" %}
+    {% else %}
+      {% blocktranslate with count_done=completed %}已通过 {{ count_done }} 道当前版本练习。{% endblocktranslate %}
+    {% endif %}
+  </p>
+</section>
+<section class="section compact">
+  <div class="grid">
+    <section class="card">
+      <h2>{% translate "我的路径" %}</h2>
+      {% for progress in tracked_paths %}
+        {% include "path_summary.html" %}
+      {% empty %}
+        <p>{% translate "还没有加入路径。你可以直接练习，也可以选择一个学习方向。" %}</p>
+        <a href="{% url 'learn' %}?kind=path">{% translate "探索路径 →" %}</a>
+      {% endfor %}
+    </section>
+    <section class="card">
+      <h2>{% translate "我的草稿" %}</h2>
+      {% for draft in drafts %}
+        <p>
+          <a href="{% url 'draft_detail' draft.pk %}">{% problem_field draft.version "title" %}</a>
+          <small>{% blocktranslate with value1=draft.version.revision %}草稿 v{{ value1 }}{% endblocktranslate %}</small>
+        </p>
+      {% empty %}
+        <p>{% translate "保存的草稿会出现在这里。" %}</p>
+        <a href="{% url 'practice' %}">{% translate "开始练习 →" %}</a>
+      {% endfor %}
+      {% if drafts.has_other_pages %}
+        <nav class="pagination" aria-label="{% translate '草稿分页' %}">
+          {% if drafts.has_previous %}<a href="?draft_page={{ drafts.previous_page_number }}&amp;page={{ page.number }}">{% translate "上一页" %}</a>{% endif %}
+          <span>{{ drafts.number }} / {{ drafts.paginator.num_pages }}</span>
+          {% if drafts.has_next %}<a href="?draft_page={{ drafts.next_page_number }}&amp;page={{ page.number }}">{% translate "下一页" %}</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  </div>
+  <nav class="workspace-links" aria-label="{% translate '学习工具' %}">
+    <a href="{% url 'learning:index' %}">{% translate "知识与实践证据" %}</a>
+    <a href="{% url 'learning:bookmarks' %}">{% translate "我的收藏" %}</a>
+    <a href="{% url 'learning:notes' %}">{% translate "私人笔记" %}</a>
+    <a href="{% url 'learning:reading' %}">{% translate "教程阅读记录" %}</a>
+    <a href="{% url 'community:mine' %}">{% translate "我的社区内容" %}</a>
+  </nav>
+  <h2 id="submissions-title">{% translate "提交历史" %}</h2>
+  {% if page.object_list %}
+    {% translate "题目 / 版本" as exercise_label %}
+    {% translate "方式" as mode_label %}
+    {% translate "状态 / 结果" as state_label %}
+    {% translate "时间（UTC）" as time_label %}
+    <div class="table-wrap submission-log">
+      <table aria-labelledby="submissions-title">
+        <thead>
+          <tr>
+            <th scope="col">{{ exercise_label }}</th>
+            <th scope="col">{{ mode_label }}</th>
+            <th scope="col">{{ state_label }}</th>
+            <th scope="col">{{ time_label }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in page %}
+            <tr>
+              <td><a href="{% url 'submission' job.id %}">{% problem_field job.version "title" %} · v{{ job.version.revision }}</a></td>
+              <td><span aria-hidden="true">{{ mode_label }}</span>{{ job.get_mode_display }}</td>
+              <td><span aria-hidden="true">{{ state_label }}</span>{% if job.status == 'finished' %}{{ job|result_text }}{% else %}{{ job.get_status_display }}{% endif %}</td>
+              <td><span aria-hidden="true">{{ time_label }}</span>{{ job.created_at|date:'m-d H:i' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="notice empty-submissions">{% translate "还没有提交。选择一道题，从第一次尝试开始。" %}</p>
+  {% endif %}
+  {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="{% translate '历史分页' %}">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;draft_page={{ drafts.number }}">{% translate "上一页" %}</a>{% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;draft_page={{ drafts.number }}">{% translate "下一页" %}</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

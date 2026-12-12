@@ -38,6 +38,7 @@ from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
 from learning.models import Bookmark, TutorialReading
+from learning.paths import path_progress, reading_digests, tracked_paths
 from learning.services import export_user_data as export_learning
 from localization.presentation import VERDICTS as LABELS
 from localization.presentation import (
@@ -175,23 +176,17 @@ def node_detail(request, slug):
     problems = [p for p in cards if concepts.intersection(p["concepts"])]
     edges = [{**edge, "node": nodes[edge["target"]]} for edge in data["relations"]]
     incoming = [n for n in nodes.values() if any(e["target"] == slug for e in n["relations"])]
-    card_map = {p["id"]: p for p in cards}
-    steps = [
-        {
-            **step,
-            "item": card_map.get(step["target"])
-            if step["kind"] == "problem"
-            else nodes.get(step["target"]),
-        }
-        for step in data["steps"]
-    ]
-    steps = [step for step in steps if step["item"] is not None]
-    exercise_steps = [s for s in steps if s["kind"] == "problem"]
-    completed = sum(s["item"]["state"] == "completed" for s in exercise_steps)
-    enrolled = (
-        request.user.is_authenticated
-        and Enrollment.objects.filter(user=request.user, path_id=slug).exists()
-    )
+    progress = {}
+    enrolled = False
+    if data["kind"] == "path":
+        lessons = [step["target"] for step in data["steps"] if step["kind"] == "tutorial"]
+        progress = path_progress(
+            data, {p["id"]: p for p in cards}, nodes, reading_digests(request.user, lessons)
+        )
+        enrolled = (
+            request.user.is_authenticated
+            and Enrollment.objects.filter(user=request.user, path_id=slug).exists()
+        )
     reading = None
     if request.user.is_authenticated and data["kind"] == "tutorial":
         reading = TutorialReading.objects.filter(user=request.user, tutorial_id=slug).first()
@@ -205,9 +200,7 @@ def node_detail(request, slug):
             "problems": problems,
             "edges": edges,
             "incoming": incoming,
-            "steps": steps,
-            "exercise_count": len(exercise_steps),
-            "completed": completed,
+            **progress,
             "enrolled": enrolled,
             "reading": reading,
             "reading_current": reading is not None
@@ -517,6 +510,7 @@ def submission_detail(request, job_id):
             and job.version.data.get("evaluator") == CUDA_EVALUATOR,
             "current_available": current_available,
             "is_current": current_available and parent.current_id == job.version_id,
+            "tracked_paths": tracked_paths(request.user, after=job) if current_available else [],
         },
     )
 
@@ -546,9 +540,7 @@ def dashboard(request):
         {
             "page": Paginator(jobs, 20).get_page(request.GET.get("page")),
             "completed": sum(p["state"] == "completed" for p in cards),
-            "enrollments": Enrollment.objects.filter(
-                user=request.user, path__published=True
-            ).select_related("path"),
+            "tracked_paths": tracked_paths(request.user, cards=cards),
             "drafts": Paginator(
                 Draft.objects.filter(user=request.user)
                 .select_related("version")

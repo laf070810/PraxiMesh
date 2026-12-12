@@ -7,6 +7,7 @@
 | 我想做什么 | 读哪一页 |
 | --- | --- |
 | 找合适的题，参加挑战，或做一个完整项目 | [题库筛选与挑战](challenges.md) · [工程项目](../projects/README.md) |
+| 加入学习路径，查看进度或接着做下一题 | [继续学习路径](editor.md#continuing-paths) |
 | 用网页编辑器写代码，找回上次提交的答案 | [编辑器与快捷键](editor.md) · [历史提交和计时比较](editor.md#practice-history) |
 | 在本机做题，提交到自己的站点 | [命令行练习](local-practice.md) · [检查 CUDA 编译](deployment/local-compiler.md) · [在显卡上运行公开样例](deployment/local-gpu.md) |
 | 制订计划，了解 AI 能看到哪些信息 | [学习计划与辅导](coaching.md) |

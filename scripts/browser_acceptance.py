@@ -150,6 +150,7 @@ def main():
                 "BROWSER_JUDGE": "1" if options.judge else "0",
                 "BROWSER_EDITOR": "codemirror",
                 "BROWSER_PINNED_STATEMENT": "1",
+                "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_ARTIFACTS": str(artifacts),
             }
         )

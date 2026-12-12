@@ -45,6 +45,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 新站有 29 道中英双语题目，其中 27 道用 CPU 评测，2 道用 CUDA。Learn 中有 63 个知识节点，包含 9 条可以自由跳转的学习路径。旧站可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
 
+- 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。用当前源码启动的站点会在「我的学习」和正式通过后的成绩页显示[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
 - 想用 NumPy 练习深度学习，可以找「注意力机制」，用二维数组实现缩放点积注意力。运行公开样例后，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。

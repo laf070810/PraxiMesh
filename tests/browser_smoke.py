@@ -82,6 +82,7 @@ def learning_and_community(page, base, *, judge):
 
 def main():
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765")
+    check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1"
     username = f"browser-{uuid.uuid4().hex[:12]}"
     password = "Browser-only-secret-9162"
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
@@ -124,6 +125,12 @@ def main():
             assert cookies["sessionid"]["secure"] and cookies["sessionid"]["httpOnly"]
             assert cookies["sessionid"]["sameSite"] == "Lax"
             assert cookies["csrftoken"]["secure"]
+        if check_paths:
+            page.goto(base + "/learn/python-to-numerical/")
+            page.get_by_role("button", name="加入我的路径").click()
+            expect(page.locator(".next-step a")).to_have_attribute(
+                "href", "/problems/sum-positive/"
+            )
         page.goto(base + "/problems/sum-positive/")
         source = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
         editor(page, source)
@@ -148,6 +155,8 @@ def main():
             expect(
                 page.get_by_text("本次只运行公开样例，不计入正式完成状态。", exact=True)
             ).to_be_visible()
+            if check_paths:
+                expect(page.locator("[data-path-progress]")).to_have_count(0)
             page.goto(base + "/me/")
             expect(page.get_by_text("已通过 0 道", exact=False)).to_be_visible()
             page.goto(base + "/problems/sum-positive/")
@@ -156,21 +165,56 @@ def main():
             expect(page.get_by_role("heading", name="答案有误", exact=True)).to_be_visible(
                 timeout=180000
             )
+            if check_paths:
+                expect(page.locator("[data-path-progress]")).to_have_count(0)
+                page.goto(base + "/me/")
+                expect(page.locator("[data-next-exercise]")).to_have_attribute(
+                    "href", "/problems/sum-positive/"
+                )
             page.goto(base + "/problems/sum-positive/")
             editor(page, source)
             page.get_by_role("button", name="提交评测", exact=False).click()
             expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                 timeout=180000
             )
+            if check_paths:
+                result = page.url
+                continuation = page.locator('[data-path-progress="python-to-numerical"]')
+                expect(continuation.get_by_role("progressbar")).to_have_attribute("value", "1")
+                expect(continuation.locator("[data-next-tutorial]")).to_have_attribute(
+                    "href", "/learn/tutorial-data/"
+                )
+                for lang, width in (("en", 320), ("zh-hans", 1440)):
+                    page.context.add_cookies(
+                        [{"name": "django_language", "value": lang, "url": base}]
+                    )
+                    page.set_viewport_size({"width": width, "height": 1050})
+                    page.goto(result)
+                    expect(continuation).to_contain_text(
+                        "1 / 8 passed" if lang == "en" else "已通过 1 / 8"
+                    )
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                    page.screenshot(
+                        path=str(artifacts / f"continue-{lang}-{width}.png"), full_page=True
+                    )
+                    continuation.locator("[data-next-exercise]").focus()
+                    page.keyboard.press("Enter")
+                    expect(page).to_have_url(base + "/problems/unique-stable/")
+                page.goto(result)
         else:
             expect(page.get_by_role("button", name="提交评测", exact=False)).to_be_disabled()
             expect(page.get_by_text("评测暂不可用。", exact=False)).to_be_visible()
         page.screenshot(path=str(artifacts / "practice-desktop.png"), full_page=True)
         page.goto(base + "/learn/python-to-numerical/")
-        page.get_by_role("button", name="加入我的路径").click()
+        if not check_paths:
+            page.get_by_role("button", name="加入我的路径").click()
         expect(page.get_by_role("button", name="退出路径追踪")).to_be_visible()
         if os.environ.get("BROWSER_JUDGE") == "1":
             expect(page.get_by_text("1 / 8 道当前版本练习已通过。", exact=False)).to_be_visible()
+            if check_paths:
+                expect(page.locator(".next-step a")).to_have_attribute(
+                    "href", "/problems/unique-stable/"
+                )
         page.goto(base + "/me/")
         expect(page.get_by_role("heading", name="提交历史")).to_be_visible()
         if os.environ.get("BROWSER_JUDGE") == "1":

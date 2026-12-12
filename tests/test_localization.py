@@ -16,7 +16,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import translation
 
 from core.content import ContentError, digest, import_package, public_problem
-from core.models import Draft, KnowledgeNode, Problem, ProblemVersion, Submission
+from core.models import Draft, Enrollment, KnowledgeNode, Problem, ProblemVersion, Submission
 from learning.models import TutorialReading
 from localization.models import KnowledgeSnapshot, KnowledgeTranslation, ProblemTranslation
 from localization.packages import import_translations, load_translations
@@ -35,6 +35,33 @@ def en_client(client):
     client.defaults["HTTP_ACCEPT_LANGUAGE"] = "en-US,en;q=0.9"
     yield client
     translation.deactivate()
+
+
+def test_enrolled_paths_translate_in_batches_and_fall_back_when_withdrawn(catalog, user, en_client):
+    call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
+    en_client.force_login(user)
+    first = "python-to-numerical"
+    Enrollment.objects.create(user=user, path_id=first)
+    with CaptureQueriesContext(connection) as single:
+        response = en_client.get("/me/")
+    summary = response.context["tracked_paths"][0]
+    for key in ("path", "next_exercise", "next_tutorial"):
+        assert summary[key]["content_language"] == "en"
+        assert summary[key]["title"] in response.content.decode()
+    for path in KnowledgeNode.objects.filter(kind="path").exclude(pk=first):
+        Enrollment.objects.create(user=user, path=path)
+    with CaptureQueriesContext(connection) as many:
+        dashboard = en_client.get("/me/")
+    assert len(many) == len(single)
+    assert len(dashboard.context["tracked_paths"]) == 9
+
+    version = Problem.objects.get(pk="sum-positive").current
+    ProblemTranslation.objects.filter(version=version).update(published=False)
+    fallback = en_client.get("/me/")
+    path = next(p for p in fallback.context["tracked_paths"] if p["path"]["id"] == first)
+    assert path["next_exercise"]["translation_fallback"]
+    assert version.data["title"] in fallback.content.decode()
+    assert "Chinese original" in fallback.content.decode()
 
 
 def test_default_english_catalog_covers_every_published_source(catalog, en_client):

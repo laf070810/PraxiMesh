@@ -36,6 +36,7 @@ def check_exported_draft(page, base, source):
 
 def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
     metrics = []
+    check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1" and not baseline
     catalog_routes = (
         (
             "learn/cuda-kernel-path",
@@ -47,6 +48,10 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
         else ()
     )
     page.context.add_cookies([{"name": "django_language", "value": "zh-hans", "url": base}])
+    if check_paths:
+        page.goto(base + "/learn/python-to-numerical/")
+        page.get_by_role("button", name="加入我的路径").click()
+        expect(page.locator(".steps .next-step")).to_have_count(1)
     page.goto(base + "/community/new/")
     page.locator("#id_kind").select_option("discussion")
     page.locator("#id_title").fill(
@@ -102,6 +107,26 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                 assert response.ok, route
                 if route.startswith("problems/") and not baseline:
                     expect(page.locator(".cm-content")).to_be_visible()
+                if check_paths and route == "learn/python-to-numerical":
+                    expect(page.locator(".steps .next-step")).to_contain_text(
+                        "推荐下一题" if language == "zh-hans" else "Suggested next exercise"
+                    )
+                if check_paths and route == "me":
+                    path = page.locator('[data-path-progress="python-to-numerical"]')
+                    expect(path.get_by_role("progressbar")).to_have_attribute("max", "8")
+                    expect(path.locator("[data-next-exercise]")).to_contain_text(
+                        "继续练习" if language == "zh-hans" else "Continue practising"
+                    )
+                    expect(path.locator("[data-next-tutorial]")).to_contain_text(
+                        "选读教程" if language == "zh-hans" else "Optional reading"
+                    )
+                    edges = path.locator("h3, progress, .path-action").evaluate_all(
+                        "(items) => items.map(item => item.getBoundingClientRect().left)"
+                    )
+                    assert len(edges) == 4 and max(edges) - min(edges) <= 1, edges
+                    history = page.locator(".submission-log, .empty-submissions")
+                    expect(history).to_be_visible()
+                    assert history.evaluate("el => el.scrollWidth <= el.clientWidth")
                 if route == "learn/cuda-kernel-path":
                     for slug in ("cuda-vector-add", "cuda-matrix-product"):
                         expect(page.locator(f'.steps a[href="/problems/{slug}/"]')).to_be_visible()
@@ -203,6 +228,24 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                             <= 2
                         )
     (artifacts / "layouts.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2))
+    if check_paths:
+        plain = page.context.browser.new_context(
+            java_script_enabled=False,
+            storage_state=page.context.storage_state(),
+            viewport={"width": 320, "height": 800},
+        )
+        try:
+            tab = plain.new_page()
+            for kind, prefix in (("tutorial", "learn"), ("exercise", "problems")):
+                tab.goto(base + "/me/")
+                link = tab.locator(f"[data-next-{kind}]")
+                href = link.get_attribute("href")
+                assert href.startswith(f"/{prefix}/")
+                link.focus()
+                tab.keyboard.press("Enter")
+                expect(tab).to_have_url(base + href)
+        finally:
+            plain.close()
     page.context.add_cookies([{"name": "django_language", "value": "zh-hans", "url": base}])
 
 
