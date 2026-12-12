@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from core.compose_bootstrap import validate_spec  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
+from scripts.compose_gpu_availability import GPUAvailabilityError, add_gpu_wait  # noqa: E402
 from scripts.compose_postgres_backup import (  # noqa: E402
     POSTGRES,
     copy_cluster,
@@ -512,6 +513,17 @@ def main():
     switch.add_argument("--gpu", required=True, help="Host GPU index or complete physical UUID")
     switch.add_argument("--paused-token", type=lambda v: str(uuid.UUID(v)))
     switch.add_argument("--timeout", type=int, default=900)
+    gpu_restart = commands.add_parser(
+        "recover-gpu", help="Start only the original exited GPU worker on an open, idle site"
+    )
+    gpu_restart.add_argument("--state", type=Path, default=ROOT / "var/site")
+    gpu_restart.add_argument("--gpu", required=True, help="Original selected index or GPU UUID")
+    origin = gpu_restart.add_mutually_exclusive_group(required=True)
+    origin.add_argument(
+        "--release-record", type=Path, help="Completed upgrade or switch release.json"
+    )
+    origin.add_argument("--worker-id", help="Original full container ID on a first installation")
+    add_gpu_wait(gpu_restart)
     resume = commands.add_parser(
         "resume", help="Resume a drained current site after checking each actual worker startup"
     )
@@ -521,6 +533,10 @@ def main():
     try:
         if options.action == "stage":
             result = stage(options)
+        elif options.action == "recover-gpu":
+            from scripts.compose_gpu_restart import recover_gpu
+
+            result = recover_gpu(options)
         elif options.action in {"freeze", "recover", "apply", "resume", "switch-gpu"}:
             from scripts.compose_site_maintenance import maintenance
 
@@ -530,7 +546,7 @@ def main():
                 UpgradeResources(options.output, locked).cleanup()
             result = {"cleaned": True}
         print(json.dumps(result))
-    except (UpgradeError, RecoveryRecordError) as error:
+    except (UpgradeError, RecoveryRecordError, GPUAvailabilityError) as error:
         print(str(error), file=sys.stderr)
         return 1
     except Exception as error:

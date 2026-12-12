@@ -133,6 +133,48 @@ def test_automatic_port_replay_follows_original_bindings(monkeypatch, saved, exp
         assert (options.port, options.postgres_port) == expected
 
 
+def test_shared_node_options_require_the_selected_device(tmp_path, capsys):
+    result = start_compose.main(
+        ["--state", str(tmp_path / "site"), "--docker-socket", "/unused", "--slurm-idle"]
+    )
+    assert result == 1 and not (tmp_path / "site").exists()
+    assert "explicit --gpu" in capsys.readouterr().err
+
+
+def test_shared_node_wait_reports_contention_without_calling_compose(tmp_path, monkeypatch, capsys):
+    def busy(options):
+        assert options.slurm_idle and options.wait_gpu == 30
+        raise start_compose.GPUAvailabilityError("The selected GPU has external processes.")
+
+    monkeypatch.setattr(start_compose, "prepare", busy)
+    monkeypatch.setattr(
+        start_compose, "start_services", lambda *a, **k: pytest.fail("started site")
+    )
+    assert (
+        start_compose.main(
+            [
+                "--state",
+                str(tmp_path / "site"),
+                "--docker-socket",
+                "/unused",
+                "--release",
+                str(tmp_path / "custom"),
+                "--sha256",
+                "a" * 64,
+                "--postgres-port",
+                "15432",
+                "--gpu",
+                "GPU-00000000-0000-4000-8000-000000000001",
+                "--slurm-idle",
+                "--wait-gpu",
+                "30",
+            ]
+        )
+        == 1
+    )
+    assert "external processes" in capsys.readouterr().err
+
+
 def test_kernel_ports_remain_reserved_during_preparation():
     options = SimpleNamespace(port=0, postgres_port=0, bind="127.0.0.1")
     with start_compose.selected_ports(options, None):

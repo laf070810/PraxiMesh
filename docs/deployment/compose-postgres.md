@@ -52,6 +52,13 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 
 站点按完整 UUID 使用所选显卡。重启会复查该卡的占用、隔离和正确性。需要更换显卡时，使用[换卡命令](#switch-gpu)。需要同时运行第二个独立站点时，指定另一张卡和不同的安装目录、数据库及端口。
 
+<a id="wait-for-gpu"></a>
+#### 共享主机的首次启动
+
+首次启动或继续未完成的准备时，可在 `start_compose.py` 或 `prepare_compose.py` 的原命令末尾添加 `--wait-gpu 600`。工具在前台等同一 UUID 空闲，最多等 600 秒。默认只观察一次，支持 0 至 86400 秒。已有安装文件时沿用原目录、设备和端口参数。这个等待只覆盖初始化前的空闲观察，后续镜像准备、启动自检和评测仍使用自己的期限。站点已完成准备后，去掉首次启动的等待选项。只恢复退出的 worker 时使用[在线恢复](#idle-worker-restart)。
+
+共享 Slurm 主机可额外指定 `--slurm-idle`，要求本机短主机名对应的节点报告 `GresUsed=gpu:0`，且 `squeue` 显示整节点没有作业。此保守模式也会等待只使用 CPU 的调度作业。仅支持能报告这种计数的节点。无法确认本机或调度信息时会停止。两种选项都要求明确选择 GPU。调度记录为空时仍会核对设备的完整进程清单。空闲观察不能阻止后来派发的任务，长期运行需要[安排设备独占](#slurm-gpu)。
+
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
 使用一键入口新建站点时，PostgreSQL 默认由宿主内核选取一个空闲回环端口。Web 默认使用 8000，也可用 `--port 0` 让宿主分配。两个实际端口写入私有安装记录，重复同一命令会沿用它们。使用固定端口可指定 `--port 8010 --postgres-port 15432`。Web 在容器网络内部连接 PostgreSQL。
@@ -144,6 +151,25 @@ sh "$SITE/compose.sh" ps --all gpu-worker
 sh "$SITE/compose.sh" logs --tail 50 gpu-worker
 sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 ```
+
+<a id="idle-worker-restart"></a>
+#### 在线站点没有 GPU 排队任务和预约
+
+如果 worker 在等候提交时检测到外部进程而退出，Web、CPU 和数据库可以继续服务。在确认有权使用原卡后，使用当前代最近一次成功升级或换卡的私有记录。将 `WINDOW` 指向该次的维护输出目录。下例在 Slurm 共享节点等待原 GPU 1 空闲，最多等待 600 秒。非 Slurm 主机去掉 `--slurm-idle`。
+
+```sh
+.venv/bin/python scripts/upgrade_compose.py recover-gpu \
+  --state "$SITE" --gpu 1 --release-record "$WINDOW/release.json" \
+  --wait-gpu 600 --slurm-idle
+```
+
+尚未换卡或升级的首次安装没有上述记录。首次正常启动时使用 `sh "$SITE/compose.sh" ps --all --quiet gpu-worker` 留存原始完整容器 ID。恢复时用 `--worker-id "$ORIGINAL_GPU_WORKER_ID"` 替换 `--release-record "$WINDOW/release.json"`。若原容器丢失或同名替代，保留现场，不能把新查到的替代 ID 当作原记录。
+
+命令核对安装、原库、容器配置和物理卡。等待时释放安装锁，返回后重新检查同一代及原容器。只有原 worker 已退出、设备处于隔离状态、评测准入开放且没有待处理 GPU 工作时才会单次启动。已有 CPU 任务可继续。返回 `started` 表示已观察到本次新启动，`running` 表示原容器已经运行。仍须等原卡通过全部自检并在 `/health/` 确认 `gpu_evaluation` 为 `available`。命令不会在后台持续重试。
+
+正在升级时按[候选站点恢复](#gpu-check-recovery)继续原操作。当前代有 GPU 预约或未完成任务时，先按下方记录排查。
+
+#### 原任务或设备仍有未完成工作
 
 如果任务在 Docker 创建阶段遇到平台错误，先保留原安装目录、任务记录和设备预约。在含创建恢复修复的版本上，原 worker 会查找迟出现的任务容器，核对原命令与资源配置后按完整 ID 清理。任务仍未出现时，反复查询会保留这份预约。原运行用户、引擎、锁或挂载身份发生变化，需要按原安装记录核对。对应版本和实测条件见[创建请求恢复](../adr/113-task-container-create-recovery.md)。
 

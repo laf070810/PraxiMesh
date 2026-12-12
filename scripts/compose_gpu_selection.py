@@ -15,6 +15,10 @@ from scripts.compose_upgrade_resources import UpgradeError
 from scripts.prepare_compose import publish, read_private
 
 
+class GPUOccupied(UpgradeError):
+    """Only a positive process observation can be retried as contention."""
+
+
 def physical_uuid(selector):
     if GPU_UUID.fullmatch(selector):
         return selector.lower().replace("gpu-", "GPU-", 1)
@@ -44,7 +48,7 @@ def idle_observer(device, release):
         }
     )
     if inventory(observation, observer):
-        raise UpgradeError("The selected GPU is occupied. Leave its processes running.")
+        raise GPUOccupied("The selected GPU is occupied. Leave its processes running.")
     return observer
 
 

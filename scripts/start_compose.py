@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT))
 from judge.container_journal import private  # noqa: E402
 from judge.container_service import LocalEngine  # noqa: E402
 from scripts.compose_generation import CURRENT, current_generation  # noqa: E402
+from scripts.compose_gpu_availability import GPUAvailabilityError  # noqa: E402
 from scripts.prepare_compose import (  # noqa: E402
     FrozenImageUnavailable,
     add_site_arguments,
@@ -146,7 +147,7 @@ def main(argv=None):
         launcher = Path(result["state"]) / "compose.sh"
         start_services(launcher, ai=options.ai)
         url = health_url(launcher, options.bind, options.port)
-    except StartupInputError as error:
+    except (StartupInputError, GPUAvailabilityError) as error:
         print(error, file=sys.stderr)
         return 1
     except FrozenImageUnavailable:

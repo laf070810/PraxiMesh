@@ -29,6 +29,8 @@
 
 已有 PostgreSQL Compose 站点继续使用安装时选定的版本。应用 [Django 5.2.20 更新](docs/acceptance-compose-postgres.md#django-5220-package)时，先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。需要给已有 CUDA 站点[更换显卡](docs/deployment/compose-postgres.md#switch-gpu)时，指定目标卡的序号或 UUID。
 
+在共享主机上可以[等待选定显卡空闲](docs/deployment/compose-postgres.md#wait-for-gpu)。外部作业占用设备造成评测退出时，若没有待处理的 GPU 工作，可以[只恢复原 GPU worker](docs/deployment/compose-postgres.md#idle-worker-restart)，Web 和 CPU 评测继续在线。
+
 默认 SQLite 站点可以在维护窗口备份应用卷和本地 AI 凭据卷，恢复到独立项目后，用原会话检查草稿与成绩。[SQLite 停机备份与恢复](docs/deployment/compose.md#sqlite-backup) · [镜像损坏时恢复原站](docs/deployment/compose.md#sqlite-image-recovery)
 
 只有仓库源码时，可以在 Docker 29 的 containerd 存储上直接构建 CPU 或四镜像发布包。已有经典包也可以离线转换。[从源码构建](docs/deployment/releases.md#self-build) · [转换已有包](docs/deployment/releases.md#containerd-release)

@@ -1,0 +1,338 @@
+"""No GPU access. Exercise the original ID, lock and scheduler boundaries."""
+
+import copy
+import json
+import subprocess
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+import pytest
+
+from scripts import compose_gpu_availability as availability
+from scripts import compose_gpu_restart as restart
+from scripts import compose_gpu_selection as selection
+from scripts.compose_gpu_availability import GPUAvailabilityError, wait_for_idle
+from scripts.compose_upgrade_resources import UpgradeError
+
+CID = "a" * 64
+DEVICE = "GPU-12345678-1234-5678-abcd-123456789abc"
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    now = [10.0]
+
+    def sleep(n):
+        now[0] += n
+
+    monkeypatch.setattr(
+        availability, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=sleep)
+    )
+    return now
+
+
+@pytest.mark.parametrize("reason", ["gpu", "slurm", "mismatch", "invalid", "slow", "timeout"])
+def test_only_contention_is_retried_and_the_wait_never_becomes_permanent(
+    reason, clock, monkeypatch
+):
+    events = []
+
+    def observe(device, release):
+        assert device == DEVICE
+        events.append(("card", clock[0]))
+        if reason == "mismatch":
+            raise UpgradeError("wrong driver")
+        if reason == "slow":
+            clock[0] += 7
+        if reason == "timeout" or reason == "gpu" and clock[0] == 10:
+            raise selection.GPUOccupied("busy")
+        return "idle"
+
+    def scheduler():
+        events.append(("node", clock[0]))
+        if reason == "invalid":
+            raise GPUAvailabilityError("unknown scheduler")
+        return reason != "slurm" or clock[0] > 10
+
+    monkeypatch.setattr(selection, "idle_observer", observe)
+    monkeypatch.setattr(availability, "slurm_idle", scheduler)
+    if reason in ("gpu", "slurm"):
+        assert wait_for_idle(DEVICE, {}, seconds=7, slurm=True) == "idle"
+        assert clock[0] == 15
+        assert (("card", 10) in events) == (reason == "gpu")
+    else:
+        with pytest.raises((UpgradeError, GPUAvailabilityError)):
+            wait_for_idle(DEVICE, {}, seconds=7, slurm=True)
+        assert clock[0] == (17 if reason in ("timeout", "slow") else 10)
+        assert all(when < 17 for _, when in events)
+
+
+@pytest.mark.parametrize("wait,device", [(-1, DEVICE), (86401, DEVICE), (1, None), (True, DEVICE)])
+def test_invalid_wait_rejected(wait, device):
+    with pytest.raises(GPUAvailabilityError):
+        availability.validate_wait(SimpleNamespace(gpu=device, wait_gpu=wait))
+
+
+@pytest.mark.parametrize(
+    "defect",
+    ["assigned", "job", "unknown", "malformed", "diagnostic", "timeout", "wrong_host", None],
+)
+def test_scheduler_requires_original_node_and_positive_empty_observation(defect, monkeypatch):
+    monkeypatch.setattr(
+        availability,
+        "os",
+        SimpleNamespace(uname=lambda: SimpleNamespace(nodename="node.domain"), environ={}),
+    )
+
+    def run(args, **kwargs):
+        if defect == "timeout":
+            raise subprocess.TimeoutExpired("scontrol", 5)
+        if args[0] == "squeue":
+            assert "-w" in args and "node" in args
+            return SimpleNamespace(stdout="123" if defect == "job" else "", stderr="")
+        assert args == ("scontrol", "show", "node", "node", "-do")
+        usage = "gpu:1(IDX:1)" if defect == "assigned" else "gpu:0"
+        if defect == "malformed":
+            usage = "gpu:unknown"
+        host = "other" if defect == "wrong_host" else "node"
+        data = f"NodeName={host} GresUsed={usage}"
+        return SimpleNamespace(
+            stdout="" if defect == "unknown" else data,
+            stderr="private" if defect == "diagnostic" else "",
+        )
+
+    monkeypatch.setattr(availability.subprocess, "run", run)
+    if defect in ("assigned", "job", None):
+        assert availability.slurm_idle() is (defect is None)
+    else:
+        with pytest.raises(GPUAvailabilityError) as exc:
+            availability.slurm_idle()
+        assert "private" not in str(exc.value)
+
+
+@pytest.fixture
+def stopped(monkeypatch, tmp_path):
+    state = {
+        "StartedAt": "old",
+        "Status": "exited",
+        "Running": False,
+        "Paused": False,
+        "Restarting": False,
+        "Dead": False,
+    }
+    members = {
+        "web": {"Id": "web"},
+        "postgres": {"Id": "pg"},
+        "gpu-worker": {"Id": CID, "State": state},
+    }
+    held = set()
+
+    @contextmanager
+    def guard(what):
+        assert what not in held
+        held.add(what)
+        try:
+            yield lambda: "identity"
+        finally:
+            held.remove(what)
+
+    options = SimpleNamespace(
+        state=tmp_path, worker_id=CID, gpu="1", wait_gpu=0, slurm_idle=True, release_record=None
+    )
+    services = SimpleNamespace(
+        saved={"gpu": DEVICE},
+        generation=None,
+        inventory=lambda: copy.deepcopy(members),
+        inspect=lambda identifier: copy.deepcopy(members["gpu-worker"]),
+        release={},
+        snapshot=copy.deepcopy,
+        device_guard=lambda: guard("device"),
+        require_idle_device=lambda: None,
+        worker_config=json.dumps({"worker_id": "node-gpu"}),
+        project="project",
+    )
+    gate = {"admission": "open", "gpu_reserved": 0, "gpu_worker_available": False}
+    site = SimpleNamespace(
+        services=services,
+        record=None,
+        locked=lambda: "identity",
+        current_pointer=lambda: None,
+        digest="digest",
+        engine=object(),
+        state=tmp_path,
+        path=tmp_path / "maintenance.json",
+        web_gate=lambda *args: gate,
+        site=SimpleNamespace(name="app", spec={"site_id": "site"}),
+    )
+    calls = []
+
+    def start(engine, args, timeout):
+        assert held == {"installation"} and args == ["start", CID]
+        calls.append(args)
+        state.update(StartedAt="new", Running=True, Status="running")
+
+    def db_check(current, inv):
+        assert not current.record and inv["postgres"]["Id"] == "pg"
+
+    monkeypatch.setattr(restart, "SiteMaintenance", lambda *args: site)
+    monkeypatch.setattr(restart, "locked_directory", lambda *a, **k: guard("installation"))
+    monkeypatch.setattr(restart, "physical_uuid", lambda value: DEVICE)
+    monkeypatch.setattr(restart, "slurm_idle", lambda: True)
+    monkeypatch.setattr(restart, "require_idle_database", db_check)
+    monkeypatch.setattr(restart, "command", start)
+    return SimpleNamespace(
+        site=site, options=options, held=held, state=state, calls=calls, members=members
+    )
+
+
+def test_single_start_reconciles_running_container_without_restarting(stopped, monkeypatch):
+    stopped.options.wait_gpu = 12
+
+    def wait(*args, **kwargs):
+        assert not stopped.held
+
+    monkeypatch.setattr(restart, "wait_for_idle", wait)
+    assert restart.recover_gpu(stopped.options)["phase"] == "started"
+    assert restart.recover_gpu(stopped.options)["phase"] == "running"
+    assert stopped.calls == [["start", CID]]
+
+
+@pytest.mark.parametrize(
+    "defect",
+    [
+        "changed",
+        "pause",
+        "maintenance",
+        "replaced",
+        "schedule",
+        "busy",
+        "selector",
+        "stale",
+        "unconfirmed",
+        "reservation",
+    ],
+)
+def test_unconfirmed_workers_or_device_ownership_never_start(stopped, monkeypatch, defect):
+    options, site = stopped.options, stopped.site
+
+    def refusal(*args):
+        raise UpgradeError("not idle")
+
+    if defect == "changed":
+        options.wait_gpu = 30
+        monkeypatch.setattr(
+            restart, "wait_for_idle", lambda *args, **kwargs: stopped.state.update(StartedAt="new")
+        )
+    elif defect == "pause":
+        stopped.state["Paused"] = True
+    elif defect == "maintenance":
+        site.record = {"phase": "frozen"}
+    elif defect == "replaced":
+        stopped.members["gpu-worker"]["Id"] = "e" * 64
+    elif defect == "busy":
+        site.services.require_idle_device = refusal
+    elif defect == "schedule":
+        monkeypatch.setattr(restart, "slurm_idle", lambda: False)
+    elif defect == "selector":
+        monkeypatch.setattr(restart, "physical_uuid", lambda _: "another")
+    elif defect == "stale":
+        site.services.require_idle_device = lambda: stopped.state.update(StartedAt="other")
+    elif defect == "unconfirmed":
+        stopped.state["Status"] = "created"
+    elif defect == "reservation":
+        monkeypatch.setattr(restart, "require_idle_database", refusal)
+    with pytest.raises(UpgradeError):
+        restart.recover_gpu(options)
+    assert not stopped.calls and not stopped.held
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "source",
+        "target",
+        "receipt",
+        "install",
+        "generation",
+        "peer",
+        "project",
+        "instance",
+        "release",
+        None,
+    ],
+)
+def test_only_the_active_release_can_supply_the_worker_id(stopped, monkeypatch, tmp_path, change):
+    site = stopped.site
+    site.services.generation = {"release_sha256": "abc"}
+    site.current_pointer = lambda: {"id": "active"}
+    site.locked = lambda: ["original"]
+    out = tmp_path / "out"
+    out.mkdir(mode=0o700)
+    op = {
+        "decision": "target",
+        "target": site.current_pointer(),
+        "sha256": "abc",
+        "oom": {"score": 0},
+        "result": {
+            "operation": "uuid",
+            "project": "project",
+            "phase": "active",
+            "site": "site",
+            "release": "abc",
+        },
+    }
+    receipt = {
+        "schema": 2,
+        "id": "uuid",
+        "installation": site.digest,
+        "identity": site.locked(),
+        "output": str(out),
+        "output_identity": [out.stat().st_dev, out.stat().st_ino],
+        "transition": op,
+    }
+    if change == "source":
+        op["decision"] = "source"
+    elif change == "target":
+        op["target"] = {"id": "different"}
+    elif change == "receipt":
+        receipt["output_identity"][1] += 123
+    elif change == "install":
+        receipt["installation"] = "different"
+    elif change == "generation":
+        op["sha256"] = "different"
+    elif change == "peer":
+        op["oom"]["score"] = 1
+    elif change == "project":
+        op["result"]["project"] = "different"
+    elif change == "instance":
+        op["result"]["operation"] = "different"
+    elif change == "release":
+        op["result"]["release"] = "different"
+    path = out / "release.json"
+    path.write_text(json.dumps(receipt))
+    path.chmod(0o600)
+    stopped.options.worker_id = None
+    stopped.options.release_record = path
+    monkeypatch.setattr(restart, "observe_daemon", lambda engine: {"score": 0})
+    monkeypatch.setattr(
+        restart, "ComposeRelease", lambda site: SimpleNamespace(inventory=site.services.inventory)
+    )
+    if change:
+        with pytest.raises(UpgradeError):
+            restart.recover_gpu(stopped.options)
+        assert not stopped.calls
+    else:
+        assert restart.recover_gpu(stopped.options)["phase"] == "started"
+
+
+def test_no_duplicate_dispatch_when_response_was_lost(stopped, monkeypatch):
+    def dispatch(engine, args, timeout):
+        stopped.calls.append(args)
+        stopped.state.update(StartedAt="new", Running=True, Status="running")
+        raise subprocess.TimeoutExpired("start", timeout)
+
+    monkeypatch.setattr(restart, "command", dispatch)
+    with pytest.raises(subprocess.TimeoutExpired):
+        restart.recover_gpu(stopped.options)
+    assert restart.recover_gpu(stopped.options)["phase"] == "running"
+    assert len(stopped.calls) == 1

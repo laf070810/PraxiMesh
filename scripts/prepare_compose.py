@@ -31,6 +31,12 @@ from judge.container_preparation import create_json, initialize_state  # noqa: E
 from judge.container_processes import host_pid_security_options  # noqa: E402
 from judge.container_service import LocalEngine  # noqa: E402
 from judge.gpu_device_lock import GPU_UUID  # noqa: E402
+from scripts.compose_gpu_availability import (  # noqa: E402
+    GPUAvailabilityError,
+    add_gpu_wait,
+    validate_wait,
+    wait_for_idle,
+)
 from scripts.configure_container_worker import configure  # noqa: E402
 from scripts.release import inspect_images, verify, verify_source  # noqa: E402
 
@@ -489,6 +495,7 @@ def previous_launchers(saved, state, *, project=None, model=None):
 
 
 def validate_site_options(options):
+    validate_wait(options)
     state = options.state
     if not state.is_absolute() or state.resolve() != state or ":" in str(state):
         raise ValueError("Use a canonical absolute private installation path without colons")
@@ -563,6 +570,10 @@ def prepare(options):
             )
         completed = (state / "prepared.json").exists()
         if completed:
+            if getattr(options, "wait_gpu", 0) or getattr(options, "slurm_idle", False):
+                raise GPUAvailabilityError(
+                    "This installation is already prepared. Use recover-gpu for a stopped GPU worker."
+                )
             recorded = json.loads(read_private(state / "prepared.json"))
             if recorded != {
                 "schema": 1,
@@ -590,6 +601,13 @@ def prepare(options):
             initialize(bootstrap_state, configuration_digest(spec))
         with InstallationState(bootstrap_state, configuration_digest(spec)).locked():
             pass
+        if saved["gpu"] and not completed:
+            wait_for_idle(
+                saved["gpu"],
+                release,
+                seconds=getattr(options, "wait_gpu", 0),
+                slurm=getattr(options, "slurm_idle", False),
+            )
         minor = (
             gpu_configuration(saved, release, engine, state / "gpu", completed=completed)
             if saved["gpu"]
@@ -649,6 +667,7 @@ def add_site_arguments(parser, *, default_socket=None):
     parser.add_argument("--state", type=Path, required=True)
     parser.add_argument("--docker-socket", default=default_socket, required=default_socket is None)
     parser.add_argument("--gpu", help="Explicit authorization to read this idle physical GPU UUID")
+    add_gpu_wait(parser)
     parser.add_argument("--ai", action="store_true")
     parser.add_argument(
         "--empty", action="store_true", help="Create schema without importing the example catalog"
@@ -672,6 +691,9 @@ def main():
     try:
         print(json.dumps(prepare(options)))
         return 0
+    except GPUAvailabilityError as error:
+        print(str(error), file=sys.stderr)
+        return 1
     except FrozenImageUnavailable:
         print(
             "Compose preparation failed: Docker could not inspect an imported image by its "
