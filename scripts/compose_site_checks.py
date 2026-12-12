@@ -92,7 +92,7 @@ class CandidateChecks:
                 "name": self.source.site.name,
                 "secret": saved["web_secret"],
                 "bundle": self.target.release["judge"]["bundle_sha256"],
-                "device": saved["gpu"] or "",
+                "device": self.target.saved["gpu"] or "",
             }
             try:
                 return run_private_command(
@@ -133,7 +133,7 @@ class CandidateChecks:
             self.op["cpu_report"] = result
             self.source.save()
         if "gpu-worker" in self.roles and not self.op.get("gpu_cleanup"):
-            device = self.source.saved["gpu"]
+            device = self.target.saved["gpu"]
             worker = json.loads(self.target.worker_config)["worker_id"]
             _, started, owner, fingerprint = ev["gpu-worker"]
             record = {

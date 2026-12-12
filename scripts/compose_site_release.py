@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from judge.container_journal import private
+from judge.gpu_device_lock import DeviceLock
 from scripts.compose_generation import (
     CURRENT,
     generation_directory,
@@ -17,6 +18,7 @@ from scripts.compose_generation import (
     load_generation,
     model_bytes,
 )
+from scripts.compose_gpu_selection import idle_observer, lock_identity, selection_uuid
 from scripts.compose_postgres_backup import (
     cluster_identity,
     postgres_instance,
@@ -73,7 +75,11 @@ class ComposeRelease:
             "gpu" not in target or target["gpu"]["management"] != previous["gpu"]["management"]
         ):
             raise UpgradeError("The target release requires a different physical GPU installation.")
-        if (self.source.services.generation or self.saved)["release_sha256"] == options.sha256:
+        switching = self.source.record and self.source.record.get("gpu_switch")
+        if (
+            not switching
+            and (self.source.services.generation or self.saved)["release_sha256"] == options.sha256
+        ):
             raise UpgradeError("The target is already the current release.")
         self.source.freeze(options.output, options.timeout, options.paused_token)
         if "web_port" not in self.source.record:
@@ -255,6 +261,29 @@ class ComposeRelease:
             raise UpgradeError("Could not identify the tutor built from the target release.")
         return image
 
+    def selected_binding(self):
+        return self.source.record.get("gpu_switch") or (self.source.services.generation or {}).get(
+            "gpu_binding"
+        )
+
+    @contextmanager
+    def target_guard(self, release):
+        binding = self.source.record.get("gpu_switch")
+        if not binding:
+            yield
+            return
+        device = selection_uuid(binding)
+        if (
+            device == self.source.services.saved["gpu"]
+            or lock_identity(self.state, device) != binding["lock"]
+        ):
+            raise UpgradeError("The requested GPU lock or selection changed.")
+        with DeviceLock(self.state / "gpu/locks", device) as guard:
+            if idle_observer(device, release) != binding["observer"]:
+                raise UpgradeError("The selected GPU changed before candidate preparation.")
+            yield
+            guard.assert_held()
+
     def prepare_target(self, timeout):
         if not self.op["target"]:
             archive = self.migrated_archive(timeout)
@@ -289,13 +318,26 @@ class ComposeRelease:
                 "archive_sha256": archive["sha256"],
                 "source_operation": self.source.record["id"],
             }
-            with self.source.services.device_guard(), self.source.database() as (db, _, _):
+            with (
+                self.source.services.device_guard(),
+                self.target_guard(release),
+                self.source.database() as (db, _, _),
+            ):
                 self.source.require_stopped()
                 db.freeze_gpu(self.source.site.name, self.source.record["token"])
                 if self.saved["gpu"]:
+                    source = self.source.services
+                    selected = self.selected_binding()
+                    effective = self.saved
+                    if selected:
+                        data["gpu_binding"] = selected
+                        effective = self.saved | {"gpu": selection_uuid(selected)}
+                        original = json.loads(source.mounts)
+                        mounts = original | {"device_observer": selected["observer"]}
+                        publish(directory / "mounts.json", model_bytes(mounts))
                     publish(
                         directory / "worker.json",
-                        model_bytes(gpu_worker_settings(self.saved, release)),
+                        model_bytes(gpu_worker_settings(effective, release)),
                     )
                 model = model_bytes(
                     generation_model(
@@ -317,6 +359,8 @@ class ComposeRelease:
 
     def load_target(self):
         data = load_generation(self.state, self.saved, self.op["target"])
+        if data.get("gpu_binding") != self.selected_binding():
+            raise UpgradeError("The GPU selected for the candidate changed.")
         self.target = SiteServices(
             self.state, self.saved, self.engine, generation=data, check_launcher=False
         )

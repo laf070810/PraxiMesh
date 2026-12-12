@@ -21,7 +21,9 @@ from scripts.compose_generation import (
     generation_directory,
     generation_model,
     model_bytes,
+    selected_gpu,
 )
+from scripts.compose_gpu_selection import known_devices, lock_identity
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy_gpu_config import require_removed_journal
 from scripts.deploy_gpu_readiness import archived_artifacts, require_published_artifacts
@@ -96,7 +98,9 @@ class SiteServices:
         minor = None
         self.node_identity = None
         if saved["gpu"]:
-            self.mounts = read_private(state / "gpu/mounts.json")
+            self.original_device = saved["gpu"]
+            self.mounts_file = state / "gpu/mounts.json"
+            self.mounts = read_private(self.mounts_file)
             self.worker_file = state / "gpu/worker.json"
             self.worker_config = read_private(self.worker_file)
             minor = json.loads(self.mounts)["device_observer"]["minor"]
@@ -127,9 +131,24 @@ class SiteServices:
         if saved["gpu"]:
             gpu_configuration(saved, initial, engine, state / "gpu", completed=True)
             if generation:
+                if "gpu_binding" in generation:
+                    binding = generation["gpu_binding"]
+                    device = selected_gpu(saved, generation)
+                    self.saved = saved | {"gpu": device}
+                    self.mounts_file = directory / "mounts.json"
+                    expected = json.loads(self.mounts) | {"device_observer": binding["observer"]}
+                    self.mounts = read_private(self.mounts_file)
+                    if (
+                        self.mounts != model_bytes(expected)
+                        or device not in known_devices(state, saved["gpu"])
+                        or binding["lock"] != lock_identity(state, device)
+                        or binding["observer"]["target"]["driver"]
+                        != self.release["gpu"]["driver"]["driver_version"]
+                    ):
+                        raise UpgradeError("The selected physical GPU binding changed.")
                 self.worker_file = directory / "worker.json"
                 self.worker_config = read_private(self.worker_file)
-                if json.loads(self.worker_config) != gpu_worker_settings(saved, self.release):
+                if json.loads(self.worker_config) != gpu_worker_settings(self.saved, self.release):
                     raise UpgradeError("GPU settings differ from the frozen generation.")
             if (
                 json.loads(self.mounts)["device_observer"]["library"]
@@ -165,7 +184,7 @@ class SiteServices:
 
     def original_gpu(self):
         if (
-            read_private(self.state / "gpu/mounts.json") != self.mounts
+            read_private(self.mounts_file) != self.mounts
             or read_private(self.worker_file) != self.worker_config
             or self.node_binding() != self.node_identity
         ):
@@ -174,15 +193,13 @@ class SiteServices:
 
     def node_binding(self):
         root = self.state / "gpu"
-        lock = (root / "locks" / DeviceLock(root / "locks", self.saved["gpu"]).filename).lstat()
-        private(lock)
         return {
             "mounts": hashlib.sha256(self.mounts).hexdigest(),
             "worker": hashlib.sha256(self.worker_config).hexdigest(),
             "installation": hashlib.sha256(
                 read_private(root / "journal/installation.json")
             ).hexdigest(),
-            "lock": [lock.st_dev, lock.st_ino],
+            "lock": lock_identity(self.state, self.saved["gpu"]),
         }
 
     def require_idle_device(self):
@@ -424,9 +441,10 @@ class SiteServices:
                     or installation["lock_namespace"] != mounts["locks"]
                 ):
                     raise UpgradeError("The original GPU journal or lock namespace changed.")
-                require_removed_journal(fd, held.device_uuid, installation)
+                known = known_devices(self.state, self.original_device)
+                require_removed_journal(fd, held.device_uuid, installation, other_devices=known)
                 yield
                 held.assert_held()
-                require_removed_journal(fd, held.device_uuid, installation)
+                require_removed_journal(fd, held.device_uuid, installation, other_devices=known)
             finally:
                 os.close(fd)

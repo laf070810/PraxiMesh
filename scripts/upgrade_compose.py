@@ -505,6 +505,13 @@ def main():
     )
     apply.add_argument("--paused-token", type=lambda v: str(uuid.UUID(v)))
     apply.add_argument("--timeout", type=int, default=900)
+    switch = commands.add_parser(
+        "switch-gpu", help="Move an existing GPU site to another idle card on this host"
+    )
+    switch.add_argument("--state", type=Path, default=ROOT / "var/site")
+    switch.add_argument("--gpu", required=True, help="Host GPU index or complete physical UUID")
+    switch.add_argument("--paused-token", type=lambda v: str(uuid.UUID(v)))
+    switch.add_argument("--timeout", type=int, default=900)
     resume = commands.add_parser(
         "resume", help="Resume a drained current site after checking each actual worker startup"
     )
@@ -514,7 +521,7 @@ def main():
     try:
         if options.action == "stage":
             result = stage(options)
-        elif options.action in {"freeze", "recover", "apply", "resume"}:
+        elif options.action in {"freeze", "recover", "apply", "resume", "switch-gpu"}:
             from scripts.compose_site_maintenance import maintenance
 
             result = maintenance(options)

@@ -44,11 +44,13 @@ def require_idle_journal(node):
     require_removed_journal(node.journal_fd, node.config["device"], node.snapshot["installation"])
 
 
-def require_removed_journal(journal_fd, device, installation):
+def require_removed_journal(journal_fd, device, installation, *, other_devices=()):
+    allowed = {device, *other_devices}
     expected = {"installation.json", "publication.lock"}
     for name in set(os.listdir(journal_fd)) - expected:
-        match = re.fullmatch(re.escape(device) + r"\.([a-f0-9]{32})\.done\.json", name)
-        if match is None:
+        original, _, suffix = name.partition(".")
+        match = re.fullmatch(r"([a-f0-9]{32})\.done\.json", suffix)
+        if original not in allowed or match is None:
             raise ValueError("GPU configuration requires a fully recovered original task journal")
         fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=journal_fd)
         with os.fdopen(fd, "rb") as stream:
@@ -56,7 +58,7 @@ def require_removed_journal(journal_fd, device, installation):
             raw = stream.read(MAX_RECORD + 1)
         if len(raw) > MAX_RECORD:
             raise ValueError("GPU task archive exceeded its bound")
-        record = validate_record(decode_frame(raw), installation, device)
+        record = validate_record(decode_frame(raw), installation, original)
         if record["phase"] != "removed" or record["arguments"][2] != match[1]:
             raise ValueError("GPU task archive is not the original completed removal")
     read_private(journal_fd, "publication.lock")

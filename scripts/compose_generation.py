@@ -10,6 +10,7 @@ from pathlib import Path
 
 from judge.container_journal import private
 from judge.container_service import HEX_ID
+from scripts.compose_gpu_selection import selection_uuid
 from scripts.prepare_compose import read_private
 
 CURRENT = "current-release.json"
@@ -17,6 +18,14 @@ CURRENT = "current-release.json"
 
 def model_bytes(model):
     return (json.dumps(model, sort_keys=True, indent=2) + "\n").encode()
+
+
+def selected_gpu(saved, generation):
+    if generation and "gpu_binding" in generation:
+        if not saved["gpu"]:
+            raise ValueError("A CPU-only installation cannot select a GPU generation.")
+        return selection_uuid(generation["gpu_binding"])
+    return saved["gpu"]
 
 
 def generation_model(base, saved, release, generation, directory):
@@ -35,17 +44,28 @@ def generation_model(base, saved, release, generation, directory):
     for name in ("web", "worker"):
         services[name]["environment"]["JUDGE_WASI_SHA256"] = release["judge"]["bundle_sha256"]
     if saved["gpu"]:
+        binding = generation.get("gpu_binding")
+        if binding:
+            services["web"]["environment"]["JUDGE_GPU_DEVICES"] = selected_gpu(saved, generation)
+            device = "/dev/nvidia" + str(binding["observer"]["minor"])
+            devices = services["gpu-worker"]["devices"]
+            physical = [item for item in devices if item["source"] != "/dev/nvidiactl"]
+            if len(devices) != 2 or len(physical) != 1:
+                raise ValueError("Unexpected original GPU device mapping.")
+            physical[0].update(source=device, target=device)
         for name in ("gpu-check", "gpu-worker"):
             services[name]["image"] = release["images"]["gpu_worker"]
-            services[name]["volumes"].append(
-                {
-                    "type": "bind",
-                    "source": str(directory / "worker.json"),
-                    "target": "/var/lib/praximesh-control/worker.json",
-                    "read_only": True,
-                    "bind": {"create_host_path": False},
-                }
-            )
+            files = ("worker.json", "mounts.json") if binding else ("worker.json",)
+            for filename in files:
+                services[name]["volumes"].append(
+                    {
+                        "type": "bind",
+                        "source": str(directory / filename),
+                        "target": "/var/lib/praximesh-control/" + filename,
+                        "read_only": True,
+                        "bind": {"create_host_path": False},
+                    }
+                )
     pg = services["postgres"]
     pg["environment"]["PGDATA"] = generation["postgres"]["pgdata"]
     # The original logical DNS name is embedded in credentials, the bootstrap

@@ -120,6 +120,7 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 | SQLite Compose 重建或恢复 | 使用原卷重建见[数据与更新](compose.md#数据停止与更新)。从备份恢复已有账号、会话与历史成绩，见[停机备份与独立恢复](compose.md#sqlite-backup)。 |
 | 给已有 Compose 加本地 AI | 沿用原项目/卷，改用带 `compose.ai.yaml` 的组合；新增模型服务和令牌卷，共用原账号及数据 |
 | 发布协调器升级 | 使用新的已验证制品、匹配的控制器以及原配置/状态，执行 `apply`，不加 `--initial-content` |
+| PostgreSQL Compose 站点换卡 | 在维护窗口用 [`switch-gpu --gpu`](compose-postgres.md#switch-gpu) 选择本机另一张空闲卡。使用当前版本和原访问地址，切换前备份，切换后重新验证评测。 |
 | 从 SQLite 改到 PostgreSQL | 当前没有一键跨数据库迁移工具；单独设计并验证数据迁移。源码数据库、Compose 卷和协调器代际库不会自动互相导入 |
 | 只运行 `docker build` 或 `release.py load` | 分别完成镜像构建或导入；不会自动启动完整服务、迁移数据库或激活站点 |
 | 运行 `*acceptance.py` | 在可销毁环境做验证，脚本会清理自有服务和数据；日常站点应使用对应安装入口 |

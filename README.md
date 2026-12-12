@@ -27,7 +27,7 @@
 
 固定版本 PostgreSQL 站点可用一条命令启动。放好发布包后，`scripts/start_compose.py` 根据 Docker 存储为新站选包。同时传入 `--gpu 完整UUID --ai` 即可启用单卡 CUDA 评测和本地辅导。推荐包包含 63 个双语知识节点、29 道题和矩阵分块优化实验。[完整启动命令](docs/deployment/compose-postgres.md#full-site) · [推荐版本、文件与实测范围](docs/acceptance-compose-postgres.md#current-package)
 
-已有 PostgreSQL Compose 站点可先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。
+已有 PostgreSQL Compose 站点可先[演练数据库迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再安排维护窗口，按[原地址升级与恢复](docs/deployment/compose-postgres.md#apply-release)操作。需要给已有 CUDA 站点[更换显卡](docs/deployment/compose-postgres.md#switch-gpu)时，只需指定目标卡的序号或 UUID。
 
 默认 SQLite 站点可以在维护窗口备份应用卷和本地 AI 凭据卷，恢复到独立项目后，用原会话检查草稿与成绩。[SQLite 停机备份与恢复](docs/deployment/compose.md#sqlite-backup) · [镜像损坏时恢复原站](docs/deployment/compose.md#sqlite-image-recovery)
 

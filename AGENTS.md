@@ -69,6 +69,8 @@
 - 知识页的关联练习按实际题目语言展示，保持难度/语言列对齐。缺译提示放在与该页标题相同的容器中。`browser_acceptance.py --interface` 在新默认目录验证 CUDA 路径和 JavaScript 练习，历史冻结站点只执行其版本已有的检查。
 - CUDA 编辑器在构建时扩展锁定的 Lezer C++ 语法，保留上游字符串/注释解析与独立生成的 token ID；不得靠删除或改写用户文本消除误报。结构提示不能代替 NVRTC。修改后运行 `npm run test:editor` 及 `scripts/browser_acceptance.py --gpu-results`；后者只操作自有临时数据库，不执行 GPU。题库 CPU 调用单位与 GPU 整卡秒数分别筛选；公开 `.cu` 包不得走本地 WASI 或宿主执行回退。
 
+独立 PostgreSQL Compose 的换卡入口是 [`switch-gpu --gpu`](docs/deployment/compose-postgres.md#switch-gpu)。`scripts/compose_gpu_selection.py` 在排空前把序号解析为 UUID，复用原物理锁和任务目录。新代的设备观察、文件映射、Web 准入与候选检查必须使用同一张卡，后续升级沿用当前选择。保留原安装和旧代的配置。修改后用 `tests/test_compose_gpu_selection.py` 验证占用、锁替换和跨卡记录，另在授权的空闲设备上验证完整切换和恢复。
+
 ## 环境与验证
 
 CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的版本预留 600 秒，早期版本为 300 秒。正式就绪仍须核对当前启动的完整回执、心跳和指纹。修改相关时间时同时验证发布协调器与 PostgreSQL Compose，新旧模板各按归档原文解析。规则见 [ADR-103](docs/adr/103-numpy-wasi-functions.md)。

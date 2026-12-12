@@ -171,7 +171,7 @@ class SiteMaintenance:
             if postgres_instance(self.engine, self.site.spec, self.services.generation) != endpoint:
                 raise UpgradeError("The original PostgreSQL service changed during maintenance.")
 
-    def begin(self, output, requested_token):
+    def begin(self, output, requested_token, *, gpu_switch=None):
         if self.record:
             if self.output != output or self.record["previous_pause"] != requested_token:
                 raise UpgradeError(
@@ -229,6 +229,8 @@ class SiteMaintenance:
             "copies": [],
             "backup": None,
         }
+        if gpu_switch is not None:
+            self.record["gpu_switch"] = gpu_switch
         self.save()
 
     def stop_services(self):
@@ -612,8 +614,16 @@ def wait_postgres(engine, identifier):
 def maintenance(options):
     with locked_directory(options.state, lock_name="prepare.lock") as locked:
         site = SiteMaintenance(
-            options.state, locked, release_operation=options.action in {"apply", "recover"}
+            options.state,
+            locked,
+            release_operation=options.action in {"apply", "recover", "switch-gpu"},
         )
+        if options.action == "switch-gpu":
+            from scripts.compose_gpu_selection import switch_gpu
+
+            return switch_gpu(site, options)
+        if site.record and site.record.get("gpu_switch") and options.action != "recover":
+            raise UpgradeError("Continue the pending GPU switch or recover the original operation.")
         if options.action == "apply" or (site.record and site.record["schema"] == 2):
             from scripts.compose_site_release import ComposeRelease
 

@@ -533,7 +533,6 @@ def prepare(options):
             "bind": options.bind,
             "port": options.port,
             "ai": options.ai,
-            "gpu": options.gpu,
         }.items():
             if saved.get(key) != expected:
                 raise ValueError("Prepared installation changed; use its original settings")
@@ -552,9 +551,11 @@ def prepare(options):
         fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if os.path.lexists(state / "maintenance.json"):
             raise ValueError("Finish the recorded Compose maintenance operation before preparation")
-        from scripts.compose_generation import current_generation
+        from scripts.compose_generation import current_generation, selected_gpu
 
         generation = current_generation(state, saved)
+        if options.gpu != selected_gpu(saved, generation):
+            raise ValueError("Use the current GPU selection or the switch-gpu maintenance command")
         active = generation or saved
         if (active["release"], active["release_sha256"]) != (str(options.release), options.sha256):
             raise ValueError(

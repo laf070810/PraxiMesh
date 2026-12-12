@@ -50,7 +50,7 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 
 用 `sh "$SITE/compose.sh" ps --all` 查看本站的六个服务。一次性初始化服务 `bootstrap` 成功后显示 `Exited (0)`。GPU 自检期间，同一 Docker 的 `docker ps` 还可能列出临时任务容器，它们会随各项自检结束而退出并清理。用 `sh "$SITE/compose.sh" logs --tail 30 gpu-worker` 查看自检进度。
 
-本次安装持续绑定所选 UUID。重启会复查该卡的占用、隔离和正确性。已有站点换卡涉及持久预约和原 worker 绑定；需要在另一张卡上同时验收时，为该卡准备独立的站点、数据库和端口。
+站点按完整 UUID 使用所选显卡。重启会复查该卡的占用、隔离和正确性。需要更换显卡时，使用[换卡命令](#switch-gpu)。需要同时运行第二个独立站点时，指定另一张卡和不同的安装目录、数据库及端口。
 
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
@@ -173,6 +173,25 @@ scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]
 如果设备上已有进程，而节点的 `AllocTRES` 没有 GPU、相应作业的 GRES 显示 `N/A`，仅看调度器会漏掉占用。设备文件的限制由 `task/cgroup` 执行。当前只启用 `task/affinity` 时，单独写入 `ConstrainDevices=yes` 仍无法提供这层隔离。作业内部的 CUDA 序号也可能被重新编号，应以宿主机 UUID 确认评测卡。[Slurm GRES](https://slurm.schedmd.com/gres.html) · [任务设备约束](https://slurm.schedmd.com/cgroup.conf.html)
 
 临时验收可与作业方约定一个覆盖完整启动和提交的独占窗口。长期站点可使用独立 GPU 主机，或由管理员在维护窗口给科研作业划定可分配的设备文件，启用 `task/cgroup` 和设备约束，单独保留评测卡。让一个无 GPU 配额的普通作业和一个分到其他卡的作业分别验证设备边界后，再开放站点评测。[Slurm 设备文件分配](https://slurm.schedmd.com/gres.conf.html)
+
+<a id="switch-gpu"></a>
+### 给已有站点更换显卡
+
+适用于已经启用 GPU 的 PostgreSQL Compose 站点。先按[共享节点单卡分配](#slurm-gpu)确认目标卡空闲且可独占。**换卡会暂时停止整个站点**，请预留数据库备份、恢复和完整评测自检的时间及空间。
+
+在仓库根目录运行下列命令。默认安装目录是仓库的 `var/site`。示例选择宿主机的 1 号卡，换卡时修改 `--gpu` 后的数字即可。也可指定完整的 `GPU-…` UUID。安装在其他位置时再加 `--state "$SITE"`，传入原绝对路径。
+
+```sh
+.venv/bin/python scripts/upgrade_compose.py switch-gpu --gpu 1
+```
+
+选中当前卡时返回 `unchanged`。选择另一张卡时，工具记录 UUID，暂停并排空提交，备份原数据库，在独立数据卷中用当前版本验证 CPU 和新卡的正确、错误提交，再通过原地址开放服务。已有运维暂停时传原 `--paused-token`，完成后保留该暂停。正常完成时返回 `active`、所选 GPU、健康状态和私有维护目录。换卡结果自动用于后续启动和升级。日常启停继续用原目录的 `compose.sh`。重新运行准备或启动工具时，`--gpu` 使用当前完整 UUID。
+
+维护目录是原安装目录旁的 `gpu-switch-*`，包含私有快照及操作记录。保留该目录、原卷和已登记的锁。中断后可以重试同一个换卡命令；序号对应关系发生变化时使用原目标 UUID。需要恢复时执行下列命令，已提交切换决定的站点继续新代，决定之前的站点恢复原代。
+
+```sh
+.venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"
+```
 
 <a id="maintenance"></a>
 ### 排空后重建同一版本
@@ -352,6 +371,6 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 ## 版本变化与恢复边界
 
-准备命令绑定原安装。升级后重新准备时使用当前发布包、原目录和原安装选项。变更设备、密钥、daemon 或目录需要单独的迁移安排。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
+准备命令绑定原安装。升级后重新准备时使用当前发布包、当前设备 UUID、原目录和原安装选项。设备通过[换卡命令](#switch-gpu)更换，变更密钥、daemon 或目录需要单独的迁移安排。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
 同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练；已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。在同一主机与原 daemon 上切换版本使用上述维护命令。原运行卷已经丢失时的接替，以及异机灾难恢复仍待验收。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。
