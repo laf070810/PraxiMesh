@@ -93,6 +93,28 @@ def trusted_owner(monkeypatch):
 
 
 @pytest.mark.django_db
+def test_separate_browser_cohorts_keep_the_full_account_limit(
+    trusted_owner, client, monkeypatch, user
+):
+    from core import limits
+    from scripts.browser_acceptance import begin_browser_cohort
+
+    # No username means only the shared address quota applies.
+    now = limits.time.time()
+    monkeypatch.setattr(limits, "time", SimpleNamespace(time=lambda: now))
+    owner, calls = trusted_owner
+    for cohort in range(2):
+        if cohort:
+            begin_browser_cohort(owner, {})
+        for _ in range(30):
+            assert client.post("/accounts/login/").status_code == 200
+        refused = client.post("/accounts/login/")
+        assert refused.status_code == 429 and refused["Retry-After"] == "900"
+    assert len(calls) == 1
+    user.refresh_from_db()
+
+
+@pytest.mark.django_db
 def test_reviewer_bootstrap_atomic_and_cleanup_idempotent(trusted_owner):
     owner, calls = trusted_owner
     credentials = bootstrap_moderator(owner, {})

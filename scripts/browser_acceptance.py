@@ -15,6 +15,21 @@ import urllib.request
 from pathlib import Path
 
 
+def begin_browser_cohort(owner_run, environment):
+    """Give unrelated test accounts a fresh window in the runner's disposable DB.
+
+    Use only between journeys. Within each journey every request, including
+    export and account cleanup, shares the site's normal limits.
+    """
+    owner_run(
+        "manage.py",
+        "shell",
+        "-c",
+        "from core.models import RateBucket; RateBucket.objects.all().delete()",
+        env=environment,
+    )
+
+
 def bootstrap_moderator(run, environment):
     """Use a trusted management runner, returning only fresh browser credentials.
 
@@ -241,6 +256,7 @@ def main():
                     run("tests/browser_projects_i18n.py", timeout=300)
                     return
                 run("tests/browser_smoke.py", timeout=300)
+                begin_browser_cohort(run, env)
                 credentials = bootstrap_moderator(run, env)
                 try:
                     run(

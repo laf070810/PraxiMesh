@@ -26,7 +26,8 @@ uv sync --frozen --group judge --group browser
 
 ## 验收内容
 
-- owner 仅用于迁移、静态资源收集、内容导入和测试账号准备。Web 与 worker 分别使用受限角色。检查 Web 不可创建表、worker 不可读取账号表。
+- 数据库所有者负责迁移、收集静态资源、导入内容和管理测试数据。Web 与 worker 分别使用受限角色。检查 Web 不可创建表、worker 不可读取账号表。
+- 本机的浏览器都从同一地址访问。基础练习结束后，脚本在临时数据库中清空限流计数，再用新账号开始社区测试。各专项测试也分别计数。单个流程内的注册、导出、删除始终受正常限流约束。独立的限流检查连续发送 65 次请求，期间保留全部计数。
 - `PRAXIMESH_MODE=production`、真实 `check --deploy --fail-level WARNING`、关闭 DEBUG。独立临时静态目录。
 - 临时私有 CA 签名的 HTTPS：Python 客户端验证证书链和主机名，拒绝错误 CA/主机名。HTTP 重定向、HSTS、CSP、请求体上限、404 页面和 Host 检查。
 - 实际代理覆盖伪造的协议/IP 头。来自非信任连接地址的 HTTPS 头不能绕过后端重定向。Gunicorn 不从其他代理头独立推断 HTTPS。

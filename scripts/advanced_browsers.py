@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from scripts.browser_acceptance import bootstrap_moderator, cleanup_moderator
+from scripts.browser_acceptance import begin_browser_cohort, bootstrap_moderator, cleanup_moderator
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,13 +41,7 @@ def run_advanced_browsers(
     checked = []
 
     def cohort():
-        owner_run(
-            "manage.py",
-            "shell",
-            "-c",
-            "from core.models import RateBucket; RateBucket.objects.all().delete()",
-            env=environment,
-        )
+        begin_browser_cohort(owner_run, environment)
 
     def browser(script, env):
         with (artifacts / (script + ".log")).open("wb") as log:

@@ -38,7 +38,11 @@ from psycopg import sql
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from scripts.browser_acceptance import bootstrap_moderator, cleanup_moderator  # noqa: E402
+from scripts.browser_acceptance import (  # noqa: E402
+    begin_browser_cohort,
+    bootstrap_moderator,
+    cleanup_moderator,
+)
 from scripts.deploy_database import (  # noqa: E402
     web_read_tables,
     web_write_tables,
@@ -602,15 +606,17 @@ def main():
             env=env,
         )
         del env["ACCEPTANCE_PASSWORD"]
-        moderator_credentials = bootstrap_moderator(
-            lambda *arguments, env: run(sys.executable, *arguments, env=env), env
-        )
-        stack.callback(
-            cleanup_moderator,
-            lambda *arguments, env: run(sys.executable, *arguments, env=env),
-            env,
-            moderator_credentials,
-        )
+        owner_environment = dict(env)
+
+        def owner_run(*arguments, env=None):
+            fixture_env = dict(owner_environment)
+            fixture_env.update(
+                {key: value for key, value in (env or {}).items() if key.startswith("BROWSER_")}
+            )
+            return run(sys.executable, *arguments, env=fixture_env)
+
+        moderator_credentials = bootstrap_moderator(owner_run, env)
+        stack.callback(cleanup_moderator, owner_run, env, moderator_credentials)
         database_roles(owner_url, web_password, worker_password)
         denied(web_url, "CREATE TABLE forbidden_acceptance_table (id integer)")
         denied(web_url, "UPDATE core_problemversion SET data=data WHERE false")
@@ -754,6 +760,7 @@ def main():
             (artifacts / "production-numpy-browser.log").write_bytes(output)
         output = run(sys.executable, "tests/browser_smoke.py", env=web_env)
         (artifacts / "production-browser.log").write_bytes(output)
+        begin_browser_cohort(owner_run, web_env)
         output = run(
             sys.executable,
             "tests/browser_community.py",
@@ -780,15 +787,6 @@ def main():
         )
         (artifacts / "production-practice-browser.log").write_bytes(output)
         from scripts.advanced_browsers import run_advanced_browsers
-
-        owner_environment = dict(env)
-
-        def owner_run(*arguments, env=None):
-            fixture_env = dict(owner_environment)
-            fixture_env.update(
-                {key: value for key, value in (env or {}).items() if key.startswith("BROWSER_")}
-            )
-            return run(sys.executable, *arguments, env=fixture_env)
 
         advanced = run_advanced_browsers(
             dict(web_env, BROWSER_CA_FILE=str(temporary / "ca.pem")),
