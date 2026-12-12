@@ -74,6 +74,7 @@ def candidate(tmp_path, monkeypatch):
         save=lambda: saved.append(copy.deepcopy(release.op)),
     )
     release.target = SimpleNamespace(
+        release={"images": {"gpu_task": "task-image"}},
         saved={"gpu": device},
         worker_config=json.dumps({"worker_id": "gpu-test"}),
         require_idle_device=lambda: None,
@@ -96,6 +97,7 @@ def candidate(tmp_path, monkeypatch):
                 "job": str(slot["job_id"]),
                 "reservation": str(slot["reservation_token"]),
                 "purpose": "task",
+                "image": "task-image",
                 "phase": "removed",
             }
         )
@@ -200,6 +202,7 @@ def test_interruption_before_docker_start_rechecks_original_reservation(candidat
         "rounds",
         "exit",
         "archive",
+        "wrong_image",
         "owner",
         "fingerprint",
         "cleanup",
@@ -232,6 +235,8 @@ def test_unknown_candidate_identity_never_advances_the_round(candidate, change):
         release.member(GPU)["State"]["ExitCode"] = 0
     elif change == "archive":
         candidate.archive.write_text(candidate.archive.read_text().replace("removed", "active"))
+    elif change == "wrong_image":
+        candidate.archive.write_text(candidate.archive.read_text().replace("task-image", "other"))
     elif change == "cleanup":
         op["gpu_cleanup"] = {"cleanup_passed": True}
     if change in {"owner", "fingerprint"}:
@@ -261,3 +266,111 @@ def test_rollback_cannot_select_the_source_while_gpu_work_remains(candidate, poi
     with pytest.raises(UpgradeError, match="original apply"):
         release.recover()
     assert candidate.op["decision"] is None
+
+
+def interrupted(candidate, when):
+    release = candidate.release
+    recovery.resume_failed_check(release)
+    release.start(GPU)
+    slot = candidate.snapshot["device"]
+    slot.update(
+        owner_token=uuid.uuid4(), fingerprint=candidate.op["evidence"][GPU][3], environment={}
+    )
+    release.member(GPU)["State"].update(
+        Status="exited", Running=False, ExitCode=1, FinishedAt="2026-12-10T01:37:00Z"
+    )
+    job, token = recovery.startup_identity(slot["id"])
+    entry = {
+        "job": str(job),
+        "reservation": str(token),
+        "purpose": "maintenance",
+        "image": "task-image",
+        "phase": "removed",
+        "started_at": when,
+    }
+    path = candidate.archive.with_name(slot["id"] + "." + uuid.uuid4().hex + ".done.json")
+    path.write_text(json.dumps(entry))
+    path.chmod(0o600)
+    return slot, path
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "owner",
+        "environment",
+        "fingerprint",
+        "missing",
+        "purpose",
+        "identity",
+        "image",
+        "different_start",
+        "old",
+        "later",
+        "unknown_slot",
+    ],
+)
+def test_interrupted_startup_requires_owned_maintenance_in_the_observed_interval(candidate, change):
+    when = {"old": OLD, "later": "2026-12-10T01:38:00Z"}.get(change, "2026-12-10T01:32:00Z")
+    slot, path = interrupted(candidate, when)
+    if change == "owner":
+        slot["owner_token"] = candidate.op["evidence"][GPU][2]
+    elif change == "environment":
+        slot["environment"] = {"stale": True}
+    elif change == "fingerprint":
+        slot["fingerprint"] = "other"
+    elif change == "missing":
+        path.unlink()
+    elif change in ("purpose", "identity", "image"):
+        entry = json.loads(path.read_text())
+        entry["job" if change == "identity" else change] = "other"
+        path.write_text(json.dumps(entry))
+    elif change == "different_start":
+        candidate.op["starts"][GPU]["started"] = "another container startup"
+    elif change == "unknown_slot":
+        slot["reservation_token"] = uuid.uuid4()
+    with pytest.raises(UpgradeError):
+        recovery.resume_failed_check(candidate.release)
+    assert "interruptions" not in candidate.op["gpu_recovery"]
+    assert len(candidate.starts) == 1
+
+
+def test_interrupted_recovery_replays_one_intent_and_requires_new_owner(candidate, monkeypatch):
+    slot, path = interrupted(candidate, "2026-12-10T01:32:00Z")
+    original = candidate.op["round"]
+    owner = str(slot["owner_token"])
+
+    def start(engine, args, timeout):
+        assert args == ["start", candidate.op["evidence"][GPU][0]]
+        assert candidate.saved[-1]["starts"][GPU] == {"previous": NEW}
+        assert candidate.saved[-1]["gpu_recovery"]["interruptions"][0]["owner"] == owner
+        raise TimeoutError
+
+    monkeypatch.setattr(recovery, "command", start)
+    for _ in range(2):
+        with pytest.raises(TimeoutError):
+            recovery.resume_failed_check(candidate.release)
+        assert candidate.op["round"] == original
+        assert len(candidate.op["gpu_recovery"]["interruptions"]) == 1
+    slot["owner_token"] = uuid.uuid4()
+    with pytest.raises(UpgradeError, match="intent"):
+        recovery.resume_failed_check(candidate.release)
+    slot["owner_token"] = uuid.UUID(owner)
+    restarted = "2026-12-10T01:40:00Z"
+    candidate.release.member(GPU)["State"].update(
+        StartedAt=restarted, Running=True, Status="running"
+    )
+    candidate.release.start(GPU)
+    checks = CandidateChecks(candidate.release)
+    candidate.ready[GPU][1:3] = [restarted, owner]
+    with pytest.raises(UpgradeError, match="original environment"):
+        recovery.complete_recovery(checks)
+    candidate.ready[GPU][2] = str(uuid.uuid4())
+    cleaned = []
+    checks.gpu_action = lambda action, ev, round_id: cleaned.append((action, round_id))
+    recovery.complete_recovery(checks)
+    assert cleaned == [("cleanup", original)]
+    assert candidate.op["round"] != original
+    previous = candidate.op["gpu_recoveries"][0]
+    assert previous["interruptions"][0]["archives"] == [path.name]
+    assert previous["evidence"][1] == OLD

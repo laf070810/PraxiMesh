@@ -6,6 +6,7 @@ from datetime import datetime
 
 from psycopg.rows import dict_row
 
+from core.gpu_identity import startup_identity
 from scripts.compose_site_checks import CandidateChecks
 from scripts.compose_site_services import command
 from scripts.compose_upgrade_resources import UpgradeError
@@ -104,7 +105,7 @@ def confirm_slot(connection, expected, device):
         raise UpgradeError("The second GPU candidate check did not expire unclaimed.")
 
 
-def removed_task(directory, device):
+def removed_task(directory, device, image):
     # device_guard validates the entire journal before and after this lookup.
     matches = []
     for path in directory.glob(device["id"] + ".*.done.json"):
@@ -114,6 +115,7 @@ def removed_task(directory, device):
             == (str(device["job_id"]), str(device["reservation_token"]))
             and entry["purpose"] == "task"
             and entry["phase"] == "removed"
+            and entry["image"] == image
         ):
             matches.append(path.name)
     if len(matches) != 1:
@@ -150,6 +152,64 @@ def check_context(checks):
         raise UpgradeError("The verified CPU worker changed before GPU recovery.")
 
 
+def interrupted_start(directory, device, intent, current, state, image):
+    """Observe a stopped, unpublished recovery startup under the original device lock."""
+    attempts = intent.get("interruptions", [])
+    owner = str(device["owner_token"])
+    last = attempts[-1] if attempts else None
+    if device["environment"] != {} or device["fingerprint"] != intent["evidence"][3]:
+        raise UpgradeError("Interrupted GPU recovery requires the original unpublished device.")
+    started, finished = state["StartedAt"], state["FinishedAt"]
+    if last and started == last["started"]:
+        if (
+            current != {"previous": started}
+            or owner != last["owner"]
+            or finished != last["finished"]
+        ):
+            raise UpgradeError("The interrupted GPU restart intent changed.")
+    elif (
+        len(attempts) >= MAX_ROUNDS - 1
+        or current
+        != {"previous": last["started"] if last else intent["evidence"][1], "started": started}
+        or datetime.fromisoformat(started)
+        <= datetime.fromisoformat(last["finished"] if last else intent["finished"])
+        or owner == intent["evidence"][2]
+        or any(a["owner"] == owner for a in attempts)
+    ):
+        raise UpgradeError("The unpublished GPU startup has no matching recovery attempt.")
+    archives = []
+    identity = tuple(map(str, startup_identity(device["id"])))
+    for path in directory.glob(device["id"] + ".*.done.json"):
+        entry = json.loads(read_private(path))
+        if not entry.get("started_at") or not (
+            datetime.fromisoformat(started)
+            <= datetime.fromisoformat(entry["started_at"])
+            <= datetime.fromisoformat(finished)
+        ):
+            continue
+        if (
+            (entry["job"], entry["reservation"]) != identity
+            or entry["purpose"] != "maintenance"
+            or entry["phase"] != "removed"
+            or entry["image"] != image
+        ):
+            raise UpgradeError("Unknown task during interrupted GPU startup.")
+        archives.append(path.name)
+    if not archives:
+        raise UpgradeError("The interrupted GPU startup has no confirmed maintenance removal.")
+    observation = {
+        "started": started,
+        "finished": finished,
+        "owner": owner,
+        "archives": sorted(archives),
+    }
+    if last and last["started"] == started:
+        if observation != last:
+            raise UpgradeError("The interrupted GPU maintenance archives changed.")
+        return intent
+    return intent | {"interruptions": [*attempts, observation]}
+
+
 def resume_failed_check(release):
     op = release.op
     info = release.member(GPU)
@@ -163,13 +223,17 @@ def resume_failed_check(release):
     check_context(checks)
     evidence = op["evidence"][GPU]
     start = pending["start"] if pending else op["starts"][GPU]
+    interrupted = pending and state["StartedAt"] != evidence[1]
     if (
-        (info["Id"], state["StartedAt"]) != tuple(evidence[:2])
-        or start.get("started") != state["StartedAt"]
+        info["Id"] != evidence[0]
+        or start.get("started") != evidence[1]
+        or not pending
+        and state["StartedAt"] != evidence[1]
         or state["ExitCode"] == 0
         or state["Running"]
         or state["Restarting"]
         or pending
+        and not interrupted
         and op["starts"][GPU] != {"previous": state["StartedAt"]}
     ):
         raise UpgradeError("The failed GPU check no longer belongs to the original startup.")
@@ -182,17 +246,25 @@ def resume_failed_check(release):
         ]
         if not device or device["id"] != expected["device"] or not device["job_id"]:
             raise UpgradeError("The original failed GPU check reservation is absent.")
-        target.verify_gpu_environment(device)
+        directory = source.state / "gpu/journal"
+        image = target.release["images"]["gpu_task"]
         intent = {
             "round": op["round"],
             "start": start,
             "evidence": evidence,
-            "finished": state["FinishedAt"],
+            "finished": pending["finished"] if interrupted else state["FinishedAt"],
             "job": str(device["job_id"]),
             "reservation": str(device["reservation_token"]),
-            "archive": removed_task(source.state / "gpu/journal", device),
+            "archive": removed_task(directory, device, image),
         }
-        if pending and pending != intent:
+        if interrupted:
+            if {k: v for k, v in pending.items() if k != "interruptions"} != intent:
+                raise UpgradeError("The original GPU check recovery identity changed.")
+            intent = interrupted_start(directory, device, pending, op["starts"][GPU], state, image)
+            expected = expected | {"owner_token": intent["interruptions"][-1]["owner"]}
+        else:
+            target.verify_gpu_environment(device)
+        if pending and not interrupted and pending != intent:
             raise UpgradeError("The recorded GPU recovery intent changed.")
         target.require_idle_device()
         if observe_daemon(release.engine) != op["oom"] or release.member(GPU)["State"] != state:
@@ -215,14 +287,17 @@ def complete_recovery(checks):
     previous = intent["evidence"]
     check_context(checks)
     new = checks.fresh(GPU)
+    attempts = intent.get("interruptions", [])
+    latest = attempts[-1] if attempts else {"started": previous[1], "finished": intent["finished"]}
     if (
         intent["round"] != op["round"]
         or previous != op["evidence"][GPU]
         or new[0] != previous[0]
         or new[2] == previous[2]
         or new[3] != previous[3]
-        or op["starts"][GPU] != {"previous": previous[1], "started": new[1]}
-        or datetime.fromisoformat(new[1]) <= datetime.fromisoformat(intent["finished"])
+        or any(new[2] == attempt["owner"] for attempt in attempts)
+        or op["starts"][GPU] != {"previous": latest["started"], "started": new[1]}
+        or datetime.fromisoformat(new[1]) <= datetime.fromisoformat(latest["finished"])
     ):
         raise UpgradeError(
             "GPU recovery did not publish a new startup in the original environment."
