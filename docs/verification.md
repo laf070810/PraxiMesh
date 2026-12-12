@@ -1,0 +1,132 @@
+# 验收索引
+
+[返回文档首页](README.md) · [需求进度](requirements.md) · [设计与决策](decisions.md)
+
+排查某个站点时，先核对应用版本、镜像和运行环境。下列记录按主题归类。每篇的检查范围、未通过项和后续复验对应文中注明的版本。
+
+## 安装、升级与日常维护
+
+- [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [SQLite Compose 的安装、离线队列和恢复](acceptance-compose.md)
+- [GPU 站点的整站发布与中断恢复](acceptance-gpu-site.md)
+- [单卡启动故障和修复](acceptance-gpu0-startup.md)
+- [GitHub Actions 与 HTTPS 并发检查](acceptance-hosted-ci.md)
+- [11 月 13 日至 15 日的 CPU 和四镜像发布包](acceptance-current-releases.md)
+- [构建目录权限和非 root 镜像](acceptance-image-staging.md)
+- [旧站升级前的 CPU 发布包检查](acceptance-upgrade-preparation.md)
+- [从 10 月 24 日的题目反馈版升级 CPU 站点](acceptance-f-current.md)
+
+## 做题体验和早期版本
+
+- [编辑器、手机排版、键盘操作和知识导航](acceptance-editor.md)
+- [NumPy 注意力机制练习](acceptance-numpy-attention.md)
+- [A 从教程到第一次正式提交](acceptance.md)
+- [B1 学习记录与社区](acceptance-b1.md)
+- [B2 多语言练习、项目与公开作品](acceptance-b2.md)
+- [C 专业练习、组织与学习辅导](acceptance-c.md)
+- [D 题库筛选、挑战与成就](acceptance-d.md)
+- [D3 Docker 资源检查修正](acceptance-d3.md)
+- [E 有状态 Python 类与 API](acceptance-e.md)
+- [F 按题目版本反馈和升级](acceptance-f.md)
+
+## GPU 开发期间的分项检查
+
+G1 至 G71 是开发期间的检查编号。部分检查只需要 CPU、文件锁或临时数据库。想确认哪些路径在显卡上运行过，可从[整站发布](acceptance-gpu-site.md#public-command-success)和[单卡实测](acceptance-compose-postgres.md#current-package)开始。
+
+### 内核、设备和执行流程
+
+- [G1 CUDA 内核契约与真实正确性基础](acceptance-g1.md)
+- [G2 GPU 设备故障、终止与恢复组件检查](acceptance-g2.md)
+- [G3 GPU 预约、所有权与租约组件](acceptance-g3.md)
+- [G4 GPU 交互执行与计时实现进度](acceptance-g4.md)
+- [G5 不占 GPU 的任务控制链验证](acceptance-g5.md)
+- [G6 GPU 控制连接与占用监测组件](acceptance-g6.md)
+- [G7 离线运行环境与容器回收](acceptance-g7.md)
+- [G8 异常退出后的私有存储回收](acceptance-g8.md)
+- [G9 执行适配器与数据库结算连接](acceptance-g9.md)
+
+### 恢复、启动和成绩
+
+- [G10 启动接管与维护恢复](acceptance-g10.md)
+- [G11 启动资源检查](acceptance-g11.md)
+- [G12 固定 CUDA 启动检查的协议与中断边界](acceptance-g12.md)
+- [G13 控制器故障、独立终止与新调用恢复](acceptance-g13.md)
+- [G14 完整启动编排、私有凭证与就绪事务](acceptance-g14.md)
+- [G15 宿主 GPU worker 生命周期](acceptance-g15.md)
+- [G16 GPU 持久成绩与私有反馈](acceptance-g16.md)
+- [G17 GPU 健康准入与部署排空](acceptance-g17.md)
+
+### 编辑器、内容与榜单
+
+- [G18 CUDA 编辑、公开题目包与资源筛选](acceptance-g18.md)
+- [G19 CUDA 内容校验与候选验收工具](acceptance-g19.md)
+- [G20 GPU 分享、分组计时榜与表单布局](acceptance-g20.md)
+
+### 隔离、容器控制与编译
+
+- [G21 可信容器监督基础的 CPU 验证](acceptance-g21.md)
+- [G22 容器内 runsc 的 CPU 验证](acceptance-g22.md)
+- [G23 容器控制通信与 CPU 恢复](acceptance-g23.md)
+- [G24 持久容器身份与升级清理](acceptance-g24.md)
+- [G25 容器化可信控制端、UID 与跨容器恢复](acceptance-g25.md)
+- [G26 数据库预约与持久容器恢复](acceptance-g26.md)
+- [G27 容器内 CUDA 编译与无设备验证](acceptance-g27.md)
+- [G28 容器任务预算与内存超限恢复](acceptance-g28.md)
+- [G29 容器内编译控制与故障恢复](acceptance-g29.md)
+
+### 驱动、设备和容器启动
+
+- [G30 本地驱动制品与无设备容器验证](acceptance-g30.md)
+- [G31 可信控制容器的宿主进程观察](acceptance-g31.md)
+- [G32 控制容器的 NVIDIA 管理查询](acceptance-g32.md)
+- [G33 容器完整设备进程来源](acceptance-g33.md)
+- [G34 单卡设备配置与持久恢复边界](acceptance-g34.md)
+- [G35 容器内核调用与取消清理](acceptance-g35.md)
+- [G36 容器环境身份与任务结算](acceptance-g36.md)
+- [G37 容器内固定内核启动检查](acceptance-g37.md)
+- [G38 容器资源与隔离启动检查](acceptance-g38.md)
+- [G39 容器控制器故障与新实例恢复](acceptance-g39.md)
+- [G40 容器完整启动与就绪发布](acceptance-g40.md)
+- [G41 容器 worker 命令、镜像与数据库部署](acceptance-g41.md)
+
+### 发布包与评测进程
+
+- [G42 四镜像 GPU 发布制品](acceptance-g42.md)
+- [G43 GPU 发布协调的原节点绑定](acceptance-g43.md)
+- [G44 无状态 Web 的持久重建与恢复](acceptance-g44.md)
+- [G45 GPU worker 的发布代配置身份](acceptance-g45.md)
+- [G46 GPU 配置持久发布与进程中断恢复](acceptance-g46.md)
+- [G47 GPU worker 生命周期与协调器中断恢复](acceptance-g47.md)
+- [G48 GPU 发布就绪观察与冻结环境核对](acceptance-g48.md)
+- [G49 原库 GPU worker 恢复与中断续跑](acceptance-g49.md)
+
+### 候选站点和数据库切换
+
+- [G50 GPU 候选队列检查与原任务清理](acceptance-g50.md)
+- [G51 GPU 原代停机与数据库冻结](acceptance-g51.md)
+- [G52 GPU 恢复后的独立候选验证轮次](acceptance-g52.md)
+- [G53 GPU 候选准备与原库恢复串接](acceptance-g53.md)
+- [G54 GPU 曝光决定与中断后的原库保留](acceptance-g54.md)
+- [G55 GPU 配置退出与后续发布](acceptance-g55.md)
+- [G56 整站 GPU 发布编排与恢复方向](acceptance-g56.md)
+
+### 数据库、Web 和旧站迁移
+
+- [G57 真实 PostgreSQL 权限、冻结与复制验证](acceptance-g57.md)
+- [G58 真实 Web 端口恢复与中断续跑](acceptance-g58.md)
+- [G59 当前 CPU 发布制品与完整恢复演练](acceptance-g59.md)
+- [G60 历史 F 数据库结构到当前版本的迁移验证](acceptance-g60.md)
+- [G61 无头浏览器绘制环境与发布包复验](acceptance-g61.md)
+- [G62 完整应用双数据库回归](acceptance-g62.md)
+
+### 本地练习工具与 Compose
+
+- [G63 本地 CUDA 无设备编译与恢复](acceptance-g63.md)
+- [G64 GPU 公开任务协议与真实 CPU 调用链](acceptance-g64.md)
+- [G65 独立容器启动流程与无设备部署复验](acceptance-g65.md)
+- [G66 本地 GPU 内部生命周期与原状态恢复](acceptance-g66.md)
+- [G67 本地固定入口、管道与当前镜像检查](acceptance-g67.md)
+- [G68 本地宿主状态与原控制容器生命周期](acceptance-g68.md)
+- [G69 本地 GPU 公开命令与实际 CPU 管道验证](acceptance-g69.md)
+- [G70 父镜像清理、桥接退出同步与无设备工具验证](acceptance-g70.md)
+- [G71 当前默认 Compose 的完整重放](acceptance-g71.md)

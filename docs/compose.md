@@ -1,5 +1,3 @@
 # Docker Compose 单机部署
 
-部署说明已集中到 [部署指南](deployment/README.md)，可先比较方案与适用场景。
-
-本页操作手册已迁至 [Docker Compose 单机部署](deployment/compose.md)；后续在新位置维护。
+请参阅[新版手册](deployment/compose.md)。如需比较几种运行方式，请从[部署指南](deployment/README.md)开始。
