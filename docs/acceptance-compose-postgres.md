@@ -2,6 +2,46 @@
 
 更新于 2026-12-13。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
+<a id="current-package"></a>
+<a id="prerequisite-package"></a>
+
+## 当前推荐的四个发布包
+
+新安装使用应用 `927f4f5`，包含[练习前置知识](acceptance-editor.md#exercise-prerequisites)、Django 5.2.20 和[修订后的 GPU 启动时限](#workload-launch)。四个包使用同一份源码快照，共 1,157 个文件。两种 Docker 存储下，相同角色的镜像配置摘要一致。已有站点按自己的安装记录选包，更新启动脚本不会改变运行中的版本。[安装步骤](deployment/compose-postgres.md#首次准备) · [版本切换](deployment/compose-postgres.md#apply-release)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-13-links-cpu-1` | `eb760448b50902bcbe5b939cd86e941ef5fee1bdcece492a544bfbbe68997edd` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-13-links-four-image-1` | `96f971d87f065951664891165024891578535eb0fd228dc27b6e2e5c32270297` |
+| containerd | CPU | `2026-12-13-links-cpu-oci-1` | `ecd8f445e89566d43d517c2a1fec4cc4adc39ce9d1dcd53ef4e4adeb79847dfb` |
+| containerd | CPU 和单卡 CUDA | `2026-12-13-links-four-image-oci-1` | `dc698fa82e2bd6bbbc4d11eb38838ca473328db8c966693e54bb4b94d4c7a93d` |
+
+### CPU 评测和旧站升级
+
+四个包分别在对应的独立 Docker 引擎上导入，每个包都通过 140 项 WASI 启动检查、4 组练习和检索流程、7 组进阶浏览器检查。测试包括公开运行、错解、正式提交、暂停接单、排空和恢复。项目、组织课程和挑战页都核对了题目版本及对应的知识链接。两个纯 CPU 包的首轮进程在浏览器检查期间中断，未生成最终报告。核对并清理临时资源后，两次从头重跑均通过。
+
+经典 CPU 包还完成了[从 10 月题目反馈版升级](acceptance-f-current.md#prerequisite-upgrade)。演练比较了 58 张表、553 行记录和 33 个序列。常驻的 PostgreSQL Compose 站点继续使用[原有版本](#django-5220-cutover)。
+
+### CUDA 和本地辅导
+
+两个四镜像包各通过 10 项无需显卡的预检。随后，两套独立的 PostgreSQL Compose 站点先后使用同一张空闲 RTX 3090。两站都用 `prepare_compose.py` 准备，随后通过 `compose.sh up --no-build --pull never -d` 启动六个服务。测试复用了已核对源码、模型文件和许可的本地模型镜像。两次浏览器测试都收到了模型回复，核对了私有计划、正式成绩不变和账号删除。
+
+每个站点都完成了 24 项 GPU 启动检查。containerd 站点的日志采集进程在第 17 项后中断。核对容器 ID 和原启动时间后重新读取完整日志，评测进程一直在运行。两站分别验证了 14 次评测，站内每次评测都使用同一环境。
+
+- 向量加法和矩阵乘法各运行一次公开样例，提交一次参考解、三次典型错解，再提交一次参考解。每道题的六次结果依次为通过、通过、三次答案错误、通过。
+- 在浏览器中分别提交直接累加和共享内存分块的矩阵乘法，两种写法都通过 6 个用例。打开第一份提交的源码后，第二份草稿仍可读回。
+
+| 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | --- | --- |
+| 经典 | 11.265 ms | 11.233 ms |
+| containerd | 10.905 ms | 11.398 ms |
+
+表中是批量调用往返时间的中位数，包含通信和同步开销。每个站点只比较了这两份提交，无法据此判断存储方式对速度的影响。[计时方法](deployment/gpu.md#matrix-optimization-lab)
+
+测试结束时，两站的测试账号、提交和设备预约均为零。临时容器、网络和数据卷已清理。
+
+两个 Docker 引擎上分别验证了 CPU 和 CUDA 选包。常驻站点的选包结果仍与上一次升级清单一致。`current-release.json` 的 `sha256` 用于核对部署配置，配置中的 `release_sha256` 才对应上表的发布清单。分别核对两个文件后，摘要均匹配。首轮端口预留测试因缺少创建回环套接字的权限而失败。允许绑定回环地址后重跑，158 项回归检查全部通过。
+
 <a id="workload-launch"></a>
 ## 共享主机的启动时限与空闲恢复
 
@@ -9,7 +49,7 @@
 
 `d0d3254` 保留五秒创建检查，半核任务容器从同一起点计算十秒的受信入口就绪时限。固定 CPU 程序在真实 Docker 上通过 11 项监督检查，清理了 12 个自有容器。上述 5.25 秒的分派成功，创建响应延迟至 5.25 秒或启动调用延迟至 10.25 秒均被拒绝。原任务期限和五秒停止预留均保留。[时限定义](adr/116-workload-launch-deadlines.md)
 
-经典四镜像候选包与 `d0d3254` 的 1,146 个文件逐一核对。离线转换的 containerd 包拥有相同的源码归档、四个镜像的配置摘要和 GPU 评测契约。[推荐制品](#current-package)仍使用原启动规则。
+经典四镜像候选包与 `d0d3254` 的 1,146 个文件逐一核对。离线转换的 containerd 包拥有相同的源码归档、四个镜像的配置摘要和 GPU 评测契约。常驻站点使用的[旧版镜像](#django-5220-package)保留原启动规则。
 
 | 候选包 | `release.json` SHA-256 |
 | --- | --- |
@@ -50,11 +90,10 @@
 
 原登录会话可读回换卡前的私有草稿、CPU 及 CUDA 成绩，新卡再次接受正式 CUDA 提交。换卡前后均经浏览器取得本地 AI 回复，核对跨账号权限并删除合成账号。新卷完成在线备份、断网恢复验证和加密往返核对，最终队列与设备预约均为空。此前的版本切换中断验收另见[站点升级](#compose-site-upgrade)。[换卡操作](deployment/compose-postgres.md#switch-gpu)
 
-<a id="current-package"></a>
 <a id="django-5220-package"></a>
 ## Django 5.2.20 安全更新
 
-推荐版本使用提交 `40a084b` 的 1,139 个源码文件。两份 Docker 依赖清单都从同一份锁文件导出。四个包逐一通过离线校验并导入相应存储的独立 Docker 引擎，Web、CPU worker 和包含 GPU worker 的包均在对应容器里核对了 Django 5.2.20。安装时使用下表的清单摘要。[选择发布包](deployment/compose-postgres.md#首次准备)
+这次更新使用提交 `40a084b` 的 1,139 个源码文件。两份 Docker 依赖清单都从同一份锁文件导出。四个包逐一通过离线校验并导入相应存储的独立 Docker 引擎，Web、CPU worker 和包含 GPU worker 的包均在对应容器里核对了 Django 5.2.20。安装时使用下表的清单摘要。[选择发布包](deployment/compose-postgres.md#首次准备)
 
 | Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

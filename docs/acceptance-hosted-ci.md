@@ -11,7 +11,7 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
-## 题面中的前置知识
+## 当前推荐应用与题面中的前置知识
 
 应用 `927f4f5` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49003163226)和 [WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/49003163229)均已通过。前一次提交 `b3f4a87` 的[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/49002169748)和 [WASI 检查](https://github.com/laf070810/PraxiMesh/actions/runs/49002169738)均失败。英文标题的本地复现、修复和回环 HTTPS 复验见[练习与项目记录](acceptance-editor.md#exercise-prerequisites)。
 
@@ -19,9 +19,9 @@
 
 受信入口时限调整对应的应用源码 `d0d3254` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48991524013)及[WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48991524062)。共享主机的物理显卡与容器启动测试在自部署主机单独执行，结果见[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)。
 
-## 当前推荐应用
+## Django 安全更新版
 
-当前推荐包由 `40a084b` 构建。该提交的 5 项应用检查和独立 WASI 工作流均已通过，覆盖实际隔离、HTTPS、打包应用、失败迁移及中断恢复。Django 补丁前后的差异见[开发依赖审计](#开发依赖审计)。独立 Compose 的实机 CUDA 验收单独记录。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48976432669) · [自部署制品](acceptance-compose-postgres.md#django-5220-package)
+Django 安全更新版由 `40a084b` 构建。该提交的 5 项应用检查和独立 WASI 工作流均已通过，覆盖实际隔离、HTTPS、打包应用、失败迁移及中断恢复。Django 补丁前后的差异见[开发依赖审计](#开发依赖审计)。独立 Compose 的实机 CUDA 验收单独记录。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48976432669) · [自部署制品](acceptance-compose-postgres.md#django-5220-package)
 
 前一版 `7f9fa77` 的 SQLite、PostgreSQL、容器、浏览器、编辑器和 WASI 六项作业均通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48602964631) · [WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48602964651)
 

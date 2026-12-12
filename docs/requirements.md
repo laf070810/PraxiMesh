@@ -12,7 +12,7 @@
 | R-05 账号与隐私 | 登录、恢复、私有数据、导出与删除 | 通过了跨账号权限、导出和删除检查。在 HTTPS 站点和数据库升级前后也核对了可见范围。 |
 | R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | Python 和 JavaScript 基础题、专业计算和类练习都在隔离环境中运行过。浏览器还核对了 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)、私有草稿和正式成绩。 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用 `7f9fa77` 的 27 份 CPU 参考解在发布包锁定的 WASI 运行库上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `40a084b` 的四个包均已校验并在相应 Docker 引擎上导入。独立站点已验证换卡、备份与恢复。SQLite 备份在独立数据卷恢复后取得了新成绩。主机重启和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#current-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `927f4f5` 的四个包均已校验并在相应 Docker 引擎上导入。独立站点已验证换卡、备份与恢复。SQLite 备份在独立数据卷恢复后取得了新成绩。主机重启和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#current-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | 说明用法、设计理由和维护流程 | [文档首页](README.md)按任务导航。[部署指南](deployment/README.md)集中说明安装与维护。已验证空环境初始化、页面访问和旧发布包兼容性。 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PostgreSQL 和 WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 编程语言和工程练习 | 多种语言、完整程序、库和工程项目共用同一套版本与评测规则 | JavaScript 函数、Python 完整程序和项目通过应用和镜像检查。[类和 API 练习](acceptance-e.md)还在 WASI、PostgreSQL、HTTPS 和固定镜像上验证过。 |
@@ -48,11 +48,11 @@
 
 ### 常驻站点与临时站点
 
-当前自部署新安装使用 `40a084b` 的 Django 5.2.20 固定包。已在使用经典四镜像包的常驻站点验证升级、CPU 和 CUDA 正式提交、本地 AI 及升级后备份。此前的隔离容器启动延迟仍有复发风险。前一版 `7f9fa77` 在经典 Docker 与 containerd 上分别验证了真实 CPU、CUDA 评测和本地 AI。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前一版验收](acceptance-compose-postgres.md#practice-count-package)
+新安装推荐 `927f4f5`。两个四镜像包各在单卡站点完成了 14 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#prerequisite-upgrade)。常驻站点沿用 `40a084b` 的 Django 5.2.20 固定包。这套站点已验证升级、CPU 和 CUDA 正式提交、本地 AI 及升级后备份。此前的隔离容器启动延迟仍有复发风险。前一版 `7f9fa77` 在经典 Docker 与 containerd 上分别验证了真实 CPU、CUDA 评测和本地 AI。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前一版验收](acceptance-compose-postgres.md#practice-count-package)
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。定时长期保留、主机重启及 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 
-R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。常驻站点的原 GPU worker 因外部进程退出后，在没有待处理工作时单独启动并通过 24 项自检，Web 与 CPU 继续服务。候选镜像的创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒。独立站点用经典四镜像候选包完成 12 次 CUDA API 评测和两次浏览器正式提交。[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)
+R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。常驻站点的原 GPU worker 因外部进程退出后，在没有待处理工作时单独启动并通过 24 项自检，Web 与 CPU 继续服务。新推荐镜像的创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒。早期候选包的独立站点也完成了 12 次 CUDA API 评测和两次浏览器正式提交。[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)
 
 两道 CUDA 题在独立站点完成了 14 项 API 检查、8 组浏览器成绩检查和评测进程丢失后的恢复。另用发布协调器的 `apply` 和 `recover` 验证了 CPU 与 GPU 站点之间的切换，以及切换过程中进程被 SIGKILL 终止后的恢复。[整站记录](acceptance-gpu-site.md#public-command-success) · [Compose 升级](acceptance-compose-postgres.md#compose-site-upgrade) · [常驻站点升级](acceptance-compose-postgres.md#django-5220-cutover)
 
