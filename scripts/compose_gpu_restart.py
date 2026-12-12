@@ -2,10 +2,11 @@
 
 import json
 import os
+import time
 
 from judge.container_service import HEX_ID
 from scripts.compose_gpu_availability import slurm_idle, validate_wait, wait_for_idle
-from scripts.compose_gpu_selection import physical_uuid
+from scripts.compose_gpu_selection import GPUOccupied, physical_uuid
 from scripts.compose_site_maintenance import SiteMaintenance
 from scripts.compose_site_release import ComposeRelease
 from scripts.compose_site_services import command
@@ -109,8 +110,15 @@ def launch(site, options, members):
     with services.device_guard():
         require_idle_database(site, members)
         if options.slurm_idle and not slurm_idle():
+            if options.wait_gpu:
+                return None
             raise UpgradeError("The node has a new Slurm allocation. No service was started.")
-        services.require_idle_device()
+        try:
+            services.require_idle_device()
+        except GPUOccupied:
+            if options.wait_gpu:
+                return None
+            raise
         site.locked()
         current = services.inspect(identifier)
         if (
@@ -140,6 +148,7 @@ def recover_gpu(options):
     validate_wait(options)
     device = physical_uuid(options.gpu)
     previous = None
+    deadline = None
     while True:
         with locked_directory(options.state, lock_name="prepare.lock") as locked:
             site = SiteMaintenance(options.state, locked)
@@ -159,13 +168,19 @@ def recover_gpu(options):
                     "started": worker["State"]["StartedAt"],
                 }
             if previous is not None or not options.wait_gpu:
-                return launch(site, options, members)
-            require_idle_database(site, members)
-            previous = scope
+                result = launch(site, options, members)
+                if result is not None:
+                    return result
+            else:
+                require_idle_database(site, members)
+                previous = scope
+                deadline = time.monotonic() + options.wait_gpu
+        # Only confirmed contention before dispatch returns here. Keep the
+        # first deadline and scope, including time spent rechecking archives.
         wait_for_idle(
             device,
             site.services.release,
-            seconds=options.wait_gpu,
+            deadline=deadline,
             slurm=options.slurm_idle,
             idle_for=getattr(options, "idle_for", 0),
         )

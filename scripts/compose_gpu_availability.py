@@ -76,13 +76,15 @@ def slurm_idle():
     return usage == ["GresUsed=gpu:0"] and not query("squeue", "-h", "-w", host, "-o", "%i").strip()
 
 
-def wait_for_idle(device, release, *, seconds=0, slurm=False, idle_for=0):
+def wait_for_idle(device, release, *, seconds=0, slurm=False, idle_for=0, deadline=None):
     from scripts.compose_gpu_selection import GPUOccupied, idle_observer
 
-    end = time.monotonic() + seconds
+    end = time.monotonic() + seconds if deadline is None else deadline
     identity = idle_until = None
     while True:
         started = time.monotonic()
+        if deadline is not None and started >= deadline:
+            raise GPUAvailabilityError("GPU wait expired. No jobs were stopped.")
         observed = None
         if not slurm or slurm_idle():
             try:
@@ -95,7 +97,7 @@ def wait_for_idle(device, release, *, seconds=0, slurm=False, idle_for=0):
         if observed is None:
             idle_until = None
         else:
-            if seconds and now >= end:
+            if (seconds or deadline is not None) and now >= end:
                 raise GPUAvailabilityError("The GPU idle observation exceeded the wait limit.")
             if identity is not None and observed != identity:
                 raise GPUAvailabilityError("The selected GPU identity changed while waiting.")

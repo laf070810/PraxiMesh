@@ -167,7 +167,9 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 
 尚未换卡或升级的首次安装没有上述记录。首次正常启动时使用 `sh "$SITE/compose.sh" ps --all --quiet gpu-worker` 留存原始完整容器 ID。恢复时用 `--worker-id "$ORIGINAL_GPU_WORKER_ID"` 替换 `--release-record "$WINDOW/release.json"`。若原容器丢失或同名替代，保留现场，不能把新查到的替代 ID 当作原记录。
 
-命令核对安装、原库、容器配置和物理卡。等待时释放安装锁，返回后重新检查同一代及原容器。只有原 worker 已退出、设备处于隔离状态、评测准入开放且没有待处理 GPU 工作时才会单次启动。已有 CPU 任务可继续。返回 `started` 表示已观察到本次新启动，`running` 表示原容器已经运行。仍须等原卡通过全部自检并在 `/health/` 确认 `gpu_evaluation` 为 `available`。命令不会在后台持续重试。
+命令核对安装、原库、容器配置和物理卡。等待时释放安装锁，返回后重新检查同一代及原容器。若复核期间又有外部作业，命令在剩余等待时间内重新采样。第一次核对发布包和最后启动服务也需要时间，整个命令可能比等待时长更久。
+
+只有原 worker 已退出、设备处于隔离状态、评测准入开放且没有待处理 GPU 工作时才会单次启动。已有 CPU 任务可继续。返回 `started` 表示已观察到本次新启动，`running` 表示原容器已经运行。仍须等原卡通过全部自检并在 `/health/` 确认 `gpu_evaluation` 为 `available`。命令不会在后台持续重试。
 
 正在升级时按[候选站点恢复](#gpu-check-recovery)继续原操作。当前代有 GPU 预约或未完成任务时，先按下方记录排查。
 

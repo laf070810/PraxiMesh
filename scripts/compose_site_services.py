@@ -23,7 +23,7 @@ from scripts.compose_generation import (
     model_bytes,
     selected_gpu,
 )
-from scripts.compose_gpu_selection import known_devices, lock_identity
+from scripts.compose_gpu_selection import GPUOccupied, known_devices, lock_identity
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy_gpu_config import require_removed_journal
 from scripts.deploy_gpu_readiness import archived_artifacts, require_published_artifacts
@@ -205,10 +205,10 @@ class SiteServices:
     def require_idle_device(self):
         observer = self.original_gpu()
         device = self.saved["gpu"]
-        if identify(device) != observer["target"] or inventory(
-            query("-i", device, "-q", "-x").encode(), observer
-        ):
-            raise UpgradeError("The original GPU is occupied or its identity changed.")
+        if identify(device) != observer["target"]:
+            raise UpgradeError("The original GPU identity changed.")
+        if inventory(query("-i", device, "-q", "-x").encode(), observer):
+            raise GPUOccupied("The original GPU is occupied. Leave its processes running.")
 
     def verify_gpu_environment(self, device):
         validate_environment(device["environment"], device["fingerprint"])

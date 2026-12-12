@@ -8,6 +8,7 @@ import pytest
 
 from judge.gpu_device_lock import DeviceLock
 from scripts import compose_gpu_selection as selection
+from scripts import compose_site_services as services
 from scripts.compose_generation import generation_model, selected_gpu
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy_gpu_config import require_removed_journal
@@ -33,6 +34,22 @@ def test_index_resolves_exactly_one_uuid_and_a_retry_cannot_move_the_target(monk
     site.record = None
     site.site = SimpleNamespace(spec={"site_id": "original"})
     assert selection.switch_gpu(site, SimpleNamespace(gpu="2"))["phase"] == "unchanged"
+
+
+def test_final_gpu_check_distinguishes_occupancy_from_identity_change(monkeypatch):
+    observer = synthetic_observer()
+    device = observer["target"]["uuid"]
+    site = SimpleNamespace(original_gpu=lambda: observer, saved={"gpu": device})
+    monkeypatch.setattr(services, "identify", lambda uuid: observer["target"])
+    monkeypatch.setattr(services, "query", lambda *a: xml(observer).decode())
+    services.SiteServices.require_idle_device(site)
+    monkeypatch.setattr(services, "query", lambda *a: xml(observer, row(23)).decode())
+    with pytest.raises(selection.GPUOccupied):
+        services.SiteServices.require_idle_device(site)
+    monkeypatch.setattr(services, "identify", lambda uuid: observer["target"] | {"minor": 7})
+    with pytest.raises(UpgradeError, match="identity changed") as exc:
+        services.SiteServices.require_idle_device(site)
+    assert not isinstance(exc.value, selection.GPUOccupied)
 
 
 def test_selected_card_checks_other_processes_and_keeps_its_original_lock(tmp_path, monkeypatch):

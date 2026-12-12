@@ -28,6 +28,7 @@ def clock(monkeypatch):
     monkeypatch.setattr(
         availability, "time", SimpleNamespace(monotonic=lambda: now[0], sleep=sleep)
     )
+    monkeypatch.setattr(restart, "time", availability.time)
     return now
 
 
@@ -242,18 +243,73 @@ def stopped(monkeypatch, tmp_path):
     )
 
 
-def test_single_start_reconciles_running_container_without_restarting(stopped, monkeypatch):
+def test_single_start_reconciles_running_container_without_restarting(stopped, monkeypatch, clock):
     stopped.options.wait_gpu = 12
     stopped.options.idle_for = 6
 
     def wait(*args, **kwargs):
         assert not stopped.held
-        assert kwargs == {"seconds": 12, "slurm": True, "idle_for": 6}
+        assert kwargs == {"deadline": 22, "slurm": True, "idle_for": 6}
 
     monkeypatch.setattr(restart, "wait_for_idle", wait)
     assert restart.recover_gpu(stopped.options)["phase"] == "started"
     assert restart.recover_gpu(stopped.options)["phase"] == "running"
     assert stopped.calls == [["start", CID]]
+
+
+@pytest.mark.parametrize("source", ["device", "scheduler"])
+@pytest.mark.parametrize("budget", [6, 9, 10])
+def test_final_contention_waits_again_without_resetting_scope_or_deadline(
+    stopped, clock, monkeypatch, source, budget
+):
+    stopped.options.wait_gpu = budget
+    stopped.options.idle_for = 3
+    calls = []
+
+    def observe(device, release):
+        assert not stopped.held
+        calls.append(clock[0])
+        return "idle"
+
+    def final_check():
+        assert stopped.held == {"installation", "device"}
+        if clock[0] != 13:
+            return True
+        clock[0] += 3
+        if source == "device":
+            raise selection.GPUOccupied("external process")
+        return False
+
+    monkeypatch.setattr(selection, "idle_observer", observe)
+    monkeypatch.setattr(availability, "slurm_idle", lambda: True)
+    if source == "device":
+        stopped.site.services.require_idle_device = final_check
+    else:
+        monkeypatch.setattr(restart, "slurm_idle", final_check)
+    if budget == 10:
+        assert restart.recover_gpu(stopped.options)["phase"] == "started"
+        assert stopped.calls == [["start", CID]]
+        assert calls == [10, 13, 16, 19]
+    else:
+        with pytest.raises(GPUAvailabilityError, match="expired"):
+            restart.recover_gpu(stopped.options)
+        assert not stopped.calls
+        assert calls == ([10, 13] if budget == 6 else [10, 13, 16])
+    assert not stopped.held
+
+
+def test_unknown_final_device_state_is_not_retried(stopped, clock, monkeypatch):
+    stopped.options.wait_gpu = 15
+    monkeypatch.setattr(selection, "idle_observer", lambda *a: "idle")
+    monkeypatch.setattr(availability, "slurm_idle", lambda: True)
+
+    def unknown():
+        raise UpgradeError("identity changed")
+
+    stopped.site.services.require_idle_device = unknown
+    with pytest.raises(UpgradeError, match="identity changed"):
+        restart.recover_gpu(stopped.options)
+    assert not stopped.calls and not stopped.held
 
 
 @pytest.mark.parametrize(
@@ -384,7 +440,11 @@ def test_only_the_active_release_can_supply_the_worker_id(stopped, monkeypatch, 
         assert restart.recover_gpu(stopped.options)["phase"] == "started"
 
 
-def test_no_duplicate_dispatch_when_response_was_lost(stopped, monkeypatch):
+@pytest.mark.parametrize("wait", [0, 12])
+def test_no_duplicate_dispatch_when_response_was_lost(stopped, monkeypatch, wait):
+    stopped.options.wait_gpu = wait
+    monkeypatch.setattr(restart, "wait_for_idle", lambda *a, **kw: "idle")
+
     def dispatch(engine, args, timeout):
         stopped.calls.append(args)
         stopped.state.update(StartedAt="new", Running=True, Status="running")
