@@ -11,7 +11,16 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
-## 当前推荐应用与题面中的前置知识
+## 学习路径与账号导出
+
+2026-12-13，`main` 上的 `c2e2d82`（[从成绩页继续学习](acceptance-editor.md#continuing-paths)）首次运行就通过了两条工作流。
+
+- [应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49025174790)的 SQLite、PostgreSQL、浏览器、编辑器和容器五项任务均成功。
+- [WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/49025174781)完成了真实隔离测试、回环 HTTPS、打包和导入、失败迁移与中断恢复、依赖审计和制品上传。只有在测试失败时才运行的诊断步骤跳过了。
+
+两次运行都在 GitHub 托管的临时机器上执行。远程生产发布另需[受信运维仓库与专用 runner](deployment/ci.md)。
+
+## 题面中的前置知识
 
 应用 `927f4f5` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49003163226)和 [WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/49003163229)均已通过。前一次提交 `b3f4a87` 的[应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/49002169748)和 [WASI 检查](https://github.com/laf070810/PraxiMesh/actions/runs/49002169738)均失败。英文标题的本地复现、修复和回环 HTTPS 复验见[练习与项目记录](acceptance-editor.md#exercise-prerequisites)。
 
