@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-13。项目目前提供自部署版本。新站包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。常驻的 PostgreSQL Compose 站点已运行，备份定时器已启用。共享主机上其他作业占用所选显卡时，CUDA 评测会暂停。
+更新于 2026-12-13。项目目前提供自部署版本。新站包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。常驻的 PostgreSQL Compose 站点已运行，首次[定时备份](acceptance-compose-postgres.md#scheduled-backup)已通过恢复校验。共享主机上其他作业占用所选显卡时，CUDA 评测会暂停。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -48,9 +48,9 @@
 
 ### 常驻站点与临时站点
 
-新安装推荐 `927f4f5`。两个四镜像包各在单卡站点完成了 14 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#prerequisite-upgrade)。常驻站点沿用 `40a084b` 的 Django 5.2.20 固定包。这套站点已验证升级、CPU 和 CUDA 正式提交、本地 AI 及升级后备份。此前的隔离容器启动延迟仍有复发风险。前一版 `7f9fa77` 在经典 Docker 与 containerd 上分别验证了真实 CPU、CUDA 评测和本地 AI。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前一版验收](acceptance-compose-postgres.md#practice-count-package)
+新安装推荐 `927f4f5`。两个四镜像包各在单卡站点完成了 14 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#prerequisite-upgrade)。常驻站点沿用 `40a084b` 的 Django 5.2.20 固定包。这套站点已验证升级、CPU 和 CUDA 正式提交、本地 AI 及升级后备份。常驻站点仍沿用较短的隔离容器启动时限，启动延迟仍有复发风险。更早的版本 `7f9fa77` 在经典 Docker 与 containerd 上分别验证了真实 CPU、CUDA 评测和本地 AI。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前一版验收](acceptance-compose-postgres.md#practice-count-package)
 
-R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。定时长期保留、主机重启及 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
+R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。12 月 13 日 03:15 首次定时备份也通过了恢复与加密校验。长期保留、主机重启和 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 
 R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。常驻站点的原 GPU worker 因外部进程退出后，在没有待处理工作时单独启动并通过 24 项自检，Web 与 CPU 继续服务。新推荐镜像的创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒。早期候选包的独立站点也完成了 12 次 CUDA API 评测和两次浏览器正式提交。[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)
 
