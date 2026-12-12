@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-12-12。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。已在自部署主机启用独立 PostgreSQL Compose 站点和备份定时器。主机重启、长期保留及 GitHub 部署 runner 远程派单仍待现场验收。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
+更新于 2026-12-13。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。已在自部署主机启用独立 PostgreSQL Compose 站点和备份定时器。主机重启、长期保留及 GitHub 部署 runner 远程派单仍待现场验收。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 已在原地址完成跨版本切换和开放前后的中断恢复。常驻站点完成了[同卡升级与真实 CUDA 复验](acceptance-compose-postgres.md#django-5220-cutover)。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -33,7 +33,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-13 社区、榜单与活动 | 版本题解、讨论/评论、题目反馈/错误报告/修订建议、举报审核申诉、撤回、自愿可比榜单、成就及挑战 | 既有社区、挑战和版本反馈已验收；G20 接入逐条确认的 GPU 计时分享、同版本同环境分榜及撤回，数据/权限/中英界面通过非 GPU 验证；冻结版本的两题真实 GPU 计时、双账号分榜、中英四种宽度和撤回已验收。自部署站点已实测，长期目标主机验收见 R-09 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 当前默认目录的 63 个节点与 29 道题均有精确版本英文内容。已覆盖中英检索、手机 CUDA 路径和题面、草稿及语言切换。项目与组织自编说明保留源语言。见[语言与内容版本](localization.md) |
 | R-15 多阶段/本地工具 | 项目阶段与总进度、本地公开测试、认证提交工具，官方评分仍由可信 worker 产生 | 四阶段项目、WASI 本地工具、令牌 API 和幂等提交已通过真实全链路；G18 接入 CUDA 公开包下载与远程提交，[G63](acceptance-g63.md) 接入真实无设备隔离编译及中断恢复，[G64](acceptance-g64.md) 补齐独立公开任务协议，[G65](acceptance-g65.md) 整理共用启动流程，[G66](acceptance-g66.md) 接通内部本地执行与原操作恢复，[G67](acceptance-g67.md) 接入固定控制入口和有界管道；[G68](acceptance-g68.md) 补齐宿主原状态和外层容器登记/恢复组件，[G69](acceptance-g69.md) 接通完整管道调用、成功退出与内部终态联合确认、公开 CLI 和双镜像构建；[GPU 0 实测](acceptance-gpu0-startup.md)已通过两轮完整启动及两题公开样例 |
-| R-16 专业评测 | GPU、ML、科学计算、Agent 的实际运行、明确指标和限制、可比环境 | 三类 CPU/WASI 契约、指标、租约、资源预约和本人进度已集成；GPU 宿主 worker、持久成绩、学习证据、健康准入与独立路由已接通并做非 GPU 验证，部分早期 CUDA 正确性/故障已有实测；G19 已注册 CUDA 内容契约并提供候选、组合及 API 验收工具；本地完整启动与公开样例已实测；冻结版本的正式 worker、两题十四项 API/性能、实际浏览器分享及旧版 CPU→GPU→CPU 已通过；公共发布命令及实际中断恢复已通过，两道 CUDA 题已纳入新安装的默认目录，GPU Compose 同版本重建、跨版本维护及中断恢复通过，长期目标站点待验收 |
+| R-16 专业评测 | GPU、ML、科学计算、Agent 的实际运行、明确指标和限制、可比环境 | 三类 CPU/WASI 契约、指标、租约、资源预约和本人进度已集成；GPU 宿主 worker、持久成绩、学习证据、健康准入与独立路由已接通并做非 GPU 验证，部分早期 CUDA 正确性/故障已有实测；G19 已注册 CUDA 内容契约并提供候选、组合及 API 验收工具；本地完整启动与公开样例已实测；冻结版本的正式 worker、两题十四项 API/性能、实际浏览器分享及旧版 CPU→GPU→CPU 已通过；公共发布命令及实际中断恢复已通过，两道 CUDA 题已纳入新安装的默认目录，GPU Compose 同版本重建、跨版本维护及中断恢复通过。常驻站点已实测[换卡](acceptance-compose-postgres.md#switch-gpu)与[同卡升级](acceptance-compose-postgres.md#django-5220-cutover)，仍受共享主机外部作业影响 |
 | R-17 生态 | 自愿公开主页/作品、博客、组织课程和角色、第三方题库来源/命名空间/审核/版本/撤回 | 在经典 Docker 和 containerd 的 `b72f465` CPU 包上，学员都能搜索并提交组织投稿题。同一错解公开运行通过 2/2，正式提交通过 4/6 并判错，参考实现正式通过 6/6。撤回后题库移除该题，学员仍可核对三次私有记录的源码和成绩。[组织投稿与重放](content.md#组织投稿的题库) · [课程、博客与角色验收](acceptance-c.md) |
 | R-18 智能学习 | 分层提示、诊断、个性化路径/复习、综合证据、可选真实 AI 辅导 | 私有目标与版本计划、多维证据、诊断、预览后发送已集成；真实 CPU 模型及关闭状态的浏览器已验证；默认不启动模型，选择 Compose AI 覆盖文件可直接启用 |
 
@@ -54,7 +54,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 - PRD §6–7：自由学习、选择参与路径/排名/社区；只从适当证据推断能力；默认私有，用户主动公开、可撤回；贡献可校验、审核、修订、撤回和追踪。
 - PRD §8：可维护依赖、自动化成功/失败/安全/恢复测试、可复现部署；密钥/权限/网络/CPU/内存/存储/额度约束；安全报告流程；键盘/移动阅读/清晰空态和错误；实测性能和成本政策。
 - PRD §12：重大方案先留 RFC、决定更新 ADR；实现与证据同步；整体完成必须覆盖本表全部行及跨模块门槛。
-- PRD §13 的交付方式由维护者确定为先自部署，公开运营和许可证稍后决定。本机验收可选任一经核实空闲的显卡，每个站点绑定自己的物理 UUID。基础环境、正式两题与 GPU API 已有硬件验收，新安装提供对应练习。长期站点目标尚待确定。本地 CPU 模型已通过实际验收。当前 GitHub 仓库公开；公开实例的注册策略及平台、内容的具体授权由维护者另行决定。
+- PRD §13 的交付方式由维护者确定为先自部署，公开运营和许可证稍后决定。常驻 PostgreSQL Compose 站点使用局域网 HTTP，部署在共享 GPU 主机上。每个站点绑定所选卡的物理 UUID，长期稳定提供 CUDA 评测仍需协调独占时段。基础环境、正式两题、GPU API 和本地 CPU 模型已有实际验收。当前 GitHub 仓库公开。公开实例的注册策略及平台、内容的具体授权由维护者另行决定。
 
 ### PRD 的八个验收场景
 
@@ -70,6 +70,8 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 <a id="remaining-gates"></a>
 
 ## 自部署交付与后续验收
+
+R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。原 GPU worker 因外部进程退出且没有待处理工作时，可以单独启动，Web 与 CPU 继续服务。候选镜像的容器创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒，验证范围见[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)。
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。定时长期保留、主机重启及 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 

@@ -1,5 +1,11 @@
 # 变更记录
 
+## 共享 GPU 主机的评测恢复 · 2026-12-13
+
+- PostgreSQL Compose 支持[等待所选卡空闲](docs/deployment/compose-postgres.md#wait-for-gpu)。可以用 `--idle-for` 过滤短暂的作业间隙，在 Slurm 上用 `--slurm-idle` 同时检查整节点分配。
+- 已开放的站点可在没有 GPU 待处理工作时[单独启动原 GPU worker](docs/deployment/compose-postgres.md#idle-worker-restart)。站点继续提供 Web 和 CPU 评测。GPU 通过完整自检后恢复接单。
+- 新构建的半核评测容器要求五秒内完成创建检查，十秒内完成受信入口就绪，两者共用起点。已安装的镜像保留原来的启动时限。[候选包实测](docs/acceptance-compose-postgres.md#workload-launch)
+
 ## Django 补丁与 PostgreSQL Compose 换卡 · 2026-12-12
 
 - 将 Django 依赖下限和两个 Docker 运行环境的锁定版本更新到 5.2.20。历史升级测试继续核对原版本记录、应用迁移和内容摘要，也校验两个框架版本中使用的迁移文件。
