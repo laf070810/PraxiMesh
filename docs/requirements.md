@@ -102,6 +102,8 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 ### 备份、镜像与数据迁移
 
+R-09 与 AC-07 的独立 PostgreSQL 站点可以在重启 Docker 前登记备份来源。临时引擎重启后已验证定时备份和断网恢复，原 CPU 评测器可以重新接受提交。主机重启、GPU 评测恢复和长期运行另行核对。[重启演练](acceptance-compose-postgres.md#backup-docker-restart)
+
 R-09、AC-05 和 AC-07 的 PostgreSQL Compose 站点可按日加密备份并检查备份是否过期。两次临时定时任务均成功。通过另一套 Docker 引擎恢复的副本保留了原提交、草稿和学习路径。账号删除后的新备份也已验证，早期副本按原样保留。[配置步骤](deployment/compose-postgres.md#scheduled-backups) · [加密备份实测](acceptance-compose-postgres.md#encrypted-backup)
 
 R-09 与 AC-07 的默认 SQLite 站点已验证从停机备份恢复到独立数据卷，原会话、草稿和成绩可读回，副本能够产生新成绩并使用恢复的本地模型凭据。私有克隆的源码权限和缺失实例密钥的启动行为均已核对。[SQLite 恢复验收](acceptance-compose.md#sqlite-cold-restore)

@@ -28,6 +28,7 @@ from scripts.compose_backup_archive import (  # noqa: E402
     require_digest,
     write_snapshot,
 )
+from scripts.compose_backup_source import load_source, pin_source  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
 from scripts.compose_postgres_backup import (  # noqa: E402
     backup,
@@ -60,7 +61,16 @@ def generate_key(path):
     return {"created": True}
 
 
-def tutor_secret(state, saved, generation):
+def tutor_secret(state, saved, generation, source=None):
+    if source is not None:
+        # The original Web contract was verified at registration. Its exact
+        # runtime, full ID, mount and process start must still match this run.
+        source.check(state, saved, generation)
+        result = source.engine.run("exec", source.web_id, "python", "-I", "-S", "-c", READ_TUTOR)
+        source.check(state, saved, generation)
+        if not re.fullmatch(rb"[!-~]{50,256}", result.stdout):
+            raise BackupError("Invalid local tutor credential.")
+        return result.stdout
     engine = LocalEngine(saved["socket"])
     if (
         engine.verify()["ID"] != saved["engine_id"]
@@ -87,18 +97,25 @@ def tutor_secret(state, saved, generation):
     return result.stdout
 
 
-def capture(state, work, timeout):
+def capture(state, work, timeout, source_record=None, source_sha256=None):
     with locked_directory(state, lock_name="prepare.lock") as locked:
         original = prepared_installation(state)
         saved = original[0]
         generation = current_generation(state, saved)
         release = (generation or saved)["release_sha256"]
         project = generation["project"] if generation else "px-" + saved["bootstrap"]["instance"]
-        result = backup(state, work / CLUSTER, timeout, recovery_record=work / RECORD)
+        source = None
+        if source_record is not None or source_sha256 is not None:
+            if not source_record or not source_sha256:
+                raise BackupError("Provide both the backup source record and its trusted SHA-256.")
+            source = load_source(state, saved, generation, source_record, source_sha256)
+        result = backup(
+            state, work / CLUSTER, timeout, recovery_record=work / RECORD, source=source
+        )
         hashes = {CLUSTER: result["sha256"], RECORD: result["recovery_record"]["sha256"]}
         if saved["ai"]:
             with private_output(work / TUTOR) as stream:
-                stream.write(tutor_secret(state, saved, generation))
+                stream.write(tutor_secret(state, saved, generation, source))
             hashes[TUTOR] = sha256(work / TUTOR)
         locked()
         if (
@@ -110,7 +127,8 @@ def capture(state, work, timeout):
     write_snapshot(work, project, release, hashes)
     # The temporary tar now contains the only plaintext copy we need.
     (work / CLUSTER).unlink()
-    return saved["socket"], (saved["engine_id"], tuple(saved["socket_identity"]))
+    identity = source.engine.identity if source is not None else saved["socket_identity"]
+    return saved["socket"], (saved["engine_id"], tuple(identity)), source
 
 
 def verify_snapshot(work, socket, key, timeout, *, expected_engine=None, original_digest=None):
@@ -165,13 +183,17 @@ def create(args, now):
         raise BackupError("A backup already exists for this timestamp.")
     with tempfile.TemporaryDirectory(dir=args.work_dir, prefix="px-backup-") as tmp:
         work = Path(tmp)
-        socket, identity = capture(args.state, work, args.timeout)
+        socket, identity, source = capture(
+            args.state, work, args.timeout, args.source_record, args.source_sha256
+        )
         encrypted = work / "encrypted.gpg"
         snapshot = work / "snapshot.tar"
         original_digest = sha256(snapshot)
         crypt(snapshot, encrypted, key, args.timeout)
         snapshot.unlink()
         digest = copy_or_hash(encrypted)
+        if source is not None:
+            source.confirm(args.state, args.source_record, args.source_sha256)
         verify_snapshot(
             work,
             socket,
@@ -180,6 +202,8 @@ def create(args, now):
             expected_engine=identity,
             original_digest=original_digest,
         )
+        if source is not None:
+            source.confirm(args.state, args.source_record, args.source_sha256)
         if read_key(args.key_file) != key:
             raise BackupError("The backup key changed during verification.")
         copy_private(encrypted, archive)
@@ -250,6 +274,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     generate = commands.add_parser("generate-key", help="Generate a new private key file")
+    pin = commands.add_parser(
+        "pin-source", help="Register the original backup source before a Docker restart"
+    )
+    pin.add_argument("--state", type=Path, required=True)
+    pin.add_argument("--output", type=Path, required=True)
     save = commands.add_parser("create", help="Encrypt and restore-test a new backup")
     restore = commands.add_parser("verify", help="Decrypt and test a transferred backup")
     check = commands.add_parser("check", help="Check latest ciphertext age and checksum")
@@ -261,6 +290,10 @@ def main(argv=None):
     for command in (save, check):
         command.add_argument("--directory", type=Path, required=True)
     save.add_argument("--state", type=Path, required=True)
+    save.add_argument(
+        "--source-record", type=Path, help="Verify a previously registered backup source"
+    )
+    save.add_argument("--source-sha256", help="Trusted SHA-256 from pin-source")
     restore.add_argument("--archive", type=Path, required=True)
     restore.add_argument("--sha256", required=True)
     restore.add_argument("--docker-socket", required=True)
@@ -273,6 +306,8 @@ def main(argv=None):
         now = datetime.now(UTC)
         if args.action == "generate-key":
             result = generate_key(args.key_file)
+        elif args.action == "pin-source":
+            result = pin_source(args.state, args.output)
         elif args.action == "create":
             result = create(args, now)
         elif args.action == "verify":

@@ -7,7 +7,7 @@
 | 安装新站 | [准备环境和发布包](#首次准备) · [同时启用 CUDA 和 AI](#full-site) |
 | 显卡正忙，或评测进程已退出 | [首次等待](#wait-for-gpu) · [恢复原进程](#gpu-worker-recovery) · [在 Slurm 节点预留显卡](#slurm-gpu) |
 | 调整已有站点 | [换卡](#switch-gpu) · [重建同一版本](#maintenance) · [升级版本](#apply-release) |
-| 备份和演练 | [每日加密备份](#scheduled-backups) · [物理备份](#plain-database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
+| 备份和演练 | [每日加密备份](#scheduled-backups) · [Docker 重启后继续备份](#backup-source) · [物理备份](#plain-database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
 
 需要域名、HTTPS 和统一的发布窗口时，可以选择[发布协调器](production.md)。[部署方式对照](README.md) · [各版本实测记录](../acceptance-compose-postgres.md)
 
@@ -313,6 +313,30 @@ TOOL=scripts/compose_encrypted_backup.py
 
 归档包含物理备份和 `recovery.json`。启用本地 AI 时还包含 `preview-secret.key`，此时原 Web 容器要能读取凭据卷。未启用 AI 时，只要原数据库可用，Web 和评测进程都可以离线。工具通过[标准输入向 GnuPG 传入密钥](https://www.gnupg.org/documentation/manuals/gnupg/GPG-Esoteric-Options.html)，解密后核对文件摘要，再从中启动断网数据库副本。只有副本通过清单、WAL 和站点身份检查后才发布密文。
 
+<a id="backup-source"></a>
+### Docker 重启后继续备份
+
+Docker 重启时会在同一路径重新创建 socket。网页可能已经恢复访问，但普通备份命令仍会报 `The original Docker daemon and socket are required.`。想让定时备份跨过这种重启，请在**原 Docker 仍然运行时**登记一次备份来源。下列变量沿用上面的加密备份示例。
+
+```sh
+SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
+.venv/bin/python "$TOOL" pin-source --state "$SITE" --output "$SOURCE_RECORD"
+```
+
+把返回的 `source_sha256` 另存到可信位置，设置为 `SOURCE_SHA256`。以后创建备份时同时提供原记录和这个摘要。
+
+```sh
+.venv/bin/python "$TOOL" create --state "$SITE" --directory "$BACKUPS" \
+  --key-file "$KEY" --work-dir "$WORK" \
+  --source-record "$SOURCE_RECORD" --source-sha256 "$SOURCE_SHA256"
+```
+
+重启后先确认原 PostgreSQL 容器已正常运行。启用本地 AI 的站点还要等原 Web 容器启动。命令会核对主机和 Docker 程序、数据目录、当前发布、数据库集群、容器完整 ID 和卷的身份。传入了来源记录时，即使 socket 没变也要通过这些检查。没有传入记录的备份仍要求原 socket。
+
+升级站点、换卡或重建容器都可能使旧记录失效。趁原 socket 仍可核对时重新登记，并同步更新定时任务中的路径和摘要。如果已经重启且没有有效记录，请保留原卷、安装目录与已有备份，先在隔离环境中[验证上一次备份](#portable-recovery)。不要修改安装文件中的 socket 编号或用现场文件临时算出新摘要替代原记录。
+
+这份登记只用于备份。它不会改动安装身份或重启任何容器。GPU 评测和版本切换仍有各自的身份检查。[实际重启演练](../acceptance-compose-postgres.md#backup-docker-restart)
+
 ### 设置用户级定时器
 
 若站点已有定时任务，先核对它的时间和输出目录，避免重复运行。新站可以复制[服务样例](../../deploy/praximesh-compose-backup.service.example)和[定时器样例](../../deploy/praximesh-compose-backup.timer.example)。在两份文件中把 `ConditionHost` 改为运行站点的主机名。服务文件中的 `%h` 表示家目录，按上一步实际使用的项目、Python、站点、密钥和备份路径修改各项。
@@ -325,7 +349,7 @@ cp -n deploy/praximesh-compose-backup.timer.example "$UNIT_DIR/praximesh-compose
 hostname
 ```
 
-修改完两个文件后，先手动运行服务并确认有新备份，再启用定时器。
+如果已经登记来源，在服务的 `ExecStart` 最后一行追加 `--source-record /绝对路径/backup-source.json --source-sha256 登记时的摘要`，换成实际路径和摘要。这里不填备份密钥的内容。修改完两个文件后，先手动运行服务并确认有新备份，再启用定时器。
 
 ```sh
 systemd-analyze --user verify "$UNIT_DIR/praximesh-compose-backup.service" \

@@ -43,6 +43,8 @@ def site(tmp_path, monkeypatch):
         timeout=30,
         docker_socket="isolated",
         extract_to=None,
+        source_record=None,
+        source_sha256=None,
     )
     release = {"source_id": "c" * 64, "judge": {"bundle_sha256": "d" * 64}}
     engine = SimpleNamespace(path="isolated", identity=(11, 33))
@@ -51,7 +53,7 @@ def site(tmp_path, monkeypatch):
     (args.state / "prepare.lock").touch(mode=0o600)
     verified = []
 
-    def capture(state, output, timeout, *, recovery_record):
+    def capture(state, output, timeout, *, recovery_record, source=None):
         assert state == args.state and timeout == args.timeout
         output.write_bytes(b"synthetic private database")
         output.chmod(0o600)

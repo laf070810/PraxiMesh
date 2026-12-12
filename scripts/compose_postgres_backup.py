@@ -218,7 +218,7 @@ def prepared_installation(state):
     return saved, original, completed
 
 
-def backup(state, output, timeout, *, recovery_record=None):
+def backup(state, output, timeout, *, recovery_record=None, source=None):
     if not output.is_absolute() or output.is_relative_to(state):
         raise BackupError("Use an absolute original installation and a separate private output.")
     if recovery_record is not None:
@@ -233,8 +233,10 @@ def backup(state, output, timeout, *, recovery_record=None):
     if os.path.lexists(state / "maintenance.json"):
         raise BackupError("Use the final snapshot of the recorded maintenance operation.")
     generation = current_generation(state, saved)
-    engine = LocalEngine(saved["socket"])
-    if (
+    engine = LocalEngine(saved["socket"]) if source is None else source.engine
+    if source is not None:
+        source.check(state, saved, generation)
+    elif (
         engine.verify()["ID"] != saved["engine_id"]
         or list(engine.identity) != saved["socket_identity"]
     ):
@@ -244,14 +246,20 @@ def backup(state, output, timeout, *, recovery_record=None):
         if not site.state.check():
             raise BackupError("This installation has no bound PostgreSQL cluster.")
         instance = postgres_instance(engine, site.spec, generation)
+        if source is not None and instance != source.observation.postgres:
+            raise BackupError("The registered database endpoint changed before backup.")
         site.database.host, site.database.port = "127.0.0.1", instance[2]
         with site.database.operation_lock():
             system_id = cluster_identity(site)
+            if source is not None and system_id != source.cluster:
+                raise BackupError("The registered PostgreSQL cluster changed.")
             copied = None
 
             def stream(target):
                 nonlocal copied
                 copy_cluster(engine, instance[0], site.database.config, timeout, target)
+                if source is not None:
+                    source.check(state, saved, generation)
                 if (
                     postgres_instance(engine, site.spec, generation) != instance
                     or cluster_identity(site) != system_id
