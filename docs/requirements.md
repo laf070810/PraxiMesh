@@ -71,7 +71,7 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ## 自部署交付与后续验收
 
-R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。原 GPU worker 因外部进程退出且没有待处理工作时，可以单独启动，Web 与 CPU 继续服务。候选镜像的容器创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒，验证范围见[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)。
+R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。常驻站点的原 GPU worker 因外部进程退出后，在没有待处理工作时单独启动并通过 24 项自检，Web 与 CPU 继续服务。候选镜像的创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒。独立站点用经典四镜像候选包完成 12 次 CUDA API 评测和两次浏览器正式提交。[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。定时长期保留、主机重启及 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 
