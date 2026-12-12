@@ -24,4 +24,4 @@
 
 在独立 PostgreSQL 和 Docker 实例上，冻结的 `36b77dc` 控制器实际写出了空 ID 旧归档。容器迟出现后，新版核对并移除该容器，复查同一结果时原归档、数据库任务、物理预约和额度均保持一致。本次使用固定 CPU 程序和合成设备记录。匹配新镜像的 CUDA 结果按各发布版本另行记录。[自部署版本与范围](../acceptance-compose-postgres.md#current-package)
 
-应用 `9810d6a` 的独立 containerd 站点在真实 CUDA 提交中遇到未及时确认的创建请求。同一 worker 恢复了原预约，按完整 ID 退役了从未启动的任务容器。原平台故障和其他 10 份结果保留，之后两道题的 14 份运行与提交得到预期结果。[硬件恢复实测](../acceptance-compose-postgres.md#matrix-late-create-recovery)
+应用 `9810d6a` 的独立 containerd 站点在 CUDA 提交中遇到未及时确认的创建请求。同一 worker 恢复了原预约，按完整 ID 退役了从未启动的任务容器。原平台故障和其他 10 份结果保留，之后两道题的 14 份运行与提交得到预期结果。[硬件恢复实测](../acceptance-compose-postgres.md#matrix-late-create-recovery)

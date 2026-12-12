@@ -10,13 +10,13 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 
 ## 产品设计和知识体系
 
-- [RFC-001 阶段 A 的可学习、可练习、可验证闭环](rfcs/001-phase-a.md)
-- [RFC-006 阶段 B/C 的完整产品实施](rfcs/006-complete-product.md)
+- [RFC-001 阶段 A 从学习路径到第一次提交](rfcs/001-phase-a.md)
+- [RFC-006 阶段 B 和 C 的学习、练习及社区功能](rfcs/006-complete-product.md)
 - [RFC-043 将已验收的 CUDA 练习纳入默认教学目录](rfcs/043-default-cuda-catalog.md)
 - [RFC-056 练习中的前置知识](rfcs/056-exercise-prerequisites.md)
 
 - [ADR-001 模块化 Django 应用与版本化内容](adr/001-application.md)
-- [ADR-003 私有身份、分层测试与失败关闭发布](adr/003-operations.md)
+- [ADR-003 账号隐私、分层测试和发布前检查](adr/003-operations.md)
 - [ADR-099 新安装导入已验收的 CPU 与 CUDA 完整目录](adr/099-reviewed-default-catalog.md)
 - [ADR-118 题目版本与当前前置知识](adr/118-exercise-prerequisites.md)
 
@@ -25,10 +25,10 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 ## 学习、课程与社区
 
 - [RFC-007 多语言练习、本地工具、中英界面与公开作品](rfcs/007-b2-practice-and-sharing.md)
-- [RFC-008 复用社区治理的个人博客](rfcs/008-personal-blogs.md)
-- [RFC-009 组织课程与有归属范围的第三方题库](rfcs/009-organizations-and-packages.md)
-- [RFC-011 有依据的学习规划与可选 AI 提示](rfcs/011-intelligent-learning.md)
-- [RFC-012 挑战活动、私有成就与完整题型发现](rfcs/012-challenges-achievements-and-discovery.md)
+- [RFC-008 个人博客沿用社区审核规则](rfcs/008-personal-blogs.md)
+- [RFC-009 组织课程与第三方题库的归属](rfcs/009-organizations-and-packages.md)
+- [RFC-011 根据成绩安排复习并提供可选的 AI 提示](rfcs/011-intelligent-learning.md)
+- [RFC-012 挑战活动、个人成就和题库筛选](rfcs/012-challenges-achievements-and-discovery.md)
 - [RFC-014 绑定版本的题目反馈](rfcs/014-versioned-problem-feedback.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
@@ -55,9 +55,9 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 ## CPU 评测与隔离
 
 - [RFC-002 基础 Python 函数的 WASI 执行边界](rfcs/002-wasi-python.md)
-- [RFC-010 共用可信边界的 CPU 专业评测](rfcs/010-specialist-evaluation.md)
+- [RFC-010 让三类 CPU 专业练习共用评测环境](rfcs/010-specialist-evaluation.md)
 - [RFC-013 有状态 Python 库/API 实践](rfcs/013-object-api-practice.md)
-- [RFC-044 用真实 NumPy 完成 Attention 练习](rfcs/044-numpy-attention.md)
+- [RFC-044 用 NumPy 完成 Attention 练习](rfcs/044-numpy-attention.md)
 
 - [ADR-002 可信控制器与 gVisor 执行边界](adr/002-evaluation.md)
 - [ADR-004 基础 Python 函数采用能力受限的 WASI 后端](adr/004-wasi.md)
@@ -75,10 +75,10 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-053 恢复 Compose 候选站点的 GPU 验收](rfcs/053-compose-candidate-gpu-recovery.md)
 - [RFC-055 在共享主机等待空闲卡与恢复单卡评测](rfcs/055-compose-gpu-availability.md)
 
-- [ADR-014 持久数据的一键 Compose 本地体验](adr/014-compose-preview.md)
-- [ADR-015 默认 Compose 包含真实 CPU 评测](adr/015-compose-selfhost.md)
+- [ADR-014 用 Compose 启动单机站点并保留数据](adr/014-compose-preview.md)
+- [ADR-015 默认 Compose 包含 CPU 评测](adr/015-compose-selfhost.md)
 - [ADR-096 PostgreSQL Compose 使用独立应用入口](adr/096-postgres-compose-application-entry.md)
-- [ADR-097 Compose 数据库初始化使用独立最小生命周期](adr/097-compose-postgres-bootstrap.md)
+- [ADR-097 用独立进程初始化 Compose 数据库](adr/097-compose-postgres-bootstrap.md)
 - [ADR-098 准备时固定 Compose 的实际配置](adr/098-frozen-compose-model.md)
 - [ADR-100 固定版本 Compose 的 PostgreSQL 物理备份](adr/100-compose-database-backup.md)
 - [ADR-101 独立 Compose 的跨版本数据库副本](adr/101-compose-upgrade-copy.md)
@@ -101,9 +101,9 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-047 在 Docker containerd 镜像存储上使用冻结发布包](rfcs/047-containerd-release-identities.md)
 - [RFC-049 在 Docker containerd 存储上直接构建发布包](rfcs/049-native-containerd-release-build.md)
 
-- [ADR-005 单一代理信任边界与真实 HTTPS 部署验收](adr/005-production-acceptance.md)
-- [ADR-006 同源的 Web 与 WASI worker 不可变制品](adr/006-release-artifacts.md)
-- [ADR-007 持久暂停入口与按评测策略领取任务](adr/007-admission-coordination.md)
+- [ADR-005 只信任站点代理并通过 HTTPS 验证部署](adr/005-production-acceptance.md)
+- [ADR-006 用同一份源码构建 Web 和 WASI 评测镜像](adr/006-release-artifacts.md)
+- [ADR-007 持久保存暂停状态并按评测策略领取任务](adr/007-admission-coordination.md)
 - [ADR-008 维护窗口发布与保留数据的恢复](adr/008-deployment-generations.md)
 - [ADR-016 部署 runner 的状态入口与权限边界](adr/016-deployment-runner.md)
 - [ADR-060 在原数据库恢复中重建无状态 Web](adr/060-web-container-recovery.md)
@@ -120,7 +120,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-073 本地 CUDA 编译复用无设备隔离任务](adr/073-local-device-free-cuda-compilation.md)
 - [ADR-074 本地公开样例使用独立 GPU 任务协议](adr/074-public-only-gpu-task-protocol.md)
 - [ADR-075 复用完整容器启动检查](adr/075-shared-container-startup-suite.md)
-- [ADR-076 本地 GPU 操作绑定原物理状态](adr/076-local-gpu-operation-lifecycle.md)
+- [ADR-076 本地 GPU 命令沿用原有设备锁和任务记录](adr/076-local-gpu-operation-lifecycle.md)
 - [ADR-077 本地 GPU 使用固定控制入口与有界管道协议](adr/077-local-gpu-controller-protocol.md)
 - [ADR-078 宿主命令保留原客户端与物理状态身份](adr/078-local-controller-host-ownership.md)
 - [ADR-079 本地公开 GPU 命令的联合完成条件](adr/079-local-gpu-public-client.md)
@@ -130,7 +130,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 ## GPU 评测与资源管理
 
 - [RFC-018 GPU 0 的独立隔离环境验证](rfcs/018-gpu-environment-probe.md)
-- [RFC-019 共享学习体系中的 CUDA 内核评测](rfcs/019-gpu-kernel-evaluation.md)
+- [RFC-019 将 CUDA 内核题接入现有学习与评测流程](rfcs/019-gpu-kernel-evaluation.md)
 - [RFC-030 GPU 控制事务与部署检查的表锁顺序](rfcs/030-gpu-database-lock-order.md)
 
 - [ADR-017 在已委派的用户子树中验证 GPU 基础环境](adr/017-gpu-environment-probe.md)
@@ -147,8 +147,8 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-029 整控制器故障与独立恢复检查](adr/029-gpu-controller-lifecycle-checks.md)
 - [ADR-030 完整 GPU 启动、私有凭证与就绪事务](adr/030-gpu-complete-startup-and-receipts.md)
 - [ADR-031 GPU worker 生命周期与当前凭证](adr/031-gpu-worker-lifecycle.md)
-- [ADR-032 GPU 持久成绩与版本化学习证据](adr/032-gpu-persisted-evidence.md)
-- [ADR-033 GPU 健康准入、独立额度与物理预约排空](adr/033-gpu-admission-and-drain.md)
+- [ADR-032 保存 GPU 成绩并按题目版本记录学习进度](adr/032-gpu-persisted-evidence.md)
+- [ADR-033 检查 GPU 可用性、单独计算额度和排空预约](adr/033-gpu-admission-and-drain.md)
 - [ADR-035 CUDA 内容校验、候选组合与正常队列验收](adr/035-cuda-content-and-review.md)
 - [ADR-084 GPU 控制事务先取得更新表锁](adr/084-gpu-control-table-lock-order.md)
 
@@ -178,7 +178,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-055 容器控制器故障与新实例恢复](adr/055-container-controller-faults.md)
 - [ADR-056 容器完整启动、私有凭证与就绪发布](adr/056-container-complete-startup.md)
 - [ADR-057 容器 worker 镜像、私有配置与 PostgreSQL 入口](adr/057-container-worker-deployment.md)
-- [ADR-058 同一冻结源码的四镜像 GPU 发布制品](adr/058-gpu-release-artifacts.md)
+- [ADR-058 用同一份源码构建四个 GPU 站点镜像](adr/058-gpu-release-artifacts.md)
 - [ADR-080 guest UVM 编号绑定固定 runsc](adr/080-nvproxy-guest-device-identity.md)
 - [ADR-081 固定 rootless worker 的有效 OOM 设置](adr/081-rootless-worker-oom-contract.md)
 
@@ -190,7 +190,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-031 GPU 源码发送前的通道检查点](rfcs/031-gpu-preparation-checkpoints.md)
 - [RFC-032 GPU 管理查询的进程命名空间](rfcs/032-gpu-observer-pid-namespace.md)
 - [RFC-033 GPU PID 采样与归属核对的顺序](rfcs/033-gpu-pid-observation-order.md)
-- [RFC-034 完整 SMI 查询包围 NVML 采样](rfcs/034-gpu-inventory-sampling-window.md)
+- [RFC-034 在 NVML 采样前后各做一次完整 SMI 查询](rfcs/034-gpu-inventory-sampling-window.md)
 - [RFC-035 已退出但仍可完整读取的 GPU 成员身份](rfcs/035-exited-gpu-process-identity.md)
 - [RFC-036 查询窗口内绑定 GPU 进程句柄](rfcs/036-sampled-gpu-process-handles.md)
 - [RFC-037 控制器退出观察共享检查时钟](rfcs/037-controller-fault-observation-checkpoints.md)
@@ -199,8 +199,8 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 
 - [ADR-047 控制容器中的宿主进程归属](adr/047-container-host-process-observation.md)
 - [ADR-048 容器内 NVIDIA 管理观察](adr/048-container-nvml-observation.md)
-- [ADR-049 容器完整设备进程来源](adr/049-container-full-device-inventory.md)
-- [ADR-083 控制器故障触发后的退出观察](adr/083-controller-termination-observation.md)
+- [ADR-049 核对 GPU 上全部进程的来源](adr/049-container-full-device-inventory.md)
+- [ADR-083 控制器故障后确认任务是否退出](adr/083-controller-termination-observation.md)
 - [ADR-085 源码发送前强制检查共享通道时钟](adr/085-gpu-preparation-checkpoints.md)
 - [ADR-086 管理查询必须证明完整宿主 PID 视野](adr/086-gpu-observer-pid-namespace.md)
 - [ADR-087 完整 PID 采样处于同一次归属核对内](adr/087-gpu-pid-observation-order.md)
@@ -215,28 +215,28 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 
 ## GPU 站点的发布和恢复
 
-- [RFC-022 GPU 发布协调与原数据库恢复](rfcs/022-gpu-release-coordination.md)
-- [RFC-026 独立临时站点的真实 GPU 整站验收](rfcs/026-gpu-site-hardware-rehearsal.md)
+- [RFC-022 发布 GPU 站点并在原数据库上恢复服务](rfcs/022-gpu-release-coordination.md)
+- [RFC-026 在独立临时站点验证 GPU 发布和恢复](rfcs/026-gpu-site-hardware-rehearsal.md)
 - [RFC-028 未开放 GPU 候选启动失败后的 CPU 回退](rfcs/028-failed-gpu-startup-cpu-rollback.md)
-- [RFC-040 首次 GPU 发布曝光后的确认丢失](rfcs/040-initial-gpu-exposure-acknowledgement.md)
+- [RFC-040 首次开放 GPU 站点时没有收到确认怎么办](rfcs/040-initial-gpu-exposure-acknowledgement.md)
 - [RFC-041 统一 CPU/GPU 发布命令](rfcs/041-public-gpu-deployment-entry.md)
 
 - [ADR-059 GPU 协调器绑定原节点身份](adr/059-gpu-deployment-attachment.md)
 - [ADR-061 协调器 worker 配置绑定原节点与发布代](adr/061-generation-bound-worker-config.md)
 - [ADR-062 GPU 私有配置的有序持久发布](adr/062-durable-gpu-configuration-publication.md)
 - [ADR-063 GPU worker 容器的原实例生命周期](adr/063-durable-gpu-worker-lifecycle.md)
-- [ADR-064 冻结发布环境与原 worker 的就绪观察](adr/064-gpu-release-readiness-observation.md)
+- [ADR-064 核对发布环境和原 GPU 评测进程的就绪状态](adr/064-gpu-release-readiness-observation.md)
 - [ADR-065 在原数据库上恢复原 GPU worker](adr/065-original-database-gpu-worker-recovery.md)
 - [ADR-066 固定 CUDA 候选检查与原提交保留](adr/066-gpu-candidate-queue-verification.md)
-- [ADR-067 在原 GPU 排空保护下冻结数据库](adr/067-gpu-drained-database-freeze.md)
+- [ADR-067 排空 GPU 任务后冻结数据库](adr/067-gpu-drained-database-freeze.md)
 - [ADR-068 候选验证按原启动实例分轮](adr/068-gpu-candidate-verification-rounds.md)
-- [ADR-069 可中断恢复的 GPU 候选准备](adr/069-recoverable-gpu-candidate-preparation.md)
-- [ADR-070 先保存数据库决定，再开放 GPU 站点](adr/070-durable-gpu-exposure-decision.md)
-- [ADR-071 在原排空与冻结保护下退出 GPU 配置](adr/071-durable-gpu-configuration-retirement.md)
-- [ADR-072 按持久曝光决定协调整站 GPU 发布与恢复](adr/072-coordinated-gpu-release-recovery.md)
+- [ADR-069 准备 GPU 候选站点并在中断后继续](adr/069-recoverable-gpu-candidate-preparation.md)
+- [ADR-070 先记录选用的数据库，再开放 GPU 站点](adr/070-durable-gpu-exposure-decision.md)
+- [ADR-071 排空任务并冻结原库后移除 GPU 配置](adr/071-durable-gpu-configuration-retirement.md)
+- [ADR-072 根据站点是否开放选择 GPU 发布恢复步骤](adr/072-coordinated-gpu-release-recovery.md)
 - [ADR-082 未开放 GPU 候选的有界 CPU 回退](adr/082-unexposed-gpu-startup-abort.md)
-- [ADR-094 首次 GPU 曝光确认丢失沿原实例续跑](adr/094-initial-gpu-exposure-acknowledgement.md)
-- [ADR-095 公共发布命令选择原 CPU/GPU 生命周期](adr/095-public-gpu-deployment-dispatch.md)
+- [ADR-094 首次开放 GPU 站点后未收到确认时复用原实例](adr/094-initial-gpu-exposure-acknowledgement.md)
+- [ADR-095 在同一发布命令中选择 CPU 或 GPU 恢复流程](adr/095-public-gpu-deployment-dispatch.md)
 
 <a id="topic-12"></a>
 

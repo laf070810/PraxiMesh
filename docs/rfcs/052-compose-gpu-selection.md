@@ -1,6 +1,6 @@
 # RFC-052 独立 Compose 站点换卡
 
-用户希望在已运行的 PostgreSQL Compose 站点用一个选项选择另一张物理卡，保留账号、题库、私有记录、已有成绩、地址与本地辅导。沿用 [RFC-042](042-complete-gpu-compose-site.md) 与 [ADR-102](../adr/102-compose-site-release.md) 的发布和恢复流程。
+已经运行的 PostgreSQL Compose 站点需要在换卡后保留账号、题库、私有记录、成绩、地址与本地辅导。管理员只需要指定目标卡。沿用 [RFC-042](042-complete-gpu-compose-site.md) 与 [ADR-102](../adr/102-compose-site-release.md) 的发布和恢复流程。
 
 ## 选择与切换
 
