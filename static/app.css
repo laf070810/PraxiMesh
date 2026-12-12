@@ -849,6 +849,16 @@ form.card > p,
 .problem-statement ul {
   padding-left: 20px;
 }
+.pinned-format {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem 0.75rem;
+  margin-top: 1rem;
+}
+.pinned-statement h3 {
+  margin-top: 1.5rem;
+}
 .exercise-concepts > a {
   align-items: baseline;
   gap: 0.5rem;

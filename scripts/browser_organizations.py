@@ -235,6 +235,7 @@ def run_journey(environment, owner_run, artifacts=None):
         login,
         register,
     )
+    from browser_pinned import check_pinned_statement
     from browser_runtime import launch_chromium
 
     base = environment["BROWSER_URL"].rstrip("/")
@@ -361,6 +362,9 @@ def run_journey(environment, owner_run, artifacts=None):
             expect(
                 member.get_by_role("heading", name="自由访问单元 second", exact=True)
             ).to_be_visible()
+            if environment.get("BROWSER_PINNED_STATEMENT") == "1":
+                check_pinned_statement(member, "python-function-v1")
+                receipt["pinned_prerequisites_and_runtime"] = True
             member.goto(base + first_url)
             expect(
                 member.get_by_role("heading", name="自由访问单元 first", exact=True)
@@ -593,6 +597,7 @@ def local():
             APP_ALLOWED_HOSTS="127.0.0.1,localhost",
             JUDGE_ENABLED="0",
             BROWSER_JUDGE="0",
+            BROWSER_PINNED_STATEMENT="1",
         )
         for key in ("BROWSER_TEST_SPKI", "BROWSER_CA_FILE"):
             environment.pop(key, None)

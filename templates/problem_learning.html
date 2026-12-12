@@ -13,7 +13,7 @@
 {% endif %}
 {% if prerequisites %}
   <h3>{% translate "前置知识" %}</h3>
-  <p class="muted">{% translate "以下关系来自当前知识目录。你可以直接做题，随时回来复习。" %}</p>
+  <p class="muted">{% translate "以下关系来自当前知识目录。" %}{% if not archived %} {% translate "你可以直接做题，随时回来复习。" %}{% endif %}</p>
   <dl class="prerequisite-list">
     {% for item in prerequisites %}
       <div>

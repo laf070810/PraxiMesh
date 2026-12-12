@@ -8,9 +8,5 @@
 <a href="{% url 'problem' task.problem_id %}">{% translate "可以练习当前题目版本" %}</a>
 {% else %}<a class="button" href="{% url 'problem' task.problem_id %}">{% blocktranslate with value1=task.problem_revision %}进入练习与提交 · v{{ value1 }}{% endblocktranslate %}</a>{% endif %}
 <p>{% translate "是否计入活动取决于本人加入时间、活动窗口和固定版本；练习入口不会限制自由练习。" %}</p>
-<h3>{% translate "任务" %}</h3><p class="note-body" lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
-<h3>{% translate "输入与约束" %}</h3><p class="note-body" lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
-<h3>{% translate "公开测试" %}</h3>{% include "problem_examples.html" with problem=problem only %}
-<h3>{% translate "评测标准" %}</h3>{% include "problem_criteria.html" with problem=problem only %}
-{% include "problem_learning.html" with outcomes=problem.outcomes language=problem.content_language concepts=problem.concepts prerequisites=problem.prerequisites only %}
+{% include "pinned_problem_statement.html" with problem=problem archived=task.archived only %}
 </section>{% endblock %}

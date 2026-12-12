@@ -11,6 +11,7 @@ from django.utils import translation
 
 from challenges.catalog import import_package as import_challenges
 from core.content import import_package, load_catalog
+from core.discovery import EVALUATORS
 from core.models import KnowledgeNode, Problem
 from localization.packages import import_translations, load_translations
 from localization.presentation import problem_knowledge
@@ -190,7 +191,8 @@ def test_one_hop_uses_batched_public_titles_only(catalog, django_assert_num_quer
 
 
 @pytest.mark.parametrize("language", ["zh-CN", "en-US"])
-def test_pinned_examples_and_grading_match_practice(pinned, client, user, language):
+def test_pinned_examples_and_grading_match_practice(pinned, client, user, language, settings):
+    settings.JUDGE_BACKEND = "wasi"
     versions, course = pinned
     client.force_login(user)
     client.defaults["HTTP_ACCEPT_LANGUAGE"] = language
@@ -214,11 +216,15 @@ def test_pinned_examples_and_grading_match_practice(pinned, client, user, langua
             response = client.get(url)
             assert response.status_code == 200 and examples(response) == public, url
             assert criteria in response.content.decode(), url
+            body = unescape(response.content.decode())
+            assert str(practice.context["problem"]["difficulty_label"]) in body
+            assert str(EVALUATORS[version.data["evaluator"]]) in body
+            assert version.data["evaluator"] in body
+            assert practice.context["runtime_description"] in body, url
             assert (
                 not {"reference", "tests", "source_search", "starter"}
                 & response.context["problem"].keys()
             )
-            body = unescape(response.content.decode())
             for case in version.data["tests"]:
                 if not case["public"]:
                     assert case["name"] not in body
@@ -232,15 +238,23 @@ def test_archived_specialist_examples_follow_the_pin_and_withdrawal(pinned, logg
     package = load_catalog()
     data = next(problem for problem in package["problems"] if problem["id"] == slug)
     data["revision"] += 1
+    old_difficulty = data["difficulty"]
+    data["difficulty"] = "入门" if old_difficulty != "入门" else "进阶"
     example = next(case for case in data["tests"] if case["public"])
     old_name = example["name"].encode()
     example["name"] = "Replacement public example"
     import_package(package)
-    assert example["name"].encode() in logged_client.get(reverse("problem", args=[slug])).content
+    current = logged_client.get(reverse("problem", args=[slug]))
+    assert example["name"].encode() in current.content
+    assert current.context["problem"]["difficulty"] == data["difficulty"]
     for url in urls:
         response = logged_client.get(url)
         assert response.status_code == 200 and old_name in response.content
         assert example["name"].encode() not in response.content
+        assert old_difficulty.encode() in response.content
+        assert current.context["runtime_description"].encode() not in response.content
+        assert "你可以直接做题".encode() not in response.content
+        assert b"python-ml-linear-v1" in response.content
     Problem.objects.filter(pk=slug).update(published=False)
     for url in urls:
         assert logged_client.get(url).status_code == 404

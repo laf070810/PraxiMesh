@@ -1,0 +1,21 @@
+{% load i18n localized %}
+<div class="pinned-statement">
+  <p class="pinned-format">
+    <span class="badge">{{ problem.difficulty_label }} · {{ problem.language|language_text }}</span>
+    <span>{{ problem.evaluator_label }}</span>
+  </p>
+  <h3>{% translate "任务" %}</h3>
+  <p class="note-body" lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
+  <h3>{% translate "输入与约束" %}</h3>
+  <p class="note-body" lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
+  <h3>{% translate "公开测试" %}</h3>
+  {% include "problem_examples.html" with problem=problem only %}
+  <h3>{% translate "评测标准" %}</h3>
+  {% include "problem_criteria.html" with problem=problem only %}
+  <details>
+    <summary>{% if archived %}{% translate "题型" %}{% else %}{% translate "运行条件" %}{% endif %}</summary>
+    {% if not archived %}<p>{{ problem.runtime_description }}</p>{% endif %}
+    <code>{{ problem.evaluator }}</code>
+  </details>
+  {% include "problem_learning.html" with outcomes=problem.outcomes language=problem.content_language concepts=problem.concepts prerequisites=problem.prerequisites archived=archived only %}
+</div>

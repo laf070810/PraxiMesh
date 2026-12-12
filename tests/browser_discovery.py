@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from browser_community import launch_arguments
+from browser_pinned import check_pinned_statement
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -57,6 +58,8 @@ def prerequisites(page, base, language, width, artifacts):
         "Vectors and the dot product" if english else "向量与点积"
     )
     page.goto(base + "/projects/sensor-analysis/revisions/1/stages/report/")
+    if os.environ.get("BROWSER_PINNED_STATEMENT") == "1":
+        check_pinned_statement(page, "python-stdio-v1", english=english)
     sequences = page.locator('.prerequisite-list div:has(a[href="/learn/sequences/"])')
     expect(sequences).to_have_count(1)
     expect(sequences.locator('[data-relation="required"]')).to_have_count(3)

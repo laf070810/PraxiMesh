@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from browser_community import delete_account, export_account, launch_arguments, register
+from browser_pinned import check_pinned_statement
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -71,6 +72,9 @@ def run_journey(environment, artifacts):
             expect(page.locator("#challenge-progress")).to_contain_text("0 / 2")
             page.locator('a[href$="/tasks/population-stats/"]').click()
             expect(page.get_by_role("heading", name="公开测试", exact=True)).to_be_visible()
+            if environment.get("BROWSER_PINNED_STATEMENT") == "1":
+                check_pinned_statement(page, "python-function-v1")
+                receipt["pinned_prerequisites_and_runtime"] = True
             receipt["voluntary_join_keyboard_and_free_task_order"] = True
             if real_judge:
                 receipt["phase"] = "real_run_and_formal_evidence"

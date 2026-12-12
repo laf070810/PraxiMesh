@@ -7,6 +7,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from core.content import digest, public_problem
+from core.discovery import EVALUATORS
 from core.models import KnowledgeNode
 from localization.models import KnowledgeTranslation, ProblemTranslation
 
@@ -193,6 +194,7 @@ def localized_problem_statement(version):
             "title",
             "statement",
             "constraints",
+            "difficulty_label",
             "language",
             "evaluator",
             "comparison",
@@ -202,7 +204,12 @@ def localized_problem_statement(version):
             "translation_fallback",
         )
     }
-    return {**statement, **problem_knowledge(data["concepts"])}
+    return {
+        **statement,
+        **problem_knowledge(data["concepts"]),
+        "evaluator_label": EVALUATORS[data["evaluator"]],
+        "runtime_description": runtime_description(version),
+    }
 
 
 def localized_problem_cards(versions, *, searchable=False):
