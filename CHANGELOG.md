@@ -15,7 +15,7 @@
 
 ### Changed
 
-- 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和是否使用 CUDA 选择[基于 `927f4f5` 的发布包](docs/acceptance-compose-postgres.md#current-package)。已有站点保留当前版本。
+- 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和是否使用 CUDA 选择[基于 `c2e2d82` 的发布包](docs/acceptance-compose-postgres.md#current-package)。已有站点保留当前版本。
 - 默认 Compose 在 `0.0.0.0:8000` 提供服务。只允许本机访问时，设置 `PRAXIMESH_BIND=127.0.0.1`。
 - 新构建的半核评测容器须在五秒内完成创建检查、十秒内确认入口就绪，两项时限从同一时刻开始计算。已安装的旧镜像沿用原时限。
 - [部署指南](docs/deployment/README.md)集中说明各方案的主机要求、权限、数据库和备份位置。[文档首页](docs/README.md)将使用指南、设计决定和验收记录分别编排。

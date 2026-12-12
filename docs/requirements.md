@@ -12,9 +12,9 @@
 | R-05 账号与隐私 | 登录、恢复、私有数据、导出与删除 | 通过了跨账号权限、导出和删除检查。在 HTTPS 站点和数据库升级前后也核对了可见范围。 |
 | R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | Python 和 JavaScript 基础题、专业计算和类练习都在隔离环境中运行过。浏览器还核对了 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)、私有草稿和正式成绩。 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用 `7f9fa77` 的 27 份 CPU 参考解在发布包锁定的 WASI 运行库上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `927f4f5` 的四个包均已校验并在相应 Docker 引擎上导入。独立站点已验证换卡、备份与恢复。SQLite 备份在独立数据卷恢复后取得了新成绩。主机重启和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#current-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `c2e2d82` 的四个包均已校验并在相应 Docker 引擎上导入。独立站点已验证换卡、备份与恢复。SQLite 备份在独立数据卷恢复后取得了新成绩。主机重启和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#current-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | 说明用法、设计理由和维护流程 | [文档首页](README.md)按任务导航。[部署指南](deployment/README.md)集中说明安装与维护。已验证空环境初始化、页面访问和旧发布包兼容性。 |
-| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 当前源码可以从[已加入的路径继续练习](editor.md#continuing-paths)。多条路径分别显示进度。学习记录、辅导页与题库按知识点标注的领域统计题目，同一领域内按题目去重。已用积分和点积的正式成绩核对中英文统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
+| R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 推荐版本可以从[已加入的路径继续练习](editor.md#continuing-paths)。多条路径分别显示进度。学习记录、辅导页与题库按知识点标注的领域统计题目，同一领域内按题目去重。已用积分和点积的正式成绩核对中英文统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 编程语言和工程练习 | 多种语言、完整程序、库和工程项目共用同一套版本与评测规则 | JavaScript 函数、Python 完整程序和项目通过应用和镜像检查。[类和 API 练习](acceptance-e.md)还在 WASI、PostgreSQL、HTTPS 和固定镜像上验证过。 |
 | R-13 社区、榜单与活动 | 题解、讨论、评论、按版本反馈、举报、审核、申诉、撤回、成就与挑战 | [社区功能](acceptance-b1.md)、[题目反馈](acceptance-f.md)和[挑战](acceptance-d.md)均完成相应版本的检查。两道 CUDA 题用两个账号验证逐条公开、按版本和环境分榜以及撤回。中英页面各检查了四种宽度。 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 当前默认目录的 63 个节点与 29 道题均有精确版本英文内容。已覆盖中英检索、手机 CUDA 路径和题面、草稿及语言切换。项目与组织自编说明保留源语言。见[语言与内容版本](localization.md) |
@@ -30,7 +30,7 @@
 | 场景 | 已实际验证的行为 |
 | --- | --- |
 | AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
-| AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。当前源码的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
+| AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。四个推荐发布包的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
 | AC-03 直接练习 | 从题库筛到 NumPy Attention，编写代码、查看数值反馈，再从题目进入形状教程并返回练习。[NumPy 做题验收](acceptance-numpy-attention.md) |
 | AC-04 真实判题、AC-08 扩展题型 | WASI 数值题和 CUDA 设备函数均使用原有账户、题库、提交历史和进度。前者核对矩阵形状和误差，后者逐例比较结果、测量可比环境中的批次往返时间。单卡平台故障保留原记录，恢复后可以继续提交。[数值验收](acceptance-numpy-attention.md) · [单卡提交与恢复](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
@@ -49,7 +49,7 @@
 
 ### 常驻站点与临时站点
 
-新安装推荐 `927f4f5`。两个四镜像包各在单卡站点完成了 14 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#prerequisite-upgrade)。常驻站点沿用 `40a084b` 的 Django 5.2.20 固定包。这套站点已验证升级、CPU 和 CUDA 正式提交、本地 AI 及升级后备份。常驻站点仍沿用较短的隔离容器启动时限，启动延迟仍有复发风险。更早的版本 `7f9fa77` 在经典 Docker 与 containerd 上分别验证了真实 CPU、CUDA 评测和本地 AI。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前一版验收](acceptance-compose-postgres.md#practice-count-package)
+新安装推荐 `c2e2d82`。两个四镜像包各在单卡站点完成了 14 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#continuing-paths-upgrade)。常驻站点沿用 `40a084b` 的 Django 5.2.20 固定包。这套站点已验证升级、CPU 和 CUDA 正式提交、本地 AI 及升级后备份。常驻站点仍沿用较短的隔离容器启动时限，启动延迟仍有复发风险。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前置知识版验收](acceptance-compose-postgres.md#prerequisite-package)
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。12 月 13 日 03:15 首次定时备份也通过了恢复与加密校验。长期保留、主机重启和 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 

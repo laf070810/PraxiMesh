@@ -3,11 +3,42 @@
 更新于 2026-12-13。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
-<a id="prerequisite-package"></a>
+<a id="continuing-paths-package"></a>
 
 ## 当前推荐的四个发布包
 
-新安装使用应用 `927f4f5`，包含[练习前置知识](acceptance-editor.md#exercise-prerequisites)、Django 5.2.20 和[修订后的 GPU 启动时限](#workload-launch)。四个包使用同一份源码快照，共 1,157 个文件。两种 Docker 存储下，相同角色的镜像配置摘要一致。已有站点按自己的安装记录选包，更新启动脚本不会改变运行中的版本。[安装步骤](deployment/compose-postgres.md#首次准备) · [版本切换](deployment/compose-postgres.md#apply-release)
+新站使用应用 `c2e2d82`。加入学习路径后，学员可以从「我的学习」和成绩页[继续做下一题](editor.md#continuing-paths)。旧版 WASI 成绩即使没有记录解释器版本，也可以查看和导出。已安装的站点继续使用当前版本。[安装与升级](deployment/compose-postgres.md)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-13-paths-cpu-1` | `d750c235842d02e57a57549c2fe98c22411b3f5607d388eae1b2d167852245d8` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-13-paths-four-image-1` | `41fefc4e7caf53838432b150d4522d411a8a6d03ad89814fcdb0025ef59148c1` |
+| containerd | CPU | `2026-12-13-paths-cpu-oci-1` | `3357e2cc238417e2458a156e808211e5e16d2f6fd9d6da8cc8cc5aaba263d545` |
+| containerd | CPU 和单卡 CUDA | `2026-12-13-paths-four-image-oci-1` | `ec56f41d0ebfaa53ac1ea88a932b9d06b603df8fcf2c66eb04831361c204ac03` |
+
+四个包来自同一份源码快照，共 1,166 个文件。与[前置知识版](#prerequisite-package)相比，题目数据和数据库迁移保持不变。CPU 评测策略和 GPU 评测进程的源码摘要有变，已在新镜像上重新验证。每个包分别通过 140 项 WASI 启动检查，浏览器核对了公开运行、错解、正式通过、进度、账号导出和删除，还覆盖了 4 组练习与检索流程、7 组专项流程。经典 CPU 包另做了[从 10 月题目反馈版升级的演练](acceptance-f-current.md#continuing-paths-upgrade)。
+
+### 两次单卡实测
+
+两个四镜像包分别通过 10 项不使用 GPU 的预检。随后在两套独立的 PostgreSQL Compose 临时站点上，每次使用一张空闲 RTX 3090，运行 Web、PostgreSQL、初始化、CPU 评测、GPU 评测和本地辅导六个服务。两站均完成 24 项 GPU 启动检查，再通过普通账号执行 14 次 CUDA 评测。
+
+- 向量加法和矩阵乘法各检查一次公开运行、一次正确的正式提交、三次典型错解，再提交一次正确解。六个错解都得到“答案错误”，再次提交正确解都通过。
+- 在浏览器里另做两次矩阵乘法。每次都通过 6 个用例。学员能在自己的历史里比较计时，打开第一份代码后仍可取回第二份草稿。
+
+| 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | --- | --- |
+| 经典 | 11.446 ms | 11.947 ms |
+| containerd | 11.092 ms | 11.932 ms |
+
+表中数值是评测控制器记录的批次往返时间中位数，含通信和同步开销。每行的两个结果来自同一题目版本和评测环境。两次实验中分块实现都稍慢。两站使用不同显卡，不能据此比较两种镜像存储的速度。
+
+两站均用本地 CPU 模型实际生成了提示，发送前默认不含源码，正式成绩在辅导前后保持一致。结束时各站均无测试账号、提交和设备预约，临时容器、网络和卷已清理。常驻站点仍运行[上次升级的版本](#django-5220-cutover)。
+
+<a id="prerequisite-package"></a>
+
+## 练习前置知识版
+
+这一版的应用为 `927f4f5`，包含[练习前置知识](acceptance-editor.md#exercise-prerequisites)、Django 5.2.20 和[修订后的 GPU 启动时限](#workload-launch)。四个包使用同一份源码快照，共 1,157 个文件。两种 Docker 存储下，相同角色的镜像配置摘要一致。已有站点按自己的安装记录选包，更新启动脚本不会改变运行中的版本。[安装步骤](deployment/compose-postgres.md#首次准备) · [版本切换](deployment/compose-postgres.md#apply-release)
 
 | Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

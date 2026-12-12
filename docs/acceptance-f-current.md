@@ -6,6 +6,16 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="continuing-paths-upgrade"></a>
+
+## 题目反馈版升级到 `c2e2d82`
+
+2026-12-13，在独立的经典 Docker 引擎上，从 10 月 24 日的原始镜像启动旧站，再升级到[学习路径版](acceptance-compose-postgres.md#continuing-paths-package)的纯 CPU 包。备份恢复核对了 **58 张表、552 行记录和 33 个序列**。升级应用了四项迁移，涉及 GPU 预约与设备环境、NumPy 评测能力和成绩分享范围。原题库保持不变。
+
+使用原会话和令牌可以继续访问本人数据。用相同请求键重试时，站点返回先前的提交。私有课程、学习计划、题目反馈和 CPU 预约都还在，历史成绩只展示原来确认过的指标。浏览器还核对了中英文的[路径进度和下一题入口](acceptance-editor.md#continuing-paths)。
+
+此次演练通过了数据库角色权限、旧账号导出和删除检查。新建的 GPU 设备表为空。演练结束后，临时的网络、容器、数据库卷和本地进程均已清理。失败迁移与中断恢复由[同一提交的托管工作流](acceptance-hosted-ci.md#学习路径与账号导出)另行验证。
+
 <a id="prerequisite-upgrade"></a>
 
 ## 题目反馈版升级到 `927f4f5`
