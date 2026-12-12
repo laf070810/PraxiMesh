@@ -1,15 +1,14 @@
 # Bounded Python tool agents
 
-`python-agent-tools-v1` evaluates a Python `act(observation, state)` function
-against a host-owned ledger. The evaluator executes every learner turn in a
-fresh WASI instance. It has no network tools, shell tools, arbitrary imports on
-the host, or external account side effects. This is a small CPU agent task with
-real state transitions in the assessment's private environment; it does not
-claim to evaluate an unrestricted assistant or an external service integration.
+In `python-agent-tools-v1`, the learner writes `act(observation, state)` to
+manage a private ledger. The controller owns the ledger and applies each
+permitted action. Each turn runs in a fresh WASI instance on the CPU. The
+function has no access to the host Python environment, a shell, the network
+or external accounts.
 
 ## Problem and execution contract
 
-The evaluator requires `language: "python"`, `function: "act"`, and exactly:
+Set `language: "python"` and `function: "act"`. Use this exact assessment object.
 
 ```json
 {"kind":"approved-ledger-v1","resource_profile":"wasi-agent-v1"}
@@ -129,6 +128,5 @@ Python, and substitute backends are rejected before launching a learner process.
 
 Syntax, runtime, memory, output, and time failures use the existing result
 vocabulary. Host protocol violations and unsuccessful reports are wrong answers.
-Artifact failures, broken trusted transport, or missing runtime preflight are
-platform unavailability and must not be presented as successful judging. A
-source, test fixture, or fabricated trace cannot replace actual sandbox results.
+An invalid runtime bundle, a transport failure or a missing runtime check
+makes the service unavailable. Only a completed sandbox run can earn a grade.

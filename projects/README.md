@@ -1,12 +1,16 @@
 # Owner-published multi-stage projects
 
-Register `projects` in Django and include `projects.urls` under `/projects/`.
-The public routes are `projects:index`, `projects:detail(slug)`,
-`projects:revision(slug, number)` and `projects:stage(slug, number, key)`.
-All HTTP routes are read-only. Authenticated pages add only the requesting
-learner's private formal result evidence.
+Each project combines 2–20 exercises into a final integration task. In the
+sensor analysis project, for example, learners can start with the report
+or practice the three components first. Each completed stage links to the
+learner's own result.
 
-Publish a reviewed problem catalog first. With **owner database credentials**:
+## Publishing a project
+
+Publish the reviewed problem catalog first. The database owner can check a
+plan, publish it or withdraw a project. The last command below **withdraws**
+the sensor project. Run it only when you intend to remove that project from
+the catalog.
 
 ```sh
 python manage.py project_import /path/to/plans.json --check
@@ -18,34 +22,38 @@ The import is atomic and only publishes IDs present in the supplied file. An
 omitted project is unchanged. A same-revision import must match the complete
 immutable plan and its stored stage bindings. Older project revisions cannot
 replace a newer current revision. Each stage pins a stable problem ID, revision
-number and content digest; it stores a real `ProblemVersion` foreign key.
+number and content digest, with a foreign key to `ProblemVersion`.
 
 The stage page shows that version's public examples and grading criteria. A
 linear-model task includes its public training data, holdout and error limits.
 A CUDA task shows the input arrays, expected output and numerical tolerances.
 Challenge tasks and organization course units use the same presentation.
 
-A plan contains 2–20 distinct tasks, with exactly one final integration task
-ordered last. Recommendations refer to earlier stages, form an acyclic graph,
+Use distinct tasks. Put the single integration task last. Recommendations refer to earlier stages, form an acyclic graph,
 and connect every component to the final task. They do not gate navigation or
-submission. Content review and actual sandbox tests must establish that the
-final task truly integrates the components; metadata alone cannot establish it.
+submission. Review the content and run the tasks in the sandbox to check that
+the final task actually uses the component skills.
 
-Grant Web **SELECT only** on `projects_project`, `projects_projectrevision`,
-and `projects_projectstage`; grant worker no access. The database owner alone
-publishes or withdraws plans. There is no HTTP publication endpoint or new
-per-user storage to export/delete. Existing account exports and deletion of
-private submissions already cover the evidence from which progress is derived.
+## Permissions and learner progress
 
-Progress means a finished formal accepted submission for that exact pinned
-version with valid accepted counts; it does not mean mastery. Run, pending,
-platform-error, malformed results, other users and other versions do not count.
-Upgrading a current problem does not erase an old project's exact-version
-evidence. Archived stages display their original public statement and samples
-but cannot accept old-version submissions through the current core workflow;
-current-version practice is clearly separate. Publishing a new project revision
-is the explicit way to update pins. Withdrawing a problem removes its stage
-content and practice links while retaining the learner's old private evidence.
+Django serves the project pages under `/projects/`. The routes in
+`projects.urls` are `projects:index`, `projects:detail(slug)`,
+`projects:revision(slug, number)` and `projects:stage(slug, number, key)`.
+They are read-only. Give Web **SELECT only** on `projects_project`,
+`projects_projectrevision` and `projects_projectstage`. The worker needs no
+access. Only the database owner publishes or withdraws plans.
+
+A stage counts once the signed-in learner passes a formal submission for
+the pinned version and the accepted counts check out. Sample runs, pending
+jobs, platform errors, malformed results, other accounts and other versions
+do not count. Progress comes from private submissions, so it follows their
+existing export and deletion rules.
+
+Updating a problem preserves earlier project results. An archived stage
+still shows its original statement and examples. Learners can practice the
+current version separately. Publish a new project revision to change which
+version counts. Withdrawing a problem hides the stage content and practice
+links while preserving the learner's private history.
 
 ## Check the complete learner journey
 

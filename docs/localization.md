@@ -1,6 +1,10 @@
 # 中文与英文
 
-界面支持 `zh-hans` 和 `en`，URL 和内容稳定 ID 不因语言变化。页首语言表单使用 POST 和 CSRF；选项保存在 HttpOnly、SameSite=Lax 的 cookie 中，生产环境还启用 Secure。没有 cookie 时采用受支持的浏览器语言，否则回退中文。
+在页首切换简体中文（`zh-hans`）和英文（`en`）时，网址和内容 ID 都保持不变。站点优先使用你上次选择的语言。首次访问时，如果支持浏览器首选语言就使用它，否则显示中文。
+
+## 更新界面译文
+
+切换语言的表单使用 POST 和 CSRF 保护。语言偏好保存在带 HttpOnly 和 SameSite=Lax 的 cookie 中，生产环境还启用 Secure。
 
 界面目录为 `locale/en/LC_MESSAGES/django.po` 和 `djangojs.po`。JS 使用同源 `/jsi18n/`。在仓库根目录提取当前源码中的字符串，并编译这两份目录。
 

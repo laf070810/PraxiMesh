@@ -1,8 +1,8 @@
 # 本地练习与提交
 
-API 与 CLI 的 B2 联合运行时、镜像及 HTTPS 验收见 [B2 验收](acceptance-b2.md)；后续专业题型见 [C 验收](acceptance-c.md)。类/API 扩展的实际CLI、HTTPS及固定镜像结果见 [E 验收](acceptance-e.md)。
+你可以把题目下载到本机，在熟悉的编辑器里写代码，再用命令行提交到站点。下载题目、提交和查看结果只需要 Python 标准库。要在本机运行公开样例，还需配置相应的隔离环境。
 
-本地公开样例帮助调试，不增加服务端完成记录，也不能上传本地分数。正式提交由平台按题目固定版本、受保护测试与当前可用评测环境重新执行。
+本地样例用于调试。要记录学习进度，请正式提交源码。站点会按指定题目版本重新运行受保护的测试，只记录服务端评测的成绩。
 
 ## 创建令牌
 
@@ -99,3 +99,7 @@ python scripts/practice.py --server https://your-instance.example status SUBMISS
 `resource_reservation` 给出这一次任务的预算策略、UTC 日期、预约单位数和结算状态。`cpu_budget` 和 `gpu_budget` 是读取时本人账号当天的用量。例如当日 GPU 限额为 1800 秒，已消耗 990 秒、无预约时剩余 810 秒。再消耗 180 秒后，读同一条历史提交也会显示剩余 630 秒。
 
 `formal_result` 仅表示服务器已完成一个有判定结果的正式提交，不等于 Accepted。服务故障、排队、运行中和 Run 均不是有效正式结果。接口返回的通过状态对应真实测试，公开成绩仍需要另行主动分享。
+
+## 相关检查
+
+[命令行、API、镜像和 HTTPS](acceptance-b2.md) · [专业练习](acceptance-c.md) · [类与 API](acceptance-e.md)

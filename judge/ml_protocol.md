@@ -1,12 +1,12 @@
 # Bounded CPU model training protocol
 
-`python-ml-linear-v1` is a reviewed host evaluator. It requests an actual fitted
-affine model from a sandbox and independently predicts held-out data. It does not
-execute learner source, deserialize models, or trust learner-reported scores.
-The first content item is `train-linear-model`, provided separately for owner
-import. It uses Python's basic standard library in the existing WASI environment;
-it makes no claim about GPU, PyTorch, NumPy, arbitrary ML architectures, or a
-particular optimizer.
+In `python-ml-linear-v1`, learners fit an affine model in a CPU sandbox. The
+controller uses the returned coefficients to predict held-out values and
+compute the score. Learner code runs only in WASI. The controller never
+deserializes a model or accepts a score from the learner.
+
+The starter catalog includes `train-linear-model`. It uses the Python standard
+library and lets learners choose their optimizer.
 
 ## Contract
 
@@ -79,45 +79,38 @@ stored in feedback. The existing passed count can reveal a failure position as
 in other evaluators; it is not a private aggregate model score. `elapsed_ms` is
 diagnostic and cannot be interpreted as a fair speed rank on the shared host.
 
-The shared sandbox **must** use strict JSON decoding before constructing its
-Execution object: reject duplicate keys at all levels, NaN/Infinity, exponent
-overflow, excessive depth/node count, trailing output, and malformed envelopes.
-A Python dict validator cannot recover duplicate keys that a permissive decoder
-has already erased. The shared `judge.stdio.parse_output` implementation belongs
-to the runtime increment, not this independent module.
+The sandbox decodes each reply with `judge.stdio.parse_output` before
+constructing an execution result. Reject duplicate keys at every level,
+NaN/Infinity, exponent overflow, excessive depth or node count, trailing
+output and malformed envelopes. Once a permissive decoder collapses duplicate
+keys into a Python dictionary, the validator can no longer detect them.
 
 ## First dataset and validation boundary
 
-The standalone content contains six deterministic scenarios: two public and four
+The dataset contains six deterministic scenarios, two public and four
 hidden, covering one/eight dimensions, nonzero intercept, negative coefficients,
 shifted/scaled inputs, and two noisy scenarios. Noisy labels use bounded fixed
-LCG32 noise, with MSE≤0.003 and MAE≤0.06; noiseless thresholds are MSE≤10^-12 and
+LCG32 noise, with MSE≤0.003 and MAE≤0.06. Noiseless thresholds are MSE≤10^-12 and
 MAE≤10^-6. The reference fits a centered least-squares system with pivoting using
-only the training split. This checks real fitting and prediction on unseen rows;
-it does not establish population risk, mastery, or statistical confidence across
-arbitrary datasets.
+only the training split. The score describes predictions on these specific held-out rows. Estimating
+population risk or confidence across datasets would require a separate study.
 
-Unit tests validate host scoring, privacy and malformed contracts. Separate
-explicitly enabled WASI tests execute the reference, six targeted incorrect
-programs, resource failures, inaccessible host-heldout data, and raw forged
-transport. `scripts/ml_acceptance.py` produces an exclusive receipt from actual
-execution and refuses to attest if the strict shared transport is unavailable.
-It reports a standalone scope, not worker admission or Web integration.
+## Testing and integration
 
-## Parent integration checklist
+Unit tests cover scoring, privacy and malformed inputs. The WASI tests run the
+reference solution, six targeted incorrect programs and cases that exhaust
+resources. They check that held-out data stays on the host and reject forged
+messages. `scripts/ml_acceptance.py` records this standalone run and requires
+the strict decoder.
 
-1. Register the evaluator in the reviewed registry and add `judge/ml.py` plus
-   relevant shared decoder files to `policy_digest`; new code requires renewed
-   admission. No ordinary Docker/host execution fallback is permitted.
-2. Extend the content schema and owner import validation using
-   `validate_problem`. Keep the existing immutable revision and digest behavior.
-3. Project only explicitly public training/holdout data for public examples. Do
-   not reuse a generic serializer that assumes function `args/expected` or dumps
-   all `tests`; hidden rows and reference source stay private.
-4. Display the task's model return contract and host-computed public MSE/MAE in
-   Web/API/CLI. Do not silently remove these metrics or display self-reported
-   values. Exports and explicit showcases use the same safe result projection.
-5. Exercise real authenticated submit→worker→result, Run separation, lease/error
-   handling, private export/deletion, and version/fingerprint grouping before
-   claiming service acceptance. An AC is evidence for this version's finite
-   scenarios, not general ML mastery.
+`judge/evaluator.py` dispatches the task. `core/content.py` validates the
+problem against its schema and keeps each revision and digest immutable.
+`judge/sandbox.py` includes `judge/ml.py` and the shared decoder in the
+policy digest. Rerun worker checks whenever that policy changes.
+
+For Web, API and CLI changes, check the model format and host-computed MSE
+and MAE on public examples. Expose only the public training and holdout rows.
+Keep hidden rows and reference code private, including in exports and shared
+results. Test Run and authenticated Submit separately, then check leases,
+error handling, export, deletion, version and environment matching.
+[Site tests](../docs/acceptance-c.md) cover the interaction with the worker.

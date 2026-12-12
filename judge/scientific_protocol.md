@@ -1,10 +1,10 @@
 # Known-error weighted scientific fitting
 
-This CPU evaluator validates a fitted physical model and its uncertainty, using
-Python's basic standard library in the existing capability-limited WASI guest.
-It does not load native learner artifacts, use GPU, or trust self-reported fit
-scores. A correct implementation may produce a fit with substantial statistical
-tension; correctness and the model diagnostic are separate outputs.
+The learner fits a physical model and estimates its uncertainty in a CPU
+sandbox using the Python standard library. The controller independently
+checks the returned numbers. It never loads learner binaries or relies on
+a reported score. A correct fit can still show substantial tension between
+the model and the data, so the result reports these two findings separately.
 
 ## Contract and numerical domain
 
@@ -133,16 +133,21 @@ The standalone eight-scenario content includes ordinary heteroscedastic data,
 curved model mismatch, sigma rescaling, x-unit rescaling, large x offset, small
 spread near the accepted boundary, maximal permitted weight ratio, and the
 minimal sample count. A trusted deterministic generator reproduces all stored
-data/hashes. Its finite Gaussian-shaped draws are test fixtures, not a coverage
-study. The correct guest source is executed only in WASI; six targeted programs
+data/hashes. These fixed draws approximate a Gaussian shape and serve as test inputs.
+A coverage study would require repeated sampling. The reference solution runs
+only in WASI. Six targeted programs
 test wrong weights, covariance scaling, omitted correlation, negative variance,
 and forged χ². Real tests also cover raw wire attacks and infinite computation.
 
-Parent integration must register the evaluator, include `judge/scientific.py`
-and the shared decoder in the policy fingerprint, extend owner content schema,
-renew admission, and display public checks and diagnostics as separate concepts.
-The independent delivery does not change registry/schema/shared code or attest
-to Web→worker integration. API/local CLI can use the public projection helpers;
-exports and explicit public results must retain this same safe feedback shape.
-`scripts/scientific_acceptance.py` generates an exclusive receipt from real WASI
-execution and labels its standalone scope. It never runs learner code on host.
+## Using the evaluator in the application
+
+`judge/evaluator.py` registers the evaluator and `core/content.py` validates
+the task at import. The policy digest in `judge/sandbox.py` includes
+`judge/scientific.py` and the shared decoder. After changing the policy,
+rerun worker startup checks before accepting submissions.
+
+Use the public projection helpers in the API and local CLI. Keep the same
+field limits in exports and shared results. Show public correctness checks
+separately from statistical diagnostics. To test the evaluator in isolation,
+run `scripts/scientific_acceptance.py` with WASI. For the full path from the
+browser to the worker, see the [site tests](../docs/acceptance-c.md).

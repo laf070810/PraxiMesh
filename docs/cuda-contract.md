@@ -1,8 +1,10 @@
 # CUDA 内容契约
 
-`cuda-kernel-v1` 已接入内容校验、不可变版本和现有发布流程。默认目录包括向量加法和矩阵乘法。两题已通过独立 RTX 3090 站点的公开 Run、正式 Submit、六个针对性错解和正确解恢复。打开题目可查看资源要求，执行需要就绪的 GPU worker。[验收记录](acceptance-compose-postgres.md#gpu-compose)和[部署操作](deployment/gpu.md#cuda-content)。
+默认题库有两道 `cuda-kernel-v1` 练习，分别实现向量加法和矩阵乘法。题面会列出资源要求。没有可用的 GPU 评测进程时仍可读题和保存草稿。发布时使用与其他题目相同的内容检查和不可变版本规则。
 
-两份参考实现及六份针对性错解已在无 GPU 的真实 gVisor guest 中通过 NVRTC 编译，见 [G27](acceptance-g27.md)。这批编译记录覆盖固定 compute 8.6 目标下的 PTX 生成，后续硬件验收使用正式队列判定实际运行结果。
+这两道题分两步检查。先在没有 GPU 的 gVisor 环境中，用 NVRTC 将两份参考解和六份错解编译成面向 compute 8.6 的 PTX。再在独立的 RTX 3090 站点上，通过评测队列运行公开样例和正式提交，核对六份错解的结果，并再次提交正确解。
+
+[编译记录](acceptance-g27.md) · [单卡结果](acceptance-compose-postgres.md#gpu-compose) · [如何验收新题](deployment/gpu.md#cuda-content)
 
 ## 设备函数
 
