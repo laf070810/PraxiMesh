@@ -107,7 +107,54 @@ class CandidateChecks:
             finally:
                 resources.cleanup()
 
+    def gpu_request(self, evidence, round_id):
+        _, started, owner, fingerprint = evidence
+        observation = {"started_at": started, "owner_token": owner, "fingerprint": fingerprint}
+        return {
+            "operation": self.token,
+            "round_id": round_id,
+            "generation": {"gpu_worker": json.loads(self.target.worker_config)["worker_id"]},
+            "cpu_worker": self.release.member("worker")["Config"]["Hostname"],
+            "device": self.target.saved["gpu"],
+            "observation": observation,
+            "cleanup_observation": observation,
+        }
+
+    def gpu_action(self, action, evidence, round_id):
+        request = self.gpu_request(evidence, round_id)
+        expected = expected_report(request, cleanup=action == "cleanup")
+        args = ["deployment_gpu_check", action]
+        for key in (
+            "token",
+            "round_id",
+            "worker_id",
+            "cpu_worker_id",
+            "device",
+            "owner_token",
+            "fingerprint",
+        ):
+            args.extend(["--" + key.replace("_", "-"), expected[key]])
+        args.extend(["--started-at", evidence[1]])
+        result = self.execute(args, 600)
+        if result != expected:
+            raise UpgradeError("The actual GPU candidate check does not match the original round.")
+        return result
+
+    def expected_cpu_report(self):
+        return {
+            "passed": True,
+            "worker_id": self.release.member("worker")["Config"]["Hostname"],
+            "fingerprint": self.op["evidence"]["worker"][2],
+            "verdicts": ["accepted", "wrong_answer"],
+            "admission": "paused",
+            "cleanup_passed": True,
+        }
+
     def verify(self):
+        if "gpu_recovery" in self.op:
+            from scripts.compose_candidate_recovery import complete_recovery
+
+            complete_recovery(self)
         ev = self.op["evidence"]
         for role in self.roles:
             if role not in ev:
@@ -115,68 +162,21 @@ class CandidateChecks:
                 self.source.save()
             else:
                 self.check_start(role)
-        cpu = self.release.member("worker")["Config"]["Hostname"]
         if not self.op.get("cpu_report"):
+            expected = self.expected_cpu_report()
+            cpu = expected["worker_id"]
             result = self.execute(
                 ["deployment_check", "--token", self.token, "--worker-id", cpu, "--timeout", "240"],
                 270,
             )
-            if result != {
-                "passed": True,
-                "worker_id": cpu,
-                "fingerprint": ev["worker"][2],
-                "verdicts": ["accepted", "wrong_answer"],
-                "admission": "paused",
-                "cleanup_passed": True,
-            }:
+            if result != expected:
                 raise UpgradeError("The actual WASI candidate check did not pass for this startup.")
             self.op["cpu_report"] = result
             self.source.save()
         if "gpu-worker" in self.roles and not self.op.get("gpu_cleanup"):
-            device = self.target.saved["gpu"]
-            worker = json.loads(self.target.worker_config)["worker_id"]
-            _, started, owner, fingerprint = ev["gpu-worker"]
-            record = {
-                "operation": self.token,
-                "round_id": self.op["round"],
-                "generation": {"gpu_worker": worker},
-                "cpu_worker": cpu,
-                "device": device,
-                "observation": {
-                    "started_at": started,
-                    "owner_token": owner,
-                    "fingerprint": fingerprint,
-                },
-            }
-            record["cleanup_observation"] = record["observation"]
             for action, field in (("check", "gpu_report"), ("cleanup", "gpu_cleanup")):
                 if self.op.get(field):
                     continue
-                args = [
-                    "deployment_gpu_check",
-                    action,
-                    "--token",
-                    self.token,
-                    "--round-id",
-                    self.op["round"],
-                    "--worker-id",
-                    worker,
-                    "--cpu-worker-id",
-                    cpu,
-                    "--device",
-                    device,
-                    "--owner-token",
-                    owner,
-                    "--fingerprint",
-                    fingerprint,
-                    "--started-at",
-                    started,
-                ]
-                result = self.execute(args, 600)
-                if result != expected_report(record, cleanup=action == "cleanup"):
-                    raise UpgradeError(
-                        "The actual GPU candidate check does not match the original round."
-                    )
-                self.op[field] = result
+                self.op[field] = self.gpu_action(action, ev["gpu-worker"], self.op["round"])
                 self.source.save()
         self.confirm()

@@ -558,6 +558,10 @@ class ComposeRelease:
             )
         for role in ("worker", "gpu-worker"):
             if role in self.op["members"]:
+                if role == "gpu-worker" and role in self.op["starts"]:
+                    from scripts.compose_candidate_recovery import resume_failed_check
+
+                    resume_failed_check(self)
                 self.start(role)
 
     def apply(self, options):
@@ -707,10 +711,24 @@ class ComposeRelease:
         return result
 
     def recover(self):
+        if "gpu_recovery" in self.op:
+            raise UpgradeError("Continue the original apply to complete GPU reservation recovery.")
         if self.op["decision"] == "target":
             self.load_target()
             return self.expose()
         if self.op["decision"] is None:
+            # Selecting the source is irreversible. Preserve the apply path
+            # while its original candidate still has physical work to settle.
+            if "gpu-worker" in self.op.get("evidence", {}) and not self.op.get("gpu_cleanup"):
+                self.load_target()
+                with self.database() as db:
+                    snapshot = db.gpu_worker_snapshot(
+                        self.source.site.name, self.source.record["token"], self.target.saved["gpu"]
+                    )
+                    if snapshot["reservations"] or snapshot["pending"]:
+                        raise UpgradeError(
+                            "Candidate GPU work remains. Continue the original apply before rollback."
+                        )
             self.op["decision"] = "source"
             self.source.save()
         if self.op["decision"] != "source":
