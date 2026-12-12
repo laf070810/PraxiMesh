@@ -215,6 +215,11 @@ def test_pinned_examples_and_grading_match_practice(pinned, client, user, langua
         for url in task_urls(slug, course):
             response = client.get(url)
             assert response.status_code == 200 and examples(response) == public, url
+            if response.resolver_match.namespace == "projects":
+                heading = "Evaluation conditions" if language == "en-US" else "评测条件"
+            else:
+                heading = "Evaluation rules" if language == "en-US" else "评测标准"
+            assert f"<h3>{heading}</h3>" in response.content.decode()
             assert criteria in response.content.decode(), url
             body = unescape(response.content.decode())
             assert str(practice.context["problem"]["difficulty_label"]) in body

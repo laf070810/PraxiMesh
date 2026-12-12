@@ -238,6 +238,7 @@ def main():
                     "tests/browser_discovery.py", "--project-filter", "--prerequisites", timeout=120
                 )
                 if options.interface:
+                    run("tests/browser_projects_i18n.py", timeout=300)
                     return
                 run("tests/browser_smoke.py", timeout=300)
                 credentials = bootstrap_moderator(run, env)
