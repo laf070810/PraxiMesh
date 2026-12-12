@@ -15,11 +15,11 @@ from pathlib import Path
 
 from judge import container_create
 from judge.container_contract import (
+    CREATE_SECONDS,
     ENTRY,
     MAX_SECONDS,
     PROTOCOL,
     PYTHON,
-    START_SECONDS,
     STATE,
     STATUS_BYTES,
     STOP_SECONDS,
@@ -30,6 +30,7 @@ from judge.container_contract import (
     resource_limits,
     resource_marker,
     source_digest,
+    startup_seconds,
 )
 from judge.gpu_command import run_command
 from judge.gpu_device_lock import DeviceLock
@@ -361,9 +362,11 @@ class ContainerService:
             or not Path(command[0]).is_absolute()
         ):
             raise ValueError("A fixed trusted absolute controller command is required")
+        launch = startup_seconds(self.resource_profile)
+        now = time.monotonic()
         if (
             not math.isfinite(deadline)
-            or not START_SECONDS + STOP_SECONDS < deadline - time.monotonic() <= MAX_SECONDS
+            or not now + launch + STOP_SECONDS < deadline <= now + MAX_SECONDS
         ):
             raise SandboxUnavailable("Insufficient bounded task reservation")
         self.engine.verify()
@@ -371,7 +374,9 @@ class ContainerService:
         if self.inspect() is not None:
             raise SandboxUnavailable("Container already exists; recover it first")
         on_tick()
-        before, until = time.monotonic() + START_SECONDS, deadline - STOP_SECONDS
+        origin = time.monotonic()
+        create_before = origin + CREATE_SECONDS
+        before, until = origin + launch, deadline - STOP_SECONDS
         if before >= until:
             raise SandboxUnavailable("Reservation expired before creation")
         arguments = [
@@ -441,8 +446,8 @@ class ContainerService:
         current = self.inspect()
         if current is None or current["status"] != "created":
             raise SandboxUnavailable("Created container could not be verified before startup")
-        if time.monotonic() >= before:
-            raise SandboxUnavailable("Container missed its startup window; recover it")
+        if time.monotonic() >= create_before:
+            raise SandboxUnavailable("Container missed its creation window; recover it")
         self._run("container", "start", self.container_id, on_tick=on_tick)
         # A checked Docker start can return after PID 1's cutoff. Read the original
         # instance once for its timely status; retries use only the startup window.

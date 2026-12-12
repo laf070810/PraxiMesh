@@ -19,7 +19,7 @@ def test_fractional_fault_budget_keeps_original_strict_bounds(monkeypatch):
     now = 934.0000000000003
     monkeypatch.setattr(lifecycle.time, "monotonic", lambda: now)
     lower = now + (
-        lifecycle.START_SECONDS
+        lifecycle.WORKLOAD_START_SECONDS
         + lifecycle.STOP_SECONDS
         + 5
         + lifecycle.PROFILE["compile_seconds"]

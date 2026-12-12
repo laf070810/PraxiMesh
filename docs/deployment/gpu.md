@@ -381,7 +381,9 @@ Debian/Ubuntu 的库目录通常为 `/usr/lib/x86_64-linux-gnu`。构建只从�
 
 工具从固定 Python 基础镜像构建独立监督目标，使用空白 Docker 客户端配置和最小环境；不继承代理或应用凭证。首次构建需要能取得固定镜像元数据，构建失败会保留日志，不会启动 GPU 或调整网络配置。
 
-预期 `test-results/px-container-supervision-*/result.json` 中有八项通过，包含 `delayed-start-observation`、`deadline-busy`、`parent-exit`、`owner-exit`、`takeover`、`replacement`、`foreign-label` 和 `late-start`。核对 `passed: true`、`gpu_executed: false`、九个自有容器清理记录及 `owned_image_tag_removed: true`。首次创建者退出后，容器仍须按原截止时间停止。
+预期 `test-results/px-container-supervision-*/result.json` 中有十一项通过。核对 `passed: true`、`gpu_executed: false`、十二个自有容器清理记录及 `owned_image_tag_removed: true`。普通监督项包含 `delayed-start-observation`、`deadline-busy`、`parent-exit`、`owner-exit`、`takeover`、`replacement`、`foreign-label` 和 `late-start`。首次创建者退出后，容器仍须按原截止时间停止。
+
+半核任务另有三项检查，观测值在 `workload_timing`。从创建前的同一时刻起算，`workload-delayed-dispatch` 在约 2.5 秒返回创建结果，在约 5.25 秒实际分派启动，核对完整状态和原停止预留。`workload-late-create` 在 5.25 秒才返回创建结果，容器不得启动。`workload-late-start` 在 10.25 秒才实际分派，PID 1 应拒绝并以 70 退出。前后两种失败都要核对原容器的清理。[创建与就绪时限](../adr/116-workload-launch-deadlines.md)
 
 迟观察一项先从真实容器读到就绪记录，再延迟 Docker 启动调用返回。报告中的 `ready_before_cutoff_seconds` 是读到记录时剩余的启动时间，`response_after_cutoff_seconds` 是启动调用返回时超过截止点的时间。worker 的 `supervisor_ready_observed_after_start_cutoff` 日志表示首次观察开始时已超过启动截止点，`delay_ms` 为相差的毫秒数。在同一五秒窗口下，`late-start` 让实际迟启动的容器退出。[启动与首次观察](../adr/112-trusted-supervisor-readiness-observation.md)
 

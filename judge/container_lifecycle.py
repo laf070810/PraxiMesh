@@ -5,7 +5,7 @@ import re
 import time
 from copy import deepcopy
 
-from judge.container_contract import START_SECONDS, STOP_SECONDS
+from judge.container_contract import STOP_SECONDS, WORKLOAD_START_SECONDS
 from judge.container_isolation_protocol import exact
 from judge.controller_faults import FAULT_SECONDS, phase, require, validate_request
 from judge.gpu_policy import PROFILE
@@ -22,7 +22,11 @@ def finite(value):
 def check_budget(deadline):
     now = time.monotonic()
     minimum = (
-        START_SECONDS + STOP_SECONDS + 5 + PROFILE["compile_seconds"] + PROFILE["request_seconds"]
+        WORKLOAD_START_SECONDS
+        + STOP_SECONDS
+        + 5
+        + PROFILE["compile_seconds"]
+        + PROFILE["request_seconds"]
     )
     if not finite(deadline) or not now + minimum < deadline <= now + FAULT_SECONDS:
         raise SandboxUnavailable("Insufficient bounded container fault and cleanup budget")

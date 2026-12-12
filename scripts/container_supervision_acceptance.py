@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from judge.container_contract import PYTHON, STATE  # noqa: E402
+from judge.container_contract import PYTHON, STATE, WORKLOAD_PROFILE, resource_limits  # noqa: E402
 from judge.container_service import PREFIX, ContainerService, LocalEngine  # noqa: E402
 from judge.gpu_device_lock import DeviceLock  # noqa: E402
 from judge.sandbox import SandboxUnavailable  # noqa: E402
@@ -175,6 +175,71 @@ def check_delayed_start_observation(engine, image, path, report):
             owned_cleanup(engine, service, image, report)
 
 
+def check_workload_launch(engine, image, out, report, scenario):
+    """Delay real Docker calls, never the supervisor's clock or its status file."""
+    path = out / scenario
+    path.mkdir(mode=0o700)
+    with DeviceLock(path / "locks", "GPU-" + str(uuid.uuid4())) as guard:
+        service = ContainerService(
+            guard,
+            uuid.uuid4(),
+            uuid.uuid4(),
+            engine=engine,
+            image=image,
+            resource_profile=WORKLOAD_PROFILE,
+        )
+        run = engine.run
+        observed = {"name": scenario}
+        report.setdefault("workload_timing", []).append(observed)
+        begin = None
+
+        def delayed(*args, **kwargs):
+            nonlocal begin
+            if args[:2] == ("container", "create"):
+                begin = time.monotonic()
+                result = run(*args, **kwargs)
+                delay = 5.25 if scenario == "workload-late-create" else 2.5
+                time.sleep(max(0, begin + delay - time.monotonic()))
+                observed["create_response"] = time.monotonic() - begin
+                return result
+            if args[:2] == ("container", "start"):
+                assert service.container_id == args[2] and begin is not None
+                delay = 10.25 if scenario == "workload-late-start" else 5.25
+                time.sleep(max(0, begin + delay - time.monotonic()))
+                observed["start_called"] = time.monotonic() - begin
+            return run(*args, **kwargs)
+
+        try:
+            engine.run = delayed
+            deadline = time.monotonic() + 35
+            try:
+                status = service.start(
+                    [PYTHON, "-I", FIXTURE, "tree"], deadline=deadline, on_tick=lambda: None
+                )
+            except SandboxUnavailable:
+                if scenario == "workload-delayed-dispatch":
+                    raise
+                if scenario == "workload-late-create":
+                    assert "start_called" not in observed
+                    assert service.inspect()["status"] == "created"
+                else:
+                    assert observed["start_called"] >= 10
+                    wait_exit(service, 70, time.monotonic() + 5)
+            else:
+                assert scenario == "workload-delayed-dispatch"
+                assert 5 < observed["start_called"] < 10
+                assert status["limits"] == resource_limits(WORKLOAD_PROFILE)
+                assert status["deadline"] == deadline - 5
+                assert read_fixture(engine, service, "status") == status
+                assert read_fixture(engine, service, "tree")["pid"] == status["child"]
+                observed["stop_reserve"] = deadline - status["deadline"]
+            report["checks"].append({"name": scenario, "passed": True})
+            print("PASS " + scenario, flush=True)
+        finally:
+            engine.run = run
+            owned_cleanup(engine, service, image, report)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--docker-socket", help="Explicit private rootless Docker Unix socket")
@@ -250,6 +315,12 @@ def main():
             )
         image = (out / "image-id").read_text().strip()
         report["image"] = image
+        for scenario in (
+            "workload-delayed-dispatch",
+            "workload-late-create",
+            "workload-late-start",
+        ):
+            check_workload_launch(engine, image, out, report, scenario)
         check_delayed_start_observation(engine, image, out / "delayed-start-observation", report)
         for scenario in ("deadline-busy", "parent-exit", "owner-exit", "takeover", "replacement"):
             path = out / scenario

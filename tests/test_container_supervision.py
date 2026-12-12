@@ -11,7 +11,15 @@ from types import SimpleNamespace
 import pytest
 
 from judge import container_entry, container_service
-from judge.container_contract import ENTRY, PROTOCOL, PYTHON, STATE
+from judge.container_contract import (
+    ENTRY,
+    PROTOCOL,
+    PYTHON,
+    STATE,
+    SUPERVISION_PROFILE,
+    WORKLOAD_PROFILE,
+    resource_marker,
+)
 from judge.container_service import PREFIX, ContainerService, LocalEngine, digest
 from judge.gpu_command import CommandFailure
 from judge.gpu_device_lock import DeviceLock
@@ -394,6 +402,64 @@ def test_entry_rejects_late_unbounded_or_unidentified_start(field, value):
     args[field] = value
     with pytest.raises(ValueError):
         container_entry.arguments(args, 100)
+
+
+@pytest.mark.parametrize("profile,limit", [(SUPERVISION_PROFILE, 5), (WORKLOAD_PROFILE, 10)])
+def test_entry_cutoff_is_bound_to_the_enforced_profile(profile, limit):
+    args = [str(100 + limit), "130", "a" * 32, resource_marker(profile), PYTHON]
+    assert container_entry.arguments(args, 100)[:2] == (100 + limit, 130)
+    with pytest.raises(ValueError):
+        container_entry.arguments(args, 99.9999)
+    with pytest.raises(ValueError):
+        container_entry.arguments(args, 100 + limit)
+
+
+@pytest.mark.parametrize("creation_time", [4.99, 5, 5.01])
+def test_workload_does_not_refresh_either_cutoff_after_create(service, monkeypatch, creation_time):
+    service.resource_profile = WORKLOAD_PROFILE
+    clock = [100.0]
+    monkeypatch.setattr(container_service, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    service.engine = SimpleNamespace(verify=lambda: None)
+    calls = []
+    launch = []
+    monkeypatch.setattr(service, "record_intent", launch.extend)
+
+    def inspect():
+        return {"status": "created"} if service.container_id else None
+
+    def run(*args, **kwargs):
+        calls.append(args[:2])
+        if args[:2] == ("container", "create"):
+            clock[0] += creation_time
+            return SimpleNamespace(stdout=ID.encode())
+        raise SandboxUnavailable("observed start")
+
+    monkeypatch.setattr(service, "inspect", inspect)
+    monkeypatch.setattr(service, "_run", run)
+    message = "observed start" if creation_time < 5 else "creation window"
+    with pytest.raises(SandboxUnavailable, match=message):
+        service.start([PYTHON], deadline=130, on_tick=lambda: None)
+    assert tuple(map(float, launch[:2])) == (110, 125)
+    assert launch[3] == resource_marker(WORKLOAD_PROFILE)
+    assert (("container", "start") in calls) is (creation_time < 5)
+
+
+@pytest.mark.parametrize("remaining", [15, 15.1, 180.1])
+def test_workload_requires_both_launch_and_stop_time_before_recording(
+    service, monkeypatch, remaining
+):
+    service.resource_profile = WORKLOAD_PROFILE
+    clock = [100.0]
+    monkeypatch.setattr(container_service, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    service.engine = SimpleNamespace(verify=lambda: None)
+    monkeypatch.setattr(service, "inspect", lambda: None)
+    monkeypatch.setattr(service, "record_intent", lambda args: pytest.fail("recorded a short task"))
+
+    def consume_time():
+        clock[0] += 0.2
+
+    with pytest.raises(SandboxUnavailable, match="reservation|expired before creation"):
+        service.start([PYTHON], deadline=100 + remaining, on_tick=consume_time)
 
 
 def test_entry_never_launches_on_host_or_outside_enforced_containment(monkeypatch):

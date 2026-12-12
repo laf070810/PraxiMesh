@@ -15,25 +15,25 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from container_contract import (  # noqa: E402
     MAX_SECONDS,
     PROTOCOL,
-    START_SECONDS,
     STATE,
     SUPERVISION_PROFILE,
     marker_profile,
     resource_limits,
     source_digest,
+    startup_seconds,
 )
 
 
 def arguments(values, now):
     if len(values) < 5:
         raise ValueError("Invalid supervisor arguments")
-    marker_profile(values[3])
+    profile = marker_profile(values[3])
     start_before, deadline = float(values[0]), float(values[1])
     nonce, command = values[2], values[4:]
     if (
         not math.isfinite(start_before)
         or not math.isfinite(deadline)
-        or not now < start_before <= now + START_SECONDS
+        or not now < start_before <= now + startup_seconds(profile)
         or not start_before < deadline <= now + MAX_SECONDS
         or not re.fullmatch("[a-f0-9]{32}", nonce)
         or not Path(command[0]).is_absolute()

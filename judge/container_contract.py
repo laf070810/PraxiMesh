@@ -14,7 +14,10 @@ TMP_BYTES = 8 * 1024**2
 STATE = "/run/praximesh"
 ENTRY = "/opt/praximesh/container_entry.py"
 PYTHON = "/usr/local/bin/python"
-START_SECONDS = 5
+# Both cutoffs are offsets from the same instant, before creation. The
+# workload's extra time is charged against its original task reservation.
+CREATE_SECONDS = 5
+WORKLOAD_START_SECONDS = 10
 STOP_SECONDS = 5
 MAX_SECONDS = 180
 STATUS_BYTES = 4096
@@ -40,6 +43,12 @@ def resource_limits(profile=SUPERVISION_PROFILE):
         "memory.swap.max": "0",
         "pids.max": str(pids),
     }
+
+
+def startup_seconds(profile):
+    if type(profile) is not str or profile not in RESOURCE_PROFILES:
+        raise ValueError("Unknown fixed container resource profile")
+    return WORKLOAD_START_SECONDS if profile == WORKLOAD_PROFILE else CREATE_SECONDS
 
 
 def docker_resources(profile=SUPERVISION_PROFILE):
