@@ -1,6 +1,6 @@
 # 监控、排障、备份与恢复
 
-[部署方案选择](README.md) · 用于已部署实例；首次安装分别见 [Compose](compose.md)或[发布协调器](production.md)。
+站点已经运行时，先按下面的现象定位问题。首次安装请查看[部署方案对照](README.md)、[SQLite Compose](compose.md)、[PostgreSQL Compose](compose-postgres.md)或[发布协调器](production.md)。
 
 ## 常见问题先查这里
 
@@ -10,15 +10,22 @@
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 确认原卡可用，按[在线恢复](compose-postgres.md#idle-worker-restart)等待空闲并启动原容器。等全部自检通过后再从健康接口确认可用性。 |
 | CUDA 提交已结束，GPU worker 退出，设备仍有预约 | 核对原容器和物理卡，按[原 GPU worker 恢复流程](compose-postgres.md#gpu-worker-recovery)恢复单卡 Compose 站点。 |
-| 提示额度或排队已满 | 默认每用户最多 2 个待处理任务，每 UTC 日 120 个 CPU 调用预约单位；这不是实际 CPU 秒。等待已有任务完成或额度恢复，不删除任务来绕过限制 |
-| 模型不可用，评测正常 | Compose 本地模型检查 tutor 健康状态；已有服务检查 HTTPS、凭证和模型配置。模型故障不会改变正式成绩 |
-| 容器重建后好像是新站点 | 先核对 Compose 项目名、原卷名和数据库路径；换目录/项目名可能创建另一组卷。不要删除旧卷或重新导入内容来修复 |
+| 提示额度或排队已满 | 默认每用户最多 2 个待处理任务，每 UTC 日 120 个 CPU 调用预约单位。这不是实际 CPU 秒。等待已有任务完成或额度恢复，不删除任务来绕过限制 |
+| 模型不可用，评测正常 | Compose 本地模型检查 tutor 健康状态。已有服务检查 HTTPS、凭证和模型配置。模型故障不会改变正式成绩 |
+| 容器重建后好像是新站点 | 先核对 Compose 项目名、原卷名和数据库路径。换目录/项目名可能创建另一组卷。不要删除旧卷或重新导入内容来修复 |
 | 健康页返回 200，但登录或练习页返回 500，worker 重启时报模块缺失 | 检查实际页面及其静态资源，保全数据卷和原签名配置，按[镜像文件恢复步骤](compose.md#sqlite-image-recovery)在独立副本验证后处理原站。 |
-| 从其他电脑无法访问 | 核对监听地址、实际宿主端口、允许的 Host 及网络路由；Compose 默认 HTTP 8000，协调器按配置的域名/HTTPS 访问 |
+| 从其他电脑无法访问 | 核对监听地址、实际宿主端口、允许的 Host 及网络路由。Compose 默认 HTTP 8000，协调器按配置的域名/HTTPS 访问 |
 | 外部证书已续期，站点仍提供旧证书 | 协调器按原配置重载证书并返回实测指纹与到期时间。[证书更新步骤](production.md#external-tls-renewal) |
-| 协调器发布中断或维持维护页 | 保留原配置、状态和数据库，读取 `status` 后执行 `recover`；不要手改 journal、切回旧快照或新建同名实例 |
+| 协调器发布中断或维持维护页 | 保留原配置、状态和数据库，读取 `status` 后执行 `recover`。不要手改 journal、切回旧快照或新建同名实例 |
 
 Compose 使用同一组文件查看 `ps`、`logs -f worker` 或 `logs -f tutor`，完整命令见 [Compose 操作](compose.md)。协调器的状态与恢复命令见[生产部署](production.md#中断失败与恢复)。
+
+## 如何读懂维护命令的输出
+
+- **评测进程（worker）**从队列取任务。Web 能打开时，评测进程可能还在启动。心跳表示进程最近一次向站点报到的时间，启动检查还要确认这次使用的程序和环境符合要求。
+- **暂停接单**会阻止新的运行和提交。**排空**还要等已接收的任务结束。GPU 任务即使已有结果，设备清理完成前仍可能保留预约。
+- **预约**指为任务预留的资源。CPU 按调用次数，GPU 按整卡秒数计。任务的运行耗时另看成绩页。处理异常时请保留原任务、设备锁和预约。
+- **候选版本**是准备接替旧站的版本。升级工具先在副本上迁移和验证。新站一旦可能接收用户写入，恢复就要保留新库，以免丢失提交或恢复已经删除的账号。
 
 ## 监控与故障处置
 
@@ -35,7 +42,7 @@ curl -fsS "$SITE_URL/problems/cuda-vector-add/readiness/"
 
 题目响应含当前 `version_id`、布尔值 `available` 和说明 `message`。例如 CPU 可以处理基础题时，NumPy 题仍需要具备数值运行库的 worker。已发布题目在评测暂停时返回 `available: false`，已下线的题返回 HTTP 404。查询无需登录，也不会创建提交或占用额度。做题页上的「重新检查评测状态」使用同一入口。[编辑器使用说明](../editor.md)
 
-`gunicorn.conf.py` 的访问日志只记录 HTTP 方法、路径、状态和耗时；worker 记录任务 UUID 和结果类型，不记录源代码、密码、测试或数据库 URL。代理示例不启用访问日志，若运营需要 IP/请求头日志，须先明确脱敏和保留政策。
+`gunicorn.conf.py` 的访问日志只记录 HTTP 方法、路径、状态和耗时。worker 记录任务 UUID 和结果类型，不记录源代码、密码、测试或数据库 URL。代理示例不启用访问日志，若运营需要 IP/请求头日志，须先明确脱敏和保留政策。
 
 遇到主机校时、虚拟机恢复或 worker 心跳异常时，分别看 `evaluation` 和 `gpu_evaluation`。CPU 准入要求当前策略的就绪心跳处于过去 30 秒至未来 5 秒之间。超出窗口时仍可阅读题面、保存草稿。校准时钟后，让原 worker 发布新心跳，再用原 token 恢复已有暂停。CUDA 调度只接受过去 30 秒内的心跳，异常时已有物理预约仍需原控制器处理。
 
@@ -115,7 +122,7 @@ judge_admission pause --token "$PRAXIMESH_DEPLOYMENT_TOKEN"
 sh "$SITE/compose.sh" exec -T web python manage.py maintain --web-only
 ```
 
-协调器部署发生中断时先查看 `deploy.py status` 与私有日志，再使用相同配置的 `recover`；状态记录不是实时健康证明。独立 gVisor 实例故障处置时，先关闭评测入口、停 worker，再按 `praximesh.judge=true` 标签逐个核对和清理自己的容器，修复后重新进行隔离/功能检查。不要使用全局 prune。数据库任务因 lease token 校验不会被迟到 worker 覆写。
+协调器部署发生中断时先查看 `deploy.py status` 与私有日志，再使用相同配置的 `recover`。状态记录不是实时健康证明。独立 gVisor 实例故障处置时，先关闭评测入口、停 worker，再按 `praximesh.judge=true` 标签逐个核对和清理自己的容器，修复后重新进行隔离/功能检查。不要使用全局 prune。数据库任务因 lease token 校验不会被迟到 worker 覆写。
 
 ## 备份与恢复
 
@@ -125,8 +132,8 @@ sh "$SITE/compose.sh" exec -T web python manage.py maintain --web-only
 | --- | --- |
 | 默认 SQLite Compose | 排空、停机后保存应用卷和可选模型凭据卷，私有配置另存。用清单摘要恢复到空卷后核对原会话和成绩。[停机备份与独立恢复](compose.md#sqlite-backup) |
 | 固定版本 PostgreSQL Compose | 使用[物理备份与隔离恢复演练](compose-postgres.md#database-backup)保存并验证集群，另行保留宿主私有安装目录、GPU 状态和可选 AI 凭据卷 |
-| 源码开发 | 当前 `SQLITE_PATH` 指向的数据库及使用中的应用密钥；使用下方 SQLite 在线备份命令 |
-| 发布协调器 | PostgreSQL 数据、私有配置、部署状态/journal、应用密钥及仍需恢复的发布包；下方 PG 备份与[协调器恢复](production.md#中断失败与恢复)配合使用 |
+| 源码开发 | 当前 `SQLITE_PATH` 指向的数据库及使用中的应用密钥。使用下方 SQLite 在线备份命令 |
+| 发布协调器 | PostgreSQL 数据、私有配置、部署状态/journal、应用密钥及仍需恢复的发布包。下方 PG 备份与[协调器恢复](production.md#中断失败与恢复)配合使用 |
 
 源码开发的 SQLite 不能只复制正在写入的文件。使用现有固定虚拟环境及在线备份 API：
 
@@ -146,8 +153,8 @@ pg_restore --list /private/backups/praximesh-UNIQUE.dump
 pg_restore --dbname='service=praximesh-restore-test' --no-owner --no-acl /private/backups/praximesh-UNIQUE.dump
 ```
 
-验证迁移状态、计数、题目摘要与私有记录的访问控制；记下恢复耗时和实际 RPO/RTO。不要将 `pg_restore --list` 当成已完成恢复验证。本地真实 PostgreSQL 已完成 pg_dump/pg_restore 和恢复后内容/私有记录核对；正式生产环境与其 RPO/RTO 尚未验证。
+验证迁移状态、计数、题目摘要与私有记录的访问控制。记下恢复耗时和实际 RPO/RTO。不要将 `pg_restore --list` 当成已完成恢复验证。本地PostgreSQL 已完成 pg_dump/pg_restore 和恢复后内容/私有记录核对。正式生产环境与其 RPO/RTO 尚未验证。
 
-协调器在升级时冻结旧库，将完整备份恢复到候选代际库，逐表验证行、列定义和序列。candidate-6 已实际验证该流程及恢复后新增身份的序列行为。旧库、失败候选库和备份均不会被自动删除；它们是发布恢复和诊断资料，仍含个人历史数据。开放后的恢复保留当前数据库，不能借旧快照撤销新写入或恢复已删除账户。
+协调器在升级时冻结旧库，将完整备份恢复到候选代际库，逐表验证行、列定义和序列。candidate-6 已实际验证该流程及恢复后新增身份的序列行为。旧库、失败候选库和备份均不会被自动删除。它们是发布恢复和诊断资料，仍含个人历史数据。开放后的恢复保留当前数据库，不能借旧快照撤销新写入或恢复已删除账户。
 
-备份加密并保存在不同故障域，限制解密角色，定期演练。维护者在公开发布前明确保留期限、用户删除后的备份处理和恢复时重放删除的机制；当前未定政策不能写成已承诺的隐私保证。
+备份加密并保存在不同故障域，限制解密角色，定期演练。维护者在公开发布前明确保留期限、用户删除后的备份处理和恢复时重放删除的机制。对外说明以已经生效的保留政策为准。

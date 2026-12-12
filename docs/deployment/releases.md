@@ -1,8 +1,8 @@
 # 构建、校验与导入发布制品
 
-默认 SQLite Compose 从源码构建。固定版本 PostgreSQL Compose 和 HTTPS 发布协调器都使用冻结包。有现成包时，可直接按相应手册安装。自行制作、转换或校验发布包时再使用本页。[部署方案选择](README.md)
+默认 SQLite Compose 从源码构建。PostgreSQL Compose 和 HTTPS 发布协调器使用固定版本的发布包。有现成包时，可直接按相应手册安装。自行制作、转换或校验发布包时再使用本页。[部署方案选择](README.md)
 
-发布制品把同一源码快照、锁文件、Web 镜像和 WASI worker 镜像绑定起来。制品流程与单主机发布协调器均已实现：`load` 负责导入，`deploy.py apply` 负责维护窗口内的备份恢复、迁移、候选验证和代理激活。设计见 [RFC-004](../rfcs/004-release-artifacts.md)、[ADR-008](../adr/008-deployment-generations.md)及[部署协调指南](production.md)。
+发布制品把同一源码快照、锁文件、Web 镜像和 WASI worker 镜像绑定起来。用 `load` 将镜像导入 Docker。使用发布协调器时，`deploy.py apply` 会在维护窗口内备份和恢复数据库、执行迁移、检查新版本并切换代理。设计见 [RFC-004](../rfcs/004-release-artifacts.md)、[ADR-008](../adr/008-deployment-generations.md)及[部署协调指南](production.md)。
 
 根据目标 Docker 的镜像存储和是否启用 CUDA 选包。推荐的四个目录、清单摘要和实测范围统一列在[当前自部署制品](../acceptance-compose-postgres.md#current-package)。
 
@@ -44,7 +44,7 @@ uv sync --frozen --group judge --group browser
     --output var/releases/candidate
 ```
 
-输出目录必须不存在。工具复制允许的源码目录与文件，排除运行状态、环境凭证、私钥、数据库和缓存，拒绝符号链接；从捕获的字节构建，不让工作区后续修改影响正在构建的版本。这不是通用秘密扫描器：维护者仍须审查源码和内容，不能把凭证写进正常代码文件。
+输出目录必须不存在。工具复制允许的源码目录与文件，排除运行状态、环境凭证、私钥、数据库和缓存，拒绝符号链接。从捕获的字节构建，不让工作区后续修改影响正在构建的版本。这不是通用秘密扫描器：维护者仍须审查源码和内容，不能把凭证写进正常代码文件。
 
 首次安装自建包时，在部署机同时指定该目录和构建时记下的清单摘要。以下命令启动 PostgreSQL 与 CPU 评测。使用四镜像包时可在同一命令增加 `--gpu 完整物理UUID --ai`。[设备准备与一键启动](compose-postgres.md#full-site) · [两种自建包的实测记录](../acceptance-compose-postgres.md#native-source-build)
 
@@ -53,11 +53,11 @@ uv sync --frozen --group judge --group browser
   --release /absolute/path/to/candidate --sha256 "$RELEASE_SHA256"
 ```
 
-构建不依赖调用者的 `umask`：白名单源码的嵌套目录固定为 0755、文件为 0644，确保镜像中的非 root 用户能读取管理命令、迁移和静态资源。外层临时工作区仍为私有目录，运行配置与凭据不进入快照；不能通过放宽整个工作区权限解决镜像读权限问题。
+构建不依赖调用者的 `umask`：白名单源码的嵌套目录固定为 0755、文件为 0644，确保镜像中的非 root 用户能读取管理命令、迁移和静态资源。外层临时工作区仍为私有目录，运行配置与凭据不进入快照。不能通过放宽整个工作区权限解决镜像读权限问题。
 
-仓库存在 `AGENTS.md` 时，源码快照同时保留这份开发指南。旧发布包可以没有它；新增指南不改变旧清单的必填文件或运行策略。
+仓库存在 `AGENTS.md` 时，源码快照同时保留这份开发指南。旧发布包可以没有它。新增指南不改变旧清单的必填文件或运行策略。
 
-两个镜像共享固定基础镜像及依赖。默认 Docker target 仍为 Web；独立的 `worker` target 增加带 hash 的 `requirements-judge.lock` 和固定 WASI 制品。解释器摘要位于依赖安装层之后，更新制品不必重新下载应用依赖。镜像使用 UID/GID 65532，不包含运行数据库、receipt 或配置密钥。
+两个镜像共享固定基础镜像及依赖。默认 Docker target 仍为 Web。独立的 `worker` target 增加带 hash 的 `requirements-judge.lock` 和固定 WASI 制品。解释器摘要位于依赖安装层之后，更新制品不必重新下载应用依赖。镜像使用 UID/GID 65532，不包含运行数据库、receipt 或配置密钥。
 
 四种格式使用相同的三个交付文件。
 
@@ -67,11 +67,11 @@ uv sync --frozen --group judge --group browser
 | `source.tar.gz` | 实际参与构建的源码快照，可审查与重建 |
 | `images.tar` | CPU 包中的两个镜像或 CUDA 包中的四个镜像，以及它们的共享层。格式 3、4 包含 Docker 与 OCI 两套索引。 |
 
-构建末尾输出 `RELEASE_SHA256`。在可信发布记录中保存这个值；它是 manifest 的 SHA-256。源码与镜像的身份以摘要为准，当前工具不伪称来源一定是干净 Git commit，也不承诺不同构建机产生逐字节相同镜像。
+构建末尾输出 `RELEASE_SHA256`。在可信发布记录中保存这个值。它是 manifest 的 SHA-256。源码与镜像的身份以摘要为准，当前工具不伪称来源一定是干净 Git commit，也不承诺不同构建机产生逐字节相同镜像。
 
 ## 校验和导入
 
-将完整目录和经可信渠道确认的 `RELEASE_SHA256` 交给目标主机。不能仅从陌生下载里重新计算摘要，就声称已验证来源。以下命令在预先安装、经过审查的控制器源码根目录运行；控制器依赖可用 `uv sync --frozen --no-dev` 安装。三个发布文件不包含控制器虚拟环境。目标主机的控制器应与待部署版本匹配，升级时尤其需要包含新表权限规则。
+将完整目录和经可信渠道确认的 `RELEASE_SHA256` 交给目标主机。请从独立的可信渠道获取摘要。对刚下载的文件自行计算摘要只能了解文件内容，无法核实发布者身份。以下命令在预先安装、经过审查的控制器源码根目录运行。控制器依赖可用 `uv sync --frozen --no-dev` 安装。三个发布文件不包含控制器虚拟环境。目标主机的控制器应与待部署版本匹配，升级时尤其需要包含新表权限规则。
 
 ```sh
 .venv/bin/python scripts/release.py verify \
@@ -80,9 +80,9 @@ uv sync --frozen --group judge --group browser
     --release var/releases/candidate --sha256 "$RELEASE_SHA256"
 ```
 
-`verify` 先检查可信 manifest，再检查文件白名单/大小/摘要、源码档案的路径/类型/内容、Docker archive 中的实际镜像配置及每个 layer 的 diff ID；验证不依赖本机已缓存的镜像层，不会解包到工作区或启动容器。`load` 在验证后导入镜像，并检查实际 image ID、平台、角色、用户、源码/策略标签及解释器配置。格式 2 和 4 还在导入前检查 GPU 角色与入口，拒绝覆盖可变镜像标签；其中可信 GPU worker 为原 rootless 映射的 UID 0，其余三个角色为 UID/GID 65532。后续部署应使用输出的不可变 image ID。
+`verify` 先检查可信 manifest，再检查文件白名单/大小/摘要、源码档案的路径/类型/内容、Docker archive 中的实际镜像配置及每个 layer 的 diff ID。验证不依赖本机已缓存的镜像层，不会解包到工作区或启动容器。`load` 在验证后导入镜像，并检查实际 image ID、平台、角色、用户、源码/策略标签及解释器配置。格式 2 和 4 还在导入前检查 GPU 角色与入口，拒绝覆盖可变镜像标签，其中可信 GPU worker 为原 rootless 映射的 UID 0，其余三个角色为 UID/GID 65532。后续部署应使用输出的不可变 image ID。
 
-Web 不含 Wasmtime 或解释器，只记录匹配的制品摘要；worker 包含运行时。worker 的 `wasi_service` 入口要求显式 `JUDGE_ENABLED=1`，先在当前实例运行完整策略的真实探针，再启动 worker；E/F 策略为 129 项。失败不发布健康记录。所有 guest 代码仍只在 WASI 内执行；打包成普通容器不改变隔离策略，不引入宿主执行回退。
+Web 不含 Wasmtime 或解释器，只记录匹配的制品摘要。worker 包含运行时。worker 的 `wasi_service` 入口要求显式 `JUDGE_ENABLED=1`，先在当前实例运行完整策略的真实探针，再启动 worker。E/F 策略为 129 项。失败不发布健康记录。所有 guest 代码仍只在 WASI 内执行。打包成普通容器不改变隔离策略，不引入宿主执行回退。
 
 <a id="image-entrypoint-check"></a>
 
@@ -102,7 +102,7 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
 
 ## 重放镜像验收
 
-本节在独立验收环境运行。除了镜像内的 worker，它还在宿主执行公开任务的本地 CLI 测试，因此需要 browser/judge 依赖及与该 release 匹配的已验证 WASI bundle。先按 [WASI 指南](wasi.md)准备本地 bundle，设置 `JUDGE_BACKEND=wasi`、绝对路径 `JUDGE_WASI_BUNDLE` 及经可信构建记录确认的 `JUDGE_WASI_SHA256`；后者必须等于 release manifest 的 `judge.bundle_sha256`。仅执行 `verify`、`load` 或协调器部署不需要宿主安装 Wasmtime 或单独提供 bundle。不要在运行中的服务环境执行以下依赖同步。
+本节在独立验收环境运行。除了镜像内的 worker，它还在宿主执行公开任务的本地 CLI 测试，因此需要 browser/judge 依赖及与该 release 匹配的已验证 WASI bundle。先按 [WASI 指南](wasi.md)准备本地 bundle，设置 `JUDGE_BACKEND=wasi`、绝对路径 `JUDGE_WASI_BUNDLE` 及经可信构建记录确认的 `JUDGE_WASI_SHA256`。后者必须等于 release manifest 的 `judge.bundle_sha256`。仅执行 `verify`、`load` 或协调器部署不需要宿主安装 Wasmtime 或单独提供 bundle。不要在运行中的服务环境执行以下依赖同步。
 
 ```sh
 uv sync --frozen --group judge --group browser
@@ -111,11 +111,11 @@ uv sync --frozen --group judge --group browser
     --release var/releases/candidate --sha256 "$RELEASE_SHA256"
 ```
 
-脚本先执行[真实截图预检](validation.md#准备与运行)，通过后才校验、导入镜像，在独立临时 PostgreSQL 和 Docker 网络上运行 Web/worker。Web 的 HTTP 端口仅绑定回环；worker 只连接内部数据库网络。两者非 root、只读根、删除 capabilities、有内存/PID 限额、使用 init 回收进程，不挂宿主目录或 Docker socket。数据库使用独立 owner/Web/worker 角色；凭证通过选择性的运行环境传入，不进入命令行或镜像。
+脚本先执行[真实截图预检](validation.md#准备与运行)，通过后才校验、导入镜像，在独立临时 PostgreSQL 和 Docker 网络上运行 Web/worker。Web 的 HTTP 端口仅绑定回环。worker 只连接内部数据库网络。两者非 root、只读根、删除 capabilities、有内存/PID 限额、使用 init 回收进程，不挂宿主目录或 Docker socket。数据库使用独立 owner/Web/worker 角色。凭证通过选择性的运行环境传入，不进入命令行或镜像。
 
-检查真实启动探针、镜像内策略一致性、Web 不含运行时、浏览器 Run→错误提交→Accepted→路径/历史→删除、真实任务的暂停/超时保持关闭/排空/恢复，以及错误解释器摘要导致启动拒绝。结束清理容器、网络和显式标记的数据库卷，另查卷是否已消失，才输出 `test-results/release-acceptance.json` 和受限日志。它检查当前协议的打包核心功能；生产设置/TLS 另按 [HTTPS 验收指南](validation.md)验证。
+检查启动探针、镜像内策略一致性、Web 不含运行时、浏览器 Run→错误提交→Accepted→路径/历史→删除、真实任务的暂停/超时保持关闭/排空/恢复，以及错误解释器摘要导致启动拒绝。结束清理容器、网络和显式标记的数据库卷，另查卷是否已消失，才输出 `test-results/release-acceptance.json` 和受限日志。它检查当前协议的打包核心功能。生产设置/TLS 另按 [HTTPS 验收指南](validation.md)验证。
 
-多次复验时使用 `--output-directory test-results/本次新目录`，目录必须尚不存在。默认输出目录中的旧成功摘要在预检开始前清除，原诊断日志不据此删除；失败的预检不能留下看似属于本次运行的旧通过记录。
+多次复验时使用 `--output-directory test-results/本次新目录`，目录必须尚不存在。默认输出目录中的旧成功摘要在预检开始前清除，原诊断日志不据此删除。失败的预检不能留下看似属于本次运行的旧通过记录。
 
 ## 激活与恢复
 
@@ -125,7 +125,7 @@ uv sync --frozen --group judge --group browser
 
 ## 当前发布边界
 
-更新依赖或基础镜像时，在独立构建环境调整锁文件/固定摘要，完成相关测试与依赖审计，再构建新的发布包。依赖更新可用 `uv lock --upgrade-package PACKAGE`、`uv sync --frozen`；同时按 CI 中的导出命令更新 `requirements.lock` 和 `requirements-judge.lock`。记录更新前后镜像摘要及验收，不在运行服务的虚拟环境中同步依赖，也不原地修改已有发布包。
+更新依赖或基础镜像时，在独立构建环境调整锁文件/固定摘要，完成相关测试与依赖审计，再构建新的发布包。依赖更新可用 `uv lock --upgrade-package PACKAGE`、`uv sync --frozen`，同时按 CI 中的导出命令更新 `requirements.lock` 和 `requirements-judge.lock`。记录更新前后镜像摘要及验收，不在运行服务的虚拟环境中同步依赖，也不原地修改已有发布包。
 
 制作支持 NumPy Attention 的 CPU 或 CUDA 发布包时，选用 WASI 运行包格式 4。它在格式 3 的 CPython、QuickJS 和标准库基础上增加数值运行库。WASI 格式描述 CPU 能评哪些题，本页开头的发布格式描述 Docker 如何保存哪些镜像。给目标主机启用评测前，用所选运行包执行启动检查。[构建与验证 NumPy 运行包](wasi.md#numpy)
 
@@ -149,11 +149,11 @@ export DOCKER_HOST="unix:///run/user/$(id -u)/docker.sock"
   --gpu-management-library-dir /usr/lib64
 ```
 
-四镜像包以格式 2 或 4 保存同一冻结源码的 `web`、`worker`、`gpu_worker` 和 `gpu_task`。GPU 有序源码范围和契约来自冻结构建器；校验时从归档重新计算，不用当前源码代替旧版本，也不执行归档代码。数据库凭据、GPU UUID、私有状态与运行凭证都留在部署节点，不进入发布包。构建使用临时镜像标签，导入前按上面的 `verify` / `load` 命令核对独立可信摘要。
+四镜像包以格式 2 或 4 保存同一冻结源码的 `web`、`worker`、`gpu_worker` 和 `gpu_task`。GPU 有序源码范围和契约来自冻结构建器。校验时从归档重新计算，不用当前源码代替旧版本，也不执行归档代码。数据库凭据、GPU UUID、私有状态与运行凭证都留在部署节点，不进入发布包。构建使用临时镜像标签，导入前按上面的 `verify` / `load` 命令核对独立可信摘要。
 
-构建清理按完整镜像 ID 和原临时标签核对，不删除同名替代对象，也不修剪父镜像。如果相同镜像仍有容器引用，且只剩本次临时标签，保留镜像与标签，在构建日志旁的 `cleanup.json` 记录 `retained-in-use`；未确认的构建身份也保留。不能为清理缓存强制删镜像或停止已有容器。制品核验、缓存保留和实际站点部署是三个独立结果，见[真实记录](../acceptance-gpu-site.md)。
+构建清理按完整镜像 ID 和原临时标签核对，不删除同名替代对象，也不修剪父镜像。如果相同镜像仍有容器引用，且只剩本次临时标签，保留镜像与标签，在构建日志旁的 `cleanup.json` 记录 `retained-in-use`。未确认的构建身份也保留。不能为清理缓存强制删镜像或停止已有容器。制品核验、缓存保留和实际站点部署是三个独立结果，见[真实记录](../acceptance-gpu-site.md)。
 
-新构建的 GPU 元数据另声明 `worker_configuration: generation-pair-v1`，对应[代际配置发布](container-gpu-worker.md#generation-configuration)中遇到未完成切换即拒绝读取的协议。校验器接受未声明此字段的旧包，但不会将旧镜像视为支持内部配置发布。声明必须匹配已归档的协议源码范围；不要修改旧清单补字段。
+新构建的 GPU 元数据另声明 `worker_configuration: generation-pair-v1`，对应[代际配置发布](container-gpu-worker.md#generation-configuration)中遇到未完成切换即拒绝读取的协议。校验器接受未声明此字段的旧包，但不会将旧镜像视为支持内部配置发布。声明必须匹配已归档的协议源码范围。不要修改旧清单补字段。
 
 导入后的无设备检查使用新的独立数据库和 Compose 项目。它在所选 daemon 上以 `--pull=never` 启动 PostgreSQL。首次使用新的镜像存储时，先向同一个 `DOCKER_HOST` 拉取仓库锁定摘要的 PostgreSQL 镜像。
 
@@ -168,6 +168,6 @@ docker --host "$DOCKER_HOST" pull "$PG_IMAGE" &&
   --output-directory test-results/gpu-release-acceptance
 ```
 
-第一个入口核对源码匹配、真实数据库最小权限、私有配置、默认关闭及失败拒绝，不映射 GPU、发布 ready 或执行任务。第二个入口沿用上文的浏览器/judge 依赖及匹配的本地 WASI 配置，验证包内 CPU 应用；输出目录必须是新目录。两者都不能作为 GPU 硬件验收。
+第一个入口核对源码匹配、真实数据库最小权限、私有配置、默认关闭及失败拒绝，不映射 GPU、发布 ready 或执行任务。第二个入口沿用上文的浏览器/judge 依赖及匹配的本地 WASI 配置，验证包内 CPU 应用。输出目录必须是新目录。两者都不能作为 GPU 硬件验收。
 
-公共 `deploy.py apply/recover` 已支持匹配的 format 2 与原 GPU 生命周期。先完成[原节点绑定](container-gpu-worker.md#coordinator-binding)，再按[生产 GPU 入口](production.md#gpu-release)激活；缺少原配置或绑定会在数据库操作前拒绝。构建、导入和无设备检查仍不表示设备就绪，每次 GPU 启动都执行完整检查。临时站点的两题 API、升级及公共命令范围见[真实记录](../acceptance-gpu-site.md#public-command-success)。制品设计见 [ADR-058](../adr/058-gpu-release-artifacts.md)，旧 G42 与[同源发布包记录](../acceptance-current-releases.md)保留原版本证据。
+公共 `deploy.py apply/recover` 已支持匹配的 format 2 与原 GPU 生命周期。先完成[原节点绑定](container-gpu-worker.md#coordinator-binding)，再按[生产 GPU 入口](production.md#gpu-release)激活。缺少原配置或绑定会在数据库操作前拒绝。构建、导入和无设备检查仍不表示设备就绪，每次 GPU 启动都执行完整检查。临时站点的两题 API、升级及公共命令范围见[真实记录](../acceptance-gpu-site.md#public-command-success)。制品设计见 [ADR-058](../adr/058-gpu-release-artifacts.md)，旧 G42 与[同源发布包记录](../acceptance-current-releases.md)保留原版本证据。

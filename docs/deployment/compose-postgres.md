@@ -1,12 +1,21 @@
 # PostgreSQL 与 GPU Compose
 
-适合在单机新建固定版本的站点。PostgreSQL、Web 和 CPU/WASI worker 独立运行；准备时选择 `--gpu` 和 `--ai` 可同时提供 CUDA 评测和本地 CPU 辅导。Web 默认监听 `0.0.0.0:8000`，使用 HTTP。已实测全功能启动、同版本重建、跨版本切换，以及中断恢复后的正常使用。[验收记录](../acceptance-compose-postgres.md)。
+这套配置在一台主机上分别运行 PostgreSQL、Web 和 CPU/WASI 评测进程。可按需启用单卡 CUDA 评测和本地 CPU 辅导。Web 默认通过 HTTP 监听 `0.0.0.0:8000`。
 
-已有站点可直接查看[排空与重建](#maintenance)、[备份与恢复演练](#database-backup)或[跨版本切换](#apply-release)。需要域名、HTTPS、受控跨版本升级及失败恢复的长期站点，选择[发布协调器](production.md)。各方案的用途见[部署方案选择](README.md)。
+| 要做的事 | 从哪里开始 |
+| --- | --- |
+| 安装新站 | [准备环境和发布包](#首次准备) · [同时启用 CUDA 和 AI](#full-site) |
+| 显卡正忙，或评测进程已退出 | [首次等待](#wait-for-gpu) · [恢复原进程](#gpu-worker-recovery) · [在 Slurm 节点预留显卡](#slurm-gpu) |
+| 调整已有站点 | [换卡](#switch-gpu) · [重建同一版本](#maintenance) · [升级版本](#apply-release) |
+| 备份和演练 | [在线备份](#database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
+
+需要域名、HTTPS 和统一的发布窗口时，可以选择[发布协调器](production.md)。[部署方式对照](README.md) · [各版本实测记录](../acceptance-compose-postgres.md)
 
 ## 首次准备
 
-准备已核验 CPU 或[四镜像发布包](releases.md#gpu-release)、独立 Python 环境，以及具备 CPU/内存/cgroup 限额的私有 rootless Docker 和 Compose。GPU 还需明确授权的持续独占单卡及对应主机驱动。选择可以长期保留的私有安装目录，使用新的绝对路径，路径不能含符号链接或冒号。安装目录与 Docker 数据目录都应位于已配置保留策略的存储上。可用 `docker info --format '{{.DockerRootDir}}'` 查看所选 daemon 的镜像和卷存放位置。
+1. 准备独立的 Python 环境、私有 rootless Docker 和 Compose。确认 cgroup 的 CPU 和内存限额生效。
+2. 为安装目录选择一个新的绝对路径。路径不能包含符号链接或冒号。配置和 Docker 数据都需要长期保留。运行 `docker info --format '{{.DockerRootDir}}'` 可以查到当前引擎存放镜像和卷的目录。
+3. 只用 CPU 时准备 CPU 包。需要 CUDA 时准备[四镜像包](releases.md#gpu-release)，核对主机驱动，并确认有权在评测期间独占一张卡。
 
 在新的仓库克隆中，用 `uv sync --frozen --no-dev` 安装启动工具的锁定依赖。站点的 Web、评测器和模型均在容器内运行。
 
@@ -25,18 +34,28 @@ SITE="$HOME/praximesh-cpu-site"
 
 使用其他私有 daemon 时加 `--docker-socket /absolute/path/to/docker.sock`。自建包同时指定 `--release /absolute/path/to/release --sha256 可信清单摘要`。重复执行相同命令会核对已有安装所记录的当前版本与配置。已安装站点的升级使用[维护窗口与版本切换](#apply-release)。
 
-加 `--ai` 选择本地 CPU 模型；加 `--gpu GPU-完整物理UUID` 选择 GPU。GPU 准备会读取真实设备元数据并创建原私有锁及任务记录目录，不能在其他账号使用此卡时执行。`--port` 改端口，`--bind 127.0.0.1` 可仅绑定回环。默认在新库导入冻结发布包自带的目录。含 NumPy 的发布包提供 27 道 CPU 题和 2 道 CUDA 题。应用源码 `d95a8bc` 的冻结包提供 26 道 CPU 题和 2 道 CUDA 题。较早的发布包（如应用源码 `7b4fb25`）默认提供 26 道 CPU 题。`--empty` 只建结构，供维护者另行发布内容。
+可以在启动命令中组合这些选项。
+
+| 选项 | 作用 |
+| --- | --- |
+| `--ai` | 启动本地 CPU 辅导模型。 |
+| `--gpu GPU-完整物理UUID` | 选择一张已确认空闲的显卡。准备时会读取设备信息，创建私有锁和任务目录。 |
+| `--port` | 指定 Web 端口。 |
+| `--bind 127.0.0.1` | 只允许本机访问。 |
+| `--empty` | 只创建数据库结构，稍后由维护者发布内容。 |
+
+默认在新库导入发布包自带的目录。含 NumPy 的包有 27 道 CPU 题和 2 道 CUDA 题。旧版 `d95a8bc` 有 26 道 CPU 题和 2 道 CUDA 题，更早的 `7b4fb25` 只有 26 道 CPU 题。
 
 首次使用 `--ai` 会编译固定版本的 llama.cpp，并下载约 640 MB 的 Qwen 模型。若网络需要代理，在运行启动命令的终端导出 `HTTPS_PROXY`，按需设置 `HTTP_PROXY`、`ALL_PROXY`、`NO_PROXY` 或对应小写变量。一键入口只把已设置的变量名交给 tutor 的构建步骤，Docker 在构建时取值。运行容器和私有 Compose 模型均不保存这些值。代理地址需要能从构建容器访问。[Docker 构建代理说明](https://docs.docker.com/build/building/variables/#proxy-arguments)
 
-若构建本地 AI 时，拉取公开的 Python 基础镜像报 `401 Unauthorized: personal access token is expired`，使用当前仓库的 `start_compose.py`，对原安装目录重复原启动命令。准备工具会核对旧启动脚本的完整内容，再为同一站点更新脚本。Compose 及其调用的 Buildx 使用站点自己的 Docker 客户端目录和 socket。维护者原有的 Docker 登录与其他站点可以继续使用。[Docker 客户端配置](https://docs.docker.com/reference/cli/docker/) · [Buildx 配置与构建器选择](https://docs.docker.com/build/building/variables/)
+构建本地 AI 时，如果拉取公开的 Python 基础镜像报错 `401 Unauthorized: personal access token is expired`，使用当前仓库的 `start_compose.py`，对原安装目录重复原启动命令。准备工具会核对旧启动脚本的完整内容，再为同一站点更新脚本。Compose 及其调用的 Buildx 使用站点自己的 Docker 客户端目录和 socket。维护者原有的 Docker 登录与其他站点可以继续使用。[Docker 客户端配置](https://docs.docker.com/reference/cli/docker/) · [Buildx 配置与构建器选择](https://docs.docker.com/build/building/variables/)
 
 如需先准备再启动，使用 `scripts/prepare_compose.py` 并显式提供发布目录、摘要、状态目录和 Docker socket。它核对完整归档、镜像角色、原 daemon 与配置协议，生成私有凭据及固定项目的 `compose.sh`。返回的 `start_command` 可在准备后单独执行。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
 
 <a id="full-site"></a>
 ### 在一张空闲 GPU 上启动 CUDA、CPU 与本地 AI
 
-在主机运行 `nvidia-smi -L` 查看各张卡的索引与 UUID，然后用 `nvidia-smi -i 索引 -q -d PIDS` 查看候选卡的完整进程列表。选择本次可独占、进程列表为空的一张。共享计算节点还应按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例将新站点放在 `8010` 端口，方便同时访问原来的 `8000` 站点。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。
+在主机运行 `nvidia-smi -L` 查看各张卡的索引与 UUID，然后用 `nvidia-smi -i 索引 -q -d PIDS` 查看候选卡的完整进程列表。选择本次可独占、进程列表为空的一张。共享计算节点还应按[Slurm 单卡分配](#slurm-gpu)核对设备归属。示例使用 `8010`，给可能已在 `8000` 运行的站点留出端口。PostgreSQL 的 `15432` 端口只监听回环地址。若端口已被使用，在首次准备时换成空闲端口。
 
 ```sh
 SITE="$HOME/praximesh-site"
@@ -46,7 +65,7 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
   --port 8010 --postgres-port 15432 --gpu "$GPU_UUID" --ai
 ```
 
-浏览器访问 `http://服务器IP:8010/`。程序输出 Docker 实际发布的健康检查地址，指定 `--port 0` 时也可据此找到自动分配的端口。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`，各自变为 `available` 后即可提交对应题目。单卡启动检查在这台 RTX 3090 上约需 14 分钟。
+浏览器访问 `http://服务器IP:8010/`。程序输出 Docker 实际发布的健康检查地址，指定 `--port 0` 时也可据此找到自动分配的端口。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`，各自变为 `available` 后即可提交对应题目。在测试用的 RTX 3090 上，单卡启动检查约需 14 分钟。
 
 用 `sh "$SITE/compose.sh" ps --all` 查看本站的六个服务。一次性初始化服务 `bootstrap` 成功后显示 `Exited (0)`。GPU 自检期间，同一 Docker 的 `docker ps` 还可能列出临时任务容器，它们会随各项自检结束而退出并清理。用 `sh "$SITE/compose.sh" logs --tail 30 gpu-worker` 查看自检进度。
 
@@ -134,11 +153,11 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
 sh /absolute/path/to/new-installation/compose.sh up --build -d
 ```
 
-该脚本调用真实 Docker Compose，已选择相应 GPU/AI 组合并固定镜像与配置；宿主同名环境变量不会覆盖它们。打开 `http://服务器IP:8000`。数据库初始化成功后才启动应用和 worker；CPU 与 GPU 各自完成完整检查并发布新鲜状态后才接受相应提交。Web 可访问不表示 GPU 已就绪。
+该脚本调用真实 Docker Compose，已选择相应 GPU/AI 组合并固定镜像与配置。宿主同名环境变量不会覆盖它们。打开 `http://服务器IP:8000`。数据库初始化成功后才启动应用和 worker。CPU 与 GPU 各自完成完整检查并发布新鲜状态后才接受相应提交。Web 可访问不表示 GPU 已就绪。
 
-沿用同一命令前缀，将末尾替换为 `ps`、`logs --tail 100`、`stop` 或 `up -d`。同版本重启保留原数据库与凭据，不重新导入目录。查看 `http://服务器IP:8000/health/`：`evaluation` 和 `gpu_evaluation` 分别说明 CPU 与 GPU 的当前可用性。GPU worker 使用原配置和任务记录，每次重新启动仍需完整检查；失败保留原状态，不能删除锁或任务记录来强行启动。
+沿用同一命令前缀，将末尾替换为 `ps`、`logs --tail 100`、`stop` 或 `up -d`。同版本重启保留原数据库与凭据，不重新导入目录。查看 `http://服务器IP:8000/health/`：`evaluation` 和 `gpu_evaluation` 分别说明 CPU 与 GPU 的当前可用性。GPU worker 使用原配置和任务记录，每次重新启动仍需完整检查。失败保留原状态，不能删除锁或任务记录来强行启动。
 
-安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态；PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷；`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
+安装目录保存私有角色配置、独立初始化标记、冻结源码和可选 GPU 状态。PostgreSQL 数据与 AI 凭据使用带安装标识的命名卷。全部需要纳入备份。`down` 保留卷。`down -v` 会删除数据卷，后续初始化将因原绑定缺失而拒绝新建，不能用它作为恢复方式。
 
 已有目录需要英文题面与教程时，可在站点运行期间[按源版本补充译文](README.md#catalog-translations)。
 
@@ -219,7 +238,7 @@ scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]
 
 日常启停继续用原目录的 `compose.sh`。重新运行准备或启动工具时，`--gpu` 使用当前完整 UUID。完成换卡或版本切换后，启动工具沿用已经核验的辅导镜像 ID，即使宿主机设置了下载代理也会跳过镜像构建。
 
-维护目录是原安装目录旁的 `gpu-switch-*`，包含私有快照及操作记录。保留该目录、原卷和已登记的锁。中断后可以重试同一个换卡命令；序号对应关系发生变化时使用原目标 UUID。需要恢复时执行下列命令，已提交切换决定的站点继续新代，决定之前的站点恢复原代。
+维护目录是原安装目录旁的 `gpu-switch-*`，包含私有快照及操作记录。保留该目录、原卷和已登记的锁。中断后可以重试同一个换卡命令。序号对应关系发生变化时使用原目标 UUID。需要恢复时执行下列命令，已提交切换决定的站点继续新代，决定之前的站点恢复原代。
 
 ```sh
 .venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"
@@ -288,7 +307,7 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm \
 
 应保留该停止容器对匿名卷的引用。确认演练结束、不再需要副本时，执行 `docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" container rm --volumes "$RECOVERY_CONTAINER"`，仅使用这次返回的完整 ID。
 
-若报告镜像缺少备份或验证工具，可在安装所属的 PostgreSQL 容器检查 `sh "$SITE/compose.sh" exec -T postgres pg_basebackup --version`；验证端还需同一固定镜像中的 `pg_verifybackup` 和 `pg_waldump`。一次中断可能留下私有 `.partial` 文件，成功的创建操作会拒绝覆盖已有备份。宿主私有安装目录、可选 GPU 状态及 AI 凭据卷应另行保留。将副本接替现有站点前，还须处理备份之后的新增数据和账号删除。[独立演练结果](../acceptance-compose-postgres.md#physical-backup)。
+若报告镜像缺少备份或验证工具，可在安装所属的 PostgreSQL 容器检查 `sh "$SITE/compose.sh" exec -T postgres pg_basebackup --version`。验证端还需同一固定镜像中的 `pg_verifybackup` 和 `pg_waldump`。一次中断可能留下私有 `.partial` 文件，成功的创建操作会拒绝覆盖已有备份。宿主私有安装目录、可选 GPU 状态及 AI 凭据卷应另行保留。将副本接替现有站点前，还须处理备份之后的新增数据和账号删除。[独立演练结果](../acceptance-compose-postgres.md#physical-backup)。
 
 <a id="upgrade-copy"></a>
 ## 在数据库副本上演练升级
@@ -358,7 +377,7 @@ WINDOW="$HOME/praximesh-maintenance-$(date -u +%Y%m%dT%H%M%SZ)"
 .venv/bin/python scripts/upgrade_compose.py freeze --state "$SITE" --output "$WINDOW"
 ```
 
-`$WINDOW` 须为新的绝对路径，位于安装目录之外。`source.json` 给出最终备份文件、可信 SHA-256、原集群、源发布和冻结数据摘要。命令从备份实际启动断网副本，同时两次核对原库数据。写入中断后用同一目录重试会保留此前尝试。若评测已由你暂停，在命令中加 `--paused-token "$TOKEN"`，使用原 UUID；恢复后该暂停仍生效。
+`$WINDOW` 须为新的绝对路径，位于安装目录之外。`source.json` 给出最终备份文件、可信 SHA-256、原集群、源发布和冻结数据摘要。命令从备份实际启动断网副本，同时两次核对原库数据。写入中断后用同一目录重试会保留此前尝试。若评测已由你暂停，在命令中加 `--paused-token "$TOKEN"`，使用原 UUID。恢复后该暂停仍生效。
 
 冻结期间，原站点的 `compose.sh` 会拒绝普通启停操作。要重新开放原站点，执行下面的命令。它只启动本次维护停止的原容器，CPU 与已配置的 GPU worker 须针对原实例重新发布健康状态。
 
@@ -414,4 +433,4 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 准备命令绑定原安装。升级后重新准备时使用当前发布包、当前设备 UUID、原目录和原安装选项。设备通过[换卡命令](#switch-gpu)更换，变更密钥、daemon 或目录需要单独的迁移安排。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
-同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练；已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。在同一主机与原 daemon 上切换版本使用上述维护命令。原运行卷已经丢失时的接替，以及异机灾难恢复仍待验收。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。
+同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练。已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。在同一主机与原 daemon 上切换版本使用上述维护命令。原运行卷已经丢失时的接替，以及异机灾难恢复仍待验收。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。
