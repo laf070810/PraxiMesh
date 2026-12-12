@@ -2,7 +2,7 @@
 
 PraxiMesh 是一个可以自己部署的编程练习平台。你可以直接在浏览器里写代码、运行样例、提交答案，也可以从教程和学习路径进入题目。卡住时，题面会告诉你可以先复习哪些概念。
 
-[部署指南](docs/deployment/README.md) · [编辑器与快捷键](docs/editor.md) · [本地做题](docs/local-practice.md) · [全部文档](docs/README.md)
+[部署指南](docs/deployment/README.md) · [编辑器与快捷键](docs/editor.md) · [本地做题](docs/local-practice.md) · [全部文档](docs/README.md) · [变更日志](CHANGELOG.md)
 
 <a id="部署与运行"></a>
 

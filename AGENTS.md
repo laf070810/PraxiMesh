@@ -329,6 +329,14 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 
 ## 文档与 Git 提交
 
+### 提交、版本与变更日志
+
+1. 新提交遵循 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)。标题写成 `type(scope): description`，范围可省略。新功能用 `feat`，修复用 `fix`，纯文档改动用 `docs`。不兼容变更在冒号前加 `!` 或在页脚写 `BREAKING CHANGE: ...`，说明影响与迁移办法。
+2. 项目版本遵循 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)（SemVer）。根据公开接口的兼容性选择 `MAJOR.MINOR.PATCH`。发布时核对 `pyproject.toml`、`uv.lock`、变更日志与 Git 标签。开发期的 `0.x` 规则和接口范围见[贡献指南](CONTRIBUTING.md#versioning)。保留已发布版本、标签和制品。
+3. 按 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) 维护 [CHANGELOG.md](CHANGELOG.md)。随功能改动把对使用者有影响的变化写到 `Unreleased`，按 `Added`、`Changed`、`Deprecated`、`Removed`、`Fixed`、`Security` 分类，只写有内容的类别。发布时将对应条目移到 `## [X.Y.Z] - YYYY-MM-DD`，最新版本在前，补上版本链接。构建摘要、测试详情和操作日志留在验收文档。
+
+### 提交前检查
+
 - README 面向首次使用者，说明当前能力、快速体验、真实评测、自部署与开发入口。历史执行细节放对应验收文档。保持需求追踪、RFC/ADR、使用指南和 CHANGELOG 与实际行为一致。
 - 部署操作统一维护在 [docs/deployment/](docs/deployment/README.md)：首页负责方案和场景选择，专页负责对应操作。README 只保留最短启动入口，旧文档路径只做跳转。新增部署选项时同步更新选择表，避免在多处复制完整步骤。
 - 每完成一项可单独审阅的改动就用 **git commit** 提交。写清问题、改动和验证结果。提交前检查差异，只包含本次任务文件。未完成或未验证部分必须如实说明。用户未要求时不推送、不改写既有共享历史。

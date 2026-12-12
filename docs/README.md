@@ -32,5 +32,5 @@
 | --- | --- |
 | 需求是什么，已做到哪一步？ | [产品需求](../PRD.md) · [逐项进度](requirements.md) · [历次检查](history.md) |
 | 为什么选这个方案，还有哪些考虑？ | [设计提案与决策索引](decisions.md) |
-| 哪个版本在什么环境测过，结果如何？ | [验收索引](verification.md) · [更新记录](../CHANGELOG.md) |
+| 哪个版本在什么环境测过，结果如何？ | [验收索引](verification.md) · [变更日志](../CHANGELOG.md) · [早期开发记录](changelog-history.md) |
 | 旧文档里的 A、F 和 G 等编号指什么？ | [开发阶段对照](plan.md) |
