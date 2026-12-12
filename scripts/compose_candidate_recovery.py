@@ -4,6 +4,8 @@ import json
 import uuid
 from datetime import datetime
 
+from psycopg.rows import dict_row
+
 from scripts.compose_site_checks import CandidateChecks
 from scripts.compose_site_services import command
 from scripts.compose_upgrade_resources import UpgradeError
@@ -53,34 +55,53 @@ def confirm_slot(connection, expected, device):
     ).fetchone()[0]:
         raise UpgradeError("Recovery requires no pending submissions on the candidate.")
     fixture = expected["fixture"]
-    rows = connection.execute(
-        "SELECT s.id,s.lease_token,s.source_digest,s.verdict,s.status,s.mode,s.budget_policy,"
-        "s.evaluation_fingerprint,v.problem_id,a.username,sha256(convert_to(s.source,'UTF8')) "
-        "FROM public.core_submission s JOIN public.core_problemversion v ON s.version_id=v.id "
-        "JOIN public.auth_user a ON a.id=s.user_id "
-        "WHERE v.problem_id=%s OR a.username=%s OR s.id=%s "
-        "ORDER BY s.id FOR UPDATE OF s",
-        (fixture, fixture, slot[0]),
-    ).fetchall()
+    with connection.cursor(row_factory=dict_row) as cursor:
+        rows = cursor.execute(
+            "SELECT s.id,s.lease_token,s.source_digest,s.verdict,s.budget_state,s.started_at,"
+            "s.execution_started_at,s.finished_at >= s.created_at + interval '10 minutes' AS aged,"
+            "(s.status='finished' AND s.finished_at IS NOT NULL AND s.mode='submit' AND "
+            "s.budget_policy='gpu-slot-seconds-v1' AND s.budget_units=180 AND "
+            "s.evaluation_fingerprint=%s AND v.problem_id=%s AND a.username=%s AND "
+            "encode(sha256(convert_to(s.source,'UTF8')),'hex')=s.source_digest) AS owned "
+            "FROM public.core_submission s JOIN public.core_problemversion v ON s.version_id=v.id "
+            "JOIN public.auth_user a ON a.id=s.user_id "
+            "WHERE v.problem_id=%s OR a.username=%s OR s.id=%s "
+            "ORDER BY s.id FOR UPDATE OF s",
+            (expected["fingerprint"], fixture, fixture, fixture, fixture, slot[0]),
+        ).fetchall()
     if (
         len(rows) != 2
-        or any(
-            row[4:10]
-            != (
-                "finished",
-                "submit",
-                "gpu-slot-seconds-v1",
-                expected["fingerprint"],
-                fixture,
-                fixture,
-            )
-            or row[10].hex() != row[2]
-            for row in rows
-        )
-        or {(r[2], r[3], r[:2] == slot) for r in rows}
-        != {(CORRECT, "accepted", False), (WRONG, "internal_error", True)}
+        or not all(r["owned"] for r in rows)
+        or {r["source_digest"] for r in rows} != {CORRECT, WRONG}
     ):
         raise UpgradeError("Recovery requires the exact two terminal GPU candidate checks.")
+    # A failed supervisor never crossed the learner execution boundary.
+    failed, other = rows if rows[0]["id"] == slot[0] else reversed(rows)
+    if (
+        (failed["id"], failed["lease_token"]) != slot
+        or failed["verdict"] != "internal_error"
+        or failed["budget_state"] != "released"
+        or failed["started_at"] is None
+        or failed["execution_started_at"] is not None
+    ):
+        raise UpgradeError("The original pre-execution failure changed.")
+    if other["source_digest"] == CORRECT:
+        if (
+            other["verdict"] != "accepted"
+            or other["budget_state"] != "consumed"
+            or other["started_at"] is None
+            or other["execution_started_at"] is None
+        ):
+            raise UpgradeError("The first GPU candidate check did not pass.")
+    elif (
+        other["lease_token"] is not None
+        or other["verdict"] != "internal_error"
+        or other["budget_state"] != "released"
+        or other["started_at"] is not None
+        or other["execution_started_at"] is not None
+        or not other["aged"]
+    ):
+        raise UpgradeError("The second GPU candidate check did not expire unclaimed.")
 
 
 def removed_task(directory, device):
