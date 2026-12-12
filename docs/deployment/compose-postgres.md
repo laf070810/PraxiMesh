@@ -57,7 +57,9 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 
 首次启动或继续未完成的准备时，可在 `start_compose.py` 或 `prepare_compose.py` 的原命令末尾添加 `--wait-gpu 600`。工具在前台等同一 UUID 空闲，最多等 600 秒。默认只观察一次，支持 0 至 86400 秒。已有安装文件时沿用原目录、设备和端口参数。这个等待只覆盖初始化前的空闲观察，后续镜像准备、启动自检和评测仍使用自己的期限。站点已完成准备后，去掉首次启动的等待选项。只恢复退出的 worker 时使用[在线恢复](#idle-worker-restart)。
 
-共享 Slurm 主机可额外指定 `--slurm-idle`，要求本机短主机名对应的节点报告 `GresUsed=gpu:0`，且 `squeue` 显示整节点没有作业。此保守模式也会等待只使用 CPU 的调度作业。仅支持能报告这种计数的节点。无法确认本机或调度信息时会停止。两种选项都要求明确选择 GPU。调度记录为空时仍会核对设备的完整进程清单。空闲观察不能阻止后来派发的任务，长期运行需要[安排设备独占](#slurm-gpu)。
+如果同一批作业之间有短暂间隙，可以加 `--idle-for 90`，要求连续 90 秒的采样均为空闲。每次检查后最多等 5 秒再次采样。发现进程或调度占用会重新计算空闲时长，600 秒的总等待上限保持不变。`--idle-for` 默认是 0，正值须小于 `--wait-gpu`。
+
+共享 Slurm 主机可额外指定 `--slurm-idle`，要求本机短主机名对应的节点报告 `GresUsed=gpu:0`，且 `squeue` 显示整节点没有作业。此保守模式也会等待只使用 CPU 的调度作业。仅支持能报告这种计数的节点。无法确认本机或调度信息时会停止。这些选项都要求明确选择 GPU。调度记录为空时仍会核对设备的完整进程清单。采样可能错过两次检查间的进程，也不能阻止后来派发的任务，长期运行需要[安排设备独占](#slurm-gpu)。
 
 两项均为 `available` 后，登录新站点，在 `/problems/cuda-vector-add/` 打开向量加法。用 Ctrl+Space 查看补全，Shift+Alt+F 格式化，运行公开样例后再正式提交。CPU 题可从 `/problems/sum-positive/` 开始。[编辑器按键](../editor.md)。
 
@@ -155,12 +157,12 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 <a id="idle-worker-restart"></a>
 #### 在线站点没有 GPU 排队任务和预约
 
-如果 worker 在等候提交时检测到外部进程而退出，Web、CPU 和数据库可以继续服务。在确认有权使用原卡后，使用当前代最近一次成功升级或换卡的私有记录。将 `WINDOW` 指向该次的维护输出目录。下例在 Slurm 共享节点等待原 GPU 1 空闲，最多等待 600 秒。非 Slurm 主机去掉 `--slurm-idle`。
+如果 worker 在等候提交时检测到外部进程而退出，Web、CPU 和数据库可以继续服务。在确认有权使用原卡后，使用当前代最近一次成功升级或换卡的私有记录。将 `WINDOW` 指向该次的维护输出目录。下例在 Slurm 共享节点等待原 GPU 1 连续采样空闲 90 秒，最多等待 600 秒。非 Slurm 主机去掉 `--slurm-idle`。
 
 ```sh
 .venv/bin/python scripts/upgrade_compose.py recover-gpu \
   --state "$SITE" --gpu 1 --release-record "$WINDOW/release.json" \
-  --wait-gpu 600 --slurm-idle
+  --wait-gpu 600 --idle-for 90 --slurm-idle
 ```
 
 尚未换卡或升级的首次安装没有上述记录。首次正常启动时使用 `sh "$SITE/compose.sh" ps --all --quiet gpu-worker` 留存原始完整容器 ID。恢复时用 `--worker-id "$ORIGINAL_GPU_WORKER_ID"` 替换 `--release-record "$WINDOW/release.json"`。若原容器丢失或同名替代，保留现场，不能把新查到的替代 ID 当作原记录。

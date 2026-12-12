@@ -163,5 +163,9 @@ def recover_gpu(options):
             require_idle_database(site, members)
             previous = scope
         wait_for_idle(
-            device, site.services.release, seconds=options.wait_gpu, slurm=options.slurm_idle
+            device,
+            site.services.release,
+            seconds=options.wait_gpu,
+            slurm=options.slurm_idle,
+            idle_for=getattr(options, "idle_for", 0),
         )

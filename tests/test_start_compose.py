@@ -143,7 +143,7 @@ def test_shared_node_options_require_the_selected_device(tmp_path, capsys):
 
 def test_shared_node_wait_reports_contention_without_calling_compose(tmp_path, monkeypatch, capsys):
     def busy(options):
-        assert options.slurm_idle and options.wait_gpu == 30
+        assert options.slurm_idle and options.wait_gpu == 30 and options.idle_for == 8
         raise start_compose.GPUAvailabilityError("The selected GPU has external processes.")
 
     monkeypatch.setattr(start_compose, "prepare", busy)
@@ -168,6 +168,8 @@ def test_shared_node_wait_reports_contention_without_calling_compose(tmp_path, m
                 "--slurm-idle",
                 "--wait-gpu",
                 "30",
+                "--idle-for",
+                "8",
             ]
         )
         == 1

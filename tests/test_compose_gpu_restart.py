@@ -73,6 +73,63 @@ def test_invalid_wait_rejected(wait, device):
         availability.validate_wait(SimpleNamespace(gpu=device, wait_gpu=wait))
 
 
+@pytest.mark.parametrize("wait,idle", [(0, 1), (30, 30), (2, 3), (10, -1), (5, True)])
+def test_invalid_idle_interval_rejected(wait, idle):
+    with pytest.raises(GPUAvailabilityError, match="--idle-for"):
+        availability.validate_wait(SimpleNamespace(gpu=DEVICE, wait_gpu=wait, idle_for=idle))
+
+
+@pytest.mark.parametrize("source", ["device", "scheduler"])
+@pytest.mark.parametrize("limit", [18, 19])
+def test_busy_sample_restarts_only_the_idle_interval(clock, monkeypatch, source, limit):
+    calls = []
+
+    def observe(device, release):
+        calls.append(clock[0])
+        if clock[0] == 15 and source == "device":
+            raise selection.GPUOccupied("busy")
+        return {"device": device}
+
+    monkeypatch.setattr(selection, "idle_observer", observe)
+    monkeypatch.setattr(availability, "slurm_idle", lambda: clock[0] != 15 or source != "scheduler")
+    if limit == 18:
+        with pytest.raises(GPUAvailabilityError, match="expired"):
+            wait_for_idle(DEVICE, {}, seconds=limit, idle_for=8, slurm=True)
+    else:
+        assert wait_for_idle(DEVICE, {}, seconds=limit, idle_for=8, slurm=True) == {
+            "device": DEVICE
+        }
+    assert calls == [10] + ([15] if source == "device" else []) + [20, 25] + (
+        [28] if limit > 18 else []
+    )
+    assert clock[0] == 28
+
+
+def test_complete_final_sample_starts_after_interval(clock, monkeypatch):
+    calls = []
+
+    def observe(device, release):
+        calls.append(clock[0])
+        clock[0] += 2
+        return "idle"
+
+    monkeypatch.setattr(selection, "idle_observer", observe)
+    assert wait_for_idle(DEVICE, {}, seconds=12, idle_for=6) == "idle"
+    assert calls == [10, 17, 19]
+
+
+def test_changed_identity_rejected_even_after_busy_sample(clock, monkeypatch):
+    def observe(device, release):
+        if clock[0] == 15:
+            raise selection.GPUOccupied("busy")
+        return {"minor": int(clock[0])}
+
+    monkeypatch.setattr(selection, "idle_observer", observe)
+    with pytest.raises(GPUAvailabilityError, match="identity changed"):
+        wait_for_idle(DEVICE, {}, seconds=30, idle_for=8)
+    assert clock[0] == 20
+
+
 @pytest.mark.parametrize(
     "defect",
     ["assigned", "job", "unknown", "malformed", "diagnostic", "timeout", "wrong_host", None],
@@ -187,9 +244,11 @@ def stopped(monkeypatch, tmp_path):
 
 def test_single_start_reconciles_running_container_without_restarting(stopped, monkeypatch):
     stopped.options.wait_gpu = 12
+    stopped.options.idle_for = 6
 
     def wait(*args, **kwargs):
         assert not stopped.held
+        assert kwargs == {"seconds": 12, "slurm": True, "idle_for": 6}
 
     monkeypatch.setattr(restart, "wait_for_idle", wait)
     assert restart.recover_gpu(stopped.options)["phase"] == "started"

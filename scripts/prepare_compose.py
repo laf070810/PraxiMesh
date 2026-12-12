@@ -607,6 +607,7 @@ def prepare(options):
                 release,
                 seconds=getattr(options, "wait_gpu", 0),
                 slurm=getattr(options, "slurm_idle", False),
+                idle_for=getattr(options, "idle_for", 0),
             )
         minor = (
             gpu_configuration(saved, release, engine, state / "gpu", completed=completed)

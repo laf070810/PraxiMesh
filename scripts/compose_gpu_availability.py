@@ -19,6 +19,13 @@ def add_gpu_wait(parser):
         help="Wait in the foreground for the selected GPU. Default: one observation.",
     )
     parser.add_argument(
+        "--idle-for",
+        type=int,
+        default=0,
+        metavar="SECONDS",
+        help="Require repeated idle samples over this interval within --wait-gpu.",
+    )
+    parser.add_argument(
         "--slurm-idle",
         action="store_true",
         help="Also require no Slurm jobs and zero GPU allocations on this entire node.",
@@ -29,6 +36,9 @@ def validate_wait(options):
     wait = getattr(options, "wait_gpu", 0)
     if type(wait) is not int or not 0 <= wait <= 86400:
         raise GPUAvailabilityError("Choose --wait-gpu from 0 to 86400 seconds.")
+    idle = getattr(options, "idle_for", 0)
+    if type(idle) is not int or idle < 0 or (idle and idle >= wait):
+        raise GPUAvailabilityError("Use zero or a positive --idle-for shorter than --wait-gpu.")
     if (wait or getattr(options, "slurm_idle", False)) and not options.gpu:
         raise GPUAvailabilityError("GPU idle checks require an explicit --gpu selection.")
 
@@ -66,25 +76,41 @@ def slurm_idle():
     return usage == ["GresUsed=gpu:0"] and not query("squeue", "-h", "-w", host, "-o", "%i").strip()
 
 
-def wait_for_idle(device, release, *, seconds=0, slurm=False):
+def wait_for_idle(device, release, *, seconds=0, slurm=False, idle_for=0):
     from scripts.compose_gpu_selection import GPUOccupied, idle_observer
 
     end = time.monotonic() + seconds
+    identity = idle_until = None
     while True:
+        started = time.monotonic()
+        observed = None
         if not slurm or slurm_idle():
             try:
                 observed = idle_observer(device, release)
             except GPUOccupied:
                 reason = "The selected GPU has external processes."
-            else:
-                if seconds and time.monotonic() >= end:
-                    raise GPUAvailabilityError("The GPU idle observation exceeded the wait limit.")
-                return observed
         else:
             reason = "Slurm has not confirmed an idle node."
-        remaining = end - time.monotonic()
+        now = time.monotonic()
+        if observed is None:
+            idle_until = None
+        else:
+            if seconds and now >= end:
+                raise GPUAvailabilityError("The GPU idle observation exceeded the wait limit.")
+            if identity is not None and observed != identity:
+                raise GPUAvailabilityError("The selected GPU identity changed while waiting.")
+            identity = observed
+            if not idle_for or (idle_until is not None and started >= idle_until):
+                return observed
+            if idle_until is None:
+                idle_until = now + idle_for
+            reason = "The selected GPU has not been observed idle for the requested interval."
+        remaining = end - now
         if remaining <= 0:
             raise GPUAvailabilityError(reason + " Leave existing jobs running and retry when idle.")
-        time.sleep(min(5, remaining))
+        delay = min(5, remaining)
+        if idle_until is not None:
+            delay = min(delay, max(0, idle_until - now))
+        time.sleep(delay)
         if time.monotonic() >= end:
             raise GPUAvailabilityError(reason + " GPU wait expired. No jobs were stopped.")

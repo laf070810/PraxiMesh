@@ -71,7 +71,7 @@
 
 独立 PostgreSQL Compose 的换卡入口是 [`switch-gpu --gpu`](docs/deployment/compose-postgres.md#switch-gpu)。`scripts/compose_gpu_selection.py` 在排空前把序号解析为 UUID，复用原物理锁和任务目录。新代的设备观察、文件映射、Web 准入与候选检查必须使用同一张卡，后续升级沿用当前选择。保留原安装和旧代的配置。修改后用 `tests/test_compose_gpu_selection.py` 验证占用、锁替换和跨卡记录，另在授权的空闲设备上验证完整切换和恢复。
 
-共享节点的前台等待在 `scripts/compose_gpu_availability.py`，已开放站点的空闲 GPU 恢复在 `scripts/compose_gpu_restart.py`。等待时释放安装锁，重新核对原选择、发布记录和完整容器 ID。只启动原容器一次，不碰其他进程、任务或预约。用 `tests/test_compose_gpu_restart.py` 和 PostgreSQL runner 下的 `tests/test_compose_gpu_restart_postgres.py` 分别核对同名替代、并发等待、初装空库、其他卡预约和 CPU 任务。真实启动和自检通过需分别确认。[在线恢复](docs/deployment/compose-postgres.md#idle-worker-restart)
+共享节点的前台等待在 `scripts/compose_gpu_availability.py`，已开放站点的空闲 GPU 恢复在 `scripts/compose_gpu_restart.py`。在线恢复等待时释放安装锁，重新核对原选择、发布记录和完整容器 ID。连续采样发现占用时只重计空闲时长，不能延长总期限。只启动原容器一次，不碰其他进程、任务或预约。用 `tests/test_compose_gpu_restart.py` 和 PostgreSQL runner 下的 `tests/test_compose_gpu_restart_postgres.py` 分别核对同名替代、并发等待、初装空库、其他卡预约和 CPU 任务。真实启动和自检通过需分别确认。[在线恢复](docs/deployment/compose-postgres.md#idle-worker-restart)
 
 ## 环境与验证
 
