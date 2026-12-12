@@ -97,32 +97,32 @@ G1 至 G71 是开发期间的检查编号。部分检查只需要 CPU、文件�
 - [G45 GPU worker 的发布代配置身份](acceptance-g45.md)
 - [G46 GPU 配置持久发布与进程中断恢复](acceptance-g46.md)
 - [G47 GPU worker 生命周期与协调器中断恢复](acceptance-g47.md)
-- [G48 GPU 发布就绪观察与冻结环境核对](acceptance-g48.md)
-- [G49 原库 GPU worker 恢复与中断续跑](acceptance-g49.md)
+- [G48 核对发布环境和 GPU 评测进程的就绪状态](acceptance-g48.md)
+- [G49 在原数据库上恢复 GPU 评测进程](acceptance-g49.md)
 
 ### 候选站点和数据库切换
 
 - [G50 GPU 候选队列检查与原任务清理](acceptance-g50.md)
 - [G51 GPU 原代停机与数据库冻结](acceptance-g51.md)
 - [G52 GPU 恢复后的独立候选验证轮次](acceptance-g52.md)
-- [G53 GPU 候选准备与原库恢复串接](acceptance-g53.md)
-- [G54 GPU 曝光决定与中断后的原库保留](acceptance-g54.md)
+- [G53 准备候选站点并从原库恢复](acceptance-g53.md)
+- [G54 开放 GPU 站点后如何保留新增数据](acceptance-g54.md)
 - [G55 GPU 配置退出与后续发布](acceptance-g55.md)
-- [G56 整站 GPU 发布编排与恢复方向](acceptance-g56.md)
+- [G56 整站发布中断后如何选择恢复方向](acceptance-g56.md)
 
 ### 数据库、Web 和旧站迁移
 
-- [G57 真实 PostgreSQL 权限、冻结与复制验证](acceptance-g57.md)
-- [G58 真实 Web 端口恢复与中断续跑](acceptance-g58.md)
+- [G57 PostgreSQL 权限、冻结与复制验证](acceptance-g57.md)
+- [G58 Web 端口恢复与中断续跑](acceptance-g58.md)
 - [G59 当前 CPU 发布制品与完整恢复演练](acceptance-g59.md)
-- [G60 历史 F 数据库结构到当前版本的迁移验证](acceptance-g60.md)
+- [G60 从题目反馈版（F）迁移数据库结构](acceptance-g60.md)
 - [G61 无头浏览器绘制环境与发布包复验](acceptance-g61.md)
 - [G62 完整应用双数据库回归](acceptance-g62.md)
 
 ### 本地练习工具与 Compose
 
 - [G63 本地 CUDA 无设备编译与恢复](acceptance-g63.md)
-- [G64 GPU 公开任务协议与真实 CPU 调用链](acceptance-g64.md)
+- [G64 GPU 公开任务协议与 CPU 调用链](acceptance-g64.md)
 - [G65 独立容器启动流程与无设备部署复验](acceptance-g65.md)
 - [G66 本地 GPU 内部生命周期与原状态恢复](acceptance-g66.md)
 - [G67 本地固定入口、管道与当前镜像检查](acceptance-g67.md)

@@ -16,7 +16,7 @@
 | 经典 Docker 四镜像 | `d5689ef0358c52d745c3c22ac9a5ac9d52ef43f88320833cb65531d92aed1b9c` |
 | containerd 四镜像 | `27b4e0fc5c9b8d6894b94fef5f45770733074c176446cdaf443ea3a4685d1eae` |
 
-两个包在对应引擎的独立 PostgreSQL 上各通过 10 项无设备 worker 检查。两个 CPU 站点各通过 140 项启动探针、4 组浏览器练习与检索流程及 7 组进阶功能检查，包含真实 Run、错解、正式提交、暂停与排空，辅导功能关闭。临时 CPU 数据库卷均已清理。
+两个包在对应引擎的独立 PostgreSQL 上各通过 10 项无设备 worker 检查。两个 CPU 站点各通过 140 项启动探针、4 组浏览器练习与检索流程及 7 组进阶功能检查，包含 Run、错解、正式提交、暂停与排空，辅导功能关闭。临时 CPU 数据库卷均已清理。
 
 在共享节点上，Slurm 报告零分配时仍多次观测到设备有其他账号的进程。常驻站点与独立候选站点分别用当前发布记录和初装容器完整 ID 重新启动了原 GPU worker。两次独立站点自检分别在通过 8 项和 1 项后遇到外部进程，均在接受用户任务前退出。
 
@@ -26,7 +26,7 @@
 
 12 月 13 日在常驻站点使用 `57e99c4`，以原升级记录、`--slurm-idle` 和 `--idle-for 90` 启动原 GPU 1 容器。约 14 分 20 秒后观察到全部 24 项检查通过。健康接口同时报告 CPU 和 GPU 评测可用，GPU 心跳正常，排队任务、运行中任务和设备预约均为零。Web、CPU worker、数据库与本地辅导的容器 ID 和启动时间均与原部署一致。此站点仍运行 `40a084b` 的经典四镜像包。
 
-### 候选包的真实 CUDA 提交
+### 候选包的 CUDA 提交
 
 独立回环站点用经典 Docker 候选包和 GPU 2 继续验收。原容器通过 24 项自检，同一次启动和同一环境下完成了 14 次评测。通过普通 API 运行的两道题结果如下。每题的最后一次正式提交紧接三份错解，用来检查评测能否恢复正常。[参考解与错解复验](deployment/gpu.md#cuda-content)
 
@@ -46,7 +46,7 @@
 
 指定当前序号时返回 `unchanged`。改选 GPU 1 后，命令从开始到恢复访问共用 18 分 33 秒，其中包含停站前的操作。维护期间验证了最终备份、独立数据库卷、原设备锁和新卡映射。GPU 1 完成 24 项自检。候选的 CPU、GPU 正误提交均分别得到 `accepted` 和 `wrong_answer` 并完成清理。
 
-原登录会话可读回换卡前的私有草稿、CPU 及 CUDA 成绩，新卡再次接受正式 CUDA 提交。换卡前后均经浏览器取得真实本地 AI 回复，核对跨账号权限并删除合成账号。新卷完成在线备份、断网恢复验证和加密往返核对，最终队列与设备预约均为空。此前的版本切换中断验收另见[站点升级](#compose-site-upgrade)。[换卡操作](deployment/compose-postgres.md#switch-gpu)
+原登录会话可读回换卡前的私有草稿、CPU 及 CUDA 成绩，新卡再次接受正式 CUDA 提交。换卡前后均经浏览器取得本地 AI 回复，核对跨账号权限并删除合成账号。新卷完成在线备份、断网恢复验证和加密往返核对，最终队列与设备预约均为空。此前的版本切换中断验收另见[站点升级](#compose-site-upgrade)。[换卡操作](deployment/compose-postgres.md#switch-gpu)
 
 <a id="current-package"></a>
 <a id="django-5220-package"></a>
@@ -74,7 +74,7 @@
 
 最后一次启动通过 24 项 GPU 自检。CPU 和 GPU 均经正式队列分别得到 `accepted` 和 `wrong_answer`。最后两份 CUDA 验收容器约在 3.18 秒和 3.39 秒启动，仍遵守原有的 5 秒启动窗口。此前一次失败的容器启动时只剩约 0.15 秒。时间差的根因尚未确认，这次通过不能保证后续每次启动都成功。
 
-开放后逐个确认 Web、CPU 和 GPU worker 中的 Django 为 5.2.20。用原登录会话读回私有草稿、原 CPU 和 CUDA 成绩，新提交的 CPU 正数求和与 CUDA 向量加法均通过。浏览器收到本地模型的实际回复，权限与正式成绩检查通过。删除合成账号后，待处理任务和物理预约均为零。新卷的在线备份通过断网副本恢复校验，另对加密归档解密核对了数据库、恢复配置、模型凭据和当前发布摘要。此次单卡结果适用于经典四镜像包。containerd 四镜像包已核对镜像版本和无设备预检，未在本轮重放硬件验收。
+开放后逐个确认 Web、CPU 和 GPU worker 中的 Django 为 5.2.20。用原登录会话读回私有草稿、原 CPU 和 CUDA 成绩，新提交的 CPU 正数求和与 CUDA 向量加法均通过。浏览器收到本地模型的实际回复，权限与正式成绩检查通过。删除合成账号后，待处理任务和物理预约均为零。新卷的在线备份通过断网副本恢复校验，另对加密归档解密核对了数据库、恢复配置、模型凭据和当前发布摘要。此次单卡结果适用于经典四镜像包。containerd 四镜像包已核对镜像版本和无设备预检，未在本次重放硬件验收。
 
 <a id="practice-count-package"></a>
 
@@ -175,7 +175,7 @@ containerd 站点在首次公开运行时另记录了一次平台故障。控制
 
 在经典 Docker 和 containerd 上，CPU 站点及启用单卡 CUDA 与本地 AI 的站点都经普通安装入口启动。在这四个独立站点，学员均能在共享知识点撤回后搜索并提交下游题目。中英文教程继续可读，同一份错解公开运行通过 2/2，正式提交通过 4/6 并判错，正确程序通过 6/6。重新发布知识点后，教程链接恢复，已读状态和原有三条私有记录均核对通过。
 
-四个站点的 CPU worker 各通过 140 项真实自检。两个单卡站点各通过 24 项 GPU 启动检查、两题共 14 份实际 CUDA 结果和真实本地 AI 提示。经典存储的 CPU 包也完成了从 2026 年 10 月题目反馈版的 HTTPS 升级。[升级记录](acceptance-f-current.md#shared-knowledge-upgrade)
+四个站点的 CPU worker 各通过 140 项真实自检。两个单卡站点各通过 24 项 GPU 启动检查、两题共 14 份实际 CUDA 结果和本地 AI 提示。经典存储的 CPU 包也完成了从 2026 年 10 月题目反馈版的 HTTPS 升级。[升级记录](acceptance-f-current.md#shared-knowledge-upgrade)
 
 <a id="unicode-editor-package"></a>
 
@@ -274,9 +274,9 @@ containerd 的首次启动命令成功后，验收脚本因同一 daemon 中多�
 | containerd | CPU | `2026-12-02-domain-evidence-cpu-oci-1` | `d14e2cc7aa830012eba89c5f99c55eb71b9479a07dc6cac13e7a970a8419301c` |
 | containerd | CPU 和单卡 CUDA | `2026-12-02-domain-evidence-four-image-oci-1` | `69dafb081a6973cc024f5cea2f93d0dbbc2c485d14d6b5a958f93cad585bbc38` |
 
-在 containerd 上用默认选包命令启动独立 PostgreSQL 与 CPU 评测器。合成账号通过普通提交入口完成梯形积分和向量点积两道题。在中文和英文界面，机器学习题库有 16 道，已通过筛选只列出点积；数值计算有 17 道，已通过筛选列出两题。各领域知识页列出的练习与题库一致，学习记录与辅导页也分别显示通过 1 道和 2 道。完成核对后已删除账号并清理测试容器、网络和卷。[领域统计规则](adr/009-learning-community.md)
+在 containerd 上用默认选包命令启动独立 PostgreSQL 与 CPU 评测器。合成账号通过普通提交入口完成梯形积分和向量点积两道题。在中文和英文界面，机器学习题库有 16 道，已通过筛选只列出点积。数值计算有 17 道，已通过筛选列出两题。各领域知识页列出的练习与题库一致，学习记录与辅导页也分别显示通过 1 道和 2 道。完成核对后已删除账号并清理测试容器、网络和卷。[领域统计规则](adr/009-learning-community.md)
 
-另在经典 Docker 的 GPU 0 和 containerd 的 GPU 1 上先后启动六服务站点。两次均由一键命令选择默认四镜像包，分别通过 140 项 CPU 启动检查和 24 项 CUDA 启动检查。每站的两道 CUDA 题合计得到 2 次正确公开运行、6 次正确正式提交和 6 次预期错解。两站均完成真实本地 AI 请求，并以独立账号重验两道 CPU 题的中英文领域记录。验收结束后排空站点，清理临时容器、卷和网络，释放自有设备锁，停止两套测试 daemon。原 8000 站点的三个容器 ID、镜像、启动时间和健康状态与本轮开始时相同。综合报告位于 `test-results/domain-evidence-2026-12-01/audit.json`。
+另在经典 Docker 的 GPU 0 和 containerd 的 GPU 1 上先后启动六服务站点。两次均由一键命令选择默认四镜像包，分别通过 140 项 CPU 启动检查和 24 项 CUDA 启动检查。每站的两道 CUDA 题合计得到 2 次正确公开运行、6 次正确正式提交和 6 次预期错解。两站均完成本地 AI 请求，并以独立账号重验两道 CPU 题的中英文领域记录。验收结束后排空站点，清理临时容器、卷和网络，释放自有设备锁，停止两套测试 daemon。原 8000 站点的三个容器 ID、镜像、启动时间和健康状态与检查开始时相同。综合报告位于 `test-results/domain-evidence-2026-12-01/audit.json`。
 
 经典 Docker 的 CPU 包已从实际运行的 10 月题目反馈版完成 HTTPS 升级。原库的 58 张表、550 条记录和 33 个序列通过比对。[旧站升级与清理](acceptance-f-current.md#domain-evidence-upgrade)
 
@@ -304,7 +304,7 @@ containerd 的首次启动命令成功后，验收脚本因同一 daemon 中多�
 
 GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `ProcessDisappeared`。读取设备清单中的 PID 目录时该目录已消失，进程归属未能确认。原数据库中有零提交、零预约，原设备进入隔离。重新确认设备空闲后，通过原安装启动同一 worker，六个容器 ID 和镜像保持一致。上表记录这次完整启动。原账号在恢复期间重新打开题面，未保存的输入在就绪后逐字保留。[原设备恢复操作](deployment/compose-postgres.md#gpu-worker-recovery)
 
-两套冻结 CPU 应用各通过 140 项启动检查和真实浏览器流程。两个 CPU 包从 10 月题目反馈版升级时各核对了 58 张表和 33 个序列，详情见[旧站升级记录](acceptance-f-current.md#submission-editor-upgrade)。测试期间，原 8000 站点的 CPU worker 在记录回执过期或不匹配后自动重启一次。三个原服务的容器 ID、镜像及最终健康状态一致。四包、两站、原始成绩与恢复的综合报告位于 `test-results/verified-editor-2026-12-01/audit.json`。
+两套冻结 CPU 应用各通过 140 项启动检查和浏览器流程。两个 CPU 包从 10 月题目反馈版升级时各核对了 58 张表和 33 个序列，详情见[旧站升级记录](acceptance-f-current.md#submission-editor-upgrade)。测试期间，原 8000 站点的 CPU worker 在记录回执过期或不匹配后自动重启一次。三个原服务的容器 ID、镜像及最终健康状态一致。四包、两站、原始成绩与恢复的综合报告位于 `test-results/verified-editor-2026-12-01/audit.json`。
 
 <a id="fresh-operator-install"></a>
 
@@ -335,7 +335,7 @@ GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `Pr
 
 经典存储的临时站点通过一键命令自动选包并启动六个服务。人工暂停验收前已发出的 8 个 CUDA 请求全部判完，末次矩阵提交保持正式通过。GPU 0 后来出现外部进程，空闲的 worker 检测到占用后退出。12 月 1 日重新确认独占，原容器通过全部 24 项启动检查，原库 9 条任务的状态、成绩和时间戳一致。用原账号读回 8 份成绩后，只发出其余 6 个请求，最终得到两次正确公开运行、六次正确正式提交和六次预期错解。
 
-矩阵实验第一份源码通过后，浏览器的结果页自动刷新与验收端跳转同时发生。保留第一份成绩，实际提交第二份内核后，两种实现各通过 6 个用例，批次中位数分别为 10.707 和 11.470 ms。私有比较、本地 AI 答复、站点排空、容器与卷清理和显卡锁释放均通过。两轮观测之间，原 8000 站点有一个服务记录了一次重启，三个服务的镜像和容器 ID 一致。本轮恢复前后再次核对，三个服务的启动时间及健康一致。综合核验在 `test-results/retained-classic-2026-12-01/audit.json`。[恢复流程](deployment/compose-postgres.md#gpu-worker-recovery) · [两种 CPU 包的旧站升级](acceptance-f-current.md#readiness-upgrade)
+矩阵实验第一份源码通过后，浏览器的结果页自动刷新与验收端跳转同时发生。保留第一份成绩，实际提交第二份内核后，两种实现各通过 6 个用例，批次中位数分别为 10.707 和 11.470 ms。私有比较、本地 AI 答复、站点排空、容器与卷清理和显卡锁释放均通过。两轮观测之间，原 8000 站点有一个服务记录了一次重启，三个服务的镜像和容器 ID 一致。本次恢复前后再次核对，三个服务的启动时间及健康一致。综合核验在 `test-results/retained-classic-2026-12-01/audit.json`。[恢复流程](deployment/compose-postgres.md#gpu-worker-recovery) · [两种 CPU 包的旧站升级](acceptance-f-current.md#readiness-upgrade)
 
 <a id="task-cleanup-package"></a>
 
@@ -350,7 +350,7 @@ GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `Pr
 | containerd | CPU | `2026-11-30-task-cleanup-cpu-oci-1` | `b547de54fef8013ccba20963027c7317f60b959db9d02fb6e006573fc4205afb` |
 | containerd | CPU 和单卡 CUDA | `2026-11-30-task-cleanup-four-image-oci-1` | `7950e5051419c635de6408ab14a823cdde0b5ae82b8b93bd6fba47192d5efbe9` |
 
-在经典 Docker 上，使用 `start_compose.py --gpu … --ai` 和上表的四镜像包一次启动了 PostgreSQL、Web、CPU worker、GPU worker、初始化服务和本地 tutor。GPU 0 完成 24 项启动检查。向量与矩阵两题完成 2 次正确公开 Run、6 次正确 Submit 和 6 次错解 Submit，匿名读取私有结果返回 401，其他账号读取返回 404。学习者另行提交的直接累加与分块矩阵乘法各通过 6 个用例，批次中位数分别为 11.320 和 11.031 ms。真实 CPU 提交、本地模型答复及排空后回收站点资源均通过。
+在经典 Docker 上，使用 `start_compose.py --gpu … --ai` 和上表的四镜像包一次启动了 PostgreSQL、Web、CPU worker、GPU worker、初始化服务和本地 tutor。GPU 0 完成 24 项启动检查。向量与矩阵两题完成 2 次正确公开 Run、6 次正确 Submit 和 6 次错解 Submit，匿名读取私有结果返回 401，其他账号读取返回 404。学习者另行提交的直接累加与分块矩阵乘法各通过 6 个用例，批次中位数分别为 11.320 和 11.031 ms。CPU 提交、本地模型答复及排空后回收站点资源均通过。
 
 在 Docker 29 containerd 上，公开发布命令激活 GPU 1 并恢复原 worker，两次均完成 24 项检查。切回 CPU 后，两个账号的原有数据和成绩保留，新 CPU 提交判定正确。两种存储还各自通过 140 项 WASI 启动检查、10 项无设备预检和从 10 月 24 日题目反馈版升级的独立演练。原 8000 站点的三个服务经前后核对一致。原始结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/promotion-proof.json` 及同目录各项报告。[单卡恢复实测](acceptance-gpu-site.md#containerd-recovery) · [旧站升级](acceptance-f-current.md#task-cleanup-upgrade)
 
@@ -367,17 +367,17 @@ GPU 0 初次通过 23 项检查后，在最后的服务时限检查中遇到 `Pr
 | containerd | CPU | `2026-11-29-cuda-optimization-cpu-oci-1` | `f5b6bb0b67ec5b159e4811c0169b8b63bbc2ee54552c791c9324a0c983701068` |
 | containerd | CPU 和单卡 CUDA | `2026-11-29-cuda-optimization-four-image-oci-1` | `fe9352d36d4af643b6dd0c97e892e71aa56d1e0670a4cd4124b14efc10f5b7bd` |
 
-两个镜像存储均通过四角色完整导入、10 项无设备 GPU worker 检查、140 项真实 WASI 启动检查、浏览器做题，以及从 10 月 24 日题目反馈版到该 CPU 版本的 HTTPS 升级。[两个存储的升级记录](acceptance-f-current.md#cuda-optimization-upgrade)
+两个镜像存储均通过四角色完整导入、10 项无设备 GPU worker 检查、140 项 WASI 启动检查、浏览器做题，以及从 10 月 24 日题目反馈版到该 CPU 版本的 HTTPS 升级。[两个存储的升级记录](acceptance-f-current.md#cuda-optimization-upgrade)
 
-在经典存储的 GPU 1 站点，一次矩阵错解在执行源码前遇到平台故障。原 worker 重启后通过 24 项检查并释放预约，原提交保留 `internal_error`。恢复后，向量和矩阵两题的 14 份正式 API 验收响应包括 2 次正确公开 Run、6 次正确 Submit 和 6 次错误 Submit。匿名与其他账号读取私有成绩分别得到 401 和 404。浏览器从教程进入原题，提交直接累加和 16 × 16 分块实现，两次均通过 6 个测试；同一环境下批次中位数分别为 13.340 和 11.941 ms。该样本只能用于这一对提交的比较。[做题方法](cuda-contract.md#matrix-optimization) · [原失败与清理修复](deployment/gpu.md#container-journal)
+在经典存储的 GPU 1 站点，一次矩阵错解在执行源码前遇到平台故障。原 worker 重启后通过 24 项检查并释放预约，原提交保留 `internal_error`。恢复后，向量和矩阵两题的 14 份正式 API 验收响应包括 2 次正确公开 Run、6 次正确 Submit 和 6 次错误 Submit。匿名与其他账号读取私有成绩分别得到 401 和 404。浏览器从教程进入原题，提交直接累加和 16 × 16 分块实现，两次均通过 6 个测试。同一环境下批次中位数分别为 13.340 和 11.941 ms。该样本只能用于这一对提交的比较。[做题方法](cuda-contract.md#matrix-optimization) · [原失败与清理修复](deployment/gpu.md#container-journal)
 
-同一站点还通过真实 NumPy、本地 AI、双语浏览器及停用评测后的准入检查。恢复的备份含 2 个账号、7 份草稿和 27 条提交，包括最初矩阵尝试的四条记录。临时站点容器与卷已清理，原 8000 站点的三个服务身份、启动及健康与验收前一致。记录位于 `test-results/cuda-optimization-2026-11-29/resume1/` 和该目录上层的 `audit.json`。
+同一站点还通过 NumPy、本地 AI、双语浏览器及停用评测后的准入检查。恢复的备份含 2 个账号、7 份草稿和 27 条提交，包括最初矩阵尝试的四条记录。临时站点容器与卷已清理，原 8000 站点的三个服务身份、启动及健康与验收前一致。记录位于 `test-results/cuda-optimization-2026-11-29/resume1/` 和该目录上层的 `audit.json`。
 
-Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 12 项内容检查与首次跨账号正确提交通过，第二个账号的向量 Submit 在源码执行前返回 `internal_error`。正常启动原 worker 后，24 项启动检查通过并释放原预约。验收逐条复核之前的 13 份成绩，按正常入口单独重试了这一份向量程序。两种矩阵实现在同一评测环境下均通过 6 项测试，批次中位数分别为 58.847 和 10.927 ms。实际模型请求、NumPy、CPU/GPU 离线准入与独立备份恢复通过；备份保留 2 个账号、7 份草稿、24 条提交及原平台错误。原 8000 服务身份与健康核对通过，临时站点资源已清理。原始故障、各次续验和最后审计均保存在 `test-results/containerd-release-2026-11-29/`。
+Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 12 项内容检查与首次跨账号正确提交通过，第二个账号的向量 Submit 在源码执行前返回 `internal_error`。正常启动原 worker 后，24 项启动检查通过并释放原预约。验收逐条复核之前的 13 份成绩，按正常入口单独重试了这一份向量程序。两种矩阵实现在同一评测环境下均通过 6 项测试，批次中位数分别为 58.847 和 10.927 ms。实际模型请求、NumPy、CPU/GPU 离线准入与独立备份恢复通过。备份保留 2 个账号、7 份草稿、24 条提交及原平台错误。原 8000 服务身份与健康核对通过，临时站点资源已清理。原始故障、各次续验和最后审计均保存在 `test-results/containerd-release-2026-11-29/`。
 
 在另一套空白 Docker 29 containerd 上，用 `scripts/start_compose.py` 首次启动 CPU 站点，实际提交正确程序并读回终态。再次执行相同命令后，Web、CPU worker、PostgreSQL 的完整容器 ID 和启动时间一致，两份私有成绩逐行比对一致，跨账号读取返回 404。最初的验收客户端误在只返回状态和 verdict 的接口读取 ID，随后在原站点按已记录的提交 ID 完成核对。结果在 `test-results/gpu-repeat-cleanup-release-2026-11-30/one-command-native/closure.json`。
 
-带本地 AI 的一键启动在经典 Docker 上实际编译了固定的 llama.cpp。首次构建未取到终端代理，下载模型时报网络不可达。修复后，同一安装通过构建代理下载并校验了模型和许可证。Web 自动端口随后遇到共用主机上的其他服务；重试按原五个容器成功启动，原私有文件一致。浏览器通过显式输入预览、真实模型推理、正式成绩保留与删除测试账号。构建代理值未出现在存储的 Compose 模型、容器环境和最终镜像历史中。该次现场记录为 `test-results/gpu-repeat-cleanup-release-2026-11-30/local-tutor-build-finish/result.json`。
+带本地 AI 的一键启动在经典 Docker 上实际编译了固定的 llama.cpp。首次构建未取到终端代理，下载模型时报网络不可达。修复后，同一安装通过构建代理下载并校验了模型和许可证。Web 自动端口随后遇到共用主机上的其他服务。重试按原五个容器成功启动，原私有文件一致。浏览器通过显式输入预览、真实模型推理、正式成绩保留与删除测试账号。构建代理值未出现在存储的 Compose 模型、容器环境和最终镜像历史中。该次现场记录为 `test-results/gpu-repeat-cleanup-release-2026-11-30/local-tutor-build-finish/result.json`。
 
 在同一主机并行运行多个 rootless daemon 时，旧动态端口映射先后与正在监听的 32768–32770 冲突。两套原安装分别在 32771、32772 继续运行，容器 ID 和数据库保持一致。随后的新站在首次准备时向宿主分配端口，Web 实际发布在 56677，PostgreSQL 在 35661。原地址可读取真实评测健康和题面，第二次启动保留两个端口及原容器。77 项组件与真实套接字测试还检查了准备期间的端口占用、显式端口和旧零值安装。原始记录在 `test-results/gpu-repeat-cleanup-release-2026-11-30/automatic-host-ports/result.json`。
 
@@ -403,7 +403,7 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 
 ## 单卡整站的保留数据重建
 
-新站点 `c8bcf5c0bb8e4051b3e56041824bc78a` 使用 11 月 16 日的同一四镜像包、控制器 `9c1668c` 和预先核验全部镜像层的本地 CPU tutor。GPU 0 的首个 worker `5938a19152fa` 完成 24 阶段。七类 CPU 正式正确解、一个错解及公开 Run 按预期完成。两道 CUDA 题与跨账号检查合计八个 accepted、六个 wrong_answer，匿名和跨账号访问私有成绩分别返回 401、404。真实本地 AI 浏览器检查也通过。
+新站点 `c8bcf5c0bb8e4051b3e56041824bc78a` 使用 11 月 16 日的同一四镜像包、控制器 `9c1668c` 和预先核验全部镜像层的本地 CPU tutor。GPU 0 的首个 worker `5938a19152fa` 完成 24 阶段。七类 CPU 正式正确解、一个错解及公开 Run 按预期完成。两道 CUDA 题与跨账号检查合计八个 accepted、六个 wrong_answer，匿名和跨账号访问私有成绩分别返回 401、404。本地 AI 浏览器检查也通过。
 
 保留原卷执行 `down` 和 `up` 后，新 worker `47d47f37c1ec` 再次完成 24 阶段。原会话无需重新登录即可读取私有草稿，下架练习继续保持下架。两个时点之间 55 张业务表的 575 条记录摘要相同，33 个序列未回退。原账号的 CPU Submit `3200f8f2-933c-4e9c-9648-fcd3895bf529` 和 GPU Submit `a44c22ad-7af5-43ae-b95b-524242e771b8` 均获 accepted。
 
@@ -420,13 +420,13 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 | CPU | `var/releases/2026-11-29-complete-catalog-cpu-1` | `eebb6878a7b8c2a74a27b6bc634dd08a95de103d11e2b3557a57ee0660c0299d` |
 | 四镜像 | `var/releases/2026-11-29-complete-catalog-four-image-1` | `60a1fa334095f3c0d7d8aea19791bbf06e0bee2f07f292f0d9bceb7b0838f8cb` |
 
-四镜像已通过完整导入与十项无设备预检。包内 CPU worker 通过 140 项真实 WASI 探针，浏览器完成双语目录、英文正式提交、项目、检索和本地练习工具流程。由 10 月 24 日题目反馈版升级到此 CPU 包的临时 HTTPS 站点保留了原会话、私有数据与真实成绩。[升级记录](acceptance-f-current.md#complete-catalog-upgrade)
+四镜像已通过完整导入与十项无设备预检。包内 CPU worker 通过 140 项 WASI 探针，浏览器完成双语目录、英文正式提交、项目、检索和本地练习工具流程。由 10 月 24 日题目反馈版升级到此 CPU 包的临时 HTTPS 站点保留了原会话、私有数据与真实成绩。[升级记录](acceptance-f-current.md#complete-catalog-upgrade)
 
-在经完整进程清单与 NVML 核对后选定的物理 GPU 1 上，全功能 Compose 站点完成 24 个 GPU 启动阶段。向量加法及矩阵乘法产生 14 份终态响应，两次公开 Run 和六次正式 Submit 获接受，六次正式错解得到 wrong_answer。匿名和跨账号查询私有成绩分别返回 401 和 404。两种语言的浏览器、真实 NumPy 提交、本地模型请求和停止两类 worker 后的准入关闭通过。
+在经完整进程清单与 NVML 核对后选定的物理 GPU 1 上，全功能 Compose 站点完成 24 个 GPU 启动阶段。向量加法及矩阵乘法产生 14 份终态响应，两次公开 Run 和六次正式 Submit 获接受，六次正式错解得到 wrong_answer。匿名和跨账号查询私有成绩分别返回 401 和 404。两种语言的浏览器、NumPy 提交、本地模型请求和停止两类 worker 后的准入关闭通过。
 
 物理备份与同次生成的私有恢复文件被复制到另一套独立 Docker。来源 daemon 停止后，新的恢复卷重新打开，核对了 2 个用户、7 份草稿和 23 份提交。其中全部 14 份 CUDA 结果的任务、源码摘要、评测环境和 verdict 均与原响应相符，物理预约为零，默认英文内容仍有 61 个节点和 29 道题。恢复端未映射显卡，两套 Docker 位于同一物理主机。通过冻结应用的 Web 数据库角色重建 14 份本人可见的结果，题目版本、正式成绩标记和性能字段逐份与原来需要认证的 API 响应一致。
 
-原 8000 站点的三个容器和镜像 ID 一致，Web 和辅导服务的启动时间未变。CPU worker 的重启次数从 9 增到 10，21:19（北京时间）记录到 WASI 凭证过期或不匹配的诊断，复查时已正常提供评测。最初要求三个启动时间均相同的检查报告了这一差异，原始结果已保留。验收证据保存在 `test-results/complete-catalog-release-2026-11-29/`，操作见[完整站点启动](deployment/compose-postgres.md#full-site)和[异地恢复](deployment/compose-postgres.md#portable-recovery)。
+原 8000 站点的三个容器和镜像 ID 一致，Web 和辅导服务的启动时间未变。CPU worker 的重启次数从 9 增到 10，21:19（北京时间）记录到 WASI 凭证过期或不匹配的诊断，复查时已正常提供评测。最初要求三个启动时间均相同的检查报告了这一差异，原始结果已保留。验收记录保存在 `test-results/complete-catalog-release-2026-11-29/`，操作见[完整站点启动](deployment/compose-postgres.md#full-site)和[异地恢复](deployment/compose-postgres.md#portable-recovery)。
 
 <a id="worker-observation-package"></a>
 
@@ -439,11 +439,11 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 | CPU | `var/releases/2026-11-29-worker-observation-cpu-1` | `074b25c5b40951d9a03f2cc9cff445fdf242e87be89588633d619fe7e9dc005a` |
 | 四镜像 | `var/releases/2026-11-29-worker-observation-four-image-1` | `71e4fcacea9ec6ed002514724dd132d6300d0fbac8d248ffc182028d096e8ed3` |
 
-在独立数据库和真实 WASI worker 上，向未来偏移一小时的 CPU 心跳使评测返回 503，提交数保持为零。使用原 worker 发布新心跳并恢复原暂停后，普通题正确与错误 Submit、NumPy 正确 Submit 均得到预期结果。监控命令已在受限 Web 数据库角色的 PostgreSQL 只读会话运行。十万条合成历史的本机样本中，预热之后连续 20 次采集的中位耗时为 23.4 ms，p95 为 25.7 ms。[指标定义](deployment/operations.md#judge-metrics)。
+在独立数据库和 WASI worker 上，向未来偏移一小时的 CPU 心跳使评测返回 503，提交数保持为零。使用原 worker 发布新心跳并恢复原暂停后，普通题正确与错误 Submit、NumPy 正确 Submit 均得到预期结果。监控命令已在受限 Web 数据库角色的 PostgreSQL 只读会话运行。十万条合成历史的本机样本中，预热之后连续 20 次采集的中位耗时为 23.4 ms，p95 为 25.7 ms。[指标定义](deployment/operations.md#judge-metrics)。
 
 四镜像已完成归档核验、导入和十项无设备预检。首次预检所用的新 daemon 尚无固定 PostgreSQL 镜像，创建测试数据库时停止，自有资源已回收。向原 daemon 拉取仓库锁定的镜像后，同一发布包的预检通过。同一四镜像随后在物理 GPU 1（RTX 3090）通过真实验收，结果见下节。
 
-从该归档启动独立 Web、CPU worker 和 PostgreSQL 后，140 项真实 WASI 启动检查、公开 Run、正式错解与正确解、浏览器学习流程均通过。Web 容器以只读数据库会话执行监控命令，在排空暂停、恢复和删除合成账号后分别读到 1、2、0 项已完成 CPU 任务。测试使用的数据库卷已清理。
+从该归档启动独立 Web、CPU worker 和 PostgreSQL 后，140 项 WASI 启动检查、公开 Run、正式错解与正确解、浏览器学习流程均通过。Web 容器以只读数据库会话执行监控命令，在排空暂停、恢复和删除合成账号后分别读到 1、2、0 项已完成 CPU 任务。测试使用的数据库卷已清理。
 
 另用 CPU 包按[首次准备](deployment/compose-postgres.md#首次准备)创建新 PostgreSQL Compose 站点，从生成的 `compose.sh` 启动。监控命令先读到空队列中的零份成绩，两个正式提交分别得到通过和答案错误。排空后读取到两份成绩、零项平台故障，暂停时提交返回 503。恢复后删除合成账号，成绩数回到零。自有项目容器及卷已清理，独立 daemon 已停止。[原 F 到此 CPU 包的 HTTPS 升级](acceptance-f-current.md#worker-observation-upgrade)。
 
@@ -453,7 +453,7 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 
 持宿主设备锁，在两次完整 NVIDIA 进程清单之间核对 NVML 的计算、图形和 MPS 上下文后，选中空闲的 GPU 1。原来绑定 GPU 0 的站点继续使用其原数据库和资源。GPU 1 新站点以 `1333890` 四镜像包启动，在约 14 分 19 秒后完成 24 个 GPU 启动阶段。CPU worker 完成 140 项 WASI 检查，随后九项 CPU 任务得到预期结果。
 
-通过普通 API 验收向量加法和矩阵乘法。14 份独立终态响应包含两次获接受的公开 Run、六次获接受的正式 Submit 和六次被判错的正式 Submit，全部可追溯到同一真实评测环境。匿名读取和跨账号读取私有成绩分别返回 401、404。中英检索、真实 NumPy 浏览器练习和本地 AI 辅导也通过。物理备份在独立 PostgreSQL 副本重开，核对了 2 个用户、7 份草稿和 23 份提交。
+通过普通 API 验收向量加法和矩阵乘法。14 份独立终态响应包含两次获接受的公开 Run、六次获接受的正式 Submit 和六次被判错的正式 Submit，全部可追溯到同一真实评测环境。匿名读取和跨账号读取私有成绩分别返回 401、404。中英检索、NumPy 浏览器练习和本地 AI 辅导也通过。物理备份在独立 PostgreSQL 副本重开，核对了 2 个用户、7 份草稿和 23 份提交。
 
 分别停止 CPU 和 GPU worker 后，相应提交被拒绝，CUDA Submit 返回 503。验收站点的容器、网络和卷已清理，GPU 1 完整进程清单为空，专属测试 daemon 已停止。原 8000 站点三个服务的容器、镜像、启动时间和重启次数一致。逐项响应与复核保存在 `test-results/any-gpu-2026-11-29/`。
 
@@ -465,9 +465,9 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 
 使用[异地恢复命令](deployment/compose-postgres.md#portable-recovery)，两份备份分别通过集群身份、36 项迁移、角色权限和同版本完整数据核对。最终备份的 59 张业务表、607 行和 33 个序列与来源冻结时相同。错误的恢复文件摘要、备份摘要、集群身份和冻结数据摘要均被拒绝，失败操作使用的容器和卷已清理。
 
-在恢复出的最终卷上，经内部网络启动原版本 Web 和 CPU worker。140 项真实 WASI 检查完成后，原会话能读原草稿和成绩，匿名访问受到限制，已删除账号仍缺席。随后修改草稿，并通过正常 HTTP 入口得到新的正式 accepted。接收端的容器、数据卷和测试 daemon 已清理。
+在恢复出的最终卷上，经内部网络启动原版本 Web 和 CPU worker。140 项 WASI 检查完成后，原会话能读原草稿和成绩，匿名访问受到限制，已删除账号仍缺席。随后修改草稿，并通过正常 HTTP 入口得到新的正式 accepted。接收端的容器、数据卷和测试 daemon 已清理。
 
-恢复原测试目录后，既有的 `stage --state` 入口也完成了真实副本迁移。为模拟来源故障，演练曾从维护命令之外重启原 PostgreSQL 容器。原站点的 `recover` 按启动身份检查拒绝开放；冻结库与原完整数据摘要一致，接收端的新增写入仅在副本中。来源合成站点经逐个身份核实后退役。两端的证据位于 `test-results/portable-compose-2026-11-29/`。生产路由接替和异机常驻服务仍待现场验收。
+恢复原测试目录后，既有的 `stage --state` 入口也完成了真实副本迁移。为模拟来源故障，演练曾从维护命令之外重启原 PostgreSQL 容器。原站点的 `recover` 按启动身份检查拒绝开放。冻结库与原完整数据摘要一致，接收端的新增写入仅在副本中。来源合成站点经逐个身份核实后退役。两端的证据位于 `test-results/portable-compose-2026-11-29/`。生产路由接替和异机常驻服务仍待现场验收。
 
 <a id="discovery-package"></a>
 
@@ -480,7 +480,7 @@ Docker 29 containerd 的格式 4 也已在 GPU 1 完成整站验收。两题的 
 | CPU | `var/releases/2026-11-29-discovery-cpu-1/` | `8b87f7e218ed6b6e3ea193815e5bfed6dc897dfeb865cc59a32e08df4e65af53` |
 | 四镜像 | `var/releases/2026-11-29-discovery-four-image-1/` | `a9a31c50c926708a8f832c6f6fbdc0488da734dd9c6a6b99caa5a316416b1314` |
 
-从归档启动独立 PostgreSQL、Web 和 CPU worker 后，140 项 WASI 启动检查、真实提交与排空恢复通过。中文和英文访客在 320 和 1440 像素宽度下用键盘检索、按领域与类型筛选、翻页并直接打开教程；题库切换语言后保留精确标签和关键词。浏览器关闭 JavaScript 运行了这四组流程。独立 Caddy HTTPS 站点也通过同样的检索旅程及真实 NumPy 正误提交。8 个并发客户端各轮访问 120 次，空闲与评测运行期间的浏览 p95 分别为 0.1998、0.2211 秒。[原 F 应用升级](acceptance-f-current.md#discovery-upgrade)。
+从归档启动独立 PostgreSQL、Web 和 CPU worker 后，140 项 WASI 启动检查、真实提交与排空恢复通过。中文和英文访客在 320 和 1440 像素宽度下用键盘检索、按领域与类型筛选、翻页并直接打开教程。题库切换语言后保留精确标签和关键词。浏览器关闭 JavaScript 运行了这四组流程。独立 Caddy HTTPS 站点也通过同样的检索旅程及 NumPy 正误提交。8 个并发客户端各轮访问 120 次，空闲与评测运行期间的浏览 p95 分别为 0.1998、0.2211 秒。[原 F 应用升级](acceptance-f-current.md#discovery-upgrade)。
 
 同一四镜像在独立 PostgreSQL、CPU、GPU 和本地 AI 站点完成 140 项 CPU 与 24 项 GPU 启动检查。九项普通 CPU 任务得到预期结果。正式 CUDA API 验收开始前，设备完整进程表出现其他 Slurm 作业，GPU worker 隔离退出。暂停时已有 9 项提交、0 项未完成、0 个物理预约。该站点的中英文检索、NumPy 公开 Run 与正式正误提交、真实 CPU 辅导均已通过。8 并发的 120 次组合检索 p95 为 0.2768 秒。[共享节点分配](deployment/compose-postgres.md#slurm-gpu)
 
@@ -522,7 +522,7 @@ CPU 和 GPU worker 停止后，对应提交均返回 503。临时验收脚本在
 
 两包的 Web、CPU worker、WASI 和完整源码身份相同。与上一对制品相比，GPU 执行、任务与控制器契约一致，GPU worker 契约和镜像发生变化。制品构建、两次导入、十项无设备 worker 预检及 452.264 秒的完整 CPU 应用检查通过。
 
-在常用 rootless socket 另建的 CPU 临时安装成功初始化 56 个知识节点、7 条路径和 28 道题，883 个 Django 源文件逐一匹配发行记录，两道 CUDA 题摘要正确且 GPU 设备表为空。该 socket 的十项无设备预检也通过。首次报告误用了旧提交简称；独立审计由原安装、冻结清单和实际 Compose 模型确认使用的新 Web 镜像为 `sha256:feeda5c0b677f9ce62867d85d6e2ebbc0d556e824f7fd4bed99b373d8c3c09e9`。记录在 `test-results/compose-resume-2026-11-29/catalog-performance-releases/` 和 `shared-performance-release/result-identity-audit.json`。
+在常用 rootless socket 另建的 CPU 临时安装成功初始化 56 个知识节点、7 条路径和 28 道题，883 个 Django 源文件逐一匹配发行记录，两道 CUDA 题摘要正确且 GPU 设备表为空。该 socket 的十项无设备预检也通过。首次报告误用了旧提交简称。独立审计由原安装、冻结清单和实际 Compose 模型确认使用的新 Web 镜像为 `sha256:feeda5c0b677f9ce62867d85d6e2ebbc0d556e824f7fd4bed99b373d8c3c09e9`。记录在 `test-results/compose-resume-2026-11-29/catalog-performance-releases/` 和 `shared-performance-release/result-identity-audit.json`。
 
 在独立、健康的 rootless 镜像存储上，GPU 0 首轮 worker `ac986037483a` 和原卷重建后的 `4bd4289f81bc` 各自完成全部 24 项检查，分别约 14 分 5 秒和 14 分 4 秒。七类 CPU 题型、公开 Run、正式错解、两道 CUDA 题的 14 个正常 API 请求及实际本地 AI 浏览器流程通过。两次公开 Run 和六次正确 Submit 已接受，六次错误 Submit 被判错。匿名及跨账号读取私有结果分别返回 401、404。
 
@@ -546,9 +546,9 @@ CPU 和 GPU worker 停止后，对应提交均返回 503。临时验收脚本在
 
 第一次 SIGKILL 发生在候选自检期间。重试保留同一 GPU worker 完整 ID 与启动时间。第二次发生在新站点已开放、原测试账号实际删除、升级命令尚未确认完成时。公开 `recover` 继续选定的新卷，实际数据库中该账号仍不存在，CPU 和 GPU 均可用。使用独立测试账号从页面预览并确认发送后，原本地辅导镜像返回了非空回答，正式提交数为零。两代共 12 个临时服务容器及 3 个卷按身份核对后移除，最终物理备份保留，释放设备锁前完整 GPU 进程清单为空。
 
-CPU 故障站点运行了包含故意失败 DDL 的冻结目标包。迁移失败时原站点保持冻结，`recover` 重新开放原版本。原浏览器会话读到此前记录的草稿，并在原地址获得新 accepted。实现中另一次曝光时遇到 Docker 为共享网络的辅导容器继承 Web 主机名，经断网容器实测后，恢复逐项核对原 Web 完整 ID 和主机名，继续同一目标卷。私有验收文件位于 `test-results/compose-upgrade-2026-11-29/`。
+CPU 故障站点运行了包含故意失败 DDL 的冻结目标包。迁移失败时原站点保持冻结，`recover` 重新开放原版本。原浏览器会话读到此前记录的草稿，并在原地址获得新 accepted。实现中另一次开放站点时遇到 Docker 为共享网络的辅导容器继承 Web 主机名，经断网容器实测后，恢复逐项核对原 Web 完整 ID 和主机名，继续同一目标卷。私有验收文件位于 `test-results/compose-upgrade-2026-11-29/`。
 
-升级后的 CPU 站点可用目标包再次准备，也可用同一组 `apply` 参数读取原完成结果。普通备份入口成功导出并独立打开数据库，实际新增索引有效，迁移记录为 36 项。按手册暂停后保卷重建，4 个服务均换为新容器，原端口和集群身份保留。错误 token 被拒绝，正确 token 等待新 CPU worker 的实际启动约 150 秒后开放，原会话读写草稿并获新 accepted。一次额外的快速启停曾在上一 worker 的心跳仍有效时接收任务；观察脚本过早结束，随后核对同一任务确已通过。集中手册现使用 `upgrade_compose.py resume` 检查本次启动。Compose、候选身份、配置和就绪的 176 项定向测试通过。
+升级后的 CPU 站点可用目标包再次准备，也可用同一组 `apply` 参数读取原完成结果。普通备份入口成功导出并独立打开数据库，实际新增索引有效，迁移记录为 36 项。按手册暂停后保卷重建，4 个服务均换为新容器，原端口和集群身份保留。错误 token 被拒绝，正确 token 等待新 CPU worker 的实际启动约 150 秒后开放，原会话读写草稿并获新 accepted。一次额外的快速启停曾在上一 worker 的心跳仍有效时接收任务。观察脚本过早结束，随后核对同一任务确已通过。集中手册现使用 `upgrade_compose.py resume` 检查本次启动。Compose、候选身份、配置和就绪的 176 项定向测试通过。
 
 <a id="upgrade-copy"></a>
 
@@ -573,9 +573,9 @@ CPU 故障站点运行了包含故意失败 DDL 的冻结目标包。迁移失�
 
 在独占的 RTX 3090 上以独立 PostgreSQL、固定回环端口、CPU/GPU worker 和本地 CPU tutor 启动新站点。原 bootstrap 自动发布 56 个知识节点、7 条路径和 28 道题，已核对两道 CUDA 题的版本摘要。七类 CPU 题型的正式正确解、一个错解和一个公开 Run 按预期完成。两道 CUDA 题分别经公开验收 CLI 测试，再交换两个账号各做一次正确 Submit。合计 2 个公开 Run 和 6 个正确 Submit 获 accepted，6 个错解 Submit 获 wrong_answer。匿名和跨账号私有成绩查询分别返回 401、404。本地模型的实际浏览器请求、账号导出与删除均通过。
 
-从原 Web 角色排空评测后，同版本保留卷重建。首轮 worker `e74f7f3682b3` 和新 worker `b77447dbebc7` 各自完成 24 个阶段，启动到观察就绪分别约 13 分 50 秒和 14 分 4 秒。重启期间对外准入保持暂停；两个 worker 均有新鲜状态后，原 UUID 成功恢复准入。两次快照的 55 张业务表、575 条记录一致，33 个序列未回退；原会话、私有草稿及已下架题目均保留。重建后的普通 CPU 提交 `6f5c355f-beed-4b9d-a622-1d70bf1f1ad8` 和 CUDA 提交 `7442b73f-4025-40da-b1ed-720672ced3f3` 均获 accepted。
+从原 Web 角色排空评测后，同版本保留卷重建。首轮 worker `e74f7f3682b3` 和新 worker `b77447dbebc7` 各自完成 24 个阶段，启动到观察就绪分别约 13 分 50 秒和 14 分 4 秒。重启期间对外准入保持暂停。两个 worker 均有新鲜状态后，原 UUID 成功恢复准入。两次快照的 55 张业务表、575 条记录一致，33 个序列未回退。原会话、私有草稿及已下架题目均保留。重建后的普通 CPU 提交 `6f5c355f-beed-4b9d-a622-1d70bf1f1ad8` 和 CUDA 提交 `7442b73f-4025-40da-b1ed-720672ced3f3` 均获 accepted。
 
-两类 worker 分别停止后，对应 Submit 均返回 503。独立审计核对 15 份 GPU 终态响应、零活动任务记录和预约、GPU 0 的空清单及容器/网络/卷清理；本轮开始时的三个原服务仍为原实例且健康。记录在 `test-results/compose-resume-2026-11-29/default-catalog-releases/`、`catalog-site/` 和 `catalog-site-final-audit.json`。[同版本维护步骤](deployment/compose-postgres.md#maintenance)。
+两类 worker 分别停止后，对应 Submit 均返回 503。独立审计核对 15 份 GPU 终态响应、零活动任务记录和预约、GPU 0 的空清单及容器/网络/卷清理。检查开始时的三个原服务仍为原实例且健康。记录在 `test-results/compose-resume-2026-11-29/default-catalog-releases/`、`catalog-site/` 和 `catalog-site-final-audit.json`。[同版本维护步骤](deployment/compose-postgres.md#maintenance)。
 
 <a id="physical-backup"></a>
 
@@ -595,7 +595,7 @@ CPU 故障站点运行了包含故意失败 DDL 的冻结目标包。迁移失�
 
 ## 组件与制品
 
-独立应用入口、初始化阶段、数据库最小权限和原宿主安装标记已实现。27 项真实 PostgreSQL 检查覆盖迁移、四步初始化响应丢失、两处实际子进程 SIGKILL、授权确认丢失时保留连接/新写入，以及原数据库或 PostgreSQL 元数据丢失后的拒绝重建。46 项文件与配置检查通过，原文件锁、目录 inode、角色凭据和 SQLite 入口保持原范围。
+独立应用入口、初始化阶段、数据库最小权限和原宿主安装标记已实现。27 项 PostgreSQL 检查覆盖迁移、四步初始化响应丢失、两处实际子进程 SIGKILL、授权确认丢失时保留连接/新写入，以及原数据库或 PostgreSQL 元数据丢失后的拒绝重建。46 项文件与配置检查通过，原文件锁、目录 inode、角色凭据和 SQLite 入口保持原范围。
 
 源提交 `7b4fb252e4605614c970f918fb114e5f265f0db6` 的 1045 个冻结文件与 Git 逐字节一致，source ID 为 `e31f84817273afea845d608527f00ba01389bd7cc4bf95a4b8eb6db3c1e301ec`。
 
@@ -604,36 +604,36 @@ CPU 故障站点运行了包含故意失败 DDL 的冻结目标包。迁移失�
 | CPU | `var/releases/2026-11-16-cpu-upgrade-target-20/` | `296973de28af8d015d473d0ffd2cfaa6da05a53dff42ea39b173faea0733018b` |
 | 四镜像 | `var/releases/2026-11-16-compose-preparation-four-image-1/` | `223c807012581d8a7404ae9c8371d501ab58eb049b0990c0e80fffe7845c0a48` |
 
-两包完成构建和导入；Web/CPU 镜像、源码与 WASI 身份相同。十项无设备 worker 检查及 435.574 秒完整 CPU 应用验收通过，包含真实隔离、浏览器、排空和恢复；临时容器与数据库卷已清理。源码与命令证据在 `test-results/compose-preparation-releases-2026-11-16/`。此前 `7e1aff0` 的冻结包及 434.090 秒应用验收保留在 `test-results/compose-bootstrap-releases-2026-11-16/`，不覆盖新增宿主标记。
+两包完成构建和导入。Web/CPU 镜像、源码与 WASI 身份相同。十项无设备 worker 检查及 435.574 秒完整 CPU 应用验收通过，包含真实隔离、浏览器、排空和恢复。临时容器与数据库卷已清理。源码与命令证据在 `test-results/compose-preparation-releases-2026-11-16/`。此前 `7e1aff0` 的冻结包及 434.090 秒应用验收保留在 `test-results/compose-bootstrap-releases-2026-11-16/`，不覆盖新增宿主标记。
 
 ## 实际 PostgreSQL、CPU 与 AI 组合
 
-在新的私有安装目录执行公开准备命令，两次相同准备均成功且未启动服务。随后用其返回的真实 Compose 命令启动 PostgreSQL、一次性 bootstrap、Web、CPU worker 和本地 CPU tutor。首次启动至健康用时 170.724 秒；Web/worker 保持最小数据库角色，只有初始化服务持有所有者凭据，应用及初始化均没有设备或 Docker socket。
+在新的私有安装目录执行公开准备命令，两次相同准备均成功且未启动服务。随后用其返回的真实 Compose 命令启动 PostgreSQL、一次性 bootstrap、Web、CPU worker 和本地 CPU tutor。首次启动至健康用时 170.724 秒。Web/worker 保持最小数据库角色，只有初始化服务持有所有者凭据，应用及初始化均没有设备或 Docker socket。
 
-正常注册账号完成七种题型的正式正确 Submit、一个错解和一个公开 Run，结果为八项 accepted、一项 wrong_answer。实际浏览器另建合成账号，完成私有计划、显式输入预览、一次真实本地模型请求、跨账号拒绝、导出和删除；这些浏览器账号均已删除。截图另行查看，标题、说明、输入与模型回复的起点一致。模型流程验证传输和界面，不替代回答质量审查。
+正常注册账号完成七种题型的正式正确 Submit、一个错解和一个公开 Run，结果为八项 accepted、一项 wrong_answer。实际浏览器另建合成账号，完成私有计划、显式输入预览、一次真实本地模型请求、跨账号拒绝、导出和删除。这些浏览器账号均已删除。截图另行查看，标题、说明、输入与模型回复的起点一致。模型流程验证传输和界面，不替代回答质量审查。
 
-保存私有草稿、学习路径和原会话，并在此合成目录下撤回一道题目后，执行保留卷的 `down` 和原参数 `up`。重建至健康用时 163.892 秒；前后 55 张业务表摘要一致，33 个序列不回退，原会话和草稿可继续使用，下架题目没有被重新发布。重建后又有一项正常正确 Submit 通过。
+保存私有草稿、学习路径和原会话，并在此合成目录下撤回一道题目后，执行保留卷的 `down` 和原参数 `up`。重建至健康用时 163.892 秒。前后 55 张业务表摘要一致，33 个序列不回退，原会话和草稿可继续使用，下架题目没有被重新发布。重建后又有一项正常正确 Submit 通过。
 
-最后停止原 CPU worker，健康状态变为 unavailable，正常提交返回 HTTP 503。核对原项目资源归属后删除本次自有容器、网络和两个命名卷；私有安装目录及报告保留。原数据卷已经清理，不能直接用该验收目录启动一个替代空站点。证据在 `test-results/postgres-compose-2026-11-16/attempt-1/`，结束于 2026-11-15 18:03:54 UTC，全程未访问 GPU。
+最后停止原 CPU worker，健康状态变为 unavailable，正常提交返回 HTTP 503。核对原项目资源归属后删除本次自有容器、网络和两个命名卷。私有安装目录及报告保留。原数据卷已经清理，不能直接用该验收目录启动一个替代空站点。证据在 `test-results/postgres-compose-2026-11-16/attempt-1/`，结束于 2026-11-15 18:03:54 UTC，全程未访问 GPU。
 
 ## 配置解析问题与后续范围
 
-环境文件的反斜杠重复转义曾在固定 CPU 容器实际复现，原失败保留。改为 Compose 双引号字符串及显式美元符转义后，六种引号、反斜杠、美元符和中文值在容器内逐字相同；四种 CPU/GPU/AI 配置组合另行经实际 Compose 解析。证据为 `compose-dotenv-before-2026-11-16.json`、`compose-dotenv-after-2026-11-16.json` 和 `compose-preparation-parser-2026-11-16.json`，均在 `test-results/`。
+环境文件的反斜杠重复转义曾在固定 CPU 容器实际复现，原失败保留。改为 Compose 双引号字符串及显式美元符转义后，六种引号、反斜杠、美元符和中文值在容器内逐字相同。四种 CPU/GPU/AI 配置组合另行经实际 Compose 解析。证据为 `compose-dotenv-before-2026-11-16.json`、`compose-dotenv-after-2026-11-16.json` 和 `compose-preparation-parser-2026-11-16.json`，均在 `test-results/`。
 
-随后只读复现宿主变量覆盖准备镜像的问题，按 [ADR-098](adr/098-frozen-compose-model.md) 固定解析后的私有 Compose 模型。53 项文件、配置和拒绝检查通过，实际解析往返、冲突宿主变量、特殊字符路径和独立 `gpu-check` profile 均通过；这批 GPU 配置为未挂载的合成输入，不证明设备成功。
+随后只读复现宿主变量覆盖准备镜像的问题，按 [ADR-098](adr/098-frozen-compose-model.md) 固定解析后的私有 Compose 模型。53 项文件、配置和拒绝检查通过，实际解析往返、冲突宿主变量、特殊字符路径和独立 `gpu-check` profile 均通过。这批 GPU 配置为未挂载的合成输入，不证明设备成功。
 
-第二轮独立新站点使用 `503c7de` 的公开准备入口和生成的 `compose.sh`，在调用者设有冲突镜像、端口、项目、文件和 profile 环境变量时运行完整 CPU/AI 流程。实际使用的仍是原固定模型：首次健康 173.304 秒、真实 AI 浏览器 16.841 秒、原卷重建 163.886 秒。七题型、Run/错解、55 表/33 序列、原会话/私有草稿、撤回目录、重建后正确提交及离线 HTTP 503 均通过；自有容器、网络和两个卷已清理。记录在 `test-results/postgres-compose-2026-11-16/attempt-2/`，结束于 2026-11-15 18:53:40 UTC，全程未访问 GPU。原第一轮记录保留。
+第二轮独立新站点使用 `503c7de` 的公开准备入口和生成的 `compose.sh`，在调用者设有冲突镜像、端口、项目、文件和 profile 环境变量时运行完整 CPU/AI 流程。实际使用的仍是原固定模型：首次健康 173.304 秒、真实 AI 浏览器 16.841 秒、原卷重建 163.886 秒。七题型、Run/错解、55 表/33 序列、原会话/私有草稿、撤回目录、重建后正确提交及离线 HTTP 503 均通过。自有容器、网络和两个卷已清理。记录在 `test-results/postgres-compose-2026-11-16/attempt-2/`，结束于 2026-11-15 18:53:40 UTC，全程未访问 GPU。原第一轮记录保留。
 
 <a id="gpu-compose"></a>
 
 ## 实际 PostgreSQL、GPU 与 AI 组合
 
-同一应用包与准备工具另建独立站点 `72a824e0640d4f888cda4c025357d055`，只使用获授权的 RTX 3090 / GPU 0。准备两次分别为 10.279 秒和 9.128 秒，未启动服务；一次 Compose 命令启动 PostgreSQL、初始化服务、Web、CPU worker、GPU worker 和本地 CPU tutor。冲突调用者环境没有改变固定镜像或启动独立检查 profile。
+同一应用包与准备工具另建独立站点 `72a824e0640d4f888cda4c025357d055`，只使用获授权的 RTX 3090 / GPU 0。准备两次分别为 10.279 秒和 9.128 秒，未启动服务。一次 Compose 命令启动 PostgreSQL、初始化服务、Web、CPU worker、GPU worker 和本地 CPU tutor。冲突调用者环境没有改变固定镜像或启动独立检查 profile。
 
-首个 GPU worker `22f630b01bb38341f18848a6ab1add6f99b96829c3423fc853f296edabf332d2` 使用冻结镜像 `sha256:3e522f8eab430aab506c3597e0d4b04a9add72296e8ab5b07edd9fb67000828c`，从 2026-11-15 19:18:54 UTC 启动，到 19:33:14 UTC 观察到全部 24 阶段通过及新鲜就绪。该镜像的执行策略、控制器与任务镜像沿用之前已验收版本；应用和 bootstrap 增量经这次实际硬件完整检查。
+首个 GPU worker `22f630b01bb38341f18848a6ab1add6f99b96829c3423fc853f296edabf332d2` 使用冻结镜像 `sha256:3e522f8eab430aab506c3597e0d4b04a9add72296e8ab5b07edd9fb67000828c`，从 2026-11-15 19:18:54 UTC 启动，到 19:33:14 UTC 观察到全部 24 阶段通过及新鲜就绪。该镜像的执行策略、控制器与任务镜像沿用之前已验收版本。应用和 bootstrap 增量经这次实际硬件完整检查。
 
-仅在这个新建合成站点发布包含两道 CUDA 候选题的完整内容包，固定管理容器没有设备或 Docker socket。七种 CPU 题型、Run/错解通过；向量加法和矩阵乘法经正常版本化 API 共完成十四项任务：八项 accepted、六项针对性 wrong_answer，含两次跨账号正确 Submit。每个账号预约 1170 秒，默认额度未放宽。匿名读取私有结果为 401，另一个账号为 404。实际本地 AI 浏览器流程也通过，合成浏览器账号已删除。发布只影响此测试站点，仓库默认目录仍为 26 道 CPU 题。
+仅在这个新建合成站点发布包含两道 CUDA 候选题的完整内容包，固定管理容器没有设备或 Docker socket。七种 CPU 题型、Run/错解通过。向量加法和矩阵乘法经正常版本化 API 共完成十四项任务：八项 accepted、六项针对性 wrong_answer，含两次跨账号正确 Submit。每个账号预约 1170 秒，默认额度未放宽。匿名读取私有结果为 401，另一个账号为 404。实际本地 AI 浏览器流程也通过，合成浏览器账号已删除。发布只影响此测试站点，仓库默认目录仍为 26 道 CPU 题。
 
-随后保留原卷执行 `down` / `up`。初始化容器确认原数据库而未重新导入；PostgreSQL、Web、CPU worker 和 tutor 均健康。但 GPU 0 出现 UID 2048 的外部交互进程，原重建 worker `462da02819a7ae5926bc6a88eee17bcffd1e8264f04811e0509eb4c3c8718d35` 以 `SandboxUnavailable` 退出，未停止外部进程。原尝试保持失败状态；未把首次启动或数据保留当作 GPU 重建成功。
+随后保留原卷执行 `down` / `up`。初始化容器确认原数据库而未重新导入。PostgreSQL、Web、CPU worker 和 tutor 均健康。但 GPU 0 出现 UID 2048 的外部交互进程，原重建 worker `462da02819a7ae5926bc6a88eee17bcffd1e8264f04811e0509eb4c3c8718d35` 以 `SandboxUnavailable` 退出，未停止外部进程。原尝试保持失败状态。未把首次启动或数据保留当作 GPU 重建成功。
 
-19:56:12 UTC 的独立只读审计确认，重建前后 55 张业务表的 575 条记录摘要一致，33 个序列不回退；GPU 设备为 quarantined，没有物理预约、活动 journal 或未完成提交，CPU 仍可用。保留原站点、私有配置、数据卷和这个已退出的 worker，等待设备空闲后从同一对象恢复。完整请求/结果、首次启动及原失败在 `test-results/gpu-compose-2026-11-16/attempt-1/`，数据审计为 `busy-recreation-audit.json`；不公开其中的账号、令牌、配置与受保护测试文件。
+19:56:12 UTC 的独立只读审计确认，重建前后 55 张业务表的 575 条记录摘要一致，33 个序列不回退。GPU 设备为 quarantined，没有物理预约、活动 journal 或未完成提交，CPU 仍可用。保留原站点、私有配置、数据卷和这个已退出的 worker，等待设备空闲后从同一对象恢复。完整请求/结果、首次启动及原失败在 `test-results/gpu-compose-2026-11-16/attempt-1/`，数据审计为 `busy-recreation-audit.json`。不公开其中的账号、令牌、配置与受保护测试文件。

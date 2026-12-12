@@ -759,7 +759,7 @@ GODEBUG=http2client=0 GOMAXPROCS=2 skopeo \
 Delegate=cpu cpuset io memory pids
 ```
 
-应先保留已有覆盖配置，再重载 systemd，并在维护窗口使目标用户服务及 Docker 获得新委派。是否需要重启用户管理器/daemon由实际生效情况决定。这可能影响当前 Compose 及该用户其他容器，本项目不会自动执行主机改动。单独写入配置或 `daemon-reload` 不等于运行中的服务已经获得 CPU 控制器。
+应先保留已有覆盖配置，再重载 systemd，并在维护窗口使目标用户服务及 Docker 获得新委派。是否需要重启用户管理器/daemon 由实际生效情况决定。这可能影响当前 Compose 及该用户其他容器，本项目不会自动执行主机改动。单独写入配置或 `daemon-reload` 不等于运行中的服务已经获得 CPU 控制器。
 
 修复后用目标账户和**实际执行节点所使用的 Docker context**复核：
 

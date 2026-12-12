@@ -153,7 +153,7 @@ pg_restore --list /private/backups/praximesh-UNIQUE.dump
 pg_restore --dbname='service=praximesh-restore-test' --no-owner --no-acl /private/backups/praximesh-UNIQUE.dump
 ```
 
-验证迁移状态、计数、题目摘要与私有记录的访问控制。记下恢复耗时和实际 RPO/RTO。不要将 `pg_restore --list` 当成已完成恢复验证。本地PostgreSQL 已完成 pg_dump/pg_restore 和恢复后内容/私有记录核对。正式生产环境与其 RPO/RTO 尚未验证。
+验证迁移状态、计数、题目摘要与私有记录的访问控制。记下恢复耗时和实际 RPO/RTO。不要将 `pg_restore --list` 当成已完成恢复验证。本地 PostgreSQL 已完成 pg_dump/pg_restore 和恢复后内容/私有记录核对。正式生产环境与其 RPO/RTO 尚未验证。
 
 协调器在升级时冻结旧库，将完整备份恢复到候选代际库，逐表验证行、列定义和序列。candidate-6 已实际验证该流程及恢复后新增身份的序列行为。旧库、失败候选库和备份均不会被自动删除。它们是发布恢复和诊断资料，仍含个人历史数据。开放后的恢复保留当前数据库，不能借旧快照撤销新写入或恢复已删除账户。
 
