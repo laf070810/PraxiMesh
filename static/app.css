@@ -849,6 +849,51 @@ form.card > p,
 .problem-statement ul {
   padding-left: 20px;
 }
+.exercise-concepts > a {
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.exercise-concepts > a > :first-child {
+  margin-right: auto;
+}
+.exercise-concepts + h3 {
+  margin-top: 1.5rem;
+}
+.prerequisite-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1.5rem;
+}
+.prerequisite-list > div {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+.prerequisite-list dt a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  max-width: 100%;
+  color: var(--green);
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.prerequisite-list dt a > :first-child {
+  min-width: 0;
+  text-wrap: balance;
+}
+.prerequisite-list dt a > [aria-hidden] {
+  flex: none;
+}
+.prerequisite-list dd {
+  margin: 0.35rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  text-wrap: balance;
+}
 .example {
   padding: 16px 20px;
   background: #eef1e9;

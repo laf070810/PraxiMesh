@@ -22,6 +22,8 @@
 
 ## 内容、迁移与发布
 
+- 练习、项目阶段、挑战任务和课程单元共用 `templates/problem_learning.html`。在 `localization/presentation.py` 由 `problem_knowledge()` 读取题目版本的概念 ID 和当前发布的直接前置。保留每条关系的来源，不按题目合并必要和建议两种含义。修改后用 `tests/test_pinned_examples.py`、`tests/test_organizations.py` 检查改版、跨包撤回、译文和私有课程权限，再用 `scripts/browser_acceptance.py --interface` 检查中英文键盘导航与手机布局。[前置知识决策](docs/adr/118-exercise-prerequisites.md)
+
 - 已发布题目、项目、课程和挑战使用不可变版本及固定摘要。修订追加版本；不改写旧数据来让历史成绩适配新规则。保持分类、依赖关系和学习路径相互独立。
 - 项目阶段、挑战任务和组织课程单元通过 `localized_problem_statement()` 读取固定版本，和练习页共用公开样例与评分模板。新增题型时用 `tests/test_pinned_examples.py` 检查各入口、语言、归档及撤回，保留课程成员权限。Practice 的工程项目筛选按当前公开修订的题目版本匹配，变更时核对改版、撤回和共享阶段。用 `scripts/browser_acceptance.py --project` 核对本人已通过的筛选、四个阶段的真实成绩链接、重复提交和另一账号的进度。[项目验收](projects/README.md#check-the-complete-learner-journey)
 - 浏览题卡使用 `localized_problem(..., summary_only=True)` 读取该版本的公开元数据与译文。目录和学习路径渲染不构造执行样例；题目详情、内容发布和正式评测继续执行各自的完整校验。相关改动检查中英搜索、资源筛选以及真实 HTTPS 并发浏览。

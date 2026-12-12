@@ -2675,6 +2675,20 @@ msgstr "Practice goals"
 msgid "相关知识"
 msgstr "Related knowledge"
 
+msgid "前置知识"
+msgstr "Prerequisites"
+
+msgid "以下关系来自当前知识目录。你可以直接做题，随时回来复习。"
+msgstr "These links follow the current knowledge catalog. You can start the exercise now and come back to review at any time."
+
+#, python-format
+msgid "学习「%(concept)s」的必要前置"
+msgstr "Required for %(concept)s"
+
+#, python-format
+msgid "学习「%(concept)s」的建议前置"
+msgstr "Recommended before %(concept)s"
+
 msgid "版本说明"
 msgstr "Version notes"
 

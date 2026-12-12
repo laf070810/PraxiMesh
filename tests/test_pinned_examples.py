@@ -7,10 +7,13 @@ from html import unescape
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
+from django.utils import translation
 
 from challenges.catalog import import_package as import_challenges
 from core.content import import_package, load_catalog
-from core.models import Problem
+from core.models import KnowledgeNode, Problem
+from localization.packages import import_translations, load_translations
+from localization.presentation import problem_knowledge
 from organizations import services
 from organizations.models import PublicationLock
 from projects.catalog import import_package as import_projects
@@ -95,6 +98,95 @@ def task_urls(slug, course):
         reverse("challenges:task", args=["examples", 1, slug]),
         reverse("organizations:course_unit", args=[*course, slug]),
     )
+
+
+@pytest.mark.parametrize("language", ["zh-CN", "en-US"])
+def test_goals_and_prerequisite_roles_match_across_all_four_pages(pinned, logged_client, language):
+    _, course = pinned
+    slug = "train-linear-model"
+    english = language == "en-US"
+    logged_client.defaults["HTTP_ACCEPT_LANGUAGE"] = language
+    for url in (reverse("problem", args=[slug]), *task_urls(slug, course)):
+        response = logged_client.get(url)
+        assert response.status_code == 200
+        page = response.content.decode()
+        assert ("Practice goals" if english else "练习目标") in page
+        assert all(outcome in unescape(page) for outcome in response.context["problem"]["outcomes"])
+        assert page.count('href="/learn/vectors/"') == 1
+        assert (
+            "Required for Matrix multiplication"
+            if english
+            else "学习「矩阵乘法与收缩维度」的必要前置"
+        ) in page
+        assert (
+            "Recommended before One gradient step"
+            if english
+            else "学习「平方损失的一步梯度下降」的建议前置"
+        ) in page
+        assert 'href="/learn/functions/"' not in page  # An indirect dependency.
+
+
+def test_original_concepts_follow_the_pin_but_links_follow_publication(pinned, logged_client):
+    _, course = pinned
+    slug = "train-linear-model"
+    package = load_catalog()
+    data = next(p for p in package["problems"] if p["id"] == slug)
+    data.update(revision=data["revision"] + 1, concepts=["functions"])
+    import_package(package)
+    current = logged_client.get(reverse("problem", args=[slug])).content.decode()
+    assert 'href="/learn/functions/"' in current
+    assert "prerequisite-list" not in current
+    links = task_urls(slug, course)
+    for url in links:
+        page = logged_client.get(url).content.decode()
+        assert 'href="/learn/vectors/"' in page and 'href="/learn/gradient-descent/"' in page
+    KnowledgeNode.objects.filter(pk__in=["vectors", "gradient-descent"]).update(published=False)
+    for url in links:
+        page = logged_client.get(url).content.decode()
+        assert (
+            'href="/learn/vectors/"' not in page and 'href="/learn/gradient-descent/"' not in page
+        )
+        assert "一步梯度下降" not in page and "向量与点积" not in page
+        assert 'href="/learn/sequences/"' in page
+
+
+def test_withdrawn_prerequisite_translation_falls_back_in_each_context(
+    pinned, logged_client, settings
+):
+    _, course = pinned
+    package = load_translations(settings.CONTENT_ROOT / "en.json")
+    node = next(n for n in package["nodes"] if n["id"] == "vectors")
+    node.update(revision=2, published=False)
+    import_translations(dict(package, nodes=[node], problems=[]))
+    slug = "train-linear-model"
+    for url in (reverse("problem", args=[slug]), *task_urls(slug, course)):
+        page = logged_client.get(url, HTTP_ACCEPT_LANGUAGE="en").content.decode()
+        match = re.search(r'<dt><a href="/learn/vectors/">(.+?)</dt>', page, re.S)
+        assert match, url
+        term = match[1]
+        assert 'lang="zh-hans">向量与点积' in term
+        assert "Chinese original" in term and "Vectors and the dot product" not in term
+        assert "Recommended before One gradient step" in page
+
+
+def test_one_hop_uses_batched_public_titles_only(catalog, django_assert_num_queries):
+    concept = KnowledgeNode.objects.get(pk="gradient-descent")
+    concept.data["relations"].append({"kind": "related", "target": "functions"})
+    concept.save(update_fields=["data"])
+    ids = ["gradient-descent", "regression-metrics", "matrix-multiplication"]
+    with translation.override("en"), django_assert_num_queries(3):
+        knowledge = problem_knowledge(ids)
+    assert [node["id"] for node in knowledge["concepts"]] == ids
+    rows = knowledge["prerequisites"]
+    assert {row["target"]["id"] for row in rows} == {
+        "regression-metrics",
+        "vectors",
+        "matrices",
+        "sequences",
+        "population-statistics",
+    }
+    for node in knowledge["concepts"] + [row["target"] for row in rows]:
+        assert set(node) == {"id", "title", "translation_fallback", "content_language"}
 
 
 @pytest.mark.parametrize("language", ["zh-CN", "en-US"])

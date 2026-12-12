@@ -18,6 +18,52 @@ def switch_language(page, language):
     expect(page.locator("html")).to_have_attribute("lang", language)
 
 
+def prerequisites(page, base, language, width, artifacts):
+    english = language == "en"
+    page.goto(base + "/problems/train-linear-model/")
+    block = page.locator(".prerequisite-list")
+    expect(block).to_be_visible()
+    vectors = block.locator('a[href="/learn/vectors/"]')
+    expect(vectors).to_have_count(1)
+    item = block.locator('div:has(a[href="/learn/vectors/"])')
+    expect(item.locator('[data-relation="required"]')).to_have_text(
+        "Required for Matrix multiplication and the contraction dimension"
+        if english
+        else "学习「矩阵乘法与收缩维度」的必要前置"
+    )
+    expect(item.locator('[data-relation="recommended"]')).to_have_text(
+        "Recommended before One gradient step for squared loss"
+        if english
+        else "学习「平方损失的一步梯度下降」的建议前置"
+    )
+    assert page.locator("body").evaluate("e => e.scrollWidth <= innerWidth")
+    assert (
+        abs(block.bounding_box()["x"] - page.locator(".exercise-concepts").bounding_box()["x"]) <= 1
+    )
+    for row in block.locator("div").all():
+        title = row.locator("dt").bounding_box()
+        label = row.locator("dt a [lang]").bounding_box()
+        arrow = row.locator("dt a [aria-hidden]").bounding_box()
+        assert abs(arrow["y"] - label["y"]) <= 1
+        assert arrow["x"] >= label["x"] + label["width"]
+        assert abs(arrow["x"] + arrow["width"] - (title["x"] + title["width"])) <= 1
+        for line in row.locator("dd").all():
+            box = line.bounding_box()
+            assert abs(box["x"] - title["x"]) <= 1 and box["y"] >= title["y"] + title["height"]
+    block.screenshot(path=str(artifacts / f"prerequisites-{language}-{width}.png"))
+    vectors.press("Enter")
+    page.wait_for_url("**/learn/vectors/")
+    expect(page.locator("h1")).to_have_text(
+        "Vectors and the dot product" if english else "向量与点积"
+    )
+    page.goto(base + "/projects/sensor-analysis/revisions/1/stages/report/")
+    sequences = page.locator('.prerequisite-list div:has(a[href="/learn/sequences/"])')
+    expect(sequences).to_have_count(1)
+    expect(sequences.locator('[data-relation="required"]')).to_have_count(3)
+    assert page.locator("body").evaluate("e => e.scrollWidth <= innerWidth")
+    return {"shared_prerequisite": True, "keyboard": True, "project": True}
+
+
 def project_stages(page, base, language, width, artifacts):
     page.goto(base + "/practice/")
     form = page.locator("form.filters")
@@ -118,6 +164,7 @@ def journey(page, base, language, width, artifacts):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-filter", action="store_true")
+    parser.add_argument("--prerequisites", action="store_true")
     options = parser.parse_args()
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
@@ -139,6 +186,10 @@ def main():
                     ) as context:
                         page = context.new_page()
                         check = {"language": language, "width": width}
+                        if options.prerequisites:
+                            check["prerequisites"] = prerequisites(
+                                page, base, language, width, artifacts
+                            )
                         if options.project_filter:
                             check["project_stages"] = project_stages(
                                 page, base, language, width, artifacts

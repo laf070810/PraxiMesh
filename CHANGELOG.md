@@ -1,5 +1,9 @@
 # 变更记录
 
+## 题目中的前置知识 · 2026-12-13
+
+- 从题库、工程项目、挑战和课程打开练习，均可查看练习目标和[前置知识](docs/editor.md#prerequisites)。同一个基础知识点可以同时是某个概念的必要前置和另一个概念的建议前置。直接做题和提交不受影响。
+
 ## 共享 GPU 主机的评测恢复 · 2026-12-13
 
 - PostgreSQL Compose 支持[等待所选卡空闲](docs/deployment/compose-postgres.md#wait-for-gpu)。可以用 `--idle-for` 过滤短暂的作业间隙，在 Slurm 上用 `--slurm-idle` 同时检查整节点分配。

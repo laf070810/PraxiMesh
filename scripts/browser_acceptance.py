@@ -233,7 +233,9 @@ def main():
                     run("tests/browser_gpu_results.py", timeout=300)
                     return
                 run("tests/browser_editor.py", "--reviewed-catalog", timeout=300)
-                run("tests/browser_discovery.py", "--project-filter", timeout=120)
+                run(
+                    "tests/browser_discovery.py", "--project-filter", "--prerequisites", timeout=120
+                )
                 if options.interface:
                     return
                 run("tests/browser_smoke.py", timeout=300)

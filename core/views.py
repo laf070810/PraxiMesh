@@ -44,6 +44,7 @@ from localization.presentation import (
     localized_graph,
     localized_problem_cards,
     localized_public_cases,
+    problem_knowledge,
 )
 from localization.presentation import localized_problem as public_problem
 from organizations.export import export_user_data as export_organizations
@@ -356,8 +357,8 @@ def render_problem(request, problem, *, submission=None, submitted_source=None, 
         if draft:
             source = draft.source
     nodes = graph()
-    linked_concepts = [nodes[key] for key in data["concepts"] if has_node(nodes, key, "concept")]
-    concepts = {node["id"] for node in linked_concepts}
+    knowledge = problem_knowledge(data["concepts"], nodes=nodes)
+    concepts = {node["id"] for node in knowledge["concepts"]}
     tutorials = sorted(
         (
             n
@@ -383,7 +384,7 @@ def render_problem(request, problem, *, submission=None, submitted_source=None, 
             else None,
             "run_units": reservation_units(problem.current, "run"),
             "submit_units": reservation_units(problem.current, "submit"),
-            "concepts": linked_concepts,
+            **knowledge,
             "tutorials": tutorials,
             "judge_available": status["available"],
             "judge_message": status["message"],

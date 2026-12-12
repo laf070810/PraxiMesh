@@ -765,6 +765,7 @@ def main():
             sys.executable,
             "tests/browser_discovery.py",
             "--project-filter",
+            "--prerequisites",
             env=dict(web_env, BROWSER_ARTIFACTS=str(artifacts)),
         )
         (artifacts / "production-discovery-browser.log").write_bytes(output)

@@ -431,6 +431,11 @@ def main():
                     and "templates/projects/practice_filter.html" in manifest["source_files"]
                 ):
                     arguments.append("--project-filter")
+                if (
+                    script == "browser_discovery"
+                    and "templates/problem_learning.html" in manifest["source_files"]
+                ):
+                    arguments.append("--prerequisites")
                 subprocess.run(
                     arguments,
                     cwd=ROOT,

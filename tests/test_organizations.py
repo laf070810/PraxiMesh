@@ -678,6 +678,8 @@ def test_links_follow_withdrawal_and_republication(linked_packages, logged_clien
         assert has_link(guide_page, "problem", exercise) == visible
         problem_page = page("problem", exercise)
         assert has_link(problem_page, "node", guide) == visible
+        prerequisites = problem_page.context["prerequisites"]
+        assert [row["target"]["id"] for row in prerequisites] == ([upstream] if visible else [])
         assert {item["id"] for item in problem_page.context["concepts"]} == (
             {concept, upstream} if visible else {concept}
         )

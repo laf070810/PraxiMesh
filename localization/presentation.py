@@ -7,6 +7,7 @@ from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 
 from core.content import digest, public_problem
+from core.models import KnowledgeNode
 from localization.models import KnowledgeTranslation, ProblemTranslation
 
 VERDICTS = {
@@ -145,10 +146,47 @@ def localized_problem(version, locale=None, *, summary_only=False):
     return _problem_data(version, translation, language, summary_only=summary_only)
 
 
+def problem_knowledge(concept_ids, *, nodes=None):
+    """Use the exercise's own concept IDs and current, public, direct prerequisites."""
+    kinds = {"required", "recommended"}
+    if nodes is None:
+        # Pinned task pages need only two levels. Translate both in one batch.
+        public = KnowledgeNode.objects.filter(published=True, kind="concept")
+        sources = list(public.filter(pk__in=concept_ids))
+        targets = {
+            edge["target"]
+            for source in sources
+            for edge in source.data["relations"]
+            if edge["kind"] in kinds
+        }
+        nodes = localized_graph([*sources, *public.filter(pk__in=targets.difference(concept_ids))])
+
+    def link(key):
+        node = nodes.get(key)
+        if node and node["kind"] == "concept":
+            return {k: node[k] for k in ("id", "title", "content_language", "translation_fallback")}
+        return None
+
+    concepts, grouped = [], {}
+    for key in concept_ids:
+        source = link(key)
+        if source is None:
+            continue
+        concepts.append(source)
+        for edge in nodes[key]["relations"]:
+            if edge["kind"] not in kinds:
+                continue
+            target = link(edge["target"])
+            if target:
+                row = grouped.setdefault(target["id"], {"target": target, "uses": []})
+                row["uses"].append({"kind": edge["kind"], "concept": source})
+    return {"concepts": concepts, "prerequisites": list(grouped.values())}
+
+
 def localized_problem_statement(version):
     """Reading a pinned version uses its public cases and omits editor and search data."""
     data = localized_problem(version)
-    return {
+    statement = {
         field: data[field]
         for field in (
             "id",
@@ -164,6 +202,7 @@ def localized_problem_statement(version):
             "translation_fallback",
         )
     }
+    return {**statement, **problem_knowledge(data["concepts"])}
 
 
 def localized_problem_cards(versions, *, searchable=False):
