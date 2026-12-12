@@ -2,9 +2,19 @@
 
 阶段 F 是[开发计划](plan.md)给 2026 年 10 月 24 日交付的编号。这一版新增了针对具体题目版本的错误报告和修订建议，因此也称「题目反馈版」。下文的 F 整站指用当时冻结的 Web 和 CPU 判题镜像、PostgreSQL 启动的完整站点。F → 当前版表示在这个旧站已有账号、草稿和成绩后，升级并核对它们是否保留。[题目反馈版交付记录](acceptance-f.md)
 
-首次验收为 2026-11-15，最新一次为 2026-12-11（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
+首次验收为 2026-11-15，最新一次为 2026-12-13（Asia/Shanghai）。对应 PRD R-09、AC-07。以下升级均在独立临时站点进行。[生产部署指南](deployment/production.md#f-current-upgrade)
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
+
+<a id="prerequisite-upgrade"></a>
+
+## 题目反馈版升级到 `927f4f5`
+
+2026-12-13，在独立的经典 Docker 引擎上运行 10 月 24 日的 Web 和 CPU 评测镜像，建立带有私有学习记录的旧站点。随后通过回环 HTTPS 升级至 `927f4f5` 的 CPU 包。新版本在题目页增加了[前置知识导航](acceptance-editor.md#exercise-prerequisites)。
+
+升级时比对了 **58 张表、553 行记录和 33 个序列**，并应用了四项迁移，涉及 GPU 预约、设备环境、NumPy 评测能力和成绩分享范围。旧站的题库、会话、私有课程、计划、题目反馈、成绩与 CPU 预约均保留。原令牌重试返回同一条提交，旧成绩仍只公开原先确认的指标。
+
+新版通过了浏览器题目反馈、账号导出和删除、数据库角色权限检查。新增 GPU 设备表为空。演练结束后，临时容器、网络、数据库卷和本地进程均已清理。本次只做 CPU 跨版本升级，失败迁移回退和进程自动重启见[单独的恢复测试](acceptance-g59.md)。
 
 <a id="practice-count-upgrade"></a>
 
@@ -92,13 +102,13 @@
 
 <a id="worker-observation-upgrade"></a>
 
-## 旧 F 到评测心跳与运维指标版本
+## 题目反馈版升级到支持评测心跳与运维指标的版本
 
 在独立的回环 HTTPS 站点实际运行冻结 F Web 和 worker 后，协调器通过 `apply` 升级到 `1333890` 的 CPU 包。复制核对了 58 张业务表、552 条记录和 33 个序列，随后执行两项 GPU 迁移、NumPy worker 字段迁移及分享指标迁移。原账号会话、令牌幂等重放、课程与学习计划、草稿、题目反馈、公开分享的原范围及 CPU 成绩与预约均保留。升级后的正式提交、浏览器反馈流程、删除账号和测试资源清理通过。原目录保留，GPU 设备表为空。[该版制品](acceptance-compose-postgres.md#worker-observation-package)。
 
 <a id="discovery-upgrade"></a>
 
-## 旧 F 到中英检索版本
+## 题目反馈版升级到支持中英文检索的版本
 
 冻结的 F Web 和 worker 在新建的临时站点实际运行后，协调器将站点升级到 `f16d707` 的 CPU 包。完整验收核对了 58 张表、550 条记录和 33 个序列，并执行四项新增迁移。原会话、私有课程和笔记、题目反馈、CPU 成绩、令牌重放和已分享字段的范围均保留。升级沿用原目录，GPU 设备表为空。新提交、HTTPS 浏览器流程、删除账号以及测试资源清理均通过。[该版制品与摘要](acceptance-compose-postgres.md#discovery-package)。
 
@@ -106,7 +116,7 @@
 
 <a id="attention-upgrade"></a>
 
-## 旧 F 到 NumPy 交付版本
+## 题目反馈版升级到支持 NumPy 的版本
 
 2026-11-29 在独立临时站点运行了冻结的 F Web 和 worker，随后通过公开发布命令升级到 `e20d5f3` 的 CPU 包。原 F 清单为 `896e1c1b605025376ed30786ea4e79d3fde008c97e7d114bf91febd86cc62482`。目标目录和摘要见[该版制品](acceptance-compose-postgres.md#attention-selfhost-package)。
 
