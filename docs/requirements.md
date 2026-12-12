@@ -1,6 +1,6 @@
 # 全部 PRD 要求的实施与证据
 
-更新于 2026-12-11。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
+更新于 2026-12-12。维护者选择先交付自部署版本，公开运营与许可证稍后确定。新安装提供 63 个双语知识节点、27 道 CPU 题和 2 道 CUDA 题。Learn 可检索中英文知识、教程与路径，Practice 支持精确标签与关键词组合。NumPy Attention 已接入深度学习筛选、知识教程、公开样例、本地工具与正式提交。专业评测、组织与辅导、筛选与挑战、类/API 和版本题目反馈均已有本地验收。长期部署节点和 GitHub 部署 runner 的远程派单仍待现场确认。[推荐版本与制品](acceptance-compose-postgres.md#current-package) · [题目反馈版及从类与 API 练习版升级的记录](acceptance-f.md) · [类与 API 练习版](acceptance-e.md) · [挑战与题库筛选](acceptance-d.md) · [初版学习与做题流程](acceptance.md) · [架构设计](rfcs/006-complete-product.md) · [专业评测与辅导决策](adr/011-specialists-organizations-coaching.md)
 
 GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真实成绩浏览器检查、实际 worker 丢失恢复、不同发布包升级和曝光中断均已通过。公共 `apply/recover` 的正常切换及实际 SIGKILL 恢复也已通过并合入主分支，具体版本与范围见[临时站点记录](acceptance-gpu-site.md#public-command-success)。新增 PostgreSQL Compose 已通过两轮 CPU/AI 整站及保留数据重建；独立单卡站点已完成重建前后两次完整启动、两题十四项 API 及重建后的 CPU/GPU 正式提交。新版本已将经硬件验收的完整内容包接入默认初始化。独立 Compose 的跨版本切换和曝光前后中断恢复已在原地址实测，长期目标主机仍待确认。[Compose 升级验收](acceptance-compose-postgres.md#compose-site-upgrade)。
 
@@ -26,7 +26,7 @@ R-09 已在独立 Docker 29 containerd 接收端完成经典存储站点的同�
 | R-05 账户与隐私 | 登录/退出/恢复、私有数据、可见性、导出/删除；新社区数据需同样覆盖 | 新模块导出/删除/权限、HTTPS 与 schema 升级已验证 |
 | R-06–07 真实安全练习 | 编辑、草稿、Run/Submit、状态/结果/历史、失败分类、安全隔离 | [NumPy Attention](acceptance-numpy-attention.md) 的真实浏览器已验证形状反馈、私有草稿和正式成绩。原三种契约已验证；ML、科学、Agent 的真实 WASI 已验证，C4 镜像浏览器与 C5 源码 HTTPS 已验证；E 类/API的真实队列、HTTPS与固定镜像已验证 |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。应用 `7f9fa77` 的 27 份 CPU 参考解在发布包锁定的 WASI 运行库上通过全部 194 个用例。73 份针对性错解中，69 份判为答案错误，4 份触发运行错误。另两道 CUDA 题及其 6 份错解已在独占显卡上验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#current-package) |
-| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `7f9fa77` 的四个包均已安装。两种 Docker 存储均验证了 GPU 正式判题和本地 AI，经典 CPU 包通过 10 月旧站的 HTTPS 升级。SQLite 备份在独立数据卷恢复后取得了新成绩。长期主机和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#practice-count-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
+| R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 推荐版本 `40a084b` 的四个包均已校验并在相应 Docker 引擎上导入。独立站点已验证换卡、备份与恢复。SQLite 备份在独立数据卷恢复后取得了新成绩。主机重启和远程部署 runner 待现场验收。[当前版本](acceptance-compose-postgres.md#current-package) · [以往的跨引擎备份恢复](acceptance-compose-postgres.md#portable-application-recovery) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | RFC/ADR、开发/贡献、内容、安全、发布、维护、排障 | [部署指南](deployment/README.md)统一方案选择与操作入口；README 保留快速启动，AGENTS 约定集中维护；全新环境初始化、页面访问及发布包兼容性已有验证，随实现更新 |
 | R-11 学习体验 | 多条路径、丰富题库、收藏、私有笔记、领域/概念证据与复习建议 | 已通过 PG/WASI、浏览器与镜像升级验证。学习记录、辅导页与题库按知识点明确标注的领域统计题目，同一领域内按题目去重。新版在中英文界面用积分和点积的真实正式成绩核对了领域统计。[自部署验收](acceptance-compose-postgres.md#current-package) |
 | R-12 多语言/CPU 工程 | 第二种语言、完整程序/库/工程形态，共享版本/队列/结果与安全门槛 | JavaScript 函数、Python 完整程序和项目已通过应用/镜像验证；E 新增有状态类/API，真实 WASI、PostgreSQL、HTTPS 和冻结镜像浏览器均已通过，见 [E 验收](acceptance-e.md) |
@@ -79,7 +79,7 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 R-09 的源码构建已在空的 Docker 29 containerd 存储上生成 CPU 与四镜像包。另一套空引擎完成了接收、离线校验、CPU 正式评测、单卡 CUDA 评测和本地 AI 验收。[自建包及实测范围](acceptance-compose-postgres.md#native-source-build)
 
-当前自部署新安装使用 `7f9fa77` 的固定包。四套 PostgreSQL Compose 新站都能按项目筛选练习并显示中英文题数。经典 Docker 与 containerd 均已验证真实 CPU、CUDA 评测和本地 AI。长期主机与 GitHub 部署 runner 的远程派单待现场验收。[推荐制品与实测范围](acceptance-compose-postgres.md#practice-count-package)
+当前自部署新安装使用 `40a084b` 的 Django 5.2.20 固定包。已有站点继续通过维护命令升级。前一版 `7f9fa77` 在经典 Docker 与 containerd 上分别验证了真实 CPU、CUDA 评测和本地 AI。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前一版验收](acceptance-compose-postgres.md#practice-count-package)
 
 <a id="systemd-site"></a>
 

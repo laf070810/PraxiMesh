@@ -37,7 +37,7 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     monkeypatch.setattr(start_compose, "LocalEngine", engine)
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    package = tmp_path / "var/releases" / f"2026-12-11-practice-count-{variant}-1"
+    package = tmp_path / "var/releases" / f"2026-12-12-django-5220-{variant}-1"
     digest = start_compose.PACKAGES[variant]
     with pytest.raises(start_compose.StartupInputError, match=digest):
         start_compose.select_release(options, None)
@@ -221,6 +221,16 @@ def test_report_uses_the_published_endpoint(monkeypatch, bind, requested, publis
     else:
         with pytest.raises(start_compose.StartupInputError):
             start_compose.health_url("launcher", bind, requested)
+
+
+def test_selected_generation_keeps_its_pinned_tutor_when_proxy_is_set(tmp_path, monkeypatch):
+    launcher = tmp_path / "compose.sh"
+    (tmp_path / "current-release.json").write_text("{}")
+    monkeypatch.setenv("HTTPS_PROXY", "http://private-proxy.invalid:3157")
+    calls = []
+    monkeypatch.setattr(start_compose.subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)))
+    start_compose.start_services(launcher, ai=True)
+    assert calls == [(["sh", str(launcher), "up", "--no-build", "--detach"], {"check": True})]
 
 
 @pytest.mark.parametrize("ai", [False, True])

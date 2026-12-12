@@ -1,6 +1,6 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-11。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-12。对应 PRD R-09、AC-07。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`；两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -34,6 +34,8 @@ PostgreSQL 回归中跳过的 20 项随后在各自所需的环境中通过。18
 维护脚本提交 `35f81ba` 在同一验收机上用一次 pytest 运行完成 PostgreSQL 与真实 WASI 回归，耗时 39 分 30 秒，通过 4,878 项，跳过 20 项。将整套测试时限设为 1 秒时，脚本返回 124，专用数据库容器与卷均已清理。[整套测试的时限](deployment/production.md#database-validation)
 
 ## 开发依赖审计
+
+12 月 12 日，提交 `7ff6e1e` 的两个数据库作业均在 `pip-audit` 失败。按该提交的 `uv.lock` 重新创建开发环境，发现 Django 5.2.18 的 9 条公告。提交 `40a084b` 把 Django 更新到 5.2.20，同步生产和评测镜像清单。默认开发环境、包含评测和浏览器工具的环境均通过审计。补丁提交的应用工作流共 5 项作业，全部成功。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48974043834) · [修复后的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [发布包验收](acceptance-compose-postgres.md#django-5220-package)
 
 12 月 9 日，提交 `0f7277e` 和 `b2f633c` 的应用工作流在 `pip-audit` 步骤返回 1。用同一份锁文件新建开发环境后，审计对 `filelock 4.2.4` 报告了 30 条公告。它由 `pip-audit` 的 CacheControl 文件缓存引入。将这个锁定项更新到 4.4.1 后，开发环境的 50 个包和包含评测、浏览器工具的 54 个包分别通过审计。两份 Docker 运行依赖的导出文件均与此前逐字节一致。新锁文件会改变评测策略摘要，采用它的发布包需要重新生成启动回执。[应用检查 0f7277e](https://github.com/laf070810/PraxiMesh/actions/runs/48228582315) · [应用检查 b2f633c](https://github.com/laf070810/PraxiMesh/actions/runs/48231731002) · [filelock 4.4.1](https://pypi.org/project/filelock/4.4.1/)
 

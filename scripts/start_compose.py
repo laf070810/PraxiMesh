@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from judge.container_journal import private  # noqa: E402
 from judge.container_service import LocalEngine  # noqa: E402
-from scripts.compose_generation import current_generation  # noqa: E402
+from scripts.compose_generation import CURRENT, current_generation  # noqa: E402
 from scripts.prepare_compose import (  # noqa: E402
     FrozenImageUnavailable,
     add_site_arguments,
@@ -23,12 +23,12 @@ from scripts.prepare_compose import (  # noqa: E402
 )
 from scripts.release_oci import uses_containerd  # noqa: E402
 
-# Digests for the 7f9fa77 application in each supported image store.
+# Digests for the 40a084b application (Django 5.2.20) in each supported image store.
 PACKAGES = {
-    "cpu": "04be22be1ccb9ce271e6a46f79e4f4cbdc8287803f0c1e05c3d10ef540c34cd7",
-    "four-image": "1ef0c017728befb17a0fb09875439f560941660f7f4fec0f80044fdfe037eced",
-    "cpu-oci": "c764a5c37028ec1daf124d05eee054ce0fb53d6a91ab2761319745c0c53f6a0c",
-    "four-image-oci": "66a71ebb26c8fb2f2c593a005a3aee86b2baa3d804fae898fad4014a75c84a02",
+    "cpu": "3a6b4b8f6c352ba23c3d2cadf90795ee6d52cb6e10e24c9ee10fc82b8e5aa541",
+    "four-image": "5ef9f8fabc0dad31315e2dac048ece1e1d110e7307b62be74037f088a433e698",
+    "cpu-oci": "55515ad4ce0fd884d2aa82573c22f4f841a99bbcb578405c4ab17dd891e47d62",
+    "four-image-oci": "0896e9ae100ac799f49124908d831bce825e37b3d1b24796c636e1ffe8bf36be",
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
@@ -58,7 +58,7 @@ def select_release(options, saved):
         raise StartupInputError(
             "Docker image store is unknown. Supply --release and --sha256."
         ) from None
-    path = ROOT / "var/releases" / f"2026-12-11-practice-count-{variant}-1"
+    path = ROOT / "var/releases" / f"2026-12-12-django-5220-{variant}-1"
     digest = PACKAGES[variant]
     if not path.is_dir():
         raise StartupInputError(
@@ -107,6 +107,11 @@ def health_url(launcher, bind, requested_port):
 
 def start_services(launcher, *, ai):
     command = ["sh", str(launcher)]
+    if os.path.lexists(Path(launcher).with_name(CURRENT)):
+        # A selected generation pins the tutor by image ID. Adding a build-arg
+        # overlay would reintroduce an empty build context in that generation.
+        subprocess.run([*command, "up", "--no-build", "--detach"], check=True)
+        return
     args = [name for key in PROXY_NAMES for name in (key, key.lower()) if os.environ.get(name)]
     up = ["up", "--build", "--detach"]
     if ai and args:

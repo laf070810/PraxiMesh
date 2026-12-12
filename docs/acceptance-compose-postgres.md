@@ -12,6 +12,20 @@
 原登录会话可读回换卡前的私有草稿、CPU 及 CUDA 成绩，新卡再次接受正式 CUDA 提交。换卡前后均经浏览器取得真实本地 AI 回复，核对跨账号权限并删除合成账号。新卷完成在线备份、断网恢复验证和加密往返核对，最终队列与设备预约均为空。此前的版本切换中断验收另见[站点升级](#compose-site-upgrade)。[换卡操作](deployment/compose-postgres.md#switch-gpu)
 
 <a id="current-package"></a>
+<a id="django-5220-package"></a>
+## Django 5.2.20 安全更新
+
+推荐版本使用提交 `40a084b` 的 1,139 个源码文件。两份 Docker 依赖清单都从同一份锁文件导出。四个包逐一通过离线校验并导入相应存储的独立 Docker 引擎，Web、CPU worker 和包含 GPU worker 的包均在对应容器里核对了 Django 5.2.20。安装时使用下表的清单摘要。[选择发布包](deployment/compose-postgres.md#首次准备)
+
+| Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-12-django-5220-cpu-1` | `3a6b4b8f6c352ba23c3d2cadf90795ee6d52cb6e10e24c9ee10fc82b8e5aa541` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-12-django-5220-four-image-1` | `5ef9f8fabc0dad31315e2dac048ece1e1d110e7307b62be74037f088a433e698` |
+| containerd | CPU | `2026-12-12-django-5220-cpu-oci-1` | `55515ad4ce0fd884d2aa82573c22f4f841a99bbcb578405c4ab17dd891e47d62` |
+| containerd | CPU 和单卡 CUDA | `2026-12-12-django-5220-four-image-oci-1` | `0896e9ae100ac799f49124908d831bce825e37b3d1b24796c636e1ffe8bf36be` |
+
+在按照原锁文件重建的开发环境里，审计对 Django 5.2.18 报告了 9 条公告。升级到 5.2.20 后，默认开发组和包含评测及浏览器工具的环境均通过审计。历史数据库测试继续用原应用迁移和内容摘要，还比对了 Django 的认证、内容类型和会话应用使用的 18 个迁移文件。PostgreSQL 迁移、权限、复制和 Compose 检查共通过 64 项。正式切换前，在临时引擎上使用 `7f9fa77` 运行中站点的备份完成了升级演练。[数据库副本演练](deployment/compose-postgres.md#upgrade-copy)
+
 <a id="practice-count-package"></a>
 
 ## 双语题库的工程项目筛选
