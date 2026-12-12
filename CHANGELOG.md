@@ -1,5 +1,10 @@
 # 变更记录
 
+## Django 补丁与 PostgreSQL Compose 换卡 · 2026-12-12
+
+- 将 Django 依赖下限和两个 Docker 运行环境的锁定版本更新到 5.2.20。历史升级测试继续核对原版本记录、应用迁移和内容摘要，也校验两个框架版本中使用的迁移文件。
+- 已启用 CUDA 的 PostgreSQL Compose 站点可用 [`switch-gpu --gpu`](docs/deployment/compose-postgres.md#switch-gpu) 在本机换卡，并在新卡通过实际评测后继续使用原站点地址。实测保留了登录会话、草稿与 CPU、GPU 成绩。[验收范围](docs/acceptance-compose-postgres.md#switch-gpu)
+
 ## 自部署版本 `7f9fa77` 的英文题库计数 · 2026-12-11
 
 - 英文题库只匹配一道题时显示 `Matching exercises (1)`。四种 Compose 安装均已核对中英文界面在匹配 0、1 和 4 道题时的计数。[当前发布包](docs/acceptance-compose-postgres.md#practice-count-package)

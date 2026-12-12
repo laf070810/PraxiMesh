@@ -17,11 +17,24 @@ import django
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / "tests/fixtures/f_migration_history.json"
+# The installed framework apps have byte-identical migrations in both audited wheels.
+FRAMEWORK_MIGRATIONS = "09c0573f6a75886043e3fe076c88e981eedb61e6a24f753acdc9e28a8db0c998"
 
 
 def baseline_targets(loader):
     baseline = json.loads(BASELINE.read_text())
-    assert django.get_version() == baseline["django_version"]
+    assert baseline["django_version"] == "5.2.18"
+    assert django.get_version() in {baseline["django_version"], "5.2.20"}
+    contrib = Path(django.__file__).parent / "contrib"
+    migrations = {
+        str(path.relative_to(contrib)): hashlib.sha256(path.read_bytes()).hexdigest()
+        for app, _ in baseline["framework_targets"]
+        for path in (contrib / app / "migrations").glob("*.py")
+    }
+    assert (
+        hashlib.sha256(json.dumps(migrations, sort_keys=True).encode()).hexdigest()
+        == FRAMEWORK_MIGRATIONS
+    )
     for name, digest in (baseline["project_migrations"] | baseline["content_files"]).items():
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == digest, name
     historical = {(Path(name).parts[0], Path(name).stem) for name in baseline["project_migrations"]}

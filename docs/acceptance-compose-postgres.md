@@ -1,6 +1,15 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-11。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+更新于 2026-12-12。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
+
+<a id="switch-gpu"></a>
+## 在原地址更换物理显卡
+
+2026 年 12 月 12 日，使用 `7ff6e1e` 的维护命令和 `7f9fa77` 的经典四镜像包。在独立 rootless Docker 上启动 PostgreSQL、CPU 和 GPU 评测及本地模型。首次模型下载的摘要不匹配，构建中止。通过固定摘要逐一核对缓存的 llama.cpp 归档、模型和许可证后，用这些文件在断网构建步骤中重编译。首轮 GPU 0 启动在矩阵检查期间连接提前断开。确认原任务已经清理、设备空闲后，同一 worker 重启通过 24 项自检，真实 CUDA 向量加法正式提交通过。
+
+指定当前序号时返回 `unchanged`。改选 GPU 1 后，命令从开始到恢复访问共用 18 分 33 秒，其中包含停站前的操作。维护期间验证了最终备份、独立数据库卷、原设备锁和新卡映射。GPU 1 完成 24 项自检。候选的 CPU、GPU 正误提交均分别得到 `accepted` 和 `wrong_answer` 并完成清理。
+
+原登录会话可读回换卡前的私有草稿、CPU 及 CUDA 成绩，新卡再次接受正式 CUDA 提交。换卡前后均经浏览器取得真实本地 AI 回复，核对跨账号权限并删除合成账号。新卷完成在线备份、断网恢复验证和加密往返核对，最终队列与设备预约均为空。此前的版本切换中断验收另见[站点升级](#compose-site-upgrade)。[换卡操作](deployment/compose-postgres.md#switch-gpu)
 
 <a id="current-package"></a>
 <a id="practice-count-package"></a>
