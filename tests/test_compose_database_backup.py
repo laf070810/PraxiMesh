@@ -75,6 +75,22 @@ def test_untrusted_digest_is_rejected_before_connecting_to_docker(tmp_path):
         backup.verify_backup("/unused/socket", tmp_path / "backup.tar", "untrusted", 30)
 
 
+@pytest.mark.parametrize("engine_id,identity", [("other", (11, 33)), ("owned", (11, 44))])
+def test_local_encrypted_backup_requires_original_daemon_before_reading(
+    tmp_path, monkeypatch, engine_id, identity
+):
+    engine = SimpleNamespace(verify=lambda: {"ID": engine_id}, identity=identity)
+    monkeypatch.setattr(backup, "LocalEngine", lambda socket: engine)
+    with pytest.raises(backup.BackupError, match="original Docker"):
+        backup.verify_backup(
+            "/unused/socket",
+            tmp_path / "not-opened.tar",
+            "a" * 64,
+            30,
+            expected_engine=("owned", (11, 33)),
+        )
+
+
 @pytest.mark.parametrize(
     "state,volume_matches,removes",
     [("exited", True, True), ("running", True, False), ("exited", False, False)],

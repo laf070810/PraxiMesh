@@ -7,7 +7,7 @@
 | 安装新站 | [准备环境和发布包](#首次准备) · [同时启用 CUDA 和 AI](#full-site) |
 | 显卡正忙，或评测进程已退出 | [首次等待](#wait-for-gpu) · [恢复原进程](#gpu-worker-recovery) · [在 Slurm 节点预留显卡](#slurm-gpu) |
 | 调整已有站点 | [换卡](#switch-gpu) · [重建同一版本](#maintenance) · [升级版本](#apply-release) |
-| 备份和演练 | [在线备份](#database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
+| 备份和演练 | [每日加密备份](#scheduled-backups) · [物理备份](#plain-database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
 
 需要域名、HTTPS 和统一的发布窗口时，可以选择[发布协调器](production.md)。[部署方式对照](README.md) · [各版本实测记录](../acceptance-compose-postgres.md)
 
@@ -274,6 +274,93 @@ sh "$SITE/compose.sh" ps
 
 <a id="database-backup"></a>
 ## 备份数据库和演练恢复
+
+日常备份建议用下面的加密归档。只需要 PostgreSQL 原始备份做迁移演练时，可以直接[创建物理备份](#plain-database-backup)。两种方式都能在站点在线时使用。
+
+<a id="scheduled-backups"></a>
+### 每日加密备份
+
+在运行站点的主机上，用管理这套 rootless Docker 的账号操作。需要 GnuPG、部署控制器的 Python 环境和[带备份工具的 PostgreSQL 镜像](#backup-tools)。进入项目目录，先指定原安装目录和三个独立的存储位置。
+
+| 变量 | 用途 |
+| --- | --- |
+| `SITE` | 现有安装目录，包含 `installation.json` |
+| `BACKUPS` | 每个站点单独使用的目录。保存密文和校验文件，可放在项目的 `var/` 下 |
+| `KEY_DIR` | 备份密钥。另存一份到安全位置，恢复时需要原密钥 |
+| `WORK` | 加密和恢复期间暂存明文。选空间充足的本地私有目录，预留几份完整数据库副本的空间 |
+
+下面假设项目位于 `$HOME/PraxiMesh`。如果家目录在 NFS 上，请把 `WORK` 改成本机磁盘上的路径。所有目录使用绝对路径，避开符号链接。
+
+```sh
+SITE="$PWD/var/site"
+BACKUPS="$PWD/var/backups/postgres"
+KEY_DIR="$HOME/.config/praximesh"
+WORK="$HOME/.local/state/praximesh/backup-work"
+install -d -m 700 "$BACKUPS" "$KEY_DIR" "$WORK"
+KEY="$KEY_DIR/backup.key"
+TOOL=scripts/compose_encrypted_backup.py
+```
+
+首次配置时生成密钥。已有密钥时直接用原文件，工具不会覆盖它。
+
+```sh
+.venv/bin/python "$TOOL" generate-key --key-file "$KEY"
+.venv/bin/python "$TOOL" create --state "$SITE" --directory "$BACKUPS" \
+  --key-file "$KEY" --work-dir "$WORK"
+```
+
+成功后会得到 `praximesh-日期T时间Z.tar.gpg` 和同名的 `.json` 校验文件。文件名使用 UTC。记下输出的 `file` 和 `sha256`，把摘要另存到可信位置。将密文和对应的发布包复制到另一处存储，密钥分开保管。
+
+归档包含物理备份和 `recovery.json`。启用本地 AI 时还包含 `preview-secret.key`，此时原 Web 容器要能读取凭据卷。未启用 AI 时，只要原数据库可用，Web 和评测进程都可以离线。工具通过[标准输入向 GnuPG 传入密钥](https://www.gnupg.org/documentation/manuals/gnupg/GPG-Esoteric-Options.html)，解密后核对文件摘要，再从中启动断网数据库副本。只有副本通过清单、WAL 和站点身份检查后才发布密文。
+
+### 设置用户级定时器
+
+若站点已有定时任务，先核对它的时间和输出目录，避免重复运行。新站可以复制[服务样例](../../deploy/praximesh-compose-backup.service.example)和[定时器样例](../../deploy/praximesh-compose-backup.timer.example)。在两份文件中把 `ConditionHost` 改为运行站点的主机名。服务文件中的 `%h` 表示家目录，按上一步实际使用的项目、Python、站点、密钥和备份路径修改各项。
+
+```sh
+UNIT_DIR="$HOME/.config/systemd/user"
+mkdir -p "$UNIT_DIR"
+cp -n deploy/praximesh-compose-backup.service.example "$UNIT_DIR/praximesh-compose-backup.service"
+cp -n deploy/praximesh-compose-backup.timer.example "$UNIT_DIR/praximesh-compose-backup.timer"
+hostname
+```
+
+修改完两个文件后，先手动运行服务并确认有新备份，再启用定时器。
+
+```sh
+systemd-analyze --user verify "$UNIT_DIR/praximesh-compose-backup.service" \
+  "$UNIT_DIR/praximesh-compose-backup.timer"
+systemctl --user daemon-reload
+systemctl --user start praximesh-compose-backup.service
+journalctl --user -u praximesh-compose-backup.service -n 20 --no-pager
+systemctl --user enable --now praximesh-compose-backup.timer
+systemctl --user list-timers praximesh-compose-backup.timer
+```
+
+样例按主机本地时间每天 03:15 运行。用户级服务管理器重新启动时，[Persistent](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) 会为错过的计划补跑一次。长期无人登录的主机还要确认用户服务与 Docker 引擎在注销和重启后仍然可用。
+
+### 检查备份和演练恢复
+
+监控程序可以运行以下命令。它按文件名选取最新一次备份，检查年龄和密文摘要。没有备份、缺少配对文件、时间在未来、超过指定小时数或摘要不同都会返回非零退出码。若安装锁被占用，等维护操作结束后再执行 `create`。发生强制关机时检查 `WORK` 中残留的私有临时目录，确认所属任务已经结束再处理。
+
+```sh
+.venv/bin/python "$TOOL" check --directory "$BACKUPS" --max-age-hours 36
+```
+
+定期在恢复机上实际演练。将 `FILE`、`SHA256` 设为创建时另存的文件名和摘要，`BACKUPS`、`KEY` 和 `WORK` 改为接收端的私有路径。密钥和密文都需要 `0600` 权限。省略 `--extract-to` 时，只验证并清理临时副本。需要继续迁移时，指定私有父目录下尚不存在的目标目录。
+
+```sh
+DEST_SOCKET="${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}"
+TRANSFER="$WORK/recovered-$(date -u +%Y%m%dT%H%M%SZ)"
+.venv/bin/python "$TOOL" verify --archive "$BACKUPS/$FILE" --sha256 "$SHA256" \
+  --key-file "$KEY" --work-dir "$WORK" --docker-socket "$DEST_SOCKET" \
+  --extract-to "$TRANSFER"
+```
+
+成功后核对 `release_sha256`，把输出的 `record_sha256` 和 `backup_sha256` 分别作为下文的 `RECORD_SHA256` 和 `BACKUP_SHA256`，按[异地恢复演练](#portable-recovery)继续。导出目录里的明文包含数据库密码和应用密钥。已有归档不会自动删除。管理员需要按保留政策处理旧副本，切换前还要核对备份时点之后的新增数据和账号删除记录。
+
+<a id="plain-database-backup"></a>
+### 创建物理备份
 
 在宿主机将 `SITE` 设为原私有安装目录。使用一个新的文件名，备份目录由当前用户所有、权限为 `0700`。这一操作可以在站点在线时运行，保存应用库、角色、安装记录和必要的 WAL。归档含账号及私有学习数据，文件权限为 `0600`。
 

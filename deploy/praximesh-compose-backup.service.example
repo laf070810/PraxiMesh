@@ -1,0 +1,18 @@
+# User unit. Set the host and paths to this installation before enabling the timer.
+[Unit]
+Description=Create and verify an encrypted PraxiMesh PostgreSQL backup
+ConditionHost=backup-host.example
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/PraxiMesh
+ExecStart=%h/PraxiMesh/.venv/bin/python -B scripts/compose_encrypted_backup.py create \
+    --state %h/PraxiMesh/var/site \
+    --directory %h/PraxiMesh/var/backups/postgres \
+    --key-file %h/.config/praximesh/backup.key \
+    --work-dir %h/.local/state/praximesh/backup-work
+UMask=0077
+LimitCORE=0
+NoNewPrivileges=true
+TimeoutStartSec=75min

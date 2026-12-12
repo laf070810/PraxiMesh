@@ -104,6 +104,7 @@
 - PostgreSQL Compose 准备在 `scripts/prepare_compose.py`，只接受匹配协议的核验归档及原 rootless daemon。不执行归档代码或启动服务。新站点先按发布清单的不可变 ID 核对每个角色，再生成安装身份。重放先检查原安装选项、锁和完成记录。`core/compose_bootstrap_state.py` 在原宿主私有目录中保存独立于 PG 卷的原始绑定，锁/目录/配置变化须拒绝。仅明确 `--gpu` 才初始化真实设备元数据。普通 CPU 准备与文件/数据库检查不访问设备。操作集中在 [PostgreSQL Compose](docs/deployment/compose-postgres.md)，配置与卷不能靠删标记或另建锁目录恢复。
 - 固定版 Compose 的数据库备份在 `scripts/compose_postgres_backup.py`。创建时核对原安装锁、数据库操作锁、容器启动和专属集群。
   验证使用独立断网副本，保留 SHA-256、原生清单/WAL 校验及真实启动。原库接替、GPU 锁和 AI 卷恢复须独立验证。操作见[物理备份](docs/deployment/compose-postgres.md#database-backup)。
+- 定时加密备份使用 `scripts/compose_encrypted_backup.py` 和 `scripts/compose_backup_archive.py`。保留明文备份入口、原安装与本地 Docker 身份校验。密钥和数据库凭据不得写进日志。用 `tests/test_compose_encrypted_backup.py` 核对归档、过期与故障，再用合成站点实际验证定时触发、未启用 AI 时的数据库单独备份和另一引擎上的解密恢复。操作见[每日备份](docs/deployment/compose-postgres.md#scheduled-backups)。
 
 ### 升级、切换和恢复
 

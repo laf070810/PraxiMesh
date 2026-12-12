@@ -1,0 +1,297 @@
+"""Schedule, verify and unpack encrypted PostgreSQL Compose backups."""
+
+import argparse
+import json
+import os
+import re
+import secrets
+import shutil
+import sys
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from judge.container_service import LocalEngine  # noqa: E402
+from scripts.compose_backup_archive import (  # noqa: E402
+    CLUSTER,
+    MANIFEST,
+    RECORD,
+    TUTOR,
+    BackupError,
+    copy_or_hash,
+    crypt,
+    private_directory,
+    private_output,
+    read_key,
+    read_snapshot,
+    require_digest,
+    write_snapshot,
+)
+from scripts.compose_generation import current_generation  # noqa: E402
+from scripts.compose_postgres_backup import (  # noqa: E402
+    backup,
+    prepared_installation,
+    verify_backup,
+)
+from scripts.compose_site_services import SiteServices  # noqa: E402
+from scripts.compose_upgrade_resources import locked_directory  # noqa: E402
+from scripts.deploy_database import write_private_backup  # noqa: E402
+from scripts.prepare_compose import read_private  # noqa: E402
+from scripts.release import sha256  # noqa: E402
+
+NAME = "praximesh-%Y%m%dT%H%M%SZ.tar.gpg"
+READ_TUTOR = """
+import os, stat, sys
+fd = os.open('/ai/preview-secret.key', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+s = os.fstat(fd)
+if (not stat.S_ISREG(s.st_mode) or s.st_uid != os.getuid() or
+    s.st_nlink != 1 or stat.S_IMODE(s.st_mode) != 0o600 or not 50 <= s.st_size <= 256):
+    sys.exit(1)
+sys.stdout.buffer.write(os.read(fd, 257))
+"""
+
+
+def generate_key(path):
+    private_directory(path.parent)
+    if os.path.lexists(path):
+        raise BackupError("The backup key already exists. Keep the original key.")
+    write_private_backup(path, lambda f: f.write(secrets.token_urlsafe(48).encode() + b"\n"))
+    return {"created": True}
+
+
+def tutor_secret(state, saved, generation):
+    engine = LocalEngine(saved["socket"])
+    if (
+        engine.verify()["ID"] != saved["engine_id"]
+        or list(engine.identity) != saved["socket_identity"]
+    ):
+        raise BackupError("The original site engine is required.")
+    site = SiteServices(state, saved, engine, generation=generation)
+    web = site.model["services"]["web"]
+    container = json.loads(engine.run("container", "inspect", web["container_name"]).stdout)[0]
+
+    def identity(info):
+        site.validate_member(info, "web", web, site.hashes["web"])
+        status = info["State"]
+        if not status["Running"] or status["Paused"] or status["Restarting"]:
+            raise BackupError("Start the original Web service before backing up the tutor key.")
+        return info["Id"], status["StartedAt"]
+
+    identifier, started = identity(container)
+    result = engine.run("exec", identifier, "python", "-I", "-S", "-c", READ_TUTOR)
+    if identity(site.inspect(identifier)) != (identifier, started) or not re.fullmatch(
+        rb"[!-~]{50,256}", result.stdout
+    ):
+        raise BackupError("The Web process changed or its tutor key is invalid.")
+    return result.stdout
+
+
+def capture(state, work, timeout):
+    with locked_directory(state, lock_name="prepare.lock") as locked:
+        original = prepared_installation(state)
+        saved = original[0]
+        generation = current_generation(state, saved)
+        release = (generation or saved)["release_sha256"]
+        project = generation["project"] if generation else "px-" + saved["bootstrap"]["instance"]
+        result = backup(state, work / CLUSTER, timeout, recovery_record=work / RECORD)
+        hashes = {CLUSTER: result["sha256"], RECORD: result["recovery_record"]["sha256"]}
+        if saved["ai"]:
+            with private_output(work / TUTOR) as stream:
+                stream.write(tutor_secret(state, saved, generation))
+            hashes[TUTOR] = sha256(work / TUTOR)
+        locked()
+        if (
+            prepared_installation(state) != original
+            or current_generation(state, saved) != generation
+            or os.path.lexists(state / "maintenance.json")
+        ):
+            raise BackupError("The site changed during the backup.")
+    write_snapshot(work, project, release, hashes)
+    # The temporary tar now contains the only plaintext copy we need.
+    (work / CLUSTER).unlink()
+    return saved["socket"], (saved["engine_id"], tuple(saved["socket_identity"]))
+
+
+def verify_snapshot(work, socket, key, timeout, *, expected_engine=None, original_digest=None):
+    decoded = work / "decoded"
+    crypt(work / "encrypted.gpg", work / "recovered.tar", key, timeout, decrypt=True)
+    if original_digest is not None and original_digest != sha256(work / "recovered.tar"):
+        raise BackupError("The decrypted backup differs from the original snapshot.")
+    record, hashes = read_snapshot(work / "recovered.tar", decoded)
+    spec = record["bootstrap"]
+    report = verify_backup(
+        socket, decoded / CLUSTER, hashes[CLUSTER], timeout, expected_engine=expected_engine
+    )
+    if (
+        report["verified"] is not True
+        or report["sha256"] != hashes[CLUSTER]
+        or report["site"] != spec["site_id"]
+        or report["system_identifier"] != record["system_identifier"]
+        or report["database"] != f"px_{spec['instance']}_{spec['generation']}"
+    ):
+        raise BackupError("The recovered PostgreSQL cluster does not match its site.")
+    return {
+        "verified": True,
+        "backup_sha256": hashes[CLUSTER],
+        "record_sha256": hashes[RECORD],
+        "release_sha256": record["release_sha256"],
+        "ai": TUTOR in hashes,
+    }, hashes
+
+
+def copy_private(source, target):
+    with source.open("rb") as stream:
+        write_private_backup(target, lambda out: shutil.copyfileobj(stream, out, 1024 * 1024))
+
+
+def create(args, now):
+    private_directory(args.directory)
+    private_directory(args.work_dir)
+    key = read_key(args.key_file)
+    if (
+        args.key_file.is_relative_to(args.directory)
+        or args.work_dir.is_relative_to(args.directory)
+        or args.directory.is_relative_to(args.state)
+        or args.state.is_relative_to(args.directory)
+        or args.work_dir.is_relative_to(args.state)
+    ):
+        raise BackupError(
+            "Keep plaintext work, site files and the key outside the backup directory."
+        )
+    name = now.strftime(NAME)
+    archive, receipt = args.directory / name, args.directory / (name + ".json")
+    if os.path.lexists(archive) or os.path.lexists(receipt):
+        raise BackupError("A backup already exists for this timestamp.")
+    with tempfile.TemporaryDirectory(dir=args.work_dir, prefix="px-backup-") as tmp:
+        work = Path(tmp)
+        socket, identity = capture(args.state, work, args.timeout)
+        encrypted = work / "encrypted.gpg"
+        snapshot = work / "snapshot.tar"
+        original_digest = sha256(snapshot)
+        crypt(snapshot, encrypted, key, args.timeout)
+        snapshot.unlink()
+        digest = copy_or_hash(encrypted)
+        verify_snapshot(
+            work,
+            socket,
+            key,
+            args.timeout,
+            expected_engine=identity,
+            original_digest=original_digest,
+        )
+        if read_key(args.key_file) != key:
+            raise BackupError("The backup key changed during verification.")
+        copy_private(encrypted, archive)
+        if copy_or_hash(archive) != digest:
+            raise BackupError("The published ciphertext differs from the verified backup.")
+        summary = {"file": name, "sha256": digest, "verified": True}
+        write_private_backup(receipt, lambda f: f.write((json.dumps(summary) + "\n").encode()))
+    return summary
+
+
+def verify(args):
+    require_digest(args.sha256)
+    private_directory(args.work_dir)
+    key = read_key(args.key_file)
+    if args.extract_to is not None:
+        private_directory(args.extract_to.parent)
+        if os.path.lexists(args.extract_to):
+            raise BackupError("Use a new directory for extracted files.")
+    with tempfile.TemporaryDirectory(dir=args.work_dir, prefix="px-restore-") as tmp:
+        work = Path(tmp)
+        with private_output(work / "encrypted.gpg") as stream:
+            if copy_or_hash(args.archive, stream) != args.sha256:
+                raise BackupError("Encrypted backup differs from the trusted digest.")
+        result, hashes = verify_snapshot(work, args.docker_socket, key, args.timeout)
+        if args.extract_to is not None:
+            args.extract_to.mkdir(mode=0o700)
+            decoded = work / "decoded"
+            # Publish the manifest only after reading back each exported file.
+            for name, digest in hashes.items():
+                target = args.extract_to / name
+                copy_private(decoded / name, target)
+                if copy_or_hash(target) != digest:
+                    raise BackupError("A file changed during export. Retry in a new directory.")
+            copy_private(decoded / MANIFEST, args.extract_to / MANIFEST)
+            if read_private(decoded / MANIFEST) != read_private(args.extract_to / MANIFEST):
+                raise BackupError("Manifest export failed. Retry in a new directory.")
+    return result
+
+
+def check_latest(directory, max_hours, now):
+    private_directory(directory)
+    names = [
+        path.name.removesuffix(".json")
+        for path in directory.iterdir()
+        if re.fullmatch(r"praximesh-[0-9]{8}T[0-9]{6}Z\.tar\.gpg(\.json)?", path.name)
+    ]
+    if not names:
+        raise BackupError("No encrypted backup found.")
+    name = max(names)
+    created = datetime.strptime(name, NAME).replace(tzinfo=UTC)
+    age = (now - created).total_seconds()
+    if age < 0 or age > max_hours * 3600:
+        raise BackupError("The newest backup is expired or dated in the future.")
+    try:
+        receipt = json.loads(read_private(directory / (name + ".json")))
+        digest = copy_or_hash(directory / name)
+    except FileNotFoundError:
+        raise BackupError("The latest backup or its receipt is missing.") from None
+    if (
+        receipt != {"file": name, "sha256": digest, "verified": True}
+        or receipt["verified"] is not True
+    ):
+        raise BackupError("The latest backup does not match its receipt.")
+    return {"file": name, "age_seconds": int(age), "checksum_ok": True}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    generate = commands.add_parser("generate-key", help="Generate a new private key file")
+    save = commands.add_parser("create", help="Encrypt and restore-test a new backup")
+    restore = commands.add_parser("verify", help="Decrypt and test a transferred backup")
+    check = commands.add_parser("check", help="Check latest ciphertext age and checksum")
+    for command in (generate, save, restore):
+        command.add_argument("--key-file", type=Path, required=True)
+    for command in (save, restore):
+        command.add_argument("--work-dir", type=Path, required=True)
+        command.add_argument("--timeout", type=int, default=900, help="Per-operation seconds")
+    for command in (save, check):
+        command.add_argument("--directory", type=Path, required=True)
+    save.add_argument("--state", type=Path, required=True)
+    restore.add_argument("--archive", type=Path, required=True)
+    restore.add_argument("--sha256", required=True)
+    restore.add_argument("--docker-socket", required=True)
+    restore.add_argument("--extract-to", type=Path, help="Export verified files to a new directory")
+    check.add_argument("--max-age-hours", type=int, default=36)
+    args = parser.parse_args(argv)
+    if getattr(args, "timeout", 1) <= 0 or getattr(args, "max_age_hours", 1) <= 0:
+        parser.error("Choose a positive time limit.")
+    try:
+        now = datetime.now(UTC)
+        if args.action == "generate-key":
+            result = generate_key(args.key_file)
+        elif args.action == "create":
+            result = create(args, now)
+        elif args.action == "verify":
+            result = verify(args)
+        else:
+            result = check_latest(args.directory, args.max_age_hours, now)
+    except BlockingIOError:
+        print("The installation is busy. Retry after maintenance.", file=sys.stderr)
+        return 1
+    except BackupError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    except Exception as exc:
+        # Database output and the decrypted recovery record can contain credentials.
+        print(f"Backup {args.action} failed ({type(exc).__name__}).", file=sys.stderr)
+        return 1
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

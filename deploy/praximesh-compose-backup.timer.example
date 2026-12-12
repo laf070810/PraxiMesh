@@ -1,0 +1,11 @@
+# Install alongside praximesh-compose-backup.service on the site host.
+[Unit]
+Description=Back up the PraxiMesh PostgreSQL site daily
+ConditionHost=backup-host.example
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

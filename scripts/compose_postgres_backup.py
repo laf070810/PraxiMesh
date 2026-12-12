@@ -385,11 +385,15 @@ def verification_result(result):
     return report
 
 
-def verify_backup(socket, path, digest, timeout, *, keep_copy=False, observe_copy=None):
+def verify_backup(
+    socket, path, digest, timeout, *, keep_copy=False, observe_copy=None, expected_engine=None
+):
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise BackupError("Provide the trusted lowercase SHA-256 of the backup.")
     engine = LocalEngine(socket)
-    engine.verify()
+    info = engine.verify()
+    if expected_engine is not None and (info["ID"], tuple(engine.identity)) != expected_engine:
+        raise BackupError("Local verification requires the original Docker daemon and socket.")
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with (
         os.fdopen(descriptor, "rb") as source,
@@ -430,6 +434,7 @@ def verify_backup(socket, path, digest, timeout, *, keep_copy=False, observe_cop
             command,
             kept,
         ):
+            engine.check_socket()
             result = subprocess.run(
                 command,
                 env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
