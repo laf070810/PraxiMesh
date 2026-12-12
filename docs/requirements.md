@@ -6,7 +6,7 @@ GPU 当前进度：本地与站点完整启动、两题十四项 API、八组真
 
 ## 功能要求
 
-PRD §3.2、§4.1 与 R-01–03 的直接前置知识已进入练习、工程项目、挑战和课程任务。当前源码按各题目版本的概念 ID 展示练习目标、相关知识与必要或建议前置。一个前置涉及多个概念时，页面分别说明关系。跳过复习可直接练习。[使用示例](editor.md#prerequisites) · [知识与版本边界](adr/118-exercise-prerequisites.md)
+PRD §3.2、§4.1 与 R-01–03 的直接前置知识已进入练习、工程项目、挑战和课程任务。当前源码按各题目版本的概念 ID 展示练习目标、相关知识与必要或建议前置。一个前置涉及多个概念时，页面分别说明关系。跳过复习可直接练习。应用 `927f4f5` 已在回环 HTTPS 验证四阶段项目、中英浏览、课程与挑战任务以及评测离线时的草稿保存。[使用示例](editor.md#prerequisites) · [知识与版本边界](adr/118-exercise-prerequisites.md) · [浏览器与并发验收](acceptance-editor.md#exercise-prerequisites)
 
 PRD §3.3、R-02 和 R-15 的推荐版本题库支持按工程项目筛选。默认传感器项目有 4 道当前阶段题，选“Python 完整程序”后只显示最终报告。中英界面和关闭 JavaScript 的键盘流程已验证。真实 WASI 提交后，本人的“已通过”筛选从 1 题增长到 4 题，另一账号看到 0 题。[项目筛选](challenges.md#按实际环境选题) · [真实项目复验](../projects/README.md#check-the-complete-learner-journey) · [HTTPS 并发实测](acceptance-hosted-ci.md#project-filter-https)
 
