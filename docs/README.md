@@ -44,6 +44,7 @@
 - [ADR-101：独立 Compose 的跨版本数据库副本](adr/101-compose-upgrade-copy.md) — 冻结应用迁移、权限与切换边界
 - [ADR-102：独立 Compose 的站点切换与恢复](adr/102-compose-site-release.md) — 最终快照、代际数据卷、设备锁与曝光后的恢复方向
 - [RFC-052 独立 Compose 站点换卡](rfcs/052-compose-gpu-selection.md)和 [ADR-114](adr/114-compose-gpu-selection.md) 说明如何更换物理卡并保留站点数据与恢复记录。
+- [RFC-053](rfcs/053-compose-candidate-gpu-recovery.md) 和 [ADR-115](adr/115-compose-candidate-gpu-recovery.md) 说明升级期间原候选 GPU worker 意外退出后的恢复条件。
 - [PostgreSQL Compose 验收](acceptance-compose-postgres.md) — CPU/AI 与单卡 GPU 同版本重建、两题正式 API、数据保留及原失败记录
 - GitHub 托管检查按提交记录，单卡发布与恢复在独立 GPU 站点完成。专用部署 runner 的远程派单仍待现场验收。[托管 CI](acceptance-hosted-ci.md) · [单卡发布与恢复](acceptance-gpu-site.md#public-command-success) · [目标环境](requirements.md#remaining-gates)
 - [从 2026 年 10 月 24 日题目反馈版升级到当前 CPU 版](acceptance-f-current.md)记录了旧站已有账号、草稿和成绩时的实际升级。
