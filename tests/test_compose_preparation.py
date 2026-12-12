@@ -133,6 +133,70 @@ def test_original_host_binding_survives_reopen_and_excludes_another_holder(tmp_p
         assert reopened.check() is True
 
 
+def test_idle_wait_preserves_partial_installation_and_never_rebinds_it(tmp_path, monkeypatch):
+    state = tmp_path / "site"
+    device = "GPU-00000000-0000-4000-8000-000000000001"
+    release = {"source_id": "b" * 64, "judge": {"bundle_sha256": "c" * 64}, "gpu": {}}
+    engine = SimpleNamespace(
+        path=tmp_path / "docker.sock", identity=(12, 34), verify=lambda: {"ID": "engine"}
+    )
+    options = SimpleNamespace(
+        state=state,
+        release=tmp_path / "release",
+        sha256="a" * 64,
+        bind="127.0.0.1",
+        port=8010,
+        postgres_port=15432,
+        docker_socket=str(engine.path),
+        ai=False,
+        gpu=device,
+        empty=False,
+        wait_gpu=60,
+        idle_for=15,
+        slurm_idle=True,
+    )
+    monkeypatch.setattr(prepare_compose, "frozen_release", lambda *a: (release, {"app.py": b""}))
+    monkeypatch.setattr(prepare_compose, "LocalEngine", lambda _: engine)
+    monkeypatch.setattr(prepare_compose, "imported_images", lambda *a: None)
+    monkeypatch.setattr(prepare_compose, "installation_files", lambda *a: {})
+    monkeypatch.setattr(prepare_compose, "resolved_model", lambda *a: b"{}")
+    calls = []
+
+    def wait(selected, manifest, **kwargs):
+        assert selected == device and manifest == release
+        assert kwargs == {"seconds": 60, "idle_for": 15, "slurm": True}
+        calls.append("wait")
+        if len(calls) == 1:
+            raise prepare_compose.GPUAvailabilityError("occupied")
+
+    def configure(saved, *args, completed):
+        assert saved["gpu"] == device and not completed
+        calls.append("initialize")
+        return 0
+
+    monkeypatch.setattr(prepare_compose, "wait_for_idle", wait)
+    monkeypatch.setattr(prepare_compose, "gpu_configuration", configure)
+    with pytest.raises(prepare_compose.GPUAvailabilityError, match="occupied"):
+        prepare_compose.prepare(options)
+    assert calls == ["wait"] and not (state / "prepared.json").exists()
+    original = {
+        path: (path.stat().st_ino, path.read_bytes()) for path in state.rglob("*") if path.is_file()
+    }
+    assert (
+        state / "installation.json" in original and state / "bootstrap/bootstrap.lock" in original
+    )
+    options.gpu = device[:-1] + "2"
+    with pytest.raises(ValueError, match="current GPU selection"):
+        prepare_compose.prepare(options)
+    options.gpu = device
+    assert prepare_compose.prepare(options)["prepared"]
+    with pytest.raises(prepare_compose.GPUAvailabilityError, match="recover-gpu"):
+        prepare_compose.prepare(options)
+    assert calls == ["wait", "wait", "initialize"]
+    for path, expected in original.items():
+        assert (path.stat().st_ino, path.read_bytes()) == expected
+
+
 @pytest.mark.parametrize(
     "defect", ["identity", "state", "lock", "configuration", "moved-directory"]
 )
