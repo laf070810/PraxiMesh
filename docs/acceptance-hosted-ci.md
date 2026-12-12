@@ -13,7 +13,9 @@
 
 ## 当前推荐应用
 
-应用 `7f9fa77` 的 SQLite、PostgreSQL、容器、浏览器、编辑器和真实 WASI 六项作业均通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48602964631) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48602964651)
+当前推荐包由 `40a084b` 构建。该提交的 5 项应用检查和独立 WASI 工作流均已通过，覆盖实际隔离、HTTPS、打包应用、失败迁移及中断恢复。Django 补丁前后的差异见[开发依赖审计](#开发依赖审计)。独立 Compose 的实机 CUDA 验收单独记录。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48976432669) · [自部署制品](acceptance-compose-postgres.md#django-5220-package)
+
+前一版 `7f9fa77` 的 SQLite、PostgreSQL、容器、浏览器、编辑器和真实 WASI 六项作业均通过。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/48602964631) · [真实 WASI 与发布恢复](https://github.com/laf070810/PraxiMesh/actions/runs/48602964651)
 
 容器作业从仅部署账号可读的源码启动默认 SQLite Compose，再将冷备份恢复到新卷。原会话、草稿和成绩可读回，恢复后的账号取得了新成绩。[源码安装与冷备份恢复作业](https://github.com/laf070810/PraxiMesh/actions/runs/48602964631/job/149354119734)
 
