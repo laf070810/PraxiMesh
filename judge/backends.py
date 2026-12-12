@@ -1,5 +1,7 @@
 """Explicit, reviewed backend selection. Failure never selects another backend."""
 
+import re
+
 from django.conf import settings
 
 from judge.sandbox import DockerSandbox, SandboxUnavailable
@@ -26,6 +28,8 @@ def configured_runtime_description():
 
 
 def result_environment_label(environment, fingerprint=None):
+    if not isinstance(environment, dict):
+        return ""
     if environment.get("backend") in ("gvisor-gpu", "gvisor-gpu-container"):
         from core.gpu_evidence import environment_profile
 
@@ -35,17 +39,29 @@ def result_environment_label(environment, fingerprint=None):
             return ""
         target = environment["target"]
         return f"CUDA / {target['model']} / {target['driver']} / {profile['id']} / sha256:{fingerprint}"
-    if environment.get("evaluator") == "python-numpy-function-v1":
+    numpy = environment.get("evaluator") == "python-numpy-function-v1"
+    policy = environment.get("policy")
+    if not numpy and policy not in ("wasi-functions-v2", "wasi-python-function-v1"):
+        image = environment.get("image")
+        return image if isinstance(image, str) else ""
+
+    bundle = environment.get("bundle")
+    if not isinstance(bundle, str) or not re.fullmatch(r"[0-9a-f]{64}", bundle):
+        return ""
+    # An older record can identify its bundle without recording interpreter versions.
+    # Never fill these in from the currently installed worker.
+    if numpy:
         from judge.numpy_wasi import PROFILE
 
         if environment.get("numpy") != PROFILE:
             return ""
-        return f"CPython {PROFILE['python']} / NumPy {PROFILE['numpy']} / WASI · Wasmtime {environment['wasmtime']} · sha256:{environment['bundle']}"
-    if environment.get("policy") == "wasi-functions-v2":
-        return (
-            f"CPython {environment['python']} / QuickJS {environment['quickjs']} / WASI · "
-            f"Wasmtime {environment['wasmtime']} · sha256:{environment['bundle']}"
-        )
-    if environment.get("policy") == "wasi-python-function-v1":
-        return f"CPython {environment['python']} / WASI · Wasmtime {environment['wasmtime']} · sha256:{environment['bundle']}"
-    return environment.get("image", "")
+        runtimes = [("CPython", PROFILE["python"]), ("NumPy", PROFILE["numpy"])]
+    else:
+        runtimes = [("CPython", environment.get("python"))]
+        if policy == "wasi-functions-v2":
+            runtimes.append(("QuickJS", environment.get("quickjs")))
+    parts = [f"{name} {v}" for name, v in runtimes if isinstance(v, str) and v.strip()]
+    parts.append("WASI")
+    runtime = environment.get("wasmtime")
+    engine = f"Wasmtime {runtime} · " if isinstance(runtime, str) and runtime.strip() else ""
+    return f"{' / '.join(parts)} · {engine}sha256:{bundle}"

@@ -9,6 +9,8 @@ from django.urls import reverse
 
 from core import limits
 from core.models import AccountProfile, Draft, ProblemVersion, Submission
+from judge.backends import result_environment_label
+from judge.numpy_wasi import PROFILE
 
 
 @pytest.mark.parametrize(
@@ -105,6 +107,51 @@ def test_cross_account_submission_and_status_denied(catalog, logged_client, user
         logged_client.force_login(other_user)
         assert logged_client.get(url).status_code == 404
         logged_client.force_login(user)
+
+
+@pytest.mark.parametrize("screen", ["submission", "export"])
+def test_legacy_wasi_result_without_interpreter_versions(catalog, logged_client, user, screen):
+    record = {"policy": "wasi-python-function-v1", "policy_digest": "a" * 64, "bundle": "b" * 64}
+    job = Submission.objects.create(
+        user=user,
+        version=ProblemVersion.objects.get(problem_id="sum-positive"),
+        mode="submit",
+        source="historical source",
+        source_digest="c" * 64,
+        environment=record,
+        verdict="accepted",
+        status="finished",
+        result={"verdict": "accepted", "total": 6, "passed": 6},
+    )
+    if screen == "submission":
+        page = logged_client.get(reverse("submission", args=[job.pk]))
+        assert page.status_code == 200
+        assert job.source.encode() in page.content
+        label = page.context["evaluation_image"]
+    else:
+        row = logged_client.post(reverse("export_account")).json()["submissions"][0]
+        assert (row["source"], row["result"]) == (job.source, job.result)
+        label = row["evaluation_image"]
+    assert label == f"WASI · sha256:{record['bundle']}"
+    job.refresh_from_db()
+    assert job.environment == record
+
+
+def test_wasi_environment_label_uses_only_available_metadata():
+    base = {"policy": "wasi-functions-v2", "bundle": "c" * 64}
+    partial = "WASI · sha256:" + base["bundle"]
+    assert result_environment_label(base) == partial
+    assert result_environment_label({**base, "bundle": []}) == ""
+    assert result_environment_label(None) == ""
+    full = {**base, "python": "3.14.9", "quickjs": "2026-06-04", "wasmtime": "50.0.1"}
+    assert result_environment_label(full) == (
+        "CPython 3.14.9 / QuickJS 2026-06-04 / WASI · Wasmtime 50.0.1 · sha256:" + base["bundle"]
+    )
+    numpy = {**base, "evaluator": "python-numpy-function-v1", "numpy": PROFILE}
+    assert result_environment_label(numpy) == (
+        f"CPython {PROFILE['python']} / NumPy {PROFILE['numpy']} / {partial}"
+    )
+    assert result_environment_label({**numpy, "numpy": {}}) == ""
 
 
 def test_csrf_and_post_only(catalog, user):
