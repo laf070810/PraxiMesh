@@ -6,6 +6,16 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="practice-records-upgrade"></a>
+
+## 题目反馈版升级到 `e1941ee`
+
+2026-12-13，经典 Docker 临时站点从 2026 年 10 月的题目反馈版升级到包含[个人练习记录](editor.md#subject-records)的 CPU 包。旧站以原始 Web 和评测镜像启动，升级前后比对了 58 张表、550 行数据和 33 个序列。应用了四项迁移，涉及 GPU 预约、设备环境、NumPy 评测能力和成绩分享范围。
+
+升级后，原登录会话和令牌仍有效，用原请求键重试会取回同一次提交。旧题库、CPU 预约、私有课程、学习计划、题目反馈和已确认的分享字段都保留了下来。GPU 设备表为空。用 `8e1f669` 的浏览器检查验证了中英文练习记录、题目反馈、旧账号导出和删除。结束后核对了临时容器、网络、数据库卷和本地进程的清理结果。
+
+这次使用 `--upgrade-only`。失败迁移和中断恢复另见[托管工作流](acceptance-hosted-ci.md#practice-records)。
+
 <a id="continuing-paths-upgrade"></a>
 
 ## 题目反馈版升级到 `c2e2d82`
