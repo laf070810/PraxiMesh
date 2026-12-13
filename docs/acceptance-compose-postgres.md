@@ -2,6 +2,14 @@
 
 更新于 2026-12-13。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
+<a id="cpu-recheck"></a>
+
+## 常驻站点的 CPU 进程自动重检
+
+`40a084b` 的 PostgreSQL Compose 站点于 2026 年 12 月 12 日 21:03:19 通过启动检查。北京时间次日 21:03:19，CPU 评测进程报告自检记录已过期或环境不匹配。两条消息相隔 86,400.072 秒，与凭据的有效期一致。原容器自动重启，于 21:06:33 重新通过全部 140 项检查。
+
+从报错到检查通过相隔 194 秒。复查时，健康接口显示 CPU 可接单，过去一小时 CPU 队列没有记录到平台故障。此次测量来自容器日志，未逐秒测量用户请求被拒的时间。[查看重检进度](deployment/operations.md#cpu-recheck)
+
 <a id="native-form-package"></a>
 
 ## 评测暂停时保留代码的版本

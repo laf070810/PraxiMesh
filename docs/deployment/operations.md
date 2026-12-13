@@ -7,6 +7,7 @@
 | 现象 | 检查与处理 |
 | --- | --- |
 | 页面正常，运行或提交按钮不可用 | 先查下方的[题目评测状态](#problem-readiness)。CPU 与 GPU 分别看 `/health/` 的 `evaluation` 和 `gpu_evaluation`。查看对应 worker 的启动与心跳，执行过排空的站点还应核对暂停状态。 |
+| Compose 跑了一天左右，CPU 评测短暂停止 | 看上次自检通过的时间和 `worker` 日志，确认是否正在[重新检查 WASI 环境](#cpu-recheck)。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
 | Docker 重启后 CPU 恢复了，GPU 命令却要求原 socket | 核对[备份来源](compose-postgres.md#backup-source)并保留最新数据。可以[在独立引擎重建站点](compose-postgres.md#site-from-backup)，重新选择空闲卡。保留旧安装和挂载记录。 |
@@ -49,7 +50,19 @@ curl -fsS "$SITE_URL/problems/cuda-vector-add/readiness/"
 
 PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动时间和评测指纹。心跳必须晚于或等于本次启动时间，并处于同次数据库查询时刻的过去 30 秒内。暂停或重启中的容器须等它恢复运行并重新满足这些条件。
 
-至少监测：HTTP 5xx/延迟、数据库连通性、worker 心跳年龄、排队数与最老任务等待、平台故障率、执行节点资源、遗留容器。阈值需依据试运行实测，当前没有可信的公网容量数字。
+日常监控还应包括 HTTP 5xx 和延迟、数据库连通性、心跳间隔、排队数与最早任务的等待时间、平台故障率、执行节点资源和遗留容器。按本站试运行的结果设置告警阈值。
+
+<a id="cpu-recheck"></a>
+
+### CPU 评测进程为何在运行一天后重启
+
+WASI 自检记录从通过时起有效 24 小时。CPU 进程每次取任务前都会核对这份记录。到期后，进程撤下就绪状态并退出。默认的 SQLite 和 PostgreSQL Compose 都会重新启动这个容器。只有一个 CPU 进程时，重新自检期间无法运行或提交 CPU 题，仍可以读题、编辑和保存草稿。
+
+1. 查看 `worker` 的启动时间和日志。默认站点用 `docker compose logs --since 25h worker`，固定版 PostgreSQL 站点用 `sh "$SITE/compose.sh" logs --since 25h worker`。启用 AI 的默认站点要带上启动时的两个 `-f` 参数。
+2. 如果上一次通过后约 24 小时出现 `Sandbox receipt expired or does not match current runtime/policy`，随后又开始逐项输出 `PASS`，先等本轮检查结束。看到 `Real isolation probes passed` 后，再核对 `/health/` 的 `evaluation` 和[具体题目的状态](#problem-readiness)。
+3. 如果启动后很快再次退出，或多次停在同一项，检查主机时钟、运行库、依赖与评测策略是否和本次发布一致。按 [WASI 指南](wasi.md)重新验证。保留原失败记录，不要复制或修改旧的自检凭据。
+
+在[常驻 PostgreSQL 站点的一次实测](../acceptance-compose-postgres.md#cpu-recheck)中，重新通过自检用了约 3 分 14 秒。其他主机的用时取决于运行库、CPU 限额和当时的负载。
 
 <a id="judge-metrics"></a>
 
