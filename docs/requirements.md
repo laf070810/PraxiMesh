@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-13。项目目前提供自部署版本。新站包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。[常驻主机重启后](acceptance-compose-postgres.md#host-reboot)，网页、CPU 评测和加密备份已恢复。常驻站点的 GPU 评测仍离线。
+更新于 2026-12-14。项目目前提供自部署版本。新站包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。[常驻主机重启后](acceptance-compose-postgres.md#host-reboot)，网页、CPU 评测和加密备份已恢复。常驻站点的 GPU 评测仍离线。[同版本恢复演练](acceptance-compose-postgres.md#host-reboot-rehearsal)中，合成账号已能在恢复后的站点继续提交 CPU 和 CUDA 答案。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
