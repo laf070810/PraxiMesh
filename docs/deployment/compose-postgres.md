@@ -335,6 +335,8 @@ TOOL=scripts/compose_encrypted_backup.py
 
 Docker 重启时会在同一路径重新创建 socket。网页可能已经恢复访问，但普通备份命令仍会报 `The original Docker daemon and socket are required.`。想让定时备份跨过这种重启，请在**原 Docker 仍然运行时**登记一次备份来源。下列变量沿用上面的加密备份示例。
 
+建议在完整的项目目录里登记。若把维护工具单独复制到主机上，请按原路径保留 `scripts/prepare_compose.py` 中 `COMPATIBLE_FILES` 列出的文件。启用本地辅导时，缺少仓库根目录的 `compose.ai.yaml` 会导致登记时报 `Backup pin-source failed (FileNotFoundError)`。
+
 ```sh
 SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
 .venv/bin/python "$TOOL" pin-source --state "$SITE" --output "$SOURCE_RECORD"
@@ -590,7 +592,21 @@ sh "$RESTORED/compose.sh" up --build -d
 curl --noproxy '*' http://127.0.0.1:8019/health/
 ```
 
-用原账号登录，查看历史代码和成绩，再提交一次已知正确的答案。启用 GPU 时等待 `gpu_evaluation` 变为 `available`，留存新容器的完整 ID。若备份时已暂停接单，先核对原暂停记录和[恢复准入步骤](#maintenance)。在新站重新登记备份来源并验证一次备份。
+如果备份时已暂停接单，新站会保留这个状态。网页此时可以访问，健康接口仍可能显示评测不可用。先看新进程的自检日志，再用暂停时保留的原 UUID 执行 `resume`。下面的 `TOKEN_FILE` 指向原来的私有文件。命令会核对新进程的启动时间、心跳和评测环境。
+
+```sh
+sh "$RESTORED/compose.sh" logs --tail 30 worker
+.venv/bin/python scripts/upgrade_compose.py resume --state "$RESTORED" \
+  --token "$(cat "$TOKEN_FILE")"
+```
+
+启用 GPU 的站点还要核对 `gpu-worker` 的日志，保存新容器的完整 ID。接单恢复后，检查 `evaluation` 和已启用的 `gpu_evaluation` 是否为 `available`。用原账号查看历史代码和成绩，再提交一次已知正确的答案。
+
+### 切换到恢复后的站点
+
+- 将日常运维命令的 `--state` 和 `compose.sh` 路径换成新安装目录。[重新启动 GPU 进程](#idle-worker-restart)时使用新容器的 `--worker-id`。在这套安装上完成升级或换卡后，改用新操作的 `--release-record`。
+- 趁接收端的原 socket 仍然可用，[重新登记备份来源](#backup-source)。同步更新备份任务中的安装目录、来源记录和可信摘要。先手动运行一次，再检查下一次定时备份，并在独立引擎[验证新密文](#portable-recovery)。
+- 保留原卷和恢复所用的发布包。新站接收写入后，直接退回旧卷会丢失后来的提交、草稿及账号删除记录。参阅[常驻站点原地址切换实测](../acceptance-compose-postgres.md#host-handover)。
 
 默认绑定 `127.0.0.1`。回环地址也可由同一台主机上的其他用户访问，真实用户数据应在受控的接收机上恢复。备份保留应用密钥和账号信息。切换访问入口前，核对备份时间之后的提交、数据修改和账号删除，停止原站写入，避免两套站点同时接收业务。
 
