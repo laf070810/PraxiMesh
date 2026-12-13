@@ -32,10 +32,11 @@
 | AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
 | AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。四个推荐发布包的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
 | AC-03 直接练习 | 从题库筛到 NumPy Attention，编写代码、查看数值反馈，再从题目进入形状教程并返回练习。[NumPy 做题验收](acceptance-numpy-attention.md) |
-| AC-04 真实判题、AC-08 扩展题型 | WASI 数值题和 CUDA 设备函数均使用原有账户、题库、提交历史和进度。前者核对矩阵形状和误差，后者逐例比较结果、测量可比环境中的批次往返时间。单卡平台故障保留原记录，恢复后可以继续提交。[数值验收](acceptance-numpy-attention.md) · [单卡提交与恢复](acceptance-compose-postgres.md#readiness-package) |
+| AC-04 真实判题 | 在 `e1941ee` 站点恢复 GPU 后，六次 CUDA 评测得到了预期结果。五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |
 | AC-07 新环境交付与维护 | 临时站点已验证一键启动、PostgreSQL、HTTPS 升级和恢复。外部证书轮换时，维护页和活动站点均经新的 TLS 连接核对了证书。GitHub 托管 CI 已运行。专用部署 runner 的远程派单，以及长期主机的证书续期和备份保留待现场验收。[自部署制品](acceptance-compose-postgres.md#current-package) · [证书续期](deployment/production.md#external-tls-renewal) · [后续条件](#remaining-gates) |
+| AC-08 扩展题型 | NumPy 数值题和 CUDA 设备函数共用原有账户、题库、提交历史和进度。数值题核对数组形状和误差。CUDA 题逐例核对结果，只在同一版本和环境下比较批次往返时间。[数值题验收](acceptance-numpy-attention.md) · [单卡计时和学习记录](acceptance-compose-postgres.md#practice-records-package) |
 
 <a id="remaining-gates"></a>
 
@@ -53,7 +54,9 @@
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。12 月 13 日 03:15 首次定时备份也通过了恢复与加密校验。长期保留、主机重启和 GitHub 远程派单仍待现场验收。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 
-R-09、R-16 与 AC-04 新增了[共享节点的空闲采样及在线恢复](deployment/compose-postgres.md#idle-worker-restart)。常驻站点的原 GPU worker 因外部进程退出后，在没有待处理工作时单独启动并通过 24 项自检，Web 与 CPU 继续服务。新推荐镜像的创建检查和受信入口就绪从同一时刻起分别限时五秒和十秒。早期候选包的独立站点也完成了 12 次 CUDA API 评测和两次浏览器正式提交。[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)
+R-09、R-16 与 AC-04 的[在线恢复命令](deployment/compose-postgres.md#idle-worker-restart)可以先等原卡空闲，再等站点恢复接单。独立站点在同一容器重新启动、通过 24 项自检后返回 `ready`。常驻站点已在原进程运行时验证就绪确认。[等待、超时和恢复实测](acceptance-compose-postgres.md#recover-gpu-ready)
+
+推荐镜像为每次评测的容器创建检查和入口就绪分别预留五秒和十秒，两项从同一时刻开始计时。早期候选包的独立站点完成了 12 次 CUDA API 评测和两次浏览器正式提交。[启动时限与空闲恢复](acceptance-compose-postgres.md#workload-launch)
 
 两道 CUDA 题在独立站点完成了 14 项 API 检查、8 组浏览器成绩检查和评测进程丢失后的恢复。另用发布协调器的 `apply` 和 `recover` 验证了 CPU 与 GPU 站点之间的切换，以及切换过程中进程被 SIGKILL 终止后的恢复。[整站记录](acceptance-gpu-site.md#public-command-success) · [Compose 升级](acceptance-compose-postgres.md#compose-site-upgrade) · [常驻站点升级](acceptance-compose-postgres.md#django-5220-cutover)
 
