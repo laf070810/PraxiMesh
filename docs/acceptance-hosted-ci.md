@@ -11,6 +11,12 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+## CUDA 编辑器和私有成绩页的失败定位
+
+2026 年 12 月 14 日，`d84b8fa` 的[浏览器任务](https://github.com/laf070810/PraxiMesh/actions/runs/49152408918/job/151202089455)在 CUDA 编辑器和私有成绩页这一步退出。该步骤把报告写到运行机的临时目录。后续上传只检查了仓库里的 `test-results/`，公开注释没有给出失败行号。
+
+在同一提交的干净源码副本上，限制为两个 CPU 核，连续三次指定独立的外部目录运行 `--gpu-results`，全部通过。原任务的具体失败原因仍未确定。[浏览器诊断](deployment/ci.md)会在后续失败时标出可核对的源码位置，另行报告缺失或重复的结果文件。
+
 ## 主机重启后的备份
 
 12 月 14 日核对了 `dea3dc6` 的两条工作流。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49128191339)的五个任务全部通过。[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49128191415)也通过了隔离评测、HTTPS、发布包导入、迁移失败与中断恢复、依赖审计和制品上传。主机上的 NFS 重新挂载、加密备份和独立恢复另见[常驻站点实测](acceptance-compose-postgres.md#host-reboot)。

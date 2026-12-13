@@ -101,6 +101,52 @@ def test_child_failure_file_only_records_the_real_assertion_line(tmp_path, monke
     assert marker.read_bytes() == b"existing file"
 
 
+def test_browser_actions_failure_reports_only_verified_call_and_helper(
+    repository, monkeypatch, capsys
+):
+    root, _ = repository
+    caller = root / "tests/browser_gpu_results.py"
+    helper = root / "tests/browser_cuda_editor.py"
+    caller.write_text("def main():\n    check_editor()\n")
+    helper.write_text("def check_editor():\n    assert False\n")
+    git(root, "add", "--", "tests")
+    git(root, "commit", "-qm", "Browser diagnostic fixture")
+    revision = git(root, "rev-parse", "HEAD")
+    monkeypatch.setattr(ci_diagnostics, "ROOT", root)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_SHA", revision)
+    monkeypatch.delenv("PRAXIMESH_BROWSER_FAILURE_LINE", raising=False)
+
+    def check_editor():
+        raise AssertionError("private browser state\n::error::injected")
+
+    def main():
+        check_editor()
+
+    # Give the traceback known file locations without loading code from the checkout.
+    check_editor.__code__ = check_editor.__code__.replace(co_filename=str(helper), co_firstlineno=1)
+    main.__code__ = main.__code__.replace(co_filename=str(caller), co_firstlineno=1)
+
+    def check_failure():
+        with pytest.raises(AssertionError, match="private browser state"):
+            ci_diagnostics.run_browser_check(main)
+        return capsys.readouterr().out.splitlines()
+
+    expected = [
+        f"::error file=tests/{name}.py,line=2,title=Browser acceptance::"
+        "The browser check failed at this line."
+        for name in ("browser_gpu_results", "browser_cuda_editor")
+    ]
+    assert check_failure() == expected
+    helper.write_text("private worktree changes\n")
+    assert check_failure() == expected[:1]
+    monkeypatch.setenv("GITHUB_SHA", "bad revision")
+    assert check_failure() == []
+    monkeypatch.setenv("GITHUB_SHA", revision)
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert check_failure() == []
+
+
 @pytest.mark.parametrize("contents", [None, b"0\n", b"2\nprivate", b"9999999\n"])
 def test_incomplete_child_location_keeps_the_original_failure(tmp_path, contents):
     marker = tmp_path / "child-line"

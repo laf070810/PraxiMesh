@@ -103,7 +103,11 @@ jobs:
           BROWSER_ARTIFACTS: ${{ runner.temp }}/praximesh-cuda-browser
         run: |
           .venv/bin/python scripts/browser_acceptance.py --gpu-results
-          test -f "$BROWSER_ARTIFACTS"/px-gpu-results-*/result.json
+          set -- "$BROWSER_ARTIFACTS"/px-gpu-results-*/result.json
+          if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then
+            echo "::error title=Browser acceptance::Expected exactly one CUDA browser report in the external directory."
+            exit 1
+          fi
       - name: Local browser journey, evaluation disabled
         run: uv run --group browser python scripts/browser_acceptance.py
       - uses: actions/upload-artifact@v4

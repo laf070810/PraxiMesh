@@ -140,7 +140,7 @@ def report_failures(path, root, revision):
 
 
 def run_browser_check(check):
-    """Keep only the failing line inside this trusted child module."""
+    """Report a private child marker or a verified Actions location, then fail as before."""
     try:
         check()
     except Exception as error:
@@ -158,6 +158,19 @@ def run_browser_check(check):
                         target.write(f"{line}\n")
                 except (OSError, ValueError):
                     pass
+        elif os.environ.get("GITHUB_ACTIONS") == "true":
+            try:
+                for path, line in https_failure_locations(
+                    error, ROOT, os.environ.get("GITHUB_SHA", "")
+                ):
+                    print(
+                        f"::error file={path},line={line},title=Browser acceptance::"
+                        "The browser check failed at this line.",
+                        flush=True,
+                    )
+            except (OSError, ValueError, RuntimeError):
+                # A missing checkout or output stream must not mask the original failure.
+                pass
         raise
 
 
