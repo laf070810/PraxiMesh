@@ -49,6 +49,8 @@
 
 ### 翻译、搜索与知识导航
 
+- 手机导航的「更多」由 `static/app.js` 控制。关闭 JavaScript 时保留全部链接。用 `scripts/browser_acceptance.py --interface` 检查中英文的游客和登录状态，以及切换宽度、键盘展开和 Escape 收起后的焦点。
+
 - 界面字符串使用 Django 翻译，维护 `.po` 和编译后的 `.mo`。内容译文绑定准确的源版本。缺少译文明确回退，不能借用另一版本文本。
 - 官方目录的新增译文按原始片段分包，保留已发布的翻译修订。验证默认完整目录和显式选择的旧内容包。已有安装补译文使用[独立翻译导入](docs/deployment/README.md#catalog-translations)，检查源摘要、历史成绩、错误回滚与重复导入。
 - Learn 和 Practice 的中英检索只读已发布的当前知识快照与题目版本。最新译文撤回后，其关键词及标签也须撤回。原文与译文可以有不同数量的标签，按实际文本匹配。用 `scripts/browser_acceptance.py --interface` 核对组合筛选、翻页和切换语言。

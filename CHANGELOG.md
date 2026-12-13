@@ -17,6 +17,7 @@
 
 ### Changed
 
+- 手机上保留 Learn、Practice 和「我的学习」或「登录」，其他入口放在「更多」里。关闭 JavaScript 时所有入口直接显示。
 - 学习统计一次读取同类译文，打开页面时无需逐题生成样例。手机上按行展示领域和知识点的进度。
 - 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和是否使用 CUDA 选择[基于 `c2e2d82` 的发布包](docs/acceptance-compose-postgres.md#current-package)。已有站点保留当前版本。
 - 默认 Compose 在 `0.0.0.0:8000` 提供服务。只允许本机访问时，设置 `PRAXIMESH_BIND=127.0.0.1`。

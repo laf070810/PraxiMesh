@@ -55,6 +55,8 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 网页编辑器提供 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。你也可以[用自己的编辑器和命令行提交](docs/local-practice.md)，从成绩页打开当时的代码。网页和命令行都接受最多 20,000 个 Unicode 码点的源码，CUDA 运行和提交还限 20,000 个 UTF-8 字节。
 
+用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
+
 草稿、成绩和笔记默认只有本人可见，可随学习记录导出或删除账号。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
 
 ## 开发与检查

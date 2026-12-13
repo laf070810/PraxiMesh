@@ -3516,3 +3516,6 @@ msgstr "No exercises match this filter."
 
 msgid "这里还没有已发布的练习。"
 msgstr "No exercises have been published here yet."
+
+msgid "更多"
+msgstr "More"

@@ -1,5 +1,32 @@
 "use strict";
 
+const navToggle = document.querySelector(".nav-toggle");
+const moreLinks = document.getElementById("more-links");
+if (navToggle && moreLinks && window.matchMedia) {
+  const mobile = window.matchMedia("(max-width: 760px)");
+  function expand(open) {
+    moreLinks.hidden = !open;
+    navToggle.setAttribute("aria-expanded", String(open));
+  }
+  function updateNavigation() {
+    const onToggle = document.activeElement === navToggle;
+    expand(!mobile.matches || moreLinks.contains(document.activeElement));
+    navToggle.hidden = !mobile.matches;
+    if (onToggle && !mobile.matches) moreLinks.querySelector("a").focus();
+  }
+  navToggle.addEventListener("click", () => expand(moreLinks.hidden));
+  navToggle.closest("nav").addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && mobile.matches && !moreLinks.hidden) {
+      expand(false);
+      navToggle.focus();
+    }
+  });
+  if (mobile.addEventListener) {
+    mobile.addEventListener("change", updateNavigation);
+    updateNavigation();
+  }
+}
+
 const editor = document.querySelector("#editor-form");
 if (editor) {
   const status = document.querySelector("#editor-status");

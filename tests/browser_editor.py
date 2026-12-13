@@ -34,6 +34,78 @@ def check_exported_draft(page, base, source):
         tab.close()
 
 
+def mobile_navigation(page, base, artifacts, *, signed_in):
+    status = "member" if signed_in else "guest"
+    for language, width in [("en", 320), ("zh-hans", 390)]:
+        page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
+        page.set_viewport_size({"width": width, "height": 840})
+        page.goto(base + ("/learning/progress/functions/" if signed_in else "/"))
+        header = page.locator(".site-header")
+        toggle = header.locator(".nav-toggle")
+        extra = header.locator("#more-links")
+        first = extra.get_by_role("link").first
+        expect(toggle).to_be_visible()
+        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(extra).to_be_hidden()
+        for path in ("/learn/", "/practice/", "/me/" if signed_in else "/accounts/login/"):
+            expect(header.locator(f'a[href="{path}"]')).to_be_visible()
+        expect(page.locator("#language-select")).to_be_visible()
+        metrics = header.evaluate(
+            """header => {
+                const controls = header.querySelectorAll('nav > a, nav > button');
+                return {height: header.offsetHeight, rows: [...controls].map(
+                    e => Math.round(e.getBoundingClientRect().top + e.offsetHeight / 2)
+                )};
+            }"""
+        )
+        assert max(metrics["rows"]) - min(metrics["rows"]) <= 2, metrics
+        assert metrics["height"] <= 200, metrics
+        if signed_in:
+            assert page.locator(".practice-record h2").first.bounding_box()["y"] < 720
+        page.screenshot(path=str(artifacts / f"nav-{status}-{width}.png"))
+        toggle.focus()
+        page.keyboard.press("Enter")
+        expect(toggle).to_have_attribute("aria-expanded", "true")
+        page.keyboard.press("Tab")
+        expect(first).to_be_focused()
+        expect(
+            extra.locator(".user-link" if signed_in else 'a[href="/accounts/register/"]')
+        ).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=str(artifacts / f"nav-{status}-open-{width}.png"))
+        page.keyboard.press("Escape")
+        expect(toggle).to_be_focused()
+        expect(extra).to_be_hidden()
+        page.set_viewport_size({"width": 761, "height": 840})
+        expect(toggle).to_be_hidden()
+        expect(first).to_be_focused()
+        page.set_viewport_size({"width": 760, "height": 840})
+        expect(toggle).to_be_visible()
+        expect(first).to_be_focused()
+        toggle.click()
+        expect(extra).to_be_hidden()
+    if signed_in:
+        plain = page.context.browser.new_context(
+            java_script_enabled=False,
+            storage_state=page.context.storage_state(),
+            viewport={"width": 320, "height": 840},
+        )
+        try:
+            tab = plain.new_page()
+            tab.goto(base + "/learning/progress/programming/")
+            expect(tab.locator(".nav-toggle")).to_be_hidden()
+            expect(tab.locator(".site-header .user-link")).to_be_visible()
+            expect(
+                tab.locator(".site-header form[action='/accounts/logout/'] button")
+            ).to_be_visible()
+            tab.locator('.progress-filters [href="?state=new"]').click()
+            expect(tab.locator('a[href="?state=new&page=2"]')).to_be_visible()
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        finally:
+            plain.close()
+    page.set_viewport_size({"width": 1440, "height": 1050})
+
+
 def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
     metrics = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1" and not baseline
@@ -277,6 +349,8 @@ def main(*, reviewed_catalog=False):
             ),
         )
         try:
+            if reviewed_catalog and not baseline:
+                mobile_navigation(page, base, artifacts, signed_in=False)
             page.goto(base + "/accounts/register/")
             page.locator("#id_username").fill("editor-" + uuid.uuid4().hex[:12])
             page.locator("#id_password1").fill(password)
@@ -287,6 +361,8 @@ def main(*, reviewed_catalog=False):
             if baseline:
                 layouts(page, base, artifacts, baseline=True)
                 return
+            if reviewed_catalog:
+                mobile_navigation(page, base, artifacts, signed_in=True)
             response = page.goto(base + "/problems/sum-positive/")
             policy = response.headers["content-security-policy"]
             assert "'wasm-unsafe-eval'" in policy and "'unsafe-eval'" not in policy
