@@ -1154,69 +1154,146 @@ msgstr "Input and constraints"
 msgid "公开测试"
 msgstr "Public tests"
 
-msgid "多维学习证据"
-msgstr "Learning evidence by dimension"
+#, python-format
+msgid "仅自己可见 · 最多统计最近 %(limit)s 次正式提交。"
+msgstr "Private · Up to %(limit)s recent submissions."
 
-msgid "这里只展示本人的可信正式结果，不计算掌握百分比或综合能力总分。阅读声明、Run、内部故障和不完整旧记录不作为正式证据。"
-msgstr "This page shows your verified official results without mastery percentages or an overall ability score. Reading declarations, Run results, internal failures and incomplete old records are not formal evidence."
+msgid "练过的题目"
+msgstr "Problems tried"
+
+msgid "练过的版本"
+msgstr "Versions tried"
+
+msgid "通过任一版本"
+msgstr "Passed any version"
+
+msgid "通过当前版本"
+msgstr "Passed current version"
+
+msgid "题型、难度与统计范围"
+msgstr "Types, difficulties and counting rules"
+
+msgid "只统计仍公开的题目。运行样例、评测服务故障和无法核实的结果不计入成绩。"
+msgstr "Only published problems are included. Sample runs, platform failures and unverified results do not count."
+
+msgid "练习回顾"
+msgstr "Practice review"
+
+msgid "回顾各版本成绩"
+msgstr "Review results by version"
+
+msgid "复查建议"
+msgstr "Review this result"
+
+msgid "更早的通过记录可能不在本页统计范围内。"
+msgstr "You may have passed some problems before the period shown here."
+
+msgid "查看提交历史"
+msgstr "View submission history"
+
+msgid "我的目标"
+msgstr "My goals"
+
+msgid "领域或知识点"
+msgstr "Domain or concept"
+
+msgid "全部练习"
+msgstr "All exercises"
+
+msgid "查看当前版本的练习进度"
+msgstr "See progress on current versions"
+
+msgid "按题目版本筛选"
+msgstr "Filter problem versions"
+
+msgid "全部版本"
+msgstr "All versions"
+
+msgid "尚未通过"
+msgstr "No pass yet"
+
+msgid "通过后又失败"
+msgstr "Failed after passing"
 
 #, python-format
-msgid "本页检查最近 %(n)s 条已完成正式记录，上限 %(limit)s 条；统计范围仅限当前仍公开的题目。"
-msgstr "This page examines your latest %(n)s completed official records, up to %(limit)s. Statistics include only problems that remain published."
+msgid "超过 %(days)s 天未练"
+msgstr "Inactive for over %(days)s days"
 
-msgid "更早记录未纳入本页统计，可在个人提交历史查看。"
-msgstr "Earlier records are outside these statistics and remain available in your submission history."
+msgid "旧版本"
+msgstr "Earlier versions"
 
-msgid "自选目标证据"
-msgstr "Evidence for your chosen goals"
+#, python-format
+msgid "正式结果 %(count_results)s 次"
+msgstr "Official results: %(count_results)s"
 
-msgid "尚无当前可见的自选目标。"
-msgstr "No currently available personal goals."
+msgid "这是旧版的成绩，当前版本的进度另外计算。"
+msgstr "This result is for an older version. Progress on the current version is tracked separately."
 
-msgid "领域证据"
-msgstr "Domain evidence"
+msgid "最近一次"
+msgstr "Latest result"
 
-msgid "概念证据"
-msgstr "Concept evidence"
+msgid "对照同版本上次通过的代码"
+msgstr "Compare with your last passing code for this version"
 
-msgid "固定版本结果"
-msgstr "Results by exact version"
+msgid "再练一次"
+msgstr "Try again"
 
-msgid "历史版本证据，不代表当前版本已通过。"
-msgstr "Historical version evidence does not establish a pass on the current version."
+msgid "打开当前版本"
+msgstr "Open the current version"
 
-msgid "查看有依据的复查建议"
-msgstr "Review evidence-based next steps"
+msgid "没有符合这个条件的版本。"
+msgstr "No versions match this filter."
 
-msgid "暂无可核验的正式学习证据。"
-msgstr "No verified official learning evidence yet."
+msgid "查看全部版本"
+msgstr "See all versions"
 
-msgid "有依据的结果复查"
-msgstr "Evidence-based result review"
+msgid "这个范围内还没有正式成绩。"
+msgstr "No official results for this subject yet."
 
-msgid "这些检查步骤来自结果类别，不推断你的思维错误，也不猜测隐藏测试输入。"
-msgstr "These checks follow the result category. They do not infer your thinking or guess hidden test inputs."
+msgid "查看全部练习"
+msgstr "See all exercises"
 
-msgid "本次正式评测通过。可解释边界条件、独立重做或尝试其他题型；一次通过不等于全面掌握。"
-msgstr "This official evaluation passed. Explain the boundaries, solve it independently again or try another task type; one pass does not establish complete mastery."
+msgid "还没有正式练习成绩。"
+msgstr "No official practice results yet."
+
+msgid "练习概览"
+msgstr "Practice summary"
+
+msgid "题型、难度和下方的筛选数字按版本统计。同一版本只算一次，可以同时符合多个条件。一次通过不等于掌握。"
+msgstr "Each version counts once per type, difficulty and matching filter. A version can match more than one filter. A single pass does not establish mastery."
+
+msgid "试着解释这份代码为什么能处理边界情况，再换一个输入验证你的判断。"
+msgstr "Explain how your code handles a boundary case, then test your reasoning with another input."
+
+msgid "检查循环能否结束，再估算最大输入需要执行多少次运算。"
+msgstr "Check that each loop terminates. Estimate how many operations the largest allowed input requires."
+
+msgid "估算最大输入下各个数组的大小，检查是否保留了不再使用的中间结果。"
+msgstr "Estimate the size of each array for the largest input. Check whether you keep intermediate values longer than needed."
+
+msgid "检查输出的长度和格式，去掉调试输出后再运行公开样例。"
+msgstr "Check the output length and format. Remove debug output before running the public examples again."
+
+msgid "用公开样例复现错误，检查下标、输入类型和除数是否为零。"
+msgstr "Try to reproduce the error with a public example. Check indices, input types and possible division by zero."
+
+msgid "对照题目的输入和输出要求，手算一个边界用例，再检查代码给出的结果。"
+msgstr "Check the input and output requirements. Work through a boundary case by hand and compare it with your result."
+
+msgid "这次提交没有可用于复查的正式成绩。"
+msgstr "This submission has no verified official result to review."
+
+msgid "查看提交详情"
+msgstr "View submission details"
 
 msgid "先检查语法、缩进与语言版本，再运行公开样例。"
 msgstr "Check syntax, indentation and the language version, then run the public examples."
-
-msgid "检查循环是否结束、输入规模与中间数据大小；再对照公开资源约束。"
-msgstr "Check loop termination, input size and intermediate data size against the published resource limits."
-
-msgid "逐项核对返回值类型、空输入、边界值与公开样例；修改后重新运行公开样例。"
-msgstr "Check return types, empty inputs, boundary values and public examples, then rerun those examples after editing."
 
 msgid "查看本人的正式结果"
 msgstr "View your formal result"
 
 msgid "可选：预览 AI 辅导输入"
 msgstr "Optional: preview AI tutor input"
-
-msgid "这条记录未通过正式证据契约校验，不据此生成能力判断。"
-msgstr "This record did not pass the formal evidence checks. No ability judgment is derived from it."
 
 msgid "设置私有目标"
 msgstr "Set private goals"
@@ -1372,17 +1449,6 @@ msgstr "Close this plan"
 
 msgid "删除这份私有计划"
 msgstr "Delete this private plan"
-
-#, python-format
-msgid "涉及 %(problems)s 道不同题、%(versions)s 个版本；其中 %(accepted)s 道题有可信通过记录。"
-msgstr "Evidence covers %(problems)s distinct problems and %(versions)s versions; %(accepted)s problems have verified passes."
-
-msgid "题目重复提交不会增加题目多样性；不同版本的通过不互相替代。"
-msgstr "Repeated submissions do not increase problem diversity; passes on different versions are not interchangeable."
-
-#, python-format
-msgid "曾通过后最近再次失败的版本：%(failed)s；超过三十天无正式结果的版本：%(stale)s。"
-msgstr "Versions with a failure after an earlier pass: %(failed)s. Versions with no official result for over thirty days: %(stale)s."
 
 msgid "返回私有计划"
 msgstr "Back to the private plan"

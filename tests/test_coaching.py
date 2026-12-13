@@ -443,7 +443,7 @@ def test_complete_english_pages_and_actions(user, version, configured, client):
     for name, text in [
         ("index", "Planning and tutoring"),
         ("goals", "Set private goals"),
-        ("analysis", "Learning evidence by dimension"),
+        ("analysis", "Practice review"),
     ]:
         page = client.get(url(name))
         assert page.status_code == 200 and text.encode() in page.content
@@ -454,7 +454,7 @@ def test_complete_english_pages_and_actions(user, version, configured, client):
     item = preview(user, version)
     assert b"My private tutoring conversation" in client.get(url("hint", item.pk)).content
     record = job(user, version=version)
-    assert b"Evidence-based result review" in client.get(url("diagnosis", record.pk)).content
+    assert b"Review this result" in client.get(url("diagnosis", record.pk)).content
     record.environment.update(python="3.14.9", wasmtime="50.0.1")
     record.save(update_fields=["environment"])
     assert client.get(reverse("submission", args=[record.pk])).status_code == 200

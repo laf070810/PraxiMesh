@@ -5,6 +5,7 @@
 <section class="page-heading practice-heading">
   <div class="practice-context">
     <a href="{% url 'learning:index' %}">← {% translate "练习进度" %}</a>
+    <a href="{% url 'coaching:analysis' %}?subject={{ subject.id|urlencode }}">{% translate "回顾各版本成绩" %} →</a>
     <a href="{% url 'node' subject.id %}">{% translate "查看知识页" %} →</a>
   </div>
   <h1>{{ subject.title }}{% include "localization/badge.html" with content=subject %}</h1>

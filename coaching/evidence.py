@@ -5,16 +5,19 @@ from datetime import timedelta
 
 from django.utils import timezone
 
+from coaching.models import LearningPlan
+from core.discovery import EVALUATORS
 from core.models import KnowledgeNode, Submission
 from core.result_evidence import InvalidResult, verified_evidence
-from localization.presentation import VERDICTS, localized_node, localized_problem
+from localization.presentation import VERDICTS, localized_graph, localized_problem_cards
 
 MAX_RECORDS = 500
+REVIEW_DAYS = 30
 
 
-def build(user, *, now=None):
-    now = now or timezone.now()
-    nodes = {n.pk: n for n in KnowledgeNode.objects.filter(published=True)}
+def _recent_versions(user):
+    # Apply the limit before selecting a subject. Changing filters must not
+    # introduce an older result into the same version's review.
     jobs = list(
         Submission.objects.filter(
             user=user,
@@ -44,15 +47,50 @@ def build(user, *, now=None):
                 "latest_verdict": metrics["verdict"],
                 "latest_label": VERDICTS[metrics["verdict"]],
                 "accepted": False,
+                "last_pass_id": None,
                 "formal_results": 0,
             },
         )
-        row["accepted"] |= metrics["verdict"] == "accepted"
+        if metrics["verdict"] == "accepted" and not row["accepted"]:
+            row["accepted"] = True
+            row["last_pass_id"] = job.pk
         row["formal_results"] += 1
+    return versions, len(jobs), rejected
+
+
+def _summary(group):
+    kinds = Counter(c["kind"] for c in group)
+    return {
+        "distinct_problems": len({c["problem_id"] for c in group}),
+        "versions": len(group),
+        "accepted_problems": len({c["problem_id"] for c in group if c["accepted"]}),
+        "current_passes": sum(c["accepted"] and not c["archived"] for c in group),
+        "difficulties": sorted(Counter(c["difficulty"] for c in group).items()),
+        "kinds": [(EVALUATORS[key], count) for key, count in sorted(kinds.items())],
+        "recent_failure_versions": sum(c["failure_after_accept"] for c in group),
+        "stale_versions": sum(c["stale"] for c in group),
+    }
+
+
+def build(user, *, now=None, subject=""):
+    sources = list(KnowledgeNode.objects.filter(published=True, kind__in=("domain", "concept")))
+    nodes = localized_graph(sources)
+    if subject and subject not in nodes:
+        return None
+    domains = {node.pk for node in sources if node.kind == "domain"}
+    domains_by_concept = {
+        node.pk: domains.intersection(node.data.get("domains", ()))
+        for node in sources
+        if node.kind == "concept"
+    }
+    since = (now or timezone.now()) - timedelta(days=REVIEW_DAYS)
+    versions, examined, rejected = _recent_versions(user)
     cards = []
-    for row in versions.values():
-        version = row.pop("version")
-        public = localized_problem(version)
+    problems = [row.pop("version") for row in versions.values()]
+    for version, public in localized_problem_cards(problems):
+        row = versions[version.pk]
+        concepts = set(public["concepts"]) & domains_by_concept.keys()
+        subjects = concepts.union(*(domains_by_concept[key] for key in concepts))
         cards.append(
             {
                 **row,
@@ -61,56 +99,33 @@ def build(user, *, now=None):
                 "problem": public,
                 "revision": version.revision,
                 "archived": version.problem.current_id != version.pk,
-                "concepts": set(version.data["concepts"]) & nodes.keys(),
+                "subjects": subjects,
                 "difficulty": public["difficulty_label"],
-                "kind": version.data["evaluator"],
-                "stale": row["latest_at"] < now - timedelta(days=30),
+                "kind": public["evaluator"],
+                "kind_label": EVALUATORS[public["evaluator"]],
+                "stale": row["latest_at"] < since,
                 "failure_after_accept": row["accepted"] and row["latest_verdict"] != "accepted",
             }
         )
 
-    def summarize(group):
-        return {
-            "distinct_problems": len({c["problem_id"] for c in group}),
-            "versions": len(group),
-            "accepted_problems": len({c["problem_id"] for c in group if c["accepted"]}),
-            "difficulties": sorted(Counter(c["difficulty"] for c in group).items()),
-            "kinds": sorted(Counter(c["kind"] for c in group).items()),
-            "recent_failure_versions": sum(c["failure_after_accept"] for c in group),
-            "stale_versions": sum(c["stale"] for c in group),
-        }
-
-    concepts = []
-    domains = []
-    for node in nodes.values():
-        if node.kind == "concept":
-            group = [c for c in cards if node.pk in c["concepts"]]
-            concepts.append({"id": node.pk, "node": localized_node(node), **summarize(group)})
-        elif node.kind == "domain":
-            members = {
-                concept.pk
-                for concept in nodes.values()
-                if concept.kind == "concept" and node.pk in concept.data["domains"]
-            }
-            domains.append(
-                {
-                    "id": node.pk,
-                    "node": localized_node(node),
-                    **summarize([c for c in cards if c["concepts"] & members]),
-                }
-            )
-    from coaching.models import LearningPlan
+    groups = {"domain": [], "concept": []}
+    for node in sources:
+        group = [c for c in cards if node.pk in c["subjects"]]
+        groups[node.kind].append({"id": node.pk, "node": nodes[node.pk], **_summary(group)})
 
     active = LearningPlan.objects.filter(user=user, active=True).first()
     goal_ids = {row["id"] for row in active.targets} if active else set()
+    selected = [c for c in cards if subject in c["subjects"]] if subject else cards
     return {
-        "goals": [row for row in concepts if row["id"] in goal_ids],
-        "cards": cards,
-        "concepts": concepts,
-        "domains": domains,
-        "summary": summarize(cards),
-        "limited": len(jobs) > MAX_RECORDS,
-        "examined": min(len(jobs), MAX_RECORDS),
+        "goals": [row for row in groups["concept"] if row["id"] in goal_ids],
+        "cards": selected,
+        "concepts": groups["concept"],
+        "domains": groups["domain"],
+        "subject": nodes.get(subject),
+        "summary": _summary(selected),
+        "limited": examined > MAX_RECORDS,
+        "examined": min(examined, MAX_RECORDS),
         "excluded": rejected,
         "record_limit": MAX_RECORDS,
+        "review_days": REVIEW_DAYS,
     }

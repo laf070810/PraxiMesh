@@ -152,6 +152,7 @@ def main():
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_SUBJECT_PROGRESS": "1",
+                "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ARTIFACTS": str(artifacts),
             }
         )

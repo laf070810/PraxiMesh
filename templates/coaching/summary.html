@@ -1,1 +1,24 @@
-{% load i18n %}<p>{% blocktranslate with problems=row.distinct_problems versions=row.versions accepted=row.accepted_problems %}涉及 {{ problems }} 道不同题、{{ versions }} 个版本；其中 {{ accepted }} 道题有可信通过记录。{% endblocktranslate %}</p><p>{% translate "题目重复提交不会增加题目多样性；不同版本的通过不互相替代。" %}</p>{% for kind,count in row.kinds %}<span>{{ kind }}: {{ count }} </span>{% endfor %}{% for difficulty,count in row.difficulties %}<span>{{ difficulty }}: {{ count }} </span>{% endfor %}<p>{% blocktranslate with failed=row.recent_failure_versions stale=row.stale_versions %}曾通过后最近再次失败的版本：{{ failed }}；超过三十天无正式结果的版本：{{ stale }}。{% endblocktranslate %}</p>
+{% load i18n %}
+<section class="review-summary" aria-label="{% translate '练习概览' %}">
+  <dl class="review-totals">
+    <div><dt>{% translate "练过的题目" %}</dt><dd>{{ row.distinct_problems }}</dd></div>
+    <div><dt>{% translate "练过的版本" %}</dt><dd>{{ row.versions }}</dd></div>
+    <div><dt>{% translate "通过任一版本" %}</dt><dd>{{ row.accepted_problems }}</dd></div>
+    <div><dt>{% translate "通过当前版本" %}</dt><dd>{{ row.current_passes }}</dd></div>
+  </dl>
+  <details>
+    <summary>{% translate "题型、难度与统计范围" %}</summary>
+    <dl class="review-breakdown">
+      <div>
+        <dt>{% translate "题型" %}</dt>
+        {% for name, count in row.kinds %}<dd>{{ name }} · {{ count }}</dd>{% endfor %}
+      </div>
+      <div>
+        <dt>{% translate "难度" %}</dt>
+        {% for name, count in row.difficulties %}<dd>{{ name }} · {{ count }}</dd>{% endfor %}
+      </div>
+    </dl>
+    <p class="muted">{% translate "只统计仍公开的题目。运行样例、评测服务故障和无法核实的结果不计入成绩。" %}</p>
+    <p class="muted">{% translate "题型、难度和下方的筛选数字按版本统计。同一版本只算一次，可以同时符合多个条件。一次通过不等于掌握。" %}</p>
+  </details>
+</section>

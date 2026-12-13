@@ -13,6 +13,7 @@
     <a href="#domains">{% translate "按领域查看" %}</a>
     <a href="#concepts">{% translate "按概念查看" %}</a>
     <a href="#recent-errors">{% translate "近期错误结果" %}</a>
+    <a href="{% url 'coaching:analysis' %}">{% translate "回顾各版本成绩" %} →</a>
   </nav>
   <p class="notice">{% translate "一次通过不等于掌握。打开「我的练习记录」可以对照最近的通过和错误结果。运行样例、排队中的任务和评测服务故障都不计入统计。" %}</p>
   {% if archived_attempts %}

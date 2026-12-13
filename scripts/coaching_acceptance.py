@@ -35,8 +35,8 @@ def main():
         ):
             parser.error("Provider configuration must be an owner-private 0600 regular file")
         config = json.loads(args.provider_config.read_text())
-    artifacts = root / "test-results"
-    artifacts.mkdir(exist_ok=True)
+    artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", root / "test-results")).resolve()
+    artifacts.mkdir(parents=True, exist_ok=True)
     cleanup = False
     with tempfile.TemporaryDirectory(prefix="praximesh-coaching-") as temporary:
         env = dict(
@@ -136,6 +136,7 @@ def main():
                 browser_env.update(
                     BROWSER_URL=base,
                     BROWSER_COACHING="1" if config else "0",
+                    BROWSER_PRACTICE_REVIEW="1",
                     BROWSER_ARTIFACTS=str(artifacts),
                 )
                 subprocess.run(

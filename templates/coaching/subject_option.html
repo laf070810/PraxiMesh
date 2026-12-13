@@ -1,0 +1,2 @@
+{% load i18n %}
+<option value="{{ row.id }}"{% if row.id == subject.id %} selected{% endif %}>{{ row.node.title }}{% if row.node.translation_fallback %} ({% translate "中文原文" %}){% endif %} · {{ row.versions }}</option>

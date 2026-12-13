@@ -78,9 +78,22 @@ def main():
             page.get_by_role("link", name="Open the pinned task", exact=True).first.click()
             expect(page.get_by_role("heading", name="Public examples", exact=True)).to_be_visible()
             page.goto(base + "/coaching/analysis/")
-            expect(
-                page.get_by_text("No verified official learning evidence yet.", exact=True)
-            ).to_be_visible()
+            if os.environ.get("BROWSER_PRACTICE_REVIEW", "1") == "1":
+                expect(
+                    page.get_by_text("No official practice results yet.", exact=True)
+                ).to_be_visible()
+                goal_link = 'a[href="?subject=sequences"]'
+                other.goto(base + "/coaching/analysis/")
+                expect(other.locator(goal_link)).to_have_count(0)
+                page.locator(goal_link).click()
+                expect(page.locator("#review-subject")).to_have_value("sequences")
+                expect(
+                    page.get_by_text("No official results for this subject yet.", exact=True)
+                ).to_be_visible()
+            else:
+                expect(
+                    page.get_by_text("No verified official learning evidence yet.", exact=True)
+                ).to_be_visible()
             receipt["private_goals_and_pins"] = True
 
             if real_model:

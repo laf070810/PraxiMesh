@@ -1,1 +1,39 @@
-{% extends 'workspace_base.html' %}{% load i18n %}{% block content %}{% include 'coaching/nav.html' %}<h1>{% translate "有依据的结果复查" %}</h1>{% if verified %}<h2>{{ problem.title }} · v{{ problem.revision }}</h2>{% include 'localization/fallback.html' with content=problem %}<p>{{ label }}</p><p>{% translate "这些检查步骤来自结果类别，不推断你的思维错误，也不猜测隐藏测试输入。" %}</p>{% if job.verdict == 'accepted' %}<p>{% translate "本次正式评测通过。可解释边界条件、独立重做或尝试其他题型；一次通过不等于全面掌握。" %}</p>{% elif job.verdict == 'syntax_error' %}<p>{% translate "先检查语法、缩进与语言版本，再运行公开样例。" %}</p>{% elif job.verdict == 'time_limit' or job.verdict == 'memory_limit' %}<p>{% translate "检查循环是否结束、输入规模与中间数据大小；再对照公开资源约束。" %}</p>{% else %}<p>{% translate "逐项核对返回值类型、空输入、边界值与公开样例；修改后重新运行公开样例。" %}</p>{% endif %}{% for case in cases %}<p>{{ case.name }} · {{ case.label }}</p>{% endfor %}<a href="{% url 'submission' job.pk %}">{% translate "查看本人的正式结果" %}</a><p><a href="{% url 'coaching:hint_create' job.version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a></p>{% else %}<p>{% translate "这条记录未通过正式证据契约校验，不据此生成能力判断。" %}</p>{% endif %}{% endblock %}
+{% extends "workspace_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "复查建议" %} · PraxiMesh{% endblock %}
+{% block content %}
+  {% include "coaching/nav.html" %}
+  <h1>{% translate "复查建议" %}</h1>
+  {% if verified %}
+    <h2>{{ problem.title }} · v{{ problem.revision }} · {{ label }}</h2>
+    {% include "localization/fallback.html" with content=problem %}
+    {% if archived %}<p class="notice">{% translate "这是旧版的成绩，当前版本的进度另外计算。" %}</p>{% endif %}
+    {% if verdict == "accepted" %}
+      <p>{% translate "试着解释这份代码为什么能处理边界情况，再换一个输入验证你的判断。" %}</p>
+    {% elif verdict == "syntax_error" %}
+      <p>{% translate "先检查语法、缩进与语言版本，再运行公开样例。" %}</p>
+    {% elif verdict == "time_limit" %}
+      <p>{% translate "检查循环能否结束，再估算最大输入需要执行多少次运算。" %}</p>
+    {% elif verdict == "memory_limit" %}
+      <p>{% translate "估算最大输入下各个数组的大小，检查是否保留了不再使用的中间结果。" %}</p>
+    {% elif verdict == "output_limit" %}
+      <p>{% translate "检查输出的长度和格式，去掉调试输出后再运行公开样例。" %}</p>
+    {% elif verdict == "runtime_error" %}
+      <p>{% translate "用公开样例复现错误，检查下标、输入类型和除数是否为零。" %}</p>
+    {% else %}
+      <p>{% translate "对照题目的输入和输出要求，手算一个边界用例，再检查代码给出的结果。" %}</p>
+    {% endif %}
+    {% if cases %}
+      <h2>{% translate "公开样例" %}</h2>
+      <ul>{% for case in cases %}<li>{{ case.name }} · {{ case.label }}</li>{% endfor %}</ul>
+    {% endif %}
+    <nav class="workspace-links" aria-label="{% translate '继续练习' %}">
+      <a href="{% url 'submission' job_id %}">{% translate "查看本人的正式结果" %}</a>
+      <a class="button" href="{% url 'problem' problem.id %}">{% if archived %}{% translate "打开当前版本" %}{% else %}{% translate "再练一次" %}{% endif %} →</a>
+      <a href="{% url 'coaching:hint_create' version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a>
+    </nav>
+  {% else %}
+    <p class="notice">{% translate "这次提交没有可用于复查的正式成绩。" %}</p>
+    <a href="{% url 'submission' job_id %}">{% translate "查看提交详情" %} →</a>
+  {% endif %}
+{% endblock %}

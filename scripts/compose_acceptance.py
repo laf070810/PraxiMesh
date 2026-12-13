@@ -379,6 +379,7 @@ def main():
                         BROWSER_JUDGE="1",
                         BROWSER_PATH_PROGRESS="1",
                         BROWSER_SUBJECT_PROGRESS="1",
+                        BROWSER_PRACTICE_REVIEW="1",
                         BROWSER_COACHING="1" if options.ai else "0",
                         BROWSER_ARTIFACTS=str(artifacts),
                         JUDGE_WASI_BUNDLE=str(bundle),

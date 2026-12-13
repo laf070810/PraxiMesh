@@ -1,1 +1,77 @@
-{% extends 'workspace_base.html' %}{% load i18n %}{% block content %}{% include 'coaching/nav.html' %}<h1>{% translate "多维学习证据" %}</h1><p>{% translate "这里只展示本人的可信正式结果，不计算掌握百分比或综合能力总分。阅读声明、Run、内部故障和不完整旧记录不作为正式证据。" %}</p><p>{% blocktranslate with n=examined limit=record_limit %}本页检查最近 {{ n }} 条已完成正式记录，上限 {{ limit }} 条；统计范围仅限当前仍公开的题目。{% endblocktranslate %}</p>{% if limited %}<p>{% translate "更早记录未纳入本页统计，可在个人提交历史查看。" %}</p>{% endif %}{% include 'coaching/summary.html' with row=summary %}<h2>{% translate "自选目标证据" %}</h2>{% for row in goals %}<article class="card"><h3>{{ row.node.title }}{% include 'localization/badge.html' with content=row.node %}</h3>{% include 'coaching/summary.html' %}</article>{% empty %}<p>{% translate "尚无当前可见的自选目标。" %}</p>{% endfor %}<h2>{% translate "领域证据" %}</h2>{% for row in domains %}<article class="card"><h3>{{ row.node.title }}{% include 'localization/badge.html' with content=row.node %}</h3>{% include 'coaching/summary.html' %}</article>{% endfor %}<h2>{% translate "概念证据" %}</h2>{% for row in concepts %}<article class="card"><h3>{{ row.node.title }}{% include 'localization/badge.html' with content=row.node %}</h3>{% include 'coaching/summary.html' %}</article>{% endfor %}<h2>{% translate "固定版本结果" %}</h2>{% for card in cards %}<article class="card"><h3>{{ card.problem.title }} · v{{ card.revision }}</h3><p>{{ card.latest_at }} · {{ card.latest_label }}</p>{% if card.archived %}<p>{% translate "历史版本证据，不代表当前版本已通过。" %}</p>{% endif %}<a href="{% url 'coaching:diagnosis' card.latest_id %}">{% translate "查看有依据的复查建议" %}</a></article>{% empty %}<p>{% translate "暂无可核验的正式学习证据。" %}</p>{% endfor %}{% include 'coaching/pagination.html' with page=cards %}{% endblock %}
+{% extends "workspace_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "练习回顾" %} · PraxiMesh{% endblock %}
+{% block content %}
+  {% include "coaching/nav.html" %}
+  <h1>{% translate "练习回顾" %}</h1>
+  <p class="muted">{% blocktranslate with limit=record_limit %}仅自己可见 · 最多统计最近 {{ limit }} 次正式提交。{% endblocktranslate %}</p>
+  {% if limited %}
+    <p class="notice">{% translate "更早的通过记录可能不在本页统计范围内。" %} <a href="{% url 'dashboard' %}#submissions-title">{% translate "查看提交历史" %} →</a></p>
+  {% endif %}
+  {% if goals %}
+    <nav class="workspace-links" aria-label="{% translate '我的目标' %}">
+      <strong>{% translate "我的目标" %}</strong>
+      {% for goal in goals %}
+        <a href="?subject={{ goal.id|urlencode }}"{% if subject.id == goal.id %} aria-current="page"{% endif %}>{{ goal.node.title }}{% include "localization/badge.html" with content=goal.node %}</a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+  <form method="get" class="review-subject">
+    <label for="review-subject">{% translate "领域或知识点" %}</label>
+    <select id="review-subject" name="subject">
+      <option value="">{% translate "全部练习" %}</option>
+      <optgroup label="{% translate '领域' %}">
+        {% for row in domains %}{% include "coaching/subject_option.html" %}{% endfor %}
+      </optgroup>
+      <optgroup label="{% translate '知识点' %}">
+        {% for row in concepts %}{% include "coaching/subject_option.html" %}{% endfor %}
+      </optgroup>
+    </select>
+    {% if review %}<input type="hidden" name="review" value="{{ review }}">{% endif %}
+    <button class="button small">{% translate "筛选" %}</button>
+  </form>
+  {% if subject %}
+    <div class="review-heading">
+      <h2>{{ subject.title }}{% include "localization/badge.html" with content=subject %}</h2>
+      <a class="record-detail" href="{% url 'learning:progress' subject.id %}">{% translate "查看当前版本的练习进度" %}</a>
+    </div>
+  {% endif %}
+  {% if summary.versions %}
+    {% include "coaching/summary.html" with row=summary %}
+    <nav class="progress-filters review-filters" aria-label="{% translate '按题目版本筛选' %}">
+      {% for key, choice in filters.items %}
+        <a href="{% querystring review=key page=None %}"{% if key == review %} aria-current="page"{% endif %}>{{ choice.0 }} <span>{{ choice.1 }}</span></a>
+      {% endfor %}
+    </nav>
+  {% endif %}
+  {% for card in cards %}
+    <article class="card practice-record" data-review-version="{{ card.version_id }}">
+      <div>
+        <p>{{ card.kind_label }} · {{ card.difficulty }} · v{{ card.revision }}{% if card.archived %} · {% translate "旧版本" %}{% endif %}</p>
+        <h2>{{ card.problem.title }}{% include "localization/badge.html" with content=card.problem %}</h2>
+        <p>{% blocktranslate with count_results=card.formal_results %}正式结果 {{ count_results }} 次{% endblocktranslate %}{% if card.failure_after_accept %} · {% translate "通过后又失败" %}{% endif %}{% if card.stale %} · {% blocktranslate with days=review_days %}超过 {{ days }} 天未练{% endblocktranslate %}{% endif %}</p>
+        {% if card.archived %}<p>{% translate "这是旧版的成绩，当前版本的进度另外计算。" %}</p>{% endif %}
+      </div>
+      <div class="record-links">
+        <a href="{% url 'submission' card.latest_id %}">{% translate "最近一次" %} · {{ card.latest_label }}
+          <time datetime="{{ card.latest_at|date:'c' }}">{{ card.latest_at|date:"Y-m-d H:i" }} UTC</time>
+        </a>
+        {% if card.failure_after_accept %}
+          <a href="{% url 'submission' card.last_pass_id %}">{% translate "对照同版本上次通过的代码" %}</a>
+        {% endif %}
+        <a href="{% url 'coaching:diagnosis' card.latest_id %}">{% translate "复查建议" %}</a>
+        <a href="{% url 'problem' card.problem_id %}">{% if card.archived %}{% translate "打开当前版本" %}{% else %}{% translate "再练一次" %}{% endif %} →</a>
+      </div>
+    </article>
+  {% empty %}
+    {% if summary.versions %}
+      <p class="notice"><span>{% translate "没有符合这个条件的版本。" %}</span> <a href="{% url 'coaching:analysis' %}{% if subject %}?subject={{ subject.id|urlencode }}{% endif %}">{% translate "查看全部版本" %} →</a></p>
+    {% elif subject %}
+      <p class="notice"><span>{% translate "这个范围内还没有正式成绩。" %}</span> <a href="{% url 'coaching:analysis' %}">{% translate "查看全部练习" %} →</a></p>
+    {% else %}
+      <p class="notice">{% translate "还没有正式练习成绩。" %}</p>
+      <a class="button" href="{% url 'practice' %}">{% translate "开始练习 →" %}</a>
+    {% endif %}
+  {% endfor %}
+  {% include "coaching/pagination.html" with page=cards %}
+{% endblock %}

@@ -93,8 +93,26 @@ def plan_action(request, pk, action):
 @require_GET
 @login_required
 def analysis(request):
-    data = evidence.build(request.user)
-    data["cards"] = Paginator(data["cards"], 20).get_page(request.GET.get("page"))
+    data = evidence.build(request.user, subject=request.GET.get("subject", ""))
+    if data is None:
+        raise Http404
+    cards = data["cards"]
+    groups = {
+        "": (_("全部版本"), cards),
+        "unpassed": (_("尚未通过"), [c for c in cards if not c["accepted"]]),
+        "retry": (_("通过后又失败"), [c for c in cards if c["failure_after_accept"]]),
+        "stale": (
+            _("超过 %(days)s 天未练") % {"days": data["review_days"]},
+            [c for c in cards if c["stale"]],
+        ),
+        "archived": (_("旧版本"), [c for c in cards if c["archived"]]),
+    }
+    review = request.GET.get("review", "")
+    if review not in groups:
+        raise Http404
+    data["review"] = review
+    data["filters"] = {key: (label, len(items)) for key, (label, items) in groups.items()}
+    data["cards"] = Paginator(groups[review][1], 20).get_page(request.GET.get("page"))
     return render(request, "coaching/analysis.html", data)
 
 
@@ -102,14 +120,16 @@ def analysis(request):
 @login_required
 def diagnosis(request, pk):
     job = get_object_or_404(
-        Submission.objects.select_related("version__problem"), pk=pk, user=request.user
+        Submission.objects.select_related("version__problem").defer("source"),
+        pk=pk,
+        user=request.user,
     )
-    if not job.version.problem.published:
+    if not job.version.problem.published or job.version.problem.current_id is None:
         raise Http404
     try:
         verified_evidence(job)
     except InvalidResult:
-        return render(request, "coaching/diagnosis.html", {"verified": False})
+        return render(request, "coaching/diagnosis.html", {"verified": False, "job_id": job.pk})
     # Do not infer hidden input. The existing result projection exposes only
     # worker-sanitized public cases; copy an explicit learner-safe whitelist.
     public = localized_problem(job.version)
@@ -121,19 +141,27 @@ def diagnosis(request, pk):
             public_problem(job.version)["examples"], public["examples"], strict=True
         )
     }
+    public_cases = job.result.get("public_cases")
     cases = [
         {"name": names[case["name"]], "label": VERDICTS[case["verdict"]]}
-        for case in job.result.get("public_cases", [])
-        if isinstance(case, dict) and case.get("name") in names and case.get("verdict") in VERDICTS
+        for case in (public_cases if isinstance(public_cases, list) else ())
+        if isinstance(case, dict)
+        and isinstance(case.get("name"), str)
+        and case["name"] in names
+        and isinstance(case.get("verdict"), str)
+        and case["verdict"] in VERDICTS
     ]
     return render(
         request,
         "coaching/diagnosis.html",
         {
             "verified": True,
-            "job": job,
+            "job_id": job.pk,
+            "version_id": job.version_id,
+            "verdict": job.verdict,
+            "archived": job.version.problem.current_id != job.version_id,
             "label": VERDICTS[job.verdict],
-            "problem": localized_problem(job.version),
+            "problem": public,
             "cases": cases,
         },
     )

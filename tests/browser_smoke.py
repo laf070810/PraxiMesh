@@ -151,6 +151,93 @@ def practice_records(page, base, artifacts, results):
     print("Bilingual practice records passed at 320, 390, 1024 and 1440px", flush=True)
 
 
+def practice_review(page, base, artifacts, results):
+    review = "/coaching/analysis/"
+    progress = "/learning/progress/functions/"
+    if results:
+        # Make the latest attempt fail after a verified pass on this very version.
+        page.goto(base + "/problems/sum-positive/")
+        editor(page, "def solve(values): return -1")
+        page.get_by_role("button", name="提交评测", exact=False).click()
+        expect(page.get_by_role("heading", name="答案有误", exact=True)).to_be_visible(
+            timeout=180000
+        )
+        latest = urlsplit(page.url).path
+        passed = urlsplit(results[0][0]).path
+        assert latest != urlsplit(results[1][0]).path
+
+    for language, width in (("en", 320), ("zh-hans", 390), ("en", 1024), ("zh-hans", 1440)):
+        page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
+        page.set_viewport_size({"width": width, "height": 1024})
+        page.goto(base + progress)
+        page.locator(f'a[href="{review}?subject=functions"]').focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#review-subject")).to_have_value("functions")
+        expect(page.locator(".review-subject")).to_be_visible()
+        if results:
+            page.locator('.review-filters a[href*="review=retry"]').click()
+            expect(page.locator("#review-subject")).to_have_value("functions")
+            totals = page.locator(".review-totals dd")
+            expect(totals).to_have_text(["1", "1", "1", "1"])
+            details = page.locator(".review-summary summary")
+            details.focus()
+            page.keyboard.press("Enter")
+            expect(page.locator(".review-breakdown")).to_be_visible()
+            expect(page.locator(".review-breakdown")).to_contain_text(
+                "Python function" if language == "en" else "Python 函数"
+            )
+            page.keyboard.press("Enter")
+            expect(page.locator(".review-breakdown")).to_be_hidden()
+            record = page.locator("[data-review-version]")
+            expect(record).to_have_count(1)
+            expect(record.locator(f'a[href="{latest}"]')).to_be_visible()
+            expect(record.locator(f'a[href="{passed}"]')).to_be_visible()
+        else:
+            expect(page.locator("[data-review-version]")).to_have_count(0)
+        assert page.evaluate(
+            """() => {
+                const left = el => el.getBoundingClientRect().left;
+                const title = document.querySelector("h1");
+                const parts = document.querySelectorAll(
+                    ".review-subject, .review-summary, .review-filters, [data-review-version]"
+                );
+                const field = document.querySelector("#review-subject").getBoundingClientRect();
+                const button = document.querySelector(".review-subject button").getBoundingClientRect();
+                return document.documentElement.scrollWidth <= innerWidth
+                    && Math.abs(field.top - button.top) < 2
+                    && Math.abs(field.bottom - button.bottom) < 2
+                    && [...parts].every(el => Math.abs(left(el) - left(title)) < 2)
+                    && [...document.querySelectorAll(".review-filters a")].every(
+                        el => el.scrollWidth <= el.clientWidth + 1
+                    );
+            }"""
+        )
+        page.screenshot(path=str(artifacts / f"review-{language}-{width}.png"), full_page=True)
+        if results and language == "zh-hans" and width == 1440:
+            record.locator('a[href*="/coaching/diagnosis/"]').click()
+            expect(page.get_by_role("heading", name="复查建议", exact=True)).to_be_visible()
+            page.locator('main a[href="/problems/sum-positive/"]').click()
+            editor(page)
+
+    with page.context.browser.new_context(
+        java_script_enabled=False,
+        storage_state=page.context.storage_state(),
+        viewport={"width": 320, "height": 900},
+    ) as plain:
+        tab = plain.new_page()
+        tab.goto(base + review)
+        tab.locator("#review-subject").select_option("programming")
+        tab.locator(".review-subject button").click()
+        expect(tab.locator("#review-subject")).to_have_value("programming")
+        if results:
+            tab.locator('.review-filters a[href*="review=retry"]').click()
+            tab.locator(f'a[href="{passed}"]').focus()
+            tab.keyboard.press("Enter")
+            expect(tab).to_have_url(base + passed)
+            expect(tab.get_by_role("heading", name="通过", exact=True)).to_be_visible()
+    print("Practice review passed at four widths and without JavaScript", flush=True)
+
+
 def main():
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765")
     results = []
@@ -296,6 +383,8 @@ def main():
             expect(page.locator("tbody tr")).to_have_count(3)
         if os.environ.get("BROWSER_SUBJECT_PROGRESS") == "1":
             practice_records(page, base, artifacts, results)
+        if os.environ.get("BROWSER_PRACTICE_REVIEW") == "1":
+            practice_review(page, base, artifacts, results)
         post_url = learning_and_community(page, base, judge=os.environ.get("BROWSER_JUDGE") == "1")
         page.goto(base + "/practice/")
         page.get_by_role("searchbox").fill("Softmax")
