@@ -25,7 +25,11 @@ from scripts.compose_postgres_backup import (  # noqa: E402
     prepared_installation,
     verify_backup,
 )
-from scripts.compose_recovery_record import RecoveryRecordError, load_record  # noqa: E402
+from scripts.compose_recovery_record import (  # noqa: E402
+    RecoveryRecordError,
+    initial_runtime,
+    load_record,
+)
 from scripts.compose_upgrade_resources import UpgradeError, UpgradeResources, locked_directory  # noqa: E402
 from scripts.deploy import atomic_json  # noqa: E402
 from scripts.deploy_database import write_private_backup  # noqa: E402
@@ -104,7 +108,8 @@ def release_pair(saved, target_directory, target_digest, generation=None):
     source, target = verify_releases(
         Path(active["release"]), active["release_sha256"], target_directory, target_digest
     )
-    spec = validate_spec(saved["bootstrap"])
+    validate_spec(saved["bootstrap"])
+    spec = initial_runtime(saved, source) if not generation else saved["bootstrap"]
     if not generation and (spec["source_id"], spec["release_sha256"], spec["wasi_sha256"]) != (
         source["source_id"],
         saved["release_sha256"],

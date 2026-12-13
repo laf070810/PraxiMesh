@@ -131,7 +131,9 @@ def capture(state, work, timeout, source_record=None, source_sha256=None):
     return saved["socket"], (saved["engine_id"], tuple(identity)), source
 
 
-def verify_snapshot(work, socket, key, timeout, *, expected_engine=None, original_digest=None):
+def verify_snapshot(
+    work, socket, key, timeout, *, expected_engine=None, original_digest=None, require_idle=False
+):
     decoded = work / "decoded"
     crypt(work / "encrypted.gpg", work / "recovered.tar", key, timeout, decrypt=True)
     if original_digest is not None and original_digest != sha256(work / "recovered.tar"):
@@ -139,7 +141,12 @@ def verify_snapshot(work, socket, key, timeout, *, expected_engine=None, origina
     record, hashes = read_snapshot(work / "recovered.tar", decoded)
     spec = record["bootstrap"]
     report = verify_backup(
-        socket, decoded / CLUSTER, hashes[CLUSTER], timeout, expected_engine=expected_engine
+        socket,
+        decoded / CLUSTER,
+        hashes[CLUSTER],
+        timeout,
+        expected_engine=expected_engine,
+        require_idle=require_idle,
     )
     if (
         report["verified"] is not True
@@ -214,20 +221,36 @@ def create(args, now):
     return summary
 
 
+def open_archive(
+    archive, digest, key_file, work, socket, timeout, *, expected_engine=None, require_idle=False
+):
+    """Read the trusted ciphertext once and retain only its verified decoded files."""
+    require_digest(digest)
+    key = read_key(key_file)
+    encrypted = work / "encrypted.gpg"
+    with private_output(encrypted) as stream:
+        if copy_or_hash(archive, stream) != digest:
+            raise BackupError("Encrypted backup differs from the trusted digest.")
+    result = verify_snapshot(
+        work, socket, key, timeout, expected_engine=expected_engine, require_idle=require_idle
+    )
+    encrypted.unlink()
+    (work / "recovered.tar").unlink()
+    return result
+
+
 def verify(args):
     require_digest(args.sha256)
     private_directory(args.work_dir)
-    key = read_key(args.key_file)
     if args.extract_to is not None:
         private_directory(args.extract_to.parent)
         if os.path.lexists(args.extract_to):
             raise BackupError("Use a new directory for extracted files.")
     with tempfile.TemporaryDirectory(dir=args.work_dir, prefix="px-restore-") as tmp:
         work = Path(tmp)
-        with private_output(work / "encrypted.gpg") as stream:
-            if copy_or_hash(args.archive, stream) != args.sha256:
-                raise BackupError("Encrypted backup differs from the trusted digest.")
-        result, hashes = verify_snapshot(work, args.docker_socket, key, args.timeout)
+        result, hashes = open_archive(
+            args.archive, args.sha256, args.key_file, work, args.docker_socket, args.timeout
+        )
         if args.extract_to is not None:
             args.extract_to.mkdir(mode=0o700)
             decoded = work / "decoded"

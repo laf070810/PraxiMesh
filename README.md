@@ -36,6 +36,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | --- | --- |
 | 选方案，确认主机要求、数据位置和备份方法 | [部署方案对照](docs/deployment/README.md) |
 | 定时备份 PostgreSQL，确认备份可以恢复 | [每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups) · [检查缺失日期和演练恢复](docs/deployment/compose-postgres.md#backup-history) |
+| 换机器后保留账号、草稿和成绩 | [从加密备份恢复 PostgreSQL Compose 站点](docs/deployment/compose-postgres.md#site-from-backup) |
 | 在共享主机运行 CUDA 评测 | [等待空闲](docs/deployment/compose-postgres.md#wait-for-gpu) · [恢复评测并确认可用](docs/deployment/compose-postgres.md#idle-worker-restart) · [更换显卡](docs/deployment/compose-postgres.md#switch-gpu) |
 | 制作发布包或迁移 Docker 存储 | [从源码构建](docs/deployment/releases.md#self-build) · [转换已有包](docs/deployment/releases.md#containerd-release) |
 | 维护 HTTPS 服务 | [systemd 服务](docs/deployment/production.md#systemd-services) · [证书续期](docs/deployment/production.md#external-tls-renewal) · [发布演练](docs/deployment/production.md#full-deployment-validation) · [GitHub CI 和部署 runner](docs/deployment/ci.md) |

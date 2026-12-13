@@ -9,6 +9,7 @@
 | 页面正常，运行或提交按钮不可用 | 先查下方的[题目评测状态](#problem-readiness)。CPU 与 GPU 分别看 `/health/` 的 `evaluation` 和 `gpu_evaluation`。查看对应 worker 的启动与心跳，执行过排空的站点还应核对暂停状态。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
+| Docker 重启后 CPU 恢复了，GPU 命令却要求原 socket | 核对[备份来源](compose-postgres.md#backup-source)并保留最新数据。可以[在独立引擎重建站点](compose-postgres.md#site-from-backup)，重新选择空闲卡。保留旧安装和挂载记录。 |
 | CUDA 提交已结束，GPU worker 退出，设备仍有预约 | 核对原容器和物理卡，按[原 GPU worker 恢复流程](compose-postgres.md#gpu-worker-recovery)恢复单卡 Compose 站点。 |
 | 提示额度或排队已满 | 默认每用户最多 2 个待处理任务，每 UTC 日 120 个 CPU 调用预约单位。这不是实际 CPU 秒。等待已有任务完成或额度恢复，不删除任务来绕过限制 |
 | 模型不可用，评测正常 | Compose 本地模型检查 tutor 健康状态。已有服务检查 HTTPS、凭证和模型配置。模型故障不会改变正式成绩 |

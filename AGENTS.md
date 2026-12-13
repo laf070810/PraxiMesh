@@ -119,6 +119,7 @@
 - 同卡升级时，候选 CUDA 检查在执行前异常终止后的恢复在 `scripts/compose_candidate_recovery.py`。保留原轮和预约，只有原 worker 自检通过后才可清理旧轮并重新验证。检查重启和清理响应丢失、回退方向、原服务身份及轮数上限。
   用 `scripts/postgres_tests.py` 运行 `tests/test_compose_candidate_recovery_postgres.py` 核对锁、暂停和固定提交，真实设备另验。[恢复操作](docs/deployment/compose-postgres.md#gpu-check-recovery)
 - 使用 `stage --recovery-record` 时，源信息只从经核对摘要的私有文件和转移的冻结包读取。备份、集群、原初始化和选定发布须匹配。演练覆盖原目录不可用、同版本数据与序列对照、旧会话、删除记录及新正式提交。输出报告只含核对结果。[ADR-104](docs/adr/104-portable-compose-recovery.md)
+- [从加密备份重建站点](docs/deployment/compose-postgres.md#site-from-backup)使用 `scripts/restore_compose.py` 和 `scripts/compose_restore_storage.py`。只向独立接收端的新卷写入。按原初始化记录绑定集群，另验接收端镜像和卷归属。调用普通准备入口前拒绝待处理提交和显卡预约。不要复制旧 socket、设备锁、任务日志或运行凭证。用 `tests/test_restore_compose.py` 核对替换、权限和中断，另在真实引擎验证原账号、草稿、旧成绩和新提交。启用辅导时检查恢复的凭据与真实提示。[ADR-125](docs/adr/125-compose-site-from-backup.md)
 - 一条命令启动固定版站点使用 `scripts/start_compose.py`。新安装按实际 Docker 存储和显式 GPU UUID 选择经独立摘要确认的本地制品，已有安装取原记录中的当前代。启动只执行正常准备生成的私有 `compose.sh`，并让 Compose 子进程与 Buildx 使用同一个站点客户端目录和 socket。替换旧启动脚本时按原项目与代际核对完整字节。零值端口新建时向宿主分配，重试时取原记录。AI 构建用固定 tutor 覆盖经标准输入传递代理名称，验证运行环境、持久模型和镜像历史中的隐私边界。准备失败保留现场。更新推荐包时核对两种存储的清单及实际启动，将硬件成绩记到对应版本。
   按原 Compose 项目、服务角色和完整 ID 核对站点服务。GPU 自检期间额外出现的任务容器须从本站原 journal 核对身份，排空后再查残留。[启动说明](docs/deployment/compose-postgres.md#full-site)
 - Compose 实际模型在准备时由空白客户端和最小环境解析，私有保存为 `compose.json`。固定启动脚本显式传原项目与 daemon。不能仅依靠 `.env` 防止宿主变量覆盖镜像。模型含角色凭据，不打印完整内容。派生配置的重新生成不授权重建数据库、改设备锁或清理未知文件，见 [ADR-098](docs/adr/098-frozen-compose-model.md)。

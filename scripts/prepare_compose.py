@@ -277,6 +277,16 @@ def make_installation(options, release, engine, engine_info):
         }
     )
     return {
+        **host_settings(options, engine, engine_info),
+        "bootstrap": spec,
+        "web_secret": secrets.token_urlsafe(64),
+        "worker_secret": secrets.token_urlsafe(64),
+    }
+
+
+def host_settings(options, engine, engine_info):
+    """Only the new host binding, shared by initial setup and portable recovery."""
+    return {
         "schema": 1,
         "state": str(options.state),
         "release": str(options.release),
@@ -289,9 +299,6 @@ def make_installation(options, release, engine, engine_info):
         "postgres_port": options.postgres_port,
         "ai": options.ai,
         "gpu": options.gpu,
-        "bootstrap": spec,
-        "web_secret": secrets.token_urlsafe(64),
-        "worker_secret": secrets.token_urlsafe(64),
     }
 
 
@@ -368,18 +375,25 @@ def gpu_configuration(saved, release, engine, directory, *, completed):
 def installation_files(saved, release, state, minor=None):
     spec = saved["bootstrap"]
     bootstrap_state = state / "bootstrap"
+    postgres = {
+        "POSTGRES_USER": spec["database"]["owner_user"],
+        "POSTGRES_PASSWORD": spec["database"]["owner_password"],
+    }
+    web = application_environment(saved, "web")
+    worker = application_environment(saved, "worker")
+    if "restore" in saved:
+        from scripts.compose_recovery_record import initial_runtime
+
+        runtime = initial_runtime(saved, release)
+        postgres["PGDATA"] = "/var/lib/postgresql/data/cluster"
+        web["JUDGE_WASI_SHA256"] = worker["JUDGE_WASI_SHA256"] = runtime["wasi_sha256"]
     files = {
-        "postgres.env": dotenv(
-            {
-                "POSTGRES_USER": spec["database"]["owner_user"],
-                "POSTGRES_PASSWORD": spec["database"]["owner_password"],
-            }
-        ),
+        "postgres.env": dotenv(postgres),
         "bootstrap.env": dotenv(
             {"PRAXIMESH_COMPOSE_BOOTSTRAP": json.dumps(spec, sort_keys=True, separators=(",", ":"))}
         ),
-        "web.env": dotenv(application_environment(saved, "web")),
-        "worker.env": dotenv(application_environment(saved, "worker")),
+        "web.env": dotenv(web),
+        "worker.env": dotenv(worker),
     }
     compose_files = [state / "source/deploy/compose.postgres.yaml"]
     compose = {
@@ -596,11 +610,12 @@ def prepare(options):
         spec = saved["bootstrap"]
         bootstrap_state = state / "bootstrap"
         if not bootstrap_state.exists():
-            if completed:
+            if completed or "restore" in saved:
                 raise ValueError("Original bootstrap identity is missing")
             initialize(bootstrap_state, configuration_digest(spec))
-        with InstallationState(bootstrap_state, configuration_digest(spec)).locked():
-            pass
+        with InstallationState(bootstrap_state, configuration_digest(spec)).locked() as binding:
+            if "restore" in saved and not binding.check():
+                raise ValueError("The recovered database must already have its original binding")
         if saved["gpu"] and not completed:
             wait_for_idle(
                 saved["gpu"],
@@ -630,6 +645,10 @@ def prepare(options):
         # These are deterministic derived files. Regenerating a missing model
         # never replaces credentials, the original DB binding, or GPU state.
         publish(state / "compose.json", resolved_model(engine, saved, release, state))
+        if "restore" in saved:
+            from scripts.compose_restore_storage import confirm_restored_volumes
+
+            confirm_restored_volumes(state, saved, engine)
         launcher = compose_launcher(saved, state, guarded=True)
         if completed and (state / "compose.sh").exists():
             from scripts.compose_site_services import replace_private

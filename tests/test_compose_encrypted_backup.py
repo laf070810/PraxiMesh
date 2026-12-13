@@ -68,7 +68,8 @@ def site(tmp_path, monkeypatch):
         )
         return result
 
-    def verify(socket, path, digest, timeout, *, expected_engine):
+    def verify(socket, path, digest, timeout, *, expected_engine, require_idle):
+        assert not require_idle
         assert expected_engine == (("owned", (11, 33)) if not verified else None)
         assert socket == "isolated" and path.read_bytes() == b"synthetic private database"
         assert digest == sha256(path)

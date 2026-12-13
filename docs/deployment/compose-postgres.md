@@ -7,6 +7,7 @@
 | 安装新站 | [准备环境和发布包](#首次准备) · [同时启用 CUDA 和 AI](#full-site) |
 | 显卡正忙，或评测进程已退出 | [首次等待](#wait-for-gpu) · [恢复原进程](#gpu-worker-recovery) · [在 Slurm 节点预留显卡](#slurm-gpu) |
 | 调整已有站点 | [换卡](#switch-gpu) · [重建同一版本](#maintenance) · [升级版本](#apply-release) |
+| 原主机或 Docker 环境不可用 | [从加密备份重建站点](#site-from-backup) · [仅恢复数据库副本](#portable-recovery) |
 | 备份和演练 | [每日加密备份](#scheduled-backups) · [Docker 重启后继续备份](#backup-source) · [检查缺失日期](#backup-history) · [物理备份](#plain-database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
 
 需要域名、HTTPS 和统一的发布窗口时，可以选择[发布协调器](production.md)。[部署方式对照](README.md) · [各版本实测记录](../acceptance-compose-postgres.md)
@@ -349,6 +350,8 @@ SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
 
 这份登记只用于备份。它不会改动安装身份或重启任何容器。GPU 评测和版本切换仍有各自的身份检查。[实际重启演练](../acceptance-compose-postgres.md#backup-docker-restart)
 
+如果网页和 CPU 已经恢复，`recover-gpu` 却提示需要原来的 Docker socket，先保留原安装、任务记录和卷。可以用已登记的来源备份最新数据，再[在独立引擎恢复站点](#site-from-backup)。不要把新 socket 的编号填进旧安装或 GPU 挂载记录。
+
 ### 设置用户级定时器
 
 若站点已有定时任务，先核对它的时间和输出目录，避免重复运行。新站可以复制[服务样例](../../deploy/praximesh-compose-backup.service.example)和[定时器样例](../../deploy/praximesh-compose-backup.timer.example)。在两份文件中把 `ConditionHost` 改为运行站点的主机名。服务文件中的 `%h` 表示家目录，按上一步实际使用的项目、Python、站点、密钥和备份路径修改各项。
@@ -515,6 +518,47 @@ DEST_SOCKET="$XDG_RUNTIME_DIR/docker.sock"
 同时更换存储和升级应用时，在上述命令追加 `--source-runtime-release /absolute/path/to/source-for-destination --source-runtime-sha256 "$SOURCE_RUNTIME_SHA256"`。它指定原应用在目标存储上的等价包，用于核对旧库。目标应用照常由 `--release` 指定。
 
 输出目录须尚未存在。`result.json` 记录源和目标版本、迁移、业务计数及已复验的 `cluster.tar`。换存储时另记 `source_runtime_release`。同一冻结应用的恢复还报告 `data_sha256`，覆盖表结构、业务行和序列。可以用上文的 `verify --keep-copy` 将输出备份打开为独立卷。该流程保留原始输入，日常站点继续使用自己的数据库、设备和路由。永久接替服务还需核对最后写入点、域名、节点和可选服务的配置。[恢复设计](../adr/104-portable-compose-recovery.md)
+
+<a id="site-from-backup"></a>
+## 从加密备份重建站点
+
+需要在新机器上继续做题，或者原 Docker 已经更换了 socket，可以用 `scripts/restore_compose.py` 恢复一套独立站点。只想知道备份是否可读时，用上面的 [`verify`](#演练恢复)。需要在原地址升级时，按[升级步骤](#apply-release)操作。
+
+**准备接收环境。** 使用符合[首次安装要求](#首次准备)的独立 rootless Docker。接收端可以预先缓存镜像。先确认引擎里没有容器、数据卷或自建网络，再备好[带恢复工具的 PostgreSQL 镜像](#backup-tools)。准备密文、另存的密文 SHA-256、密钥以及备份时所用的完整发布包。安装目录必须是新路径。临时工作目录和存放密文、密钥的目录权限为 `0700`，密文和密钥的权限为 `0600`。
+
+下例在回环地址的 8019 端口恢复 CPU 评测。将 `ARCHIVE`、`ARCHIVE_SHA256`、`KEY`、`WORK`、`SOURCE` 和 `DEST_SOCKET` 设为接收端实际使用的值。路径都使用绝对路径。
+
+```sh
+RESTORED="$HOME/praximesh-restored-$(date -u +%Y%m%dT%H%M%SZ)"
+TARGET="$SOURCE"
+# TARGET_SHA256 是接收端 release.json 的可信 SHA-256
+.venv/bin/python scripts/restore_compose.py \
+  --archive "$ARCHIVE" --archive-sha256 "$ARCHIVE_SHA256" \
+  --key-file "$KEY" --work-dir "$WORK" --state "$RESTORED" \
+  --source-release "$SOURCE" --release "$TARGET" --sha256 "$TARGET_SHA256" \
+  --docker-socket "$DEST_SOCKET" --port 8019
+```
+
+| 需要恢复的能力 | 准备时的选项 |
+| --- | --- |
+| 换用另一种 Docker 镜像存储 | 把 `TARGET` 改成同一应用在接收端的[等价发布包](releases.md#containerd-release)，使用它的摘要。`SOURCE` 仍指向原包。先恢复同一版本，再单独升级。 |
+| 单卡 CUDA | 原包和接收包都须包含 GPU 镜像。加 `--gpu GPU-完整物理UUID` 指定接收端已获准独占的空闲卡。可加[空闲采样选项](#wait-for-gpu)。新站重新建立设备锁和任务目录，自检通过后才能提交。 |
+| 本地辅导 | 加 `--ai`。备份中须有原辅导凭据。模型镜像另按[首次安装步骤](#首次准备)准备。 |
+
+准备时会在断网副本上核对原集群、角色权限和迁移记录，逐表比较业务数据及序列，再写入专用新卷。备份中如有排队、运行中的提交或设备预约，工具会在创建新卷前停止。能访问原站时，先核对[评测状态](operations.md#judge-metrics)，等任务完成或按原记录恢复后重新备份。不要为迁移手工清空预约。
+
+**确认数据后再启动。** 成功输出包含 `prepared=true`、`services_started=false`、`counts` 和 `data_sha256`。先确认账号、草稿、提交和题目数，再启动新站。
+
+```sh
+sh "$RESTORED/compose.sh" up --build -d
+curl --noproxy '*' http://127.0.0.1:8019/health/
+```
+
+用原账号登录，查看历史代码和成绩，再提交一次已知正确的答案。启用 GPU 时等待 `gpu_evaluation` 变为 `available`，留存新容器的完整 ID。若备份时已暂停接单，先核对原暂停记录和[恢复准入步骤](#maintenance)。在新站重新登记备份来源并验证一次备份。
+
+默认绑定 `127.0.0.1`。回环地址也可由同一台主机上的其他用户访问，真实用户数据应在受控的接收机上恢复。备份保留应用密钥和账号信息。切换访问入口前，核对备份时间之后的提交、数据修改和账号删除，停止原站写入，避免两套站点同时接收业务。
+
+**准备中断时**，保留原备份和接收端安装目录。`restore-intent.json` 记录本次操作编号，Docker 卷标签 `org.praximesh.restore` 可用于比对。失败后可能留下含用户数据的卷、私有备份或临时文件。工具不会接管已有目录或同名卷。先查清失败阶段和数据归属，再用空引擎和新目录重试。
 
 <a id="freeze-source"></a>
 ## 维护窗口内冻结原站点

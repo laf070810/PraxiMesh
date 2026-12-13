@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
 from core.compose_bootstrap import validate_spec
 from judge.container_service import HEX_ID
@@ -12,6 +13,27 @@ from scripts.prepare_compose import read_private
 
 class RecoveryRecordError(ValueError):
     """An error that can be printed without disclosing the private settings."""
+
+
+def initial_runtime(saved, release):
+    """Keep the cluster's original bootstrap separate from the receiving image set."""
+    if "restore" not in saved:
+        return saved["bootstrap"]
+    restore = saved["restore"]
+    record = load_record(Path(saved["state"]) / "restore-source.json", restore["record_sha256"])
+    expected = {
+        "source_id": release["source_id"],
+        "release_sha256": saved["release_sha256"],
+        "wasi_sha256": release["judge"]["bundle_sha256"],
+    }
+    if (
+        restore.get("schema") != 1
+        or type(restore["schema"]) is not int
+        or restore["runtime"] != expected
+        or any(record[k] != saved[k] for k in ("bootstrap", "web_secret", "worker_secret"))
+    ):
+        raise RecoveryRecordError("Restored installation differs from its verified source.")
+    return expected
 
 
 def validate(record):

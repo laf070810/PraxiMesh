@@ -35,6 +35,10 @@ umask 077
 for executable in tar sha256sum pg_verifybackup pg_waldump pg_ctl psql; do
     command -v "$executable" >/dev/null || exit 15
 done
+if [ "${2:-}" = install ]; then
+    existing=$(ls -A "$PGDATA") || exit 17
+    [ -z "$existing" ] || exit 17
+fi
 work=$(mktemp -d "$PGDATA/verify.XXXXXXXX")
 cat > "$work/cluster.tar"
 printf '%s  %s\\n' "$1" "$work/cluster.tar" | sha256sum -c - >/dev/null || exit 10
@@ -72,8 +76,18 @@ FROM pg_database d WHERE d.datname=current_database() AND pg_get_userbyid(d.datd
   AND has_table_privilege('px_'||:'instance'||'_web','auth_user','SELECT')
   AND NOT has_table_privilege('px_'||:'instance'||'_worker','auth_user','SELECT');
 SQL
+if [ "${2:-}" = install ] || [ "${2:-}" = idle ]; then
+    # Never transfer queued code or a physical reservation to a fresh controller.
+    idle=$(psql -XqAtw --dbname="$database" -v ON_ERROR_STOP=1 <<'SQL'
+SELECT NOT EXISTS (SELECT 1 FROM public.core_submission WHERE status IN ('queued','running'))
+   AND NOT EXISTS (SELECT 1 FROM public.core_gpudevice
+                   WHERE job_id IS NOT NULL OR reservation_token IS NOT NULL);
+SQL
+    ) || exit 18
+    [ "$idle" = t ] || exit 18
+fi
 pg_ctl -D "$work/data" -w -m fast stop >/dev/null
-if [ "${2:-}" = keep ]; then
+if [ "${2:-}" = keep ] || [ "${2:-}" = install ]; then
     [ ! -e "$PGDATA/cluster" ] && mv "$work/data" "$PGDATA/cluster" && rmdir "$work" || exit 16
 fi
 """
@@ -378,6 +392,8 @@ def verification_result(result):
         14: "The restored application database could not be read.",
         15: "The pinned PostgreSQL image is missing its verification tools. Check its image cache.",
         16: "The verified cluster could not be kept in its new volume.",
+        17: "The destination database volume must be empty.",
+        18: "Check pending submissions and device reservations before restoring this site.",
     }
     if result.returncode:
         raise BackupError(
@@ -394,7 +410,16 @@ def verification_result(result):
 
 
 def verify_backup(
-    socket, path, digest, timeout, *, keep_copy=False, observe_copy=None, expected_engine=None
+    socket,
+    path,
+    digest,
+    timeout,
+    *,
+    keep_copy=False,
+    observe_copy=None,
+    expected_engine=None,
+    new_volume=None,
+    require_idle=False,
 ):
     if not re.fullmatch("[0-9a-f]{64}", digest):
         raise BackupError("Provide the trusted lowercase SHA-256 of the backup.")
@@ -402,6 +427,8 @@ def verify_backup(
     info = engine.verify()
     if expected_engine is not None and (info["ID"], tuple(engine.identity)) != expected_engine:
         raise BackupError("Local verification requires the original Docker daemon and socket.")
+    if new_volume is not None and (keep_copy or observe_copy or not expected_engine):
+        raise BackupError("Restoring a new volume requires a dedicated destination engine.")
     descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with (
         os.fdopen(descriptor, "rb") as source,
@@ -438,10 +465,16 @@ def verify_backup(
             "verify-backup",
             digest,
         ]
-        with verification_command(engine, client, arguments, keep_copy, observe_copy) as (
-            command,
-            kept,
-        ):
+        if new_volume is not None:
+            arguments.append("install")
+            operation = new_volume.writer(engine, client, arguments, "/var/lib/postgresql/data")
+        else:
+            if require_idle:
+                if keep_copy:
+                    raise BackupError("The idle check uses a disposable database copy.")
+                arguments.append("idle")
+            operation = verification_command(engine, client, arguments, keep_copy, observe_copy)
+        with operation as (command, kept):
             engine.check_socket()
             result = subprocess.run(
                 command,
