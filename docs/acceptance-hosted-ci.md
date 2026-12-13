@@ -11,6 +11,15 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+## GPU 恢复工具与部署文档
+
+2026-12-13，`main` 的 `cfc2db7` 通过了两项托管工作流。
+
+- [应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49073822019)用时 20 分 46 秒，SQLite、PostgreSQL、浏览器、编辑器和容器五个任务全部通过。
+- [真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49073822017)用时 1 小时 13 分 5 秒。隔离与判题、HTTPS 浏览器流程、发布包构建与导入、迁移失败和中断恢复、依赖审计及制品上传均通过。23 个步骤成功，只跳过了测试失败时才运行的位置报告。
+
+GPU 进程的实际退出、重新启动和恢复后的提交在[独立单卡站点](acceptance-compose-postgres.md#recover-gpu-ready)验证。
+
 <a id="practice-records"></a>
 
 ## 练习记录与手机导航
