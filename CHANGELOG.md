@@ -6,6 +6,7 @@
 
 ### Added
 
+- [做题页](docs/editor.md#workspace)可以拖动分隔条调整宽度、放大编辑器和切换自动换行。手机上能直接在题面与代码之间跳转。
 - [练习回顾](docs/coaching.md#practice-review)可以按学习目标、领域或知识点筛选，找出通过后又失败、超过 30 天未练或已经改版的题目，直接打开当时的代码和成绩。
 - 初次安装或从备份恢复的 PostgreSQL Compose 站点可以提前[登记 NFS 上的配置目录](docs/deployment/compose-postgres.md#backup-source)。主机重启后，定时任务能核对重新挂载的共享并继续备份，无需先升级或换卡。
 - 登录后可以从领域、知识点或个人学习统计打开[我的练习记录](docs/editor.md#subject-records)，按当前版本的进度筛题，查看最近一次通过和未通过的提交。

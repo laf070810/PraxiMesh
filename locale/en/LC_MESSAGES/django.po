@@ -2741,6 +2741,41 @@ msgstr "Recommended before %(concept)s"
 msgid "版本说明"
 msgstr "Version notes"
 
+msgid "自动换行"
+msgstr "Wrap lines"
+
+msgid "工具"
+msgstr "Tools"
+
+msgid "写代码"
+msgstr "Write code"
+
+msgid "查看题目"
+msgstr "Read problem"
+
+msgid "在题目和代码之间跳转"
+msgstr "Jump between problem and code"
+
+msgid "放大编辑器"
+msgstr "Expand editor"
+
+msgid "还原布局"
+msgstr "Restore layout"
+
+msgid "调整题目和代码的宽度"
+msgstr "Adjust problem and editor widths"
+
+msgid "拖动或用左右方向键调整宽度，双击或按回车还原。"
+msgstr "Drag or use the left and right arrow keys to resize. Double-click or press Enter to reset."
+
+#, python-format
+msgid "CPU 练习额度 · %(remaining)s / %(limit)s"
+msgstr "CPU practice budget · %(remaining)s / %(limit)s"
+
+#, python-format
+msgid "GPU 整卡时段 · %(remaining)s / %(limit)s 秒"
+msgstr "GPU device-slot budget · %(remaining)s / %(limit)s s"
+
 msgid "编写解法"
 msgstr "Write your solution"
 

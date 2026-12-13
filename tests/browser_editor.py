@@ -392,6 +392,9 @@ def main(*, reviewed_catalog=False):
                 return
             if reviewed_catalog:
                 mobile_navigation(page, base, artifacts, signed_in=True)
+                from browser_workspace import check_workspace
+
+                check_workspace(context, base, artifacts, fill)
             response = page.goto(base + "/problems/sum-positive/")
             policy = response.headers["content-security-policy"]
             assert "'wasm-unsafe-eval'" in policy and "'unsafe-eval'" not in policy

@@ -54,7 +54,9 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
 - 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
 
-网页编辑器提供 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。你也可以[用自己的编辑器和命令行提交](docs/local-practice.md)，从成绩页打开当时的代码。网页和命令行都接受最多 20,000 个 Unicode 码点的源码，CUDA 运行和提交还限 20,000 个 UTF-8 字节。
+网页编辑器提供 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。桌面上可以[拖动分隔条或放大编辑器](docs/editor.md#workspace)，手机上点「写代码」就能直接跳到输入区。
+
+你也可以[用自己的编辑器和命令行提交](docs/local-practice.md)，从成绩页打开当时的代码。网页和命令行都接受最多 20,000 个 Unicode 码点的源码，CUDA 运行和提交还限 20,000 个 UTF-8 字节。
 
 用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
 

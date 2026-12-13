@@ -1,0 +1,232 @@
+"""Measure the usable practice area, including navigation with the keyboard alone."""
+
+import json
+
+from playwright.sync_api import expect
+
+
+def measure(page):
+    return page.evaluate(
+        """async () => {
+            // CodeMirror measures the wrapping, gutters and cursor on the next frame.
+            for (let i = 0; i < 3; ++i) await new Promise(requestAnimationFrame);
+            const rect = s => document.querySelector(s).getBoundingClientRect();
+            const area = rect(".cm-scroller"), actions = rect(".editor-actions");
+            const row = parseFloat(getComputedStyle(document.querySelector(".cm-scroller")).lineHeight);
+            return {
+                viewport: [innerWidth, innerHeight],
+                width: Math.floor(area.width), height: Math.floor(area.height),
+                lines: Math.floor((area.height - 24) / row),
+                start: area.top, actionsBottom: actions.bottom,
+                overflow: document.documentElement.scrollWidth - innerWidth,
+                left: rect("#statement-pane").width,
+            };
+        }"""
+    )
+
+
+def capture(page, artifacts, results, key):
+    data = measure(page)
+    results[key] = data
+    (artifacts / "workspace.json").write_text(json.dumps(results, indent=2))
+    assert data["overflow"] <= 1 and data["lines"] >= 8, data
+    page.screenshot(path=str(artifacts / f"workspace-{key}.png"))
+    return data
+
+
+def touch_editor(context, problem, artifacts, results):
+    with context.browser.new_context(
+        storage_state=context.storage_state(),
+        is_mobile=True,
+        has_touch=True,
+        viewport={"width": 390, "height": 844},
+        locale="en-US",
+    ) as phone:
+        phone.add_cookies(
+            [{"name": "django_language", "value": "en", "url": problem.split("/problems/")[0]}]
+        )
+        tab = phone.new_page()
+        tab.goto(problem)
+        tab.locator('.workspace-jump a[href="#editor-panel"]').tap()
+        tab.get_by_role("button", name="Expand editor", exact=True).tap()
+        editor = tab.locator(".cm-content")
+        editor.tap()
+        tab.keyboard.press("Control+a")
+        source = "def solve(values):\n    return sum(v for v in values if v > 0)\n"
+        tab.keyboard.insert_text(source)
+        expect(tab.locator("#source")).to_have_value(source)
+        phone_view = capture(tab, artifacts, results, "touch-en")
+        assert phone_view["width"] >= 388
+        tools = tab.get_by_role("button", name="Tools", exact=True)
+        tools.tap()
+        wrap = tab.get_by_role("button", name="Wrap lines", exact=True)
+        expect(wrap).to_have_attribute("aria-pressed", "true")
+        wrap.tap()
+        expect(wrap).to_have_attribute("aria-pressed", "false")
+        tools.tap()
+        tab.set_viewport_size({"width": 844, "height": 390})
+        capture(tab, artifacts, results, "landscape-en")
+        tab.set_viewport_size({"width": 390, "height": 844})
+        tab.get_by_role("button", name="Restore layout", exact=True).tap()
+        expect(tab.locator("#source")).to_have_value(source)
+        tab.locator('.workspace-jump a[href="#statement-pane"]').tap()
+        expect(tab.locator("#problem-title")).to_be_in_viewport()
+
+
+def check_workspace(context, base, artifacts, fill):
+    page = context.new_page()
+    results = {}
+    errors = []
+    page.on("pageerror", lambda error: errors.append(error.name))
+    page.on(
+        "console",
+        lambda msg: errors.append("CSP") if "Content Security Policy" in msg.text else None,
+    )
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    problem = base + "/problems/sum-positive/"
+    try:
+        page.goto(problem)
+        cm = page.locator(".cm-content")
+        panel = page.locator("#editor-panel")
+        expand = page.locator("#editor-expand")
+        divider = page.locator("#workspace-split")
+        wrap = page.locator('[data-command="wrap"]')
+        task = page.locator("#statement-pane")
+        expect(cm).to_be_visible()
+        expect(divider).to_have_attribute("aria-valuenow", "40")
+        expect(wrap).to_have_attribute("aria-pressed", "false")
+        simple = capture(page, artifacts, results, "desktop")
+        assert simple["width"] >= 810 and simple["height"] >= 540, simple
+        for width, height in ((1366, 768), (1024, 768), (1920, 1080)):
+            page.set_viewport_size({"width": width, "height": height})
+            measured = capture(page, artifacts, results, str(width))
+            assert measured["actionsBottom"] <= height and measured["width"] >= 0.54 * width, (
+                measured
+            )
+        page.set_viewport_size({"width": 1440, "height": 1000})
+        code = (
+            "def solve(values):\n    total = 0\n    for value in values:\n"
+            "        if value > 0:\n            total += value\n    return total\n"
+        )
+        long = code + "".join(f"# Example {i}\n" for i in range(120))
+        fill(page, long)
+        cm.press("Control+Home")
+        page.keyboard.insert_text("# unsaved\n")
+        original = "# unsaved\n" + long
+        expect(page.locator("#source")).to_have_value(original)
+        long_area = measure(page)
+        assert abs(long_area["height"] - simple["height"]) < 3, long_area
+        task.evaluate("el => el.scrollTop = el.scrollHeight")
+        assert task.evaluate("el => el.scrollTop > 0")
+        assert abs(measure(page)["start"] - simple["start"]) < 2
+        divider.press("ArrowLeft")
+        expect(divider).to_have_attribute("aria-valuenow", "38")
+        divider.press("End")
+        assert measure(page)["width"] < simple["width"]
+        divider.press("Home")
+        assert measure(page)["left"] >= 320
+        divider.press("Enter")
+        expect(divider).to_have_attribute("aria-valuenow", "40")
+        handle = divider.bounding_box()
+        x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x - 150, y, steps=6)
+        page.mouse.up()
+        wider = measure(page)
+        assert wider["width"] > simple["width"] + 120, wider
+        share = divider.get_attribute("aria-valuenow")
+        expand.click()
+        expect(task).to_be_hidden()
+        expect(divider).to_be_hidden()
+        maximized = capture(page, artifacts, results, "expanded")
+        assert maximized["width"] >= 1430 and maximized["height"] > simple["height"] + 65
+        expect(page.locator("#source")).to_have_value(original)
+        cm.press("Control+End")
+        page.wait_for_function("document.querySelector('.cm-scroller').scrollTop > 0")
+        assert measure(page)["actionsBottom"] <= 1000
+        cm.press("Control+f")
+        expect(page.locator(".cm-search")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator(".cm-search")).to_be_hidden()
+        expect(task).to_be_hidden()
+        expand.press("Enter")
+        expect(task).to_be_visible()
+        assert abs(measure(page)["width"] - wider["width"]) < 2
+        expect(page.locator("#source")).to_have_value(original)
+        cm.press("Control+z")
+        expect(page.locator("#source")).to_have_value(long)
+        cm.press("Control+y")
+        expect(page.locator("#source")).to_have_value(original)
+        with context.new_page() as sibling:
+            sibling.goto(problem)
+            expect(sibling.locator("#workspace-split")).to_have_attribute("aria-valuenow", share)
+            expect(sibling.locator("#source")).not_to_have_value(original)
+        divider.dblclick()
+        expect(divider).to_have_attribute("aria-valuenow", "40")
+        for width, height in ((390, 844), (320, 640), (768, 1024)):
+            page.set_viewport_size({"width": width, "height": height})
+            expect(divider).to_be_hidden()
+            page.locator('.workspace-jump a[href="#editor-panel"]').press("Enter")
+            expect(panel).to_be_focused()
+            mobile = capture(page, artifacts, results, f"mobile-{width}")
+            assert mobile["start"] < height * 0.65 and mobile["width"] >= width - 28, mobile
+            assert mobile["height"] >= height * 0.60, mobile
+            expect(wrap).to_have_attribute("aria-pressed", "true" if width <= 700 else "false")
+            expand.click()
+            expanded = capture(page, artifacts, results, f"focus-{width}")
+            assert expanded["width"] >= width - 2, expanded
+            if width <= 600:
+                assert expanded["height"] >= mobile["height"], expanded
+                tools = page.locator("#editor-compact-tools")
+                expect(tools).to_have_attribute("aria-expanded", "false")
+                expect(wrap).to_be_hidden()
+                tools.press("Enter")
+                expect(wrap).to_be_visible()
+                tools.press("Enter")
+                expect(wrap).to_be_hidden()
+            expect(page.locator("#source")).to_have_value(original)
+            expand.click()
+            expect(panel).to_be_in_viewport()
+            page.locator('.workspace-jump a[href="#statement-pane"]').click()
+            expect(task).to_be_in_viewport()
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.locator('.workspace-jump a[href="#editor-panel"]').click()
+        sample = code + "# " + ("abcdefghij " * 20) + "\n"
+        fill(page, sample)
+        cm.press("Control+Home")
+        expect(wrap).to_have_attribute("aria-pressed", "true")
+        page.wait_for_function(
+            "document.querySelector('.cm-scroller').scrollWidth <= document.querySelector('.cm-scroller').clientWidth + 2"
+        )
+        wrap.click()
+        expect(wrap).to_have_attribute("aria-pressed", "false")
+        page.wait_for_function(
+            "document.querySelector('.cm-scroller').scrollWidth > document.querySelector('.cm-scroller').clientWidth + 100"
+        )
+        wrap.click()
+        expect(wrap).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#source")).to_have_value(sample)
+        assert not errors, errors
+    finally:
+        page.close()
+    touch_editor(context, problem, artifacts, results)
+    with context.browser.new_context(
+        storage_state=context.storage_state(),
+        java_script_enabled=False,
+        viewport={"width": 1440, "height": 1000},
+    ) as plain:
+        tab = plain.new_page()
+        tab.goto(problem)
+        textarea = tab.locator("textarea#source")
+        expect(textarea).to_be_visible()
+        expect(tab.locator("#editor-expand")).to_be_hidden()
+        expect(tab.locator("#workspace-split")).to_be_hidden()
+        rect = textarea.bounding_box()
+        assert rect["height"] >= 520 and rect["width"] >= 810, rect
+        tab.set_viewport_size({"width": 320, "height": 640})
+        tab.locator('.workspace-jump a[href="#editor-panel"]').click()
+        expect(textarea).to_be_in_viewport()
+        textarea.fill("def solve(values): return 0")
+        expect(textarea).to_have_value("def solve(values): return 0")
+    print("Practice workspace passed for desktop, mobile and native input", flush=True)

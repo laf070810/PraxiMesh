@@ -59,6 +59,8 @@
 
 ### 编辑器和页面布局
 
+- 题面与编辑器的分栏在 `templates/problem.html`、`static/app.css` 和 `static/workspace.js`。调整布局只改变显示，保留同一编辑器实例。用 `scripts/browser_acceptance.py --interface` 和 `--judge` 运行 `tests/browser_workspace.py`，分别核对评测关闭与开放时的实际代码区、提交按钮、拖动与键盘调宽、放大还原、自动折行、撤销和无脚本输入。[布局决策](docs/adr/129-practice-workspace.md)
+
 - 编辑器源码在 `frontend/`，按 [编辑器指南](docs/editor.md)更新 npm 锁文件、预构建静态资源和许可证。不能只改源码而遗留旧 bundle。保留 textarea 回退、私有草稿、异步修订保护及 CSP nonce，分析工具不得执行源码或外发代码。题目页重查评测状态复用当前题目版本的准入判断，只读取版本与可用性，保留未保存代码。从提交打开编辑器时，按登录者和当前发布版本读取原代码，GET 保留现有草稿。
   用 `scripts/browser_acceptance.py --numpy` 验证真实暂停与恢复，`--gpu-results` 验证提交与草稿切换。界面改动用 `scripts/browser_acceptance.py --interface` 验证中英、多种宽度、键盘操作与失败回退。变更报告路径时，在新克隆中分别验证默认目录和 `BROWSER_ARTIFACTS` 指定的外部目录。
 - 标题、列表、表单与选项须共用页面边距。无独立页头的内容页继承 `workspace_base.html`。带 `.page-heading` 的正文使用 `.section.compact`，避免正文直接落在无边距的 main 下。布局检查应比较正文和标题的实际起点，并包含 320 像素手机页、多行标题及两种 Django 复选框结构，不能只检查横向溢出。账号说明、长笔记、连续卡片和令牌选项也要覆盖。比较栅格容器时计入其内边距，卡片间距规则不能改变多列布局。表格、卡片之后的下一节标题须留出间距，检查实际上下边界，不能仅凭左右对齐判定排版正常。

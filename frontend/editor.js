@@ -1,5 +1,5 @@
 import { basicSetup } from "codemirror";
-import { EditorState, Prec, Transaction } from "@codemirror/state";
+import { Compartment, EditorState, Prec, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { indentWithTab, isolateHistory } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
@@ -34,6 +34,10 @@ function enhance() {
   const analysis = document.querySelector("#editor-analysis");
   const tools = document.querySelector("#editor-tools");
   const position = document.querySelector("#editor-position");
+  const wrapping = new Compartment();
+  const wrapButton = tools.querySelector('[data-command="wrap"]');
+  const narrow = window.matchMedia("(max-width: 700px)");
+  let wrapOverride;
   let revision = 0,
     serial = 0,
     worker,
@@ -73,6 +77,7 @@ function enhance() {
       doc: source.value,
       extensions: [
         EditorView.cspNonce.of(host.dataset.nonce),
+        wrapping.of(narrow.matches ? EditorView.lineWrapping : []),
         EditorView.domEventObservers({
           keydown(event, editor) {
             // Observe even when a completion/search handler consumes Escape.
@@ -203,16 +208,16 @@ function enhance() {
             "&": {
               color: "#edf4e7",
               backgroundColor: "#162d27",
-              fontSize: "14px",
+              fontSize: "var(--code-font-size, 15px)",
             },
             ".cm-content": {
               caretColor: "#e5f7cb",
-              padding: "16px 0",
-              minHeight: "360px",
+              padding: "12px 0",
+              minHeight: "100%",
             },
             ".cm-scroller": {
               fontFamily: "var(--mono)",
-              lineHeight: "1.85",
+              lineHeight: "1.6",
               overflow: "auto",
             },
             ".cm-gutters": {
@@ -403,6 +408,19 @@ function enhance() {
   tools
     .querySelector('[data-command="search"]')
     .addEventListener("click", () => openSearchPanel(view));
+  function updateWrapping() {
+    const enabled = wrapOverride ?? narrow.matches;
+    wrapButton.setAttribute("aria-pressed", String(enabled));
+    view.dispatch({
+      effects: wrapping.reconfigure(enabled ? EditorView.lineWrapping : []),
+    });
+  }
+  wrapButton.setAttribute("aria-pressed", String(narrow.matches));
+  wrapButton.addEventListener("click", () => {
+    wrapOverride = !view.lineWrapping;
+    updateWrapping();
+  });
+  narrow.addEventListener("change", updateWrapping);
   window.addEventListener("pagehide", () => {
     clearTimeout(debounce);
     for (const item of pending.values()) clearTimeout(item.timeout);
