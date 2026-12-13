@@ -8,7 +8,7 @@ from django.utils.translation import gettext
 
 from core.models import KnowledgeNode, Problem
 from core.result_evidence import evidence_jobs, is_formal_evidence
-from localization.presentation import DIFFICULTIES, localized_node, localized_problem
+from localization.presentation import DIFFICULTIES, localized_graph, localized_problem_cards
 from localization.presentation import VERDICTS as LABELS
 
 LEARNER_VERDICTS = tuple(key for key in LABELS if key != "internal_error")
@@ -18,12 +18,17 @@ RECENT_DAYS = 30
 def build_evidence(user, *, now=None):
     now = now or timezone.now()
     since = now - timedelta(days=RECENT_DAYS)
-    nodes = {node.pk: node for node in KnowledgeNode.objects.filter(published=True)}
-    concepts = {key: node for key, node in nodes.items() if node.kind == "concept"}
-    problems = list(
-        Problem.objects.filter(published=True, current__isnull=False).select_related("current")
+    nodes = localized_graph(
+        KnowledgeNode.objects.filter(published=True, kind__in=("domain", "concept"))
     )
-    current_ids = {problem.current_id for problem in problems}
+    concepts = {key: node for key, node in nodes.items() if node["kind"] == "concept"}
+    versions = [
+        problem.current
+        for problem in Problem.objects.filter(published=True, current__isnull=False).select_related(
+            "current"
+        )
+    ]
+    titles = {version.pk: card for version, card in localized_problem_cards(versions)}
     # Bound memory to version/verdict aggregates and ten recent errors. The
     # stored source is deferred, and each result is checked before it counts.
     aggregate = {}
@@ -46,14 +51,15 @@ def build_evidence(user, *, now=None):
         row["recent"] += record.finished_at >= since
         if (
             len(recent_errors) < 10
-            and record.version_id in current_ids
+            and record.version_id in titles
             and record.finished_at >= since
             and record.verdict != "accepted"
         ):
             recent_errors.append(
                 {
                     "id": record.pk,
-                    "problem": localized_problem(record.version)["title"],
+                    "problem": titles[record.version_id]["title"],
+                    "translation_fallback": titles[record.version_id]["translation_fallback"],
                     "revision": record.version.revision,
                     "label": LABELS[record.verdict],
                     "result_at": record.finished_at,
@@ -64,8 +70,8 @@ def build_evidence(user, *, now=None):
         results[row["version_id"]].append(row)
 
     cards = []
-    for problem in problems:
-        version = problem.current
+    for version in versions:
+        display = titles[version.pk]
         rows = results[version.pk]
         errors = {
             row["verdict"]: row["recent"]
@@ -75,9 +81,9 @@ def build_evidence(user, *, now=None):
         latest = max(rows, key=lambda row: row["latest"], default=None)
         cards.append(
             {
-                "id": problem.pk,
-                "title": localized_problem(version)["title"],
-                "translation_fallback": localized_problem(version)["translation_fallback"],
+                "id": version.problem_id,
+                "title": display["title"],
+                "translation_fallback": display["translation_fallback"],
                 "revision": version.revision,
                 "difficulty": version.data["difficulty"],
                 "concepts": set(version.data["concepts"]) & concepts.keys(),
@@ -118,24 +124,24 @@ def build_evidence(user, *, now=None):
     concept_rows = [
         {
             "id": key,
-            "title": localized_node(node)["title"],
-            "translation_fallback": localized_node(node)["translation_fallback"],
+            "title": node["title"],
+            "translation_fallback": node["translation_fallback"],
             **summarize([card for card in cards if key in card["concepts"]]),
         }
         for key, node in concepts.items()
     ]
     domain_rows = []
     for key, node in nodes.items():
-        if node.kind != "domain":
+        if node["kind"] != "domain":
             continue
         domain_concepts = {
-            concept_id for concept_id, concept in concepts.items() if key in concept.data["domains"]
+            concept_id for concept_id, concept in concepts.items() if key in concept["domains"]
         }
         domain_rows.append(
             {
                 "id": key,
-                "title": localized_node(node)["title"],
-                "translation_fallback": localized_node(node)["translation_fallback"],
+                "title": node["title"],
+                "translation_fallback": node["translation_fallback"],
                 **summarize([card for card in cards if card["concepts"] & domain_concepts]),
             }
         )
@@ -163,7 +169,7 @@ def build_evidence(user, *, now=None):
         if card["completed"]:
             continue
         for concept_id in sorted(card["concepts"]):
-            for edge in concepts[concept_id].data["relations"]:
+            for edge in concepts[concept_id]["relations"]:
                 target = edge["target"]
                 if edge["kind"] not in {"required", "recommended"} or target in evidenced_concepts:
                     continue
@@ -188,8 +194,8 @@ def build_evidence(user, *, now=None):
                         )
                         % {
                             "problem": card["title"],
-                            "concept": localized_node(concepts[concept_id])["title"],
-                            "target": localized_node(concepts[target])["title"],
+                            "concept": concepts[concept_id]["title"],
+                            "target": concepts[target]["title"],
                         },
                     )
         if card["attempts"]:
@@ -218,7 +224,7 @@ def build_evidence(user, *, now=None):
         "archived_attempts": sum(
             row["count"]
             for version_id, rows in results.items()
-            if version_id not in current_ids
+            if version_id not in titles
             for row in rows
         ),
     }

@@ -4,13 +4,15 @@ from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
 
-from core.content import digest
+from core.content import digest, public_problem
 from core.models import Enrollment, KnowledgeNode, Problem, ProblemVersion, Submission
+from learning.evidence import build_evidence
 from learning.models import Bookmark, Note, TutorialReading
 from learning.services import export_user_data
 
@@ -459,6 +461,20 @@ def test_write_limit_is_shared_across_learning_actions(catalog, logged_client, u
         )
     assert Bookmark.objects.filter(user=user).count() == 1
     assert not Note.objects.exists() and not TutorialReading.objects.exists()
+
+
+def test_evidence_batches_translations_and_skips_statement_examples(catalog, user):
+    wrong = job(user, verdict="wrong_answer")
+    with (
+        translation.override("en"),
+        CaptureQueriesContext(connection) as queries,
+        patch("localization.presentation.public_problem", wraps=public_problem) as statement,
+    ):
+        result = build_evidence(user)
+    assert result["recent_errors"][0]["id"] == wrong.pk
+    assert result["summary"]["attempts"] == 1
+    assert len(queries) <= 5
+    statement.assert_not_called()
 
 
 def test_evidence_counts_only_own_finished_formal_results(catalog, logged_client, user, other_user):
