@@ -9,6 +9,7 @@
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
 - [GPU 在线恢复、等待超时和就绪确认](acceptance-compose-postgres.md#recover-gpu-ready)
 - [常驻站点的加密备份、按日检查与断网恢复](acceptance-compose-postgres.md#backup-history)
+- [从备份恢复可做题的站点，跨引擎保留 CPU 和 CUDA 成绩](acceptance-compose-postgres.md#restored-site)
 - [SQLite Compose 的安装、离线队列和恢复](acceptance-compose.md)
 - [GPU 站点的整站发布与中断恢复](acceptance-gpu-site.md)
 - [单卡启动故障和修复](acceptance-gpu0-startup.md)
