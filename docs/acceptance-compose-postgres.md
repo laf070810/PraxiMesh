@@ -3,11 +3,43 @@
 更新于 2026-12-13。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
 <a id="current-package"></a>
-<a id="continuing-paths-package"></a>
+<a id="practice-records-package"></a>
 
 ## 当前推荐的四个发布包
 
-新站使用应用 `c2e2d82`。加入学习路径后，学员可以从「我的学习」和成绩页[继续做下一题](editor.md#continuing-paths)。旧版 WASI 成绩即使没有记录解释器版本，也可以查看和导出。已安装的站点继续使用当前版本。[安装与升级](deployment/compose-postgres.md)
+新站使用 `e1941ee`。这版增加了[按领域或知识点查看练习记录](editor.md#subject-records)的入口，修复了手机页头加载时的跳动。与学习路径版相比，题库、数据库迁移和 WASI 评测策略保持不变，GPU 评测进程的源码摘要有变化。已有站点继续使用安装时选定的包。[安装与升级](deployment/compose-postgres.md)
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-13-evidence-cpu-2` | `11bfc91b77b264872fbf81d849fd894393066babbd3c85cf58e4dba93627807c` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-13-evidence-four-image-2` | `99cd3fbd141303d96a180ebef8c8217ea16d711b626f862d1c60fd8364d028cb` |
+| containerd | CPU | `2026-12-13-evidence-cpu-oci-2` | `970454227c50035236f90252e103795726712344cc2755030740ddb92d3be16e` |
+| containerd | CPU 和单卡 CUDA | `2026-12-13-evidence-four-image-oci-2` | `393c83f9537324427618220054606abc924016ac8dbda7e48959741d2d9bad81` |
+
+四套包都来自同一份源码快照，共 1,180 个文件。每套包都导入了对应的 Docker 存储，分别通过 140 项 WASI 启动检查，验证了浏览器提交、历史记录、账号删除、暂停入队和队列恢复。两个四镜像包另通过 10 项无设备预检。经典 CPU 包经过[题目反馈版升级演练](acceptance-f-current.md#practice-records-upgrade)。
+
+验证这些镜像时使用了 `8e1f669` 的验收工具。与 `e1941ee` 相比，只有 `tests/browser_community.py` 不同。它会在手机上打开「更多」再核对登录账号。[问题复现与托管检查](acceptance-hosted-ci.md#practice-records)
+
+### 单卡评测与练习记录
+
+两套独立站点各用一张 RTX 3090，分别通过 24 项启动检查和 14 次 CUDA 评测。向量加法和矩阵乘法各运行一次公开样例、正式提交两次正确解和三次错解。每题的中英文领域页和两个知识点页都显示五次正式结果、两次通过，链接指向最近一次通过和最近一次未通过的提交。
+
+另外两次矩阵乘法通过浏览器提交，每次都通过 6 个用例。打开第一份提交后，仍能回到第二份草稿。下表是评测控制器记录的批次往返时间中位数，每行的两次提交使用同一环境。两站使用不同的物理卡，只在同一行内比较两份代码。
+
+| 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | --- | --- |
+| 经典 | 11.022 ms | 11.425 ms |
+| containerd | 12.211 ms | 15.459 ms |
+
+containerd 站点第一次启动时，显卡在第 23 项检查后被其他进程占用。原评测进程退出，数据库没有待处理任务和设备预约。等到显卡持续空闲后，用[原容器 ID 恢复](deployment/compose-postgres.md#idle-worker-restart)，重新通过了全部 24 项检查。
+
+两站均使用本地 CPU 模型生成了提示。正式成绩保持不变。删除测试账号后，各站的用户、提交和显卡预约数均为零。临时容器、网络、数据库卷和测试引擎均已清理或停止。
+
+<a id="continuing-paths-package"></a>
+
+## 继续学习路径版
+
+`c2e2d82` 开始支持从成绩页继续学习。加入学习路径后，学员可以从「我的学习」和成绩页[继续做下一题](editor.md#continuing-paths)。旧版 WASI 成绩即使没有记录解释器版本，也可以查看和导出。已安装的站点继续使用当前版本。[安装与升级](deployment/compose-postgres.md)
 
 | Docker 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -33,27 +65,6 @@
 表中数值是评测控制器记录的批次往返时间中位数，含通信和同步开销。每行的两个结果来自同一题目版本和评测环境。两次实验中分块实现都稍慢。两站使用不同显卡，不能据此比较两种镜像存储的速度。
 
 两站均用本地 CPU 模型实际生成了提示，发送前默认不含源码，正式成绩在辅导前后保持一致。结束时各站均无测试账号、提交和设备预约，临时容器、网络和卷已清理。常驻站点仍运行[上次升级的版本](#django-5220-cutover)。
-
-<a id="practice-records-package"></a>
-
-## 练习记录与手机导航候选包
-
-应用版本 `e1941ee` 增加了[按领域或知识点查看练习记录](editor.md#subject-records)的入口，修复了手机页头加载时的跳动。与学习路径版相比，题库、数据库迁移和 WASI 评测策略保持不变，GPU 评测进程的源码摘要有变化。
-
-| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
-| --- | --- | --- | --- |
-| 经典 | CPU | `2026-12-13-evidence-cpu-2` | `11bfc91b77b264872fbf81d849fd894393066babbd3c85cf58e4dba93627807c` |
-| 经典 | CPU 和单卡 CUDA | `2026-12-13-evidence-four-image-2` | `99cd3fbd141303d96a180ebef8c8217ea16d711b626f862d1c60fd8364d028cb` |
-| containerd | CPU | `2026-12-13-evidence-cpu-oci-2` | `970454227c50035236f90252e103795726712344cc2755030740ddb92d3be16e` |
-| containerd | CPU 和单卡 CUDA | `2026-12-13-evidence-four-image-oci-2` | `393c83f9537324427618220054606abc924016ac8dbda7e48959741d2d9bad81` |
-
-四套包都来自同一份源码快照，共 1,180 个文件。每套包都导入了对应的 Docker 存储，分别通过 140 项 WASI 启动检查，验证了浏览器提交、历史记录、账号删除、暂停入队和队列恢复。两个四镜像包另通过 10 项无设备预检。经典 CPU 包经过[题目反馈版升级演练](acceptance-f-current.md#practice-records-upgrade)。
-
-验证这些镜像时使用了 `8e1f669` 的验收工具。与 `e1941ee` 相比，只有 `tests/browser_community.py` 不同。它会在手机上打开「更多」再核对登录账号。[问题复现与托管检查](acceptance-hosted-ci.md#practice-records)
-
-经典 Docker 站点在一张 RTX 3090 上通过 24 项 GPU 启动检查和 14 次 CUDA 评测。向量加法和矩阵乘法各运行一次公开样例、正式提交两次正确解和三次错解。每题的中英文领域页和两个知识点页均显示五次正式结果、两次通过，链接指向最近一次通过和最近一次未通过的提交。浏览器另外提交的两种矩阵乘法均通过全部 6 个用例。直接累加和分块实现的批次往返时间中位数分别为 11.022 和 11.425 毫秒。测试账号还用本地 CPU 模型生成了提示，已有成绩没有变化。
-
-containerd 站点在第 23 项启动检查通过后遇到其他进程占用显卡。评测进程退出时，数据库没有待处理任务和设备预约，临时任务容器已清理。完整单卡验收尚未完成，现有推荐包保持不变。
 
 <a id="prerequisite-package"></a>
 
