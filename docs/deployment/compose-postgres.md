@@ -205,6 +205,8 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 
 正在升级时按[候选站点恢复](#gpu-check-recovery)继续原操作。当前代有 GPU 预约或未完成任务时，先按下方记录排查。
 
+<a id="reserved-gpu-recovery"></a>
+
 #### 原任务或设备仍有未完成工作
 
 如果任务在 Docker 创建阶段遇到平台错误，先保留原安装目录、任务记录和设备预约。在含创建恢复修复的版本上，原 worker 会查找迟出现的任务容器，核对原命令与资源配置后按完整 ID 清理。任务仍未出现时，反复查询会保留这份预约。原运行用户、引擎、锁或挂载身份发生变化，需要按原安装记录核对。对应版本和实测条件见[创建请求恢复](../adr/113-task-container-create-recovery.md)。
@@ -213,7 +215,9 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 
 设备管理库 NVML 与 `nvidia-smi` 的完整进程清单出现冲突时，worker 也会退出。先确认调度器未分配原卡，且两种物理查询均成功并显示空闲，再按下面的命令启动原 worker。[实际恢复记录](../acceptance-compose-postgres.md#unicode-editor-package)
 
-提交可能已经结束并显示平台故障，而 `gpu.reservations` 仍为 1。设备进入隔离后，这条预约交给原 worker 核对和释放。确认容器为原实例、已经退出，且绑定的物理卡重新独占后，执行 `sh "$SITE/compose.sh" start gpu-worker`。若设备上还有外部进程，等该作业释放设备。Compose 可能先启动原初始化容器，完成数据库和权限核对后再启动 GPU worker。[共享节点的单卡分配](#slurm-gpu) · [原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
+即使用户的提交已经结束、额度也已退还，`gpu.reservations` 仍可能为 1。这个数字表示设备还需要原评测进程核对和清理。遇到这种情况，请保留原提交、锁和任务日志。[一次矩阵乘法提交的实际例子](../acceptance-compose-postgres.md#native-cuda)
+
+先核对原容器 ID，确认进程已退出。再按[共享节点的单卡分配](#slurm-gpu)检查调度器和物理卡。等其他作业释放原卡、确认本站可以独占后，执行 `sh "$SITE/compose.sh" start gpu-worker`。Compose 可能先运行初始化容器，完成数据库和权限核对后再启动 GPU worker。[原站点重启实测](../acceptance-compose-postgres.md#discovery-package)
 
 观察本次启动的 24 项自检及 `/health/` 中的 `gpu_evaluation`。恢复后，它应为 `available`。队列空闲时，运维指标应显示设备预约已释放。学习者可以回到「我的本题提交」查看原结果，确认上次提交已结束后再发起新的提交。原平台故障和已经核对的成绩都会保留。[评测状态与运维指标](operations.md#judge-metrics)
 
