@@ -32,11 +32,13 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-011 根据成绩安排复习并提供可选的 AI 提示](rfcs/011-intelligent-learning.md)
 - [RFC-012 挑战活动、个人成就和题库筛选](rfcs/012-challenges-achievements-and-discovery.md)
 - [RFC-014 绑定版本的题目反馈](rfcs/014-versioned-problem-feedback.md)
+- [RFC-060 从领域或知识点查看做过的题](rfcs/060-practice-records-by-subject.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
 - [ADR-011 专业实践、机构内容与私有学习规划](adr/011-specialists-organizations-coaching.md)
 - [ADR-012 固定版本挑战与私有实践成就](adr/012-challenges-achievements-and-discovery.md)
+- [ADR-122 按当前版本展示领域和知识点的练习记录](adr/122-practice-records-by-subject.md)
 
 <a id="topic-3"></a>
 
