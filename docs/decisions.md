@@ -80,6 +80,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-052 独立 Compose 站点换卡](rfcs/052-compose-gpu-selection.md)
 - [RFC-053 恢复 Compose 候选站点的 GPU 验收](rfcs/053-compose-candidate-gpu-recovery.md)
 - [RFC-055 在共享主机等待空闲卡与恢复单卡评测](rfcs/055-compose-gpu-availability.md)
+- [RFC-061 恢复 GPU 评测时等到站点能接单](rfcs/061-compose-gpu-restart-readiness.md)
 
 - [ADR-014 用 Compose 启动单机站点并保留数据](adr/014-compose-preview.md)
 - [ADR-015 默认 Compose 包含 CPU 评测](adr/015-compose-selfhost.md)
@@ -96,6 +97,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-114 按 Compose 发布代选择物理显卡](adr/114-compose-gpu-selection.md)
 - [ADR-115 在原候选库恢复 GPU 验收](adr/115-compose-candidate-gpu-recovery.md)
 - [ADR-117 显式等待原 GPU，单次启动原容器](adr/117-compose-gpu-availability.md)
+- [ADR-123 单独确认在线恢复后的 GPU 就绪状态](adr/123-compose-gpu-restart-readiness.md)
 
 <a id="topic-6"></a>
 
