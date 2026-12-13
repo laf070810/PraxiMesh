@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-14。项目目前提供自部署版本。新站包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。[常驻站点在原地址恢复](acceptance-compose-postgres.md#host-handover)后，CPU 和 CUDA 正式提交均通过，本地辅导和加密备份也已验证。
+更新于 2026-12-14。项目目前提供自部署版本。新站包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。[常驻站点已升级到推荐版](acceptance-compose-postgres.md#live-editor-upgrade)。原会话、私有草稿和旧成绩均可继续使用，CPU 和 CUDA 正式提交、本地辅导与加密备份已实测。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -45,12 +45,12 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。独立临时站点也实际执行过部署 job 的 `status`、`apply`、`recover`，升级并核对了旧站数据。[托管 CI](acceptance-hosted-ci.md) · [本地部署 job](acceptance-f-current.md#runner-upgrade) | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | 本机已验证独立数据库、回环 HTTPS、评测节点、升级、备份恢复及容量样本。常驻主机重启后网页和 CPU 自动恢复。GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。新卷的每日备份已按时触发。改用[含 NFS 挂载信息的来源记录](acceptance-compose-postgres.md#nfs-source)后，试备份和手动触发的服务备份均在独立引擎恢复。 | 继续核对注销后服务、实际容量、域名证书续期及日志和备份的长期保留。 |
+| 长期目标站点（§8.2、AC-07） | 主机重启后网页和 CPU 自动恢复，GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。已验证[重新登记 NFS 备份来源](acceptance-compose-postgres.md#nfs-source)。[升级到推荐版](acceptance-compose-postgres.md#live-editor-upgrade)后，两份新备份在独立引擎恢复，8 个并发客户端的 160 次浏览全部成功。 | 继续观察全部注销后的服务状态、持续负载下的容量和日志与备份的长期保留。若公开运营，还要在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点
 
-新安装推荐 `1376ae9`。两个四镜像包各在单卡站点完成了 15 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#native-form-upgrade)。常驻站点用原来的 Django 5.2.20 固定包 `40a084b` 恢复。这版为隔离容器预留的启动时间较短，主机繁忙时仍可能出现启动超时。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package) · [前置知识版验收](acceptance-compose-postgres.md#prerequisite-package)
+新安装和常驻站点都使用 `1376ae9`。两个四镜像包各在单卡站点完成了 15 次 CUDA 评测和本地 AI 检查。经典 CPU 包通过[从题目反馈版升级](acceptance-f-current.md#native-form-upgrade)。常驻站点先用原包 `40a084b` [恢复到新卷](acceptance-compose-postgres.md#host-handover)，再[在原地址升级](acceptance-compose-postgres.md#live-editor-upgrade)。升级后，测试账号在新的练习记录页打开了旧成绩，CUDA 向量加法通过 6 个用例。[推荐制品与实测范围](acceptance-compose-postgres.md#current-package)
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。12 月 13 日 03:15 首次定时备份也通过了恢复与加密校验。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 
