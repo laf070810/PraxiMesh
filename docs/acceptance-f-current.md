@@ -6,6 +6,16 @@
 
 升级演练使用独立 PostgreSQL、回环 HTTPS、WASI 评测器和合成账号。下文列出各次升级实际保留的数据和验证结果。[首次演练的准备工作](acceptance-upgrade-preparation.md)
 
+<a id="native-form-upgrade"></a>
+
+## 题目反馈版升级到 `1376ae9`
+
+2026 年 12 月 13 日，从 10 月 24 日的原始 Web 和 CPU 镜像启动独立站点，再升级到[保留表单输入的 CPU 包](acceptance-compose-postgres.md#native-form-package)。恢复副本逐项核对了 58 张表、550 行数据和 33 个序列。随后应用了四项迁移，保留了旧站题库。
+
+原登录会话和 API 令牌仍然有效，重复发送同一请求返回原提交。私有课程、学习计划、题目反馈和 CPU 预约均保留，先前公开的成绩只显示原来确认过的指标。浏览器还核对了反馈和删除账号，GPU 设备表保持为空。结束后临时进程、容器、卷和网络均已清理。
+
+本次验证的是从原始镜像升级。迁移失败和中断恢复见同一提交的[托管验收](acceptance-hosted-ci.md#评测暂停时保留代码)。
+
 <a id="practice-records-upgrade"></a>
 
 ## 题目反馈版升级到 `e1941ee`

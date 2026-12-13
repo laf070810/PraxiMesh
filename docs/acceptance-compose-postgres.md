@@ -2,6 +2,29 @@
 
 更新于 2026-12-13。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。GPU、CPU、本地 AI、同卷重建与 PostgreSQL 备份恢复分别记录到实际运行的版本。既有站点也有独立的[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)。
 
+<a id="native-form-package"></a>
+
+## 评测暂停时保留代码的版本
+
+2026 年 12 月 13 日，用 `1376ae9` 构建了下列四个包。关闭 JavaScript 后，评测暂停或额度不足时可以[继续编辑刚才输入的代码](acceptance-editor.md#native-rejections)。已有草稿保留到学员主动保存或成功发起评测。这批包已验证 CPU 功能，新站默认版本见[推荐发布包](#current-package)。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-13-editor-1376ae9-cpu` | `7b06d9fce04dd552bba1be1508af8ff0628caf4ef48a0e97d384819654f85fa2` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-13-editor-1376ae9-four-image` | `34b4fcc544aa65bcb052d576a48642e625259fcf4b8514a5f47064abdd7e7813` |
+| containerd | CPU | `2026-12-13-editor-1376ae9-cpu-oci` | `3e6f7e7d07d6340eed3d4f7f1579dc082f5cac5444672715a118ce864a8d561b` |
+| containerd | CPU 和单卡 CUDA | `2026-12-13-editor-1376ae9-four-image-oci` | `5161a5d389a72c0310a61809880d089c95608eafea9fb837c2122589ee763051` |
+
+### CPU 评测和数据库
+
+四套包的 1,192 个源码文件均与同一提交一致。每套包都导入了对应的 Docker 引擎，通过 140 项 WASI 启动检查，并用真实提交验证了运行样例、错解、通过、个人进度和删除账号。另有 11 组浏览器检查覆盖了双语题库、本地提交、专业题型、组织课程等功能。暂停入队期间，既有任务正常完成，恢复后可以接收新提交。经典 CPU 包还完成了[从题目反馈版升级](acceptance-f-current.md#native-form-upgrade)。
+
+### 四镜像包的无设备检查
+
+首次在 containerd 上运行时，测试工具在创建 PostgreSQL 容器 4 秒后超时。Docker 稍后才列出该容器。核对完整 ID、测试标签、镜像、挂载和未启动状态后，清理了该容器及本次的卷、网络和私有配置。
+
+换用 `a160f73` 的[检查工具](deployment/container-gpu-worker.md#测试数据库创建超时)后，两个四镜像包各通过 10 项检查。另在两套引擎上分别将真实测试容器的创建推迟 5 秒，工具均找到了正确的容器并按完整 ID 清理，过程中没有启动它。检查工具的变更未改变包内程序或评测策略。这里的检查不访问显卡。
+
 <a id="current-package"></a>
 <a id="practice-records-package"></a>
 
