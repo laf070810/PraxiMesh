@@ -11,6 +11,17 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+<a id="practice-records"></a>
+
+## 练习记录与手机导航
+
+2026-12-13，[第一次手机导航改动](https://github.com/laf070810/PraxiMesh/actions/runs/49045799339)和[修复页头跳动后](https://github.com/laf070810/PraxiMesh/actions/runs/49047050860)的 WASI 工作流都在挑战活动的 HTTPS 检查中失败。GitHub 的错误标注指向 `tests/browser_challenges.py`。在独立站点[复现并修正清理步骤](acceptance-editor.md#mobile-navigation)后，`main` 上的 `8e1f669` 首次运行通过了两条工作流。
+
+- [应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49048149260)通过了 SQLite、PostgreSQL、浏览器、编辑器和容器五项任务。
+- [真实 WASI 与部署恢复](https://github.com/laf070810/PraxiMesh/actions/runs/49048149165)通过了解释器构建、隔离与参考解检查、HTTPS 浏览器流程、发布包构建与导入、失败迁移和中断恢复、评测依赖审计。工作流保存了本次构建的 CPU 包。
+
+两条工作流都在 GitHub 托管环境运行。自部署包和单卡实测见 [PostgreSQL Compose 验收](acceptance-compose-postgres.md)。生产环境的远程派单仍需[独立的部署 runner](deployment/ci.md)。
+
 ## 学习路径与账号导出
 
 2026-12-13，`main` 上的 `c2e2d82`（[从成绩页继续学习](acceptance-editor.md#continuing-paths)）首次运行就通过了两条工作流。
