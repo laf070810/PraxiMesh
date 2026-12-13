@@ -246,7 +246,9 @@ def backup(state, output, timeout, *, recovery_record=None, source=None):
 
     if os.path.lexists(state / "maintenance.json"):
         raise BackupError("Use the final snapshot of the recorded maintenance operation.")
-    generation = current_generation(state, saved)
+    nfs = source.nfs if source is not None else None
+    selected = nfs.generation if nfs else current_generation
+    generation = selected(state, saved)
     engine = LocalEngine(saved["socket"]) if source is None else source.engine
     if source is not None:
         source.check(state, saved, generation)
@@ -256,6 +258,10 @@ def backup(state, output, timeout, *, recovery_record=None, source=None):
     ):
         raise BackupError("The original Docker daemon and socket are required.")
     site = Bootstrap(saved["bootstrap"], state_directory=state / "bootstrap")
+    if nfs:
+        from scripts.compose_backup_nfs import BoundBackupState
+
+        site.state = BoundBackupState(nfs, site.digest)
     with site.state.locked():
         if not site.state.check():
             raise BackupError("This installation has no bound PostgreSQL cluster.")
@@ -277,7 +283,7 @@ def backup(state, output, timeout, *, recovery_record=None, source=None):
                 if (
                     postgres_instance(engine, site.spec, generation) != instance
                     or cluster_identity(site) != system_id
-                    or current_generation(state, saved) != generation
+                    or selected(state, saved) != generation
                     or os.path.lexists(state / "maintenance.json")
                     or read_private(state / "installation.json") != original
                     or json.loads(read_private(state / "prepared.json")) != completed

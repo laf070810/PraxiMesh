@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- 使用 NFS 保存安装配置的 PostgreSQL Compose 站点，在主机重启、挂载设备号变化后，可以凭[原维护记录和备份登记](docs/deployment/compose-postgres.md#nfs-backup)继续创建加密备份。
 - [GPU 镜像的无设备检查](docs/deployment/container-gpu-worker.md#测试数据库创建超时)会为首次创建 PostgreSQL 测试容器预留更多时间。即使创建响应丢失，也能核对并清理稍后才出现的容器。
 - 关闭 JavaScript 后，遇到评测暂停、额度不足或操作过于频繁时，编辑框会保留刚输入的代码。题目改版或下线时可以复制[尚未保存的代码](docs/editor.md#评测或编辑器暂时不可用时)。
 - 缺少解释器版本号的旧 WASI 成绩现在可以打开和导出。结果页只显示原记录中能找到的版本信息和运行包摘要。

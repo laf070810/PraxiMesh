@@ -356,6 +356,34 @@ SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
 
 如果网页和 CPU 已经恢复，`recover-gpu` 却提示需要原来的 Docker socket，先保留原安装、任务记录和卷。可以用已登记的来源备份最新数据，再[在独立引擎恢复站点](#site-from-backup)。不要把新 socket 的编号填进旧安装或 GPU 挂载记录。
 
+<a id="nfs-backup"></a>
+### 主机重启后，安装目录所在的 NFS 设备号变了
+
+这适用于**安装配置在 NFS、Docker 和数据库卷在本地盘**的 Linux 站点。主机重启后，同一份 NFS 共享可能获得新的设备号。此时网页和 CPU 评测可以正常运行，备份却可能在核对当前版本时报告 `Invalid active Compose generation or installation binding`。
+
+先从主机挂载配置确认原服务器、导出路径和挂载点，用 `findmnt -T "$SITE"` 对照当前挂载。再找出两份重启前的记录及另存的 SHA-256。
+
+- 上一节登记的 `SOURCE_RECORD` 和 `SOURCE_SHA256`。
+- 最近一次成功升级或换卡的维护目录中的 `release.json` 和它的摘要。这里用的是**维护记录**，发布包里的同名清单不能代替它。
+
+下面以挂载在 `/projects` 的 `storage:/projects` 为例。替换示例路径和服务器，沿用[每日加密备份](#scheduled-backups)的其他变量。
+
+```sh
+NFS_MOUNT=/projects
+NFS_SOURCE=storage:/projects
+RELEASE_RECORD="$PWD/var/upgrade-example/release.json"
+.venv/bin/python "$TOOL" create --state "$SITE" --directory "$BACKUPS" \
+  --key-file "$KEY" --work-dir "$WORK" \
+  --source-record "$SOURCE_RECORD" --source-sha256 "$SOURCE_SHA256" \
+  --nfs-mount "$NFS_MOUNT" --nfs-source "$NFS_SOURCE" \
+  --release-record "$RELEASE_RECORD" \
+  --release-record-sha256 "${RELEASE_RECORD_SHA256:?请填写重启前另存的维护记录摘要}"
+```
+
+确认输出中的 `verified` 为 `true` 后，给定时任务配置同样的参数，再手动触发一次。命令会核对原目录和锁、当前版本、容器、卷及集群，并在断网副本上检查新备份。它不会修改原来的设备号。GPU 或升级仍报身份不符时，按[重建站点](#site-from-backup)准备恢复。
+
+尚未升级或换卡的站点没有这份维护记录。缺少原记录、可信摘要或挂载信息时，保留原卷，先[验证已有的备份](#portable-recovery)，核对备份后还有哪些新提交和账号变更。不要用故障发生后现算的摘要补登记。
+
 ### 设置用户级定时器
 
 若站点已有定时任务，先核对它的时间和输出目录，避免重复运行。新站可以复制[服务样例](../../deploy/praximesh-compose-backup.service.example)和[定时器样例](../../deploy/praximesh-compose-backup.timer.example)。在两份文件中把 `ConditionHost` 改为运行站点的主机名。服务文件中的 `%h` 表示家目录，按上一步实际使用的项目、Python、站点、密钥和备份路径修改各项。

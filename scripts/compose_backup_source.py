@@ -10,6 +10,7 @@ from pathlib import Path
 from core.compose_bootstrap import Bootstrap
 from judge.container_service import HEX_ID, LocalEngine
 from scripts.compose_backup_archive import private_directory, require_digest
+from scripts.compose_backup_nfs import NfsBackup
 from scripts.compose_generation import current_generation
 from scripts.compose_postgres_backup import (
     BackupError,
@@ -90,7 +91,7 @@ class Observation:
     web: tuple[str, str] | None
 
 
-def _observe(state, saved, generation, engine):
+def _observe(state, saved, generation, engine, nfs=None):
     """No database connection or container exec until the pinned source matches."""
     info = engine.verify()
     if (
@@ -114,6 +115,7 @@ def _observe(state, saved, generation, engine):
     web = web_start = None
     if saved["ai"]:
         web, web_start = _container(engine, project + "-web", "/ai", initial + "-ai")
+    site = nfs.registered_site(state, saved, generation) if nfs else _directory(state)
     identity = _digest(
         {
             "host": os.uname().nodename,
@@ -121,7 +123,7 @@ def _observe(state, saved, generation, engine):
             "executable": sha256(Path("/proc", str(peer["peer"][0]), "exe")),
             "engine": [info["ID"], info["Driver"], peer["version"], peer["oom_score_adj"]],
             "storage": _directory(root),
-            "site": _directory(state),
+            "site": site,
             "installation": saved,
             "generation": generation,
             "postgres": pg,
@@ -138,16 +140,18 @@ class BackupSource:
     engine: LocalEngine
     observation: Observation
     cluster: str
+    nfs: NfsBackup | None = None
 
     def check(self, state, saved, generation):
-        if _observe(state, saved, generation, self.engine) != self.observation:
+        if _observe(state, saved, generation, self.engine, self.nfs) != self.observation:
             raise BackupError("The Docker process, container or volume changed during backup.")
 
     def confirm(self, state, path, digest):
         if hashlib.sha256(read_private(path)).hexdigest() != digest:
             raise BackupError("The source record changed during verification.")
         saved, _, _ = prepared_installation(state)
-        self.check(state, saved, current_generation(state, saved))
+        selected = self.nfs.generation if self.nfs else current_generation
+        self.check(state, saved, selected(state, saved))
 
     @property
     def web_id(self):
@@ -191,7 +195,7 @@ def pin_source(state, output):
         return {"source_sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def load_source(state, saved, generation, path, expected):
+def load_source(state, saved, generation, path, expected, *, nfs=None):
     require_digest(expected)
     private_directory(path.parent)
     raw = read_private(path)
@@ -209,10 +213,12 @@ def load_source(state, saved, generation, path, expected):
         or not re.fullmatch(r"[1-9][0-9]{0,19}", data["system_identifier"])
     ):
         raise BackupError("Invalid backup source record.")
+    if nfs and nfs.operation["system_identifier"] != data["system_identifier"]:
+        raise BackupError("The registered cluster differs from the release record.")
     engine = LocalEngine(saved["socket"])
-    observation = _observe(state, saved, generation, engine)
+    observation = _observe(state, saved, generation, engine, nfs)
     if observation.fingerprint != data["source"]:
         raise BackupError(
             "The current Docker storage, site or containers differ from the registered source."
         )
-    return BackupSource(engine, observation, data["system_identifier"])
+    return BackupSource(engine, observation, data["system_identifier"], nfs)

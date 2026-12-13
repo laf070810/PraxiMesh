@@ -91,7 +91,8 @@ def generation_directory(state, identifier):
     return state / "generations" / identifier
 
 
-def load_generation(state, saved, pointer):
+def _generation_files(state, saved, pointer):
+    """Check the private files. The caller must also verify the directory identity."""
     if (
         type(pointer) is not dict
         or set(pointer) != {"schema", "id", "sha256"}
@@ -118,7 +119,6 @@ def load_generation(state, saved, pointer):
         or data["site"] != saved["bootstrap"]["site_id"]
         or data["installation_sha256"]
         != hashlib.sha256(read_private(state / "installation.json")).hexdigest()
-        or data["directory_identity"] != [st.st_dev, st.st_ino]
         or data["project"]
         != "px-" + saved["bootstrap"]["instance"] + "-g" + uuid.UUID(data["id"]).hex[:12]
         or not HEX_ID.fullmatch(data["release_sha256"])
@@ -146,6 +146,13 @@ def load_generation(state, saved, pointer):
         raise ValueError("The active release path changed.")
     if hashlib.sha256(read_private(directory / "compose.json")).hexdigest() != data["model_sha256"]:
         raise ValueError("The active Compose generation model changed.")
+    return data, st
+
+
+def load_generation(state, saved, pointer):
+    data, st = _generation_files(state, saved, pointer)
+    if data["directory_identity"] != [st.st_dev, st.st_ino]:
+        raise ValueError("Invalid active Compose generation or installation binding.")
     return data
 
 

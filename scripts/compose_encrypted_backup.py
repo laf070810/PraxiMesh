@@ -29,6 +29,7 @@ from scripts.compose_backup_archive import (  # noqa: E402
     write_snapshot,
 )
 from scripts.compose_backup_history import NAME, audit_history, check_latest  # noqa: E402
+from scripts.compose_backup_nfs import NfsBackup  # noqa: E402
 from scripts.compose_backup_source import load_source, pin_source  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
 from scripts.compose_postgres_backup import (  # noqa: E402
@@ -97,18 +98,27 @@ def tutor_secret(state, saved, generation, source=None):
     return result.stdout
 
 
-def capture(state, work, timeout, source_record=None, source_sha256=None):
+def capture(state, work, timeout, source_record=None, source_sha256=None, *, nfs_options=()):
     with locked_directory(state, lock_name="prepare.lock") as locked:
         original = prepared_installation(state)
         saved = original[0]
-        generation = current_generation(state, saved)
+        nfs = None
+        if any(option is not None for option in nfs_options):
+            if not all(nfs_options) or not source_record or not source_sha256:
+                raise BackupError(
+                    "NFS backup requires the mount, export, release and source records "
+                    "and both trusted digests."
+                )
+            nfs = NfsBackup(state, *nfs_options)
+        selected = nfs.generation if nfs else current_generation
+        generation = selected(state, saved)
         release = (generation or saved)["release_sha256"]
         project = generation["project"] if generation else "px-" + saved["bootstrap"]["instance"]
         source = None
         if source_record is not None or source_sha256 is not None:
             if not source_record or not source_sha256:
                 raise BackupError("Provide both the backup source record and its trusted SHA-256.")
-            source = load_source(state, saved, generation, source_record, source_sha256)
+            source = load_source(state, saved, generation, source_record, source_sha256, nfs=nfs)
         result = backup(
             state, work / CLUSTER, timeout, recovery_record=work / RECORD, source=source
         )
@@ -120,7 +130,7 @@ def capture(state, work, timeout, source_record=None, source_sha256=None):
         locked()
         if (
             prepared_installation(state) != original
-            or current_generation(state, saved) != generation
+            or selected(state, saved) != generation
             or os.path.lexists(state / "maintenance.json")
         ):
             raise BackupError("The site changed during the backup.")
@@ -190,8 +200,17 @@ def create(args, now):
         raise BackupError("A backup already exists for this timestamp.")
     with tempfile.TemporaryDirectory(dir=args.work_dir, prefix="px-backup-") as tmp:
         work = Path(tmp)
+        nfs_options = tuple(
+            getattr(args, key, None)
+            for key in ("nfs_mount", "nfs_source", "release_record", "release_record_sha256")
+        )
         socket, identity, source = capture(
-            args.state, work, args.timeout, args.source_record, args.source_sha256
+            args.state,
+            work,
+            args.timeout,
+            args.source_record,
+            args.source_sha256,
+            nfs_options=nfs_options,
         )
         encrypted = work / "encrypted.gpg"
         snapshot = work / "snapshot.tar"
@@ -294,6 +313,11 @@ def main(argv=None):
         "--source-record", type=Path, help="Verify a previously registered backup source"
     )
     save.add_argument("--source-sha256", help="Trusted SHA-256 from pin-source")
+    nfs = save.add_argument_group("Upgraded site with installation records on NFS")
+    nfs.add_argument("--nfs-mount", type=Path, help="Original absolute NFS mount point")
+    nfs.add_argument("--nfs-source", help="Original server and export, e.g. host:/projects")
+    nfs.add_argument("--release-record", type=Path, help="Completed upgrade release.json")
+    nfs.add_argument("--release-record-sha256", help="Trusted SHA-256 of the release record")
     restore.add_argument("--archive", type=Path, required=True)
     restore.add_argument("--sha256", required=True)
     restore.add_argument("--docker-socket", required=True)
