@@ -1,8 +1,8 @@
 # GitHub CI 与部署 runner
 
-把代码推送到 GitHub 后，可以用托管 runner 检查应用和 WASI。要从 GitHub 发布到 HTTPS 站点，还需单独注册有权操作发布协调器的部署 runner。学员提交代码后，负责评测的是站点自己的 worker。
+**用 Compose 自部署，无需注册 GitHub runner。** 学员提交的代码由站点自己的评测进程（worker）运行。需要 CUDA 时，按 [PostgreSQL Compose 指南](compose-postgres.md)准备四镜像包和一张可独占的显卡。[SQLite 维护](compose.md) · [部署方式对照](README.md)
 
-在主机上直接启动或维护 Compose 无需注册 GitHub runner。[SQLite 维护](compose.md) · [PostgreSQL 维护](compose-postgres.md) · [部署方式对照](README.md)
+GitHub Actions 把工作流中的任务交给 runner。推送代码后，GitHub 托管的 CPU 节点就能检查应用和 WASI。想从 Actions 发布到使用 HTTPS 协调器的站点，再[准备专用部署节点](#部署主机需要准备什么)。
 
 ## 三种执行任务分别放在哪里
 
@@ -12,35 +12,34 @@
 | 发布状态、激活与中断恢复 | [deploy.yml](../../.github/workflows/deploy.yml) | 专用 `self-hosted, linux, x64, praximesh-deploy` runner，访问预装协调器和目标站点配置 |
 | 原生代码隔离验收 | [sandbox.yml](../../.github/workflows/sandbox.yml) | 可销毁的 `praximesh-judge` 节点。只运行已审查代码，当前仅为 gVisor Python 适配器检查 |
 
-需要让学员运行 CUDA 时，可在独占单卡上启动[完整 PostgreSQL Compose](compose-postgres.md)。它会建立专用 GPU 评测 worker，无需注册 GitHub runner。使用协调器的站点也已验证真实单卡提交、GPU 发布、恢复和回到 CPU 版本。[硬件验收](../acceptance-gpu-site.md#public-command-success)。
+**部署节点**上的 `praximesh-deploy` 调用预装的协调器。即使发布 GPU 版本，显卡也由站点的 worker 使用。协调器已在独立站点验证过[单卡提交、升级、恢复和切回 CPU 版本](../acceptance-gpu-site.md#public-command-success)。
 
-专用 `praximesh-judge` runner 用于验收可选的 CPU Python gVisor 后端。它从本仓库默认分支检出手工派单对应的提交，checkout 后不在工作副本保存 Git 凭据。为该节点使用限制访问的受信源码仓库或 runner 组，并将 `judge-acceptance` environment 的允许分支设为受保护的默认分支。部署主机的配置和凭据只供 `praximesh-deploy` 使用。两项任务的接单和结果分别核验。[GitHub 手工派单](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) · [自托管 runner 的访问边界](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners) · [CPU Python 验收环境](gvisor.md)
+**隔离测试节点**上的 `praximesh-judge` 只检查可选的 [CPU Python gVisor 后端](gvisor.md)。手工触发后，它从默认分支检出指定提交，工作副本不保留 Git 凭据。为该节点选择受信的源码仓库或限制访问的 runner 组，将 `judge-acceptance` 环境限定到受保护的默认分支。部署配置和凭据留在部署节点。[GitHub 手工触发工作流](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch) · [自托管 runner 的访问边界](https://docs.github.com/en/actions/reference/security/secure-use#hardening-for-self-hosted-runners)
 
-需要从 GitHub 发起目标站点发布时，才需要下文的部署 runner。它运行预装的协调器，GPU 仍由站点的评测 worker 使用。托管 CI 本身使用 CPU。
+## 如何查看检查结果
 
-本地已用工作流指定的 `/srv/praximesh/` 路径和原始 job 命令，在独立 HTTPS 站点先发布 10 月 24 日题目反馈版，再升级到当前 CPU 包，最后执行 `recover`。恢复后数据库、业务记录与当前代均已核对，CPU 判题可用。交付自部署版本可以直接使用 Compose 或手工协调器。需要 GitHub 发起发布时，再按下文注册并从目标 runner 实际接单。[本地发布与恢复实测](../acceptance-f-current.md#runner-upgrade)。
+打开 [PraxiMesh 的 Actions 页面](https://github.com/laf070810/PraxiMesh/actions)，核对分支和提交 SHA。默认分支是 `main`。进入具体任务查看实际执行、跳过和失败的步骤。匿名 API 达到限额时也可以从网页查看。读取完整日志或下载制品可能需要登录有权限的账号。
 
-远端为 `git@github.com:laf070810/PraxiMesh.git`，默认分支 `main`。每次验收都绑定确切提交。最新结果、历史失败、复现与制品范围统一保存在[托管验收记录](../acceptance-hosted-ci.md)。后续修改须核对同一提交的工作流，不能借用旧版本或其他分支的成功记录。
+- **应用检查**分别运行 SQLite 和 PostgreSQL 测试，其中一项失败时另一项仍会完成。浏览器任务用临时库里的合成 CUDA 成绩检查编辑器、私有历史、跨账号访问和报告目录。[编辑器验收](../editor.md#维护前端资源)
+- **WASI 验收**先检查浏览器能否截图，再构建解释器、执行评测和部署演练。实际 CUDA 评测另在有显卡的站点进行。改动评测代码后，需要用对应版本的镜像重新验证。
+- **部署验证**分两步。本地已按工作流的 `/srv/praximesh/` 路径和原命令，在临时 HTTPS 站点从 10 月 24 日题目反馈版升级到 11 月 29 日的 CPU 包 `d95a8bc`，执行 `recover` 后核对了原数据和 CPU 判题。要验证 GitHub 能否把任务发给目标机，还需在注册后从 Actions 运行部署工作流。[本地发布与恢复实测](../acceptance-f-current.md#runner-upgrade)
 
-托管浏览器 job 在临时数据库中打开合成 CUDA 成绩，检查代码编辑、私有历史和跨账号访问，并核对报告写入指定的仓库外目录。真实 CUDA 判题由带物理显卡的站点单独验收。[编辑器验收入口](../editor.md#维护前端资源)
+[按提交查阅托管验收记录](../acceptance-hosted-ci.md) · [在本地运行检查](../../README.md#开发与检查) · [待验收事项](../requirements.md#remaining-gates)
 
-应用浏览器 job 和 WASI job 均先执行实际截图预检，WASI 在构建解释器前检查渲染能力。托管检查成功后，仍需在下方选定的专用部署节点验证 runner、目标站点发布和恢复。完整产品的仍需验证的事项见[需求追踪](../requirements.md)，本地检查入口见 [README](../../README.md#开发与检查)。
+<a id="查看后续提交及失败位置"></a>
 
-## 查看后续提交及失败位置
+## 如何定位失败
 
-先核对运行的提交 SHA，再查看具体 job 和失败步骤。工作流整体成功不表示内部按条件跳过的检查已经执行。各数据库及实际运行时的结果应分别确认。若匿名 API 被限流，可以查看公开运行页面。完整日志和制品下载可能需要有权限的 GitHub 账号。
+| 失败位置 | 先看什么 |
+| --- | --- |
+| pytest | `Report failed test locations` 从 JUnit 报告中提取最多十处测试位置。点击注释查看该次提交的文件、行号和函数。报告损坏或找不到对应源码时，直接查看失败步骤的日志。 |
+| HTTPS 站点验收 | 查看调用检查的位置和失败的辅助函数。若浏览器在独立进程运行，注释也会标出测试模块。提交响应解析失败时，检查 HTTP 状态和响应类型。 |
+| NumPy 练习的浏览器测试 | 测试把失败行号写到本次验收的私有临时目录。注释通常直接链接到这一行。若浏览器进程提前退出，先从注释指向的模块查看。 |
+| Chromium | `Install Chromium system dependencies` 检查系统依赖，`Install pinned Chromium` 下载指定版本。两步都通过后，再看截图预检。 |
 
-应用与 WASI 的 pytest 失败后，`Report failed test locations` 步骤读取保留的 JUnit 报告，将最多十个不同测试位置写入运行注释。文件、行号和函数名均来自 `${{ github.sha }}` 的原始 Git 对象，参数值、异常正文和测试输出不进入摘要。无法映射或报告损坏时仅输出固定错误提示，原失败状态保留。需要完整原因时，使用有权限的 GitHub 账号查看失败步骤及对应报告。
+失败注释以 `${{ github.sha }}` 对应的源码为准。HTTPS 和浏览器检查还会比对工作区文件和提交内容。注释省略测试参数、异常正文、测试输出、请求数据、原始响应头和正文。[按注释复现失败的例子](../acceptance-hosted-ci.md#fractional-clock)
 
-WASI 工作流中的 HTTPS 站点验收失败时，运行注释标出发起检查的位置及失败的辅助函数。如果失败来自独立浏览器进程，会同时标出其测试模块。提交响应无法解析时，还会报告 HTTP 状态及固定的响应类型。只有工作区文件与本次提交字节一致时才发布位置。响应正文、请求数据和原始头部留在公开注释之外。
-
-NumPy 做题浏览器会把实际失败的脚本行号写入该次 HTTPS 验收的私有临时目录。GitHub 注释会核对提交中的源码并链接这行检查。子进程在写出行号前退出时，注释链接测试模块首页。
-
-SQLite 和 PostgreSQL job 独立完成，单项失败不会取消另一项。浏览器安装分别显示 `Install Chromium system dependencies` 和 `Install pinned Chromium`，随后仍须通过真实截图预检。按实际失败阶段检查系统依赖、浏览器下载或渲染，不将拆分步骤本身视为故障已经修复。
-
-系统依赖步骤通过 `scripts/ci_install_diagnostics.py` 执行同一固定 Playwright 安装命令。失败时的公开注释只含预定义错误及已知公共软件源类别，帮助区分网络、APT 索引/依赖、签名、锁、空间和权限问题。不会自动重试、替换软件源或跳过安装。最多在内存中解析 4 MiB，原退出码和已有 job 输出保留，原始日志不写入额外文件或上传制品。分类不足时仍需有权限的维护者查看完整 job 日志。
-
-失败位置提示及本地复现的实例见[分数时钟记录](../acceptance-hosted-ci.md#fractional-clock)。修改执行源码后须重新验证匹配镜像。模拟设备检查不计作 GPU 通过。
+安装系统依赖时，`scripts/ci_install_diagnostics.py` 在内存中分析最多 4 MiB 的 Playwright 安装输出。注释只显示已知公共软件源和错误类别，便于区分网络、APT 索引、依赖、签名、锁、空间和权限问题。脚本保留原退出码和任务日志，不另存或上传日志，也不自动重试、换源或跳过安装。
 
 ## 先选择 runner 的权限边界
 
@@ -86,8 +85,8 @@ runner 只需主动连接 GitHub。无需为 runner 额外开放入站控制端�
 
 ## 发布与恢复
 
-1. 选择受信默认分支上最终通过的 WASI 工作流及确切 commit，取得 `immutable-release` artifact。当前保留七天。若制品已不在运行页面的列表中，重新准备并验证完整发布包。历史绿色记录不是可下载制品。PR 制品不能直接作为生产批准依据。
-2. 通过受信传输预置三个发布文件到摘要命名目录，使用[发布校验命令](releases.md)核对独立确认的 manifest SHA-256。下载制品本身不等于批准发布。
+1. 在受信默认分支上找到通过 WASI 检查的提交，核对 SHA，下载该次运行的 `immutable-release`。这是 CPU 包，工作流保留七天。PR 检查跳过这项上传。若制品已过期，请重新构建并验证。需要 CUDA 时，另行准备[四镜像包](releases.md#gpu-release)。
+2. 发布审核通过后，将三个文件传到部署主机上以摘要命名的目录。使用[发布校验命令](releases.md)核对独立确认的 `release.json` SHA-256。
 3. 明确选择 `apply`，输入 64 位小写十六进制摘要。仅首次安装且明确希望导入示例目录时启用 `initial_content`。升级保持关闭。
 4. 检查部署 job、协调器阶段、HTTPS 健康和实际评测。超时或中断先查询 `status` 和私有 journal，按[恢复流程](production.md)明确选择 `recover`。不要自动重试另一个版本。
 
