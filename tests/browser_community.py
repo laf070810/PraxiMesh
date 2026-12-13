@@ -54,8 +54,13 @@ def login(page, base, username, password):
     page.locator("#id_username").fill(username)
     page.locator("#id_password").fill(password)
     page.get_by_role("button", name="登录", exact=True).click()
+    account = page.locator(".user-link")
+    expect(account).to_have_text(username)
+    toggle = page.locator(".site-header .nav-toggle")
+    if toggle.is_visible() and not account.is_visible():
+        toggle.click()
+    expect(account).to_be_visible()
     expect(page.get_by_role("button", name="退出", exact=True)).to_be_visible()
-    expect(page.locator(".user-link")).to_have_text(username)
 
 
 def register(account, base):
