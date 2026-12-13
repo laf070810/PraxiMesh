@@ -630,4 +630,4 @@ docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" run --rm -
 
 准备命令绑定原安装。升级后重新准备时使用当前发布包、当前设备 UUID、原目录和原安装选项。设备通过[换卡命令](#switch-gpu)更换，变更密钥、daemon 或目录需要单独的迁移安排。不要手工编辑生成的 `.env`、`installation.json` 或初始化标记来绕过检查。数据库元数据和宿主标记共同区分新安装与已绑定安装，丢失原库不能自动重建为空站点。
 
-同版本保留数据重建、数据库物理备份及断网副本恢复均已实测。还可以保留副本用于升级前演练。已有两个不同 Web 版本在相同 schema 下完成迁移命令、原会话读写及业务数据核对。在同一主机与原 daemon 上切换版本使用上述维护命令。原运行卷已经丢失时的接替，以及异机灾难恢复仍待验收。[副本演练结果](../acceptance-compose-postgres.md#physical-backup)、[RFC-042](../rfcs/042-complete-gpu-compose-site.md)。
+原 Docker 和数据卷仍可用时，先[用副本演练迁移](#upgrade-copy)，再[在原地址升级](#apply-release)。原卷无法使用时，可从加密备份在[独立引擎重建站点](#site-from-backup)。[恢复演练](../acceptance-compose-postgres.md#restored-site)在同一台主机上使用了两套独立的 Docker，恢复后原账号能继续做题。跨主机接替、域名切换和真实故障后的数据核对仍需在目标环境验证。

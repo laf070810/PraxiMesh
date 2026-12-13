@@ -33,7 +33,7 @@ Docker 的命名卷由所连接的 Docker 引擎管理。安装目录、源码�
 | 方式 | 在线数据 | 备份放在哪里 |
 | --- | --- | --- |
 | SQLite Compose | `app-data` 卷中的 `/data/praximesh.sqlite3`。启用本地 AI 后另有 `ai-credentials` 卷。 | [停机备份](compose.md#sqlite-backup)示例在 `$HOME/praximesh-backup-XXXXXXXX` 新建私有目录，卷归档放在其中的 `volumes/`，另存私有配置。 |
-| PostgreSQL Compose | 初装使用项目名加 `-database` 的命名卷。升级后以当前发布记录标明的卷为准。`--state` 指向安装配置和凭据。 | [每日加密备份](compose-postgres.md#scheduled-backups)写到 `--directory` 指定的目录，示例为项目下的 `var/backups/postgres/`。密钥分开保管。可[按日检查缺口](compose-postgres.md#backup-history)，迁移时也可[单独导出物理备份](compose-postgres.md#plain-database-backup)。 |
+| PostgreSQL Compose | 初装使用项目名加 `-database` 的命名卷。升级后以当前发布记录标明的卷为准。`--state` 指向安装配置和凭据。 | [每日加密备份](compose-postgres.md#scheduled-backups)写到 `--directory` 指定的目录，示例为项目下的 `var/backups/postgres/`。密钥分开保管。可以[检查缺失日期](compose-postgres.md#backup-history)、[从备份重建站点](compose-postgres.md#site-from-backup)或[单独导出物理备份](compose-postgres.md#plain-database-backup)。 |
 | 发布协调器 | 由部署者指定 PostgreSQL 数据卷，手册示例为 `praximesh-postgres-data`。 | 升级时的数据库转储保存在私有状态目录的 `backups/`。另行安排[定期异机备份](operations.md#备份与恢复)，一起保留配置、密钥和发布记录。 |
 | 源码开发 | 默认使用仓库根目录的 `db.sqlite3`。可通过 `SQLITE_PATH` 修改。 | [SQLite 在线备份](operations.md#备份与恢复)写到命令指定的新文件。应用密钥另存。 |
 
