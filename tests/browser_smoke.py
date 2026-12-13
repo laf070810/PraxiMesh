@@ -80,8 +80,80 @@ def learning_and_community(page, base, *, judge):
     return post_url
 
 
+def practice_records(page, base, artifacts, results):
+    for language, width in (("en", 320), ("zh-hans", 390), ("en", 1024), ("zh-hans", 1440)):
+        page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
+        page.set_viewport_size({"width": width, "height": 1040})
+        page.goto(base + "/learning/")
+        expect(page.locator(".evidence-table")).to_have_count(2)
+        assert page.locator(".evidence-table").evaluate_all(
+            "tables => tables.every(t => t.scrollWidth <= t.clientWidth + 1)"
+        )
+        page.locator('main a[href="#domains"]').click()
+        page.locator('a[href="/learning/progress/programming/"]').focus()
+        page.keyboard.press("Enter")
+        expect(page).to_have_url(base + "/learning/progress/programming/")
+        filters = page.locator(".progress-filters")
+        expect(filters.locator('a[aria-current="page"]')).to_have_count(1)
+        filters.locator('a[href="?state=new"]').click()
+        next_link = page.locator('a[href="?state=new&page=2"]')
+        expect(next_link).to_be_visible()
+        first = set(
+            page.locator("[data-exercise]").evaluate_all(
+                "rows => rows.map(r => r.dataset.exercise)"
+            )
+        )
+        next_link.click()
+        expect(filters.locator('a[aria-current="page"]')).to_have_attribute("href", "?state=new")
+        second = set(
+            page.locator("[data-exercise]").evaluate_all(
+                "rows => rows.map(r => r.dataset.exercise)"
+            )
+        )
+        assert len(first) == 10 and second and first.isdisjoint(second)
+        assert ("sum-positive" in first | second) == (not results)
+        page.goto(base + "/learn/functions/")
+        page.locator('a[href="/learning/progress/functions/"]').click()
+        filters.locator('a[href="?state=completed"]').click()
+        detail = page.url
+        expect(page.locator(".practice-record")).to_have_count(1 if results else 0)
+        if not results:
+            filters.locator('a[href="?state=new"]').click()
+        assert page.evaluate(
+            """() => {
+                const left = s => document.querySelector(s).getBoundingClientRect().left;
+                const filters = [...document.querySelectorAll('.progress-filters a')];
+                return document.documentElement.scrollWidth <= innerWidth
+                    && Math.abs(left('h1') - left('.progress-filters')) < 2
+                    && Math.abs(left('h1') - left('.practice-record')) < 2
+                    && filters.every(el => el.scrollWidth <= el.clientWidth + 1);
+            }"""
+        )
+        page.screenshot(path=str(artifacts / f"records-{language}-{width}.png"))
+        if results:
+            record = page.locator('[data-exercise="sum-positive"]')
+            expect(record).to_contain_text(
+                "You passed 1 / 2 official attempts."
+                if language == "en"
+                else "正式结果 2 次，通过 1 次。"
+            )
+            links = record.locator(".record-links a:has(time)")
+            expect(links).to_have_count(2)
+            for index, (url, label) in enumerate(results):
+                link = links.nth(index)
+                expect(link).to_have_attribute("href", urlsplit(url).path)
+                if language == "zh-hans" and width == 1440:
+                    link.focus()
+                    page.keyboard.press("Enter")
+                    expect(page).to_have_url(url)
+                    expect(page.get_by_role("heading", name=label, exact=True)).to_be_visible()
+                    page.goto(detail)
+    print("Bilingual practice records passed at 320, 390, 1024 and 1440px", flush=True)
+
+
 def main():
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765")
+    results = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1"
     username = f"browser-{uuid.uuid4().hex[:12]}"
     password = "Browser-only-secret-9162"
@@ -165,6 +237,7 @@ def main():
             expect(page.get_by_role("heading", name="答案有误", exact=True)).to_be_visible(
                 timeout=180000
             )
+            results.append((page.url, "答案有误"))
             if check_paths:
                 expect(page.locator("[data-path-progress]")).to_have_count(0)
                 page.goto(base + "/me/")
@@ -177,6 +250,7 @@ def main():
             expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                 timeout=180000
             )
+            results.insert(0, (page.url, "通过"))
             if check_paths:
                 result = page.url
                 continuation = page.locator('[data-path-progress="python-to-numerical"]')
@@ -220,6 +294,8 @@ def main():
         if os.environ.get("BROWSER_JUDGE") == "1":
             expect(page.get_by_text("已通过 1 道", exact=False)).to_be_visible()
             expect(page.locator("tbody tr")).to_have_count(3)
+        if os.environ.get("BROWSER_SUBJECT_PROGRESS") == "1":
+            practice_records(page, base, artifacts, results)
         post_url = learning_and_community(page, base, judge=os.environ.get("BROWSER_JUDGE") == "1")
         page.goto(base + "/practice/")
         page.get_by_role("searchbox").fill("Softmax")

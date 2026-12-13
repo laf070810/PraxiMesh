@@ -151,6 +151,7 @@ def main():
                 "BROWSER_EDITOR": "codemirror",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
+                "BROWSER_SUBJECT_PROGRESS": "1",
                 "BROWSER_ARTIFACTS": str(artifacts),
             }
         )

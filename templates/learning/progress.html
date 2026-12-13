@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{{ subject.title }} · {% translate "我的练习记录" %} · PraxiMesh{% endblock %}
+{% block content %}
+<section class="page-heading practice-heading">
+  <div class="practice-context">
+    <a href="{% url 'learning:index' %}">← {% translate "练习进度" %}</a>
+    <a href="{% url 'node' subject.id %}">{% translate "查看知识页" %} →</a>
+  </div>
+  <h1>{{ subject.title }}{% include "localization/badge.html" with content=subject %}</h1>
+  <p>{% blocktranslate with done=summary.completed total=summary.problems %}当前版本已通过 {{ done }} / {{ total }} 道题。{% endblocktranslate %} {% translate "仅自己可见" %}</p>
+</section>
+<section class="section compact">
+  <nav class="progress-filters" aria-label="{% translate '练习进度' %}">
+    {% for key, choice in filters.items %}
+      <a href="{% if key %}?state={{ key }}{% else %}{% url 'learning:progress' subject.id %}{% endif %}"
+         {% if key == progress_state %}aria-current="page"{% endif %}>{{ choice.0 }} <span>{{ choice.1 }}</span></a>
+    {% endfor %}
+  </nav>
+  {% for card in page %}
+    <article class="card practice-record" data-exercise="{{ card.id }}">
+      <div>
+        <p>{{ card.evaluator_label }} · {{ card.difficulty_label }} · v{{ card.revision }}</p>
+        <h2><a href="{% url 'problem' card.id %}">{{ card.title }}{% include "localization/badge.html" with content=card %} →</a></h2>
+        {% if card.attempts %}
+          <p>{% blocktranslate with total=card.attempts passed=card.accepted_attempts %}正式结果 {{ total }} 次，通过 {{ passed }} 次。{% endblocktranslate %}</p>
+        {% else %}
+          <p>{% translate "当前版本还没有正式结果。" %}</p>
+        {% endif %}
+      </div>
+      {% if card.latest_results %}
+        <div class="record-links">
+          {% for result in card.latest_results %}
+            <a href="{% url 'submission' result.id %}">
+              {% if result.passed %}{% translate "最近一次通过" %}
+              {% else %}{% translate "最近一次未通过" %} · {{ result.label }}{% endif %}
+              <time datetime="{{ result.result_at|date:'c' }}">{{ result.result_at|date:"Y-m-d H:i:s" }} UTC</time>
+            </a>
+          {% endfor %}
+          <a href="{% url 'problem_history' card.id %}">{% translate "查看全部本题提交" %} →</a>
+        </div>
+      {% endif %}
+    </article>
+  {% empty %}
+    <p class="notice">{% if summary.problems %}{% translate "没有符合这个进度的题目。" %}{% else %}{% translate "这里还没有已发布的练习。" %}{% endif %}</p>
+  {% endfor %}
+  {% include "learning/pagination.html" %}
+  <p class="muted">{% translate "只计正式评测结果。通过后再次答错，仍保留通过记录。" %}</p>
+</section>
+{% endblock %}

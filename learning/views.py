@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext
@@ -14,7 +14,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from core.content import digest
 from core.limits import consume
 from core.models import KnowledgeNode, Problem
-from learning.evidence import build_evidence
+from learning.evidence import build_evidence, subject_evidence
 from learning.forms import NoteForm
 from learning.models import Bookmark, Note, TutorialReading
 
@@ -39,6 +39,39 @@ def index(request):
         request.GET.get("page")
     )
     return render(request, "learning/index.html", evidence)
+
+
+@require_GET
+@login_required
+def progress(request, slug):
+    evidence = subject_evidence(request.user, slug)
+    if evidence is None:
+        raise Http404
+    cards = evidence.pop("cards")
+    summary = evidence["summary"]
+    filters = {
+        "": (gettext("全部"), summary["problems"]),
+        "new": (gettext("未尝试"), summary["problems"] - summary["attempted"]),
+        "attempted": (gettext("尝试中"), summary["attempted"] - summary["completed"]),
+        "completed": (gettext("已通过"), summary["completed"]),
+    }
+    state = request.GET.get("state", "")
+    if state not in filters:
+        raise Http404
+    if state:
+        cards = [card for card in cards if card["state"] == state]
+    # Stable exercise ID order breaks ties and keeps untouched exercises together.
+    cards.sort(key=lambda c: (c["last_result_at"] is not None, c["last_result_at"]), reverse=True)
+    return render(
+        request,
+        "learning/progress.html",
+        {
+            **evidence,
+            "progress_state": state,
+            "filters": filters,
+            "page": Paginator(cards, 10).get_page(request.GET.get("page")),
+        },
+    )
 
 
 @require_GET

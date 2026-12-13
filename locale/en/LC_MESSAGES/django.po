@@ -1960,14 +1960,6 @@ msgstr "Error results in the last %(value1)s days"
 msgid "%(value1)s 次"
 msgstr "%(value1)s results"
 
-#, python-format
-msgid "%(value1)s：%(value2)s 题"
-msgstr "%(value1)s: %(value2)s problems"
-
-#, python-format
-msgid "%(value1)s %(value2)s 次"
-msgstr "%(value1)s: %(value2)s results"
-
 msgid "无"
 msgstr "None"
 
@@ -1977,26 +1969,8 @@ msgstr "Practice evidence and suggestions · PraxiMesh"
 msgid "实践证据与建议"
 msgstr "Practice evidence and suggestions"
 
-#, python-format
-msgid "当前版本通过 %(value1)s / %(value2)s 道题；尝试 %(value3)s 道，得到 %(value4)s 次正式结果。"
-msgstr "Passed %(value1)s / %(value2)s current problems; attempted %(value3)s with %(value4)s official results."
-
-msgid "一次通过不等于掌握。这里按当前题目版本汇总你的正式结果，展示不同题目、难度与重复练习证据；不推断掌握百分比。公开样例 Run、排队中的任务和评测服务故障不计入。错误次数描述提交结果，不判断你的能力。"
-msgstr "One accepted answer does not establish mastery. This page summarizes your official results on current problem versions, showing breadth, difficulty and repeated practice without inferring a mastery percentage. Sample runs, queued tasks and judge service failures are excluded. Error counts describe results, not your ability."
-
-#, python-format
-msgid "旧版或下线题目的 %(value1)s 次正式结果保留在"
-msgstr "The %(value1)s official results on old or withdrawn problems remain in "
-
-msgid "，不计为当前版本通过。跨领域题目会出现在相关领域中，同一领域内不重复计题。"
-msgstr ", but do not count as passing current versions. A cross-domain problem appears in each relevant domain and is counted once within each domain."
-
 msgid "可以接着做什么"
 msgstr "What you could do next"
-
-#, python-format
-msgid "建议依据你的记录与已发布的前置关系生成，可以自由跳过。超过 %(value1)s 天未练习时会提示间隔复习。"
-msgstr "Suggestions use your records and published prerequisites; you can skip any of them. A review is suggested after %(value1)s days without practice."
 
 msgid "当前没有待练习或到期复习建议，可以自行选择题目重做。"
 msgstr "No pending practice or review suggestions. Choose any problem to try again."
@@ -3479,3 +3453,66 @@ msgstr "Tutorial · Read"
 
 msgid "教程已更新"
 msgstr "Tutorial updated"
+
+msgid "未尝试"
+msgstr "Not tried"
+
+msgid "尝试中"
+msgstr "In progress"
+
+#, python-format
+msgid "查看「%(name)s」的练习记录"
+msgstr "View my practice history for %(name)s"
+
+msgid "我的练习记录"
+msgstr "My practice history"
+
+#, python-format
+msgid "当前版本通过 %(done)s / %(total)s 道题。共尝试 %(tried)s 道，有 %(results)s 次正式结果。"
+msgstr "You’ve passed %(done)s / %(total)s current exercises. You’ve tried %(tried)s exercises and received %(results)s official results."
+
+msgid "练习记录分组"
+msgstr "Practice history sections"
+
+msgid "一次通过不等于掌握。打开「我的练习记录」可以对照最近的通过和错误结果。运行样例、排队中的任务和评测服务故障都不计入统计。"
+msgstr "One pass doesn’t establish mastery. Open My practice history to compare your latest successful and unsuccessful attempts. Sample runs, queued submissions and judge failures don’t count."
+
+#, python-format
+msgid "另有 %(total)s 次旧版或已下线题目的正式结果。"
+msgstr "Official results for older versions or withdrawn exercises appear separately (%(total)s)."
+
+#, python-format
+msgid "建议根据你的正式成绩和题目的前置知识生成。通过后超过 %(days)s 天没有练习，会提醒你复习。你可以跳过任何建议。"
+msgstr "Suggestions use your official results and the prerequisites for each exercise. We suggest a review if you’ve passed an exercise and haven’t practiced it in over %(days)s days. You can skip any suggestion."
+
+msgid "跨领域的题目会在每个相关领域各计一次。难度分布按已通过的题目统计，重复通过只算一道。"
+msgstr "An exercise can count toward several domains, once per domain. The difficulty breakdown counts each exercise you’ve passed once."
+
+#, python-format
+msgid "当前版本已通过 %(done)s / %(total)s 道题。"
+msgstr "You’ve passed %(done)s / %(total)s exercises on the current versions."
+
+msgid "只计正式评测结果。通过后再次答错，仍保留通过记录。"
+msgstr "Only official results count. A later mistake won’t erase an earlier pass."
+
+msgid "查看知识页"
+msgstr "Overview"
+
+#, python-format
+msgid "正式结果 %(total)s 次，通过 %(passed)s 次。"
+msgstr "You passed %(passed)s / %(total)s official attempts."
+
+msgid "当前版本还没有正式结果。"
+msgstr "No official results for this version yet."
+
+msgid "最近一次通过"
+msgstr "Latest pass"
+
+msgid "最近一次未通过"
+msgstr "Latest unsuccessful attempt"
+
+msgid "没有符合这个进度的题目。"
+msgstr "No exercises match this filter."
+
+msgid "这里还没有已发布的练习。"
+msgstr "No exercises have been published here yet."

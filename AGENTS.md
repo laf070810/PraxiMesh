@@ -39,6 +39,7 @@
 - 组织投稿的检索、撤回和私有成绩用 `scripts/browser_organizations.py` 验证。`--local` 覆盖关闭评测的站点，冻结镜像验收另核对同一投稿题上的公开 Run、错解、参考实现及撤回后的原代码。跨包知识链接按当前已发布的 ID 和类型解析。
   用 `tests/test_organizations.py` 检查上游撤回、重新发布和类型变更后的筛选、路径与阅读记录。[组织投稿验收](docs/content.md#组织投稿的题库)
 - 题库、学习记录和辅导页按题目关联知识点明确声明的 `domains` 统计领域。调整时用数值计算专属的梯形积分和跨领域的向量点积核对题数及正式成绩。
+- 个人学习统计和逐题记录共用 `learning/evidence.py`。用 `tests/test_learning.py`、`tests/test_localization.py` 检查当前版本、重复通过、答错、撤回、翻页与跨账号隔离。保留批量读取的标题和逐条校验的正式成绩。浏览器检查用 `scripts/browser_acceptance.py --judge`，冻结包按清单中是否有 `templates/learning/progress.html` 选择相应流程。[进度规则](docs/adr/122-practice-records-by-subject.md)
 
 ### 导入和发布题库
 

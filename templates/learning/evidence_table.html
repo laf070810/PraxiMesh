@@ -1,3 +1,50 @@
-{% load i18n localized %}<div class="table-wrap"><table><thead><tr><th>{{ group_name }}</th><th>{% translate "当前练习通过 / 题数" %}</th><th>{% translate "尝试题数 / 正式结果次数" %}</th><th>{% translate "通过次数 / 难度分布" %}</th><th>{% blocktranslate with value1=recent_days %}近 {{ value1 }} 天的错误结果{% endblocktranslate %}</th></tr></thead><tbody>
-{% for row in groups %}<tr><td><a href="{% url 'node' row.id %}">{{ row.title }}{% include "localization/badge.html" with content=row %}</a></td><td>{{ row.completed }} / {{ row.problems }}</td><td>{{ row.attempted }} / {{ row.attempts }}</td><td>{% blocktranslate with value1=row.accepted_attempts %}{{ value1 }} 次{% endblocktranslate %}{% for item in row.difficulty_evidence %}<br>{% blocktranslate with value1=item.difficulty value2=item.count %}{{ value1 }}：{{ value2 }} 题{% endblocktranslate %}{% endfor %}</td><td>{% for error in row.recent_errors %}{% blocktranslate with value1=error.label value2=error.count %}{{ value1 }} {{ value2 }} 次{% endblocktranslate %}{% if not forloop.last %}；{% endif %}{% empty %}{% translate "无" %}{% endfor %}</td></tr>{% endfor %}
-</tbody></table></div>
+{% load i18n %}
+{% translate "当前练习通过 / 题数" as passed_label %}
+{% translate "尝试题数 / 正式结果次数" as attempts_label %}
+{% translate "通过次数 / 难度分布" as difficulty_label %}
+{% blocktranslate with value1=recent_days asvar errors_label %}近 {{ value1 }} 天的错误结果{% endblocktranslate %}
+<div class="table-wrap evidence-table">
+  <table aria-labelledby="{{ heading_id }}">
+    <thead>
+      <tr>
+        <th scope="col">{{ group_name }}</th>
+        <th scope="col">{{ passed_label }}</th>
+        <th scope="col">{{ attempts_label }}</th>
+        <th scope="col">{{ difficulty_label }}</th>
+        <th scope="col">{{ errors_label }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in groups %}
+        <tr>
+          <th scope="row">
+            <a href="{% url 'node' row.id %}">{{ row.title }}{% include "localization/badge.html" with content=row %}</a>
+            <a class="record-detail" href="{% url 'learning:progress' row.id %}"
+               aria-label="{% blocktranslate with name=row.title %}查看「{{ name }}」的练习记录{% endblocktranslate %}">{% translate "我的练习记录" %} →</a>
+          </th>
+          <td><span aria-hidden="true">{{ passed_label }}</span>{{ row.completed }} / {{ row.problems }}</td>
+          <td><span aria-hidden="true">{{ attempts_label }}</span>{{ row.attempted }} / {{ row.attempts }}</td>
+          <td>
+            <span aria-hidden="true">{{ difficulty_label }}</span>
+            <span>
+              {% blocktranslate with value1=row.accepted_attempts %}{{ value1 }} 次{% endblocktranslate %}
+              {% for item in row.difficulty_evidence %}
+                <br>{{ item.difficulty }} · {{ item.count }}
+              {% endfor %}
+            </span>
+          </td>
+          <td>
+            <span aria-hidden="true">{{ errors_label }}</span>
+            <span>
+              {% for error in row.recent_errors %}
+                {{ error.label }} × {{ error.count }}{% if not forloop.last %}<br>{% endif %}
+              {% empty %}
+                {% translate "无" %}
+              {% endfor %}
+            </span>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -463,6 +463,110 @@ def test_write_limit_is_shared_across_learning_actions(catalog, logged_client, u
     assert not Note.objects.exists() and not TutorialReading.objects.exists()
 
 
+def test_progress_lists_latest_pass_and_latest_error_for_owner_only(
+    catalog, logged_client, user, other_user
+):
+    target = url("progress", "functions")
+    assert Client().get(target).status_code == 302
+    assert logged_client.post(target).status_code == 405
+    assert target in logged_client.get(url("index")).content.decode()
+    assert target in logged_client.get(reverse("node", args=["functions"])).content.decode()
+    old_pass = job(user)
+    passed = job(user)
+    prior_error = job(user, verdict="syntax_error")
+    failed = job(user, verdict="wrong_answer")
+    rejected = job(user, verdict="runtime_error")
+    Submission.objects.filter(pk=rejected.pk).update(result={"verdict": "runtime_error"})
+    excluded = [
+        old_pass,
+        prior_error,
+        rejected,
+        job(user, mode="run"),
+        job(user, verdict="internal_error"),
+        job(user, status="queued"),
+        job(other_user, verdict="memory_limit"),
+    ]
+    page = logged_client.get(target, {"state": "completed"})
+    assert page["Cache-Control"] == "no-store"
+    assert page.context["summary"]["attempts"] == 4
+    assert page.context["summary"]["completed"] == 1
+    (card,) = page.context["page"]
+    assert card["id"] == "sum-positive"
+    assert card["accepted_attempts"] == 2
+    assert card["last_verdict"] == "wrong_answer"
+    html = page.content.decode()
+    for result in [passed, failed]:
+        assert reverse("submission", args=[result.pk]) in html
+    assert html.index(str(failed.pk)) < html.index(str(passed.pk))
+    assert all(str(result.pk) not in html for result in excluded)
+    assert "PRIVATE SUBMISSION SOURCE" not in html
+    assert "答案有误" in html and "已通过" in html and "Python 函数" in html
+    assert reverse("problem_history", args=["sum-positive"]) in html
+    logged_client.force_login(other_user)
+    peer = logged_client.get(target, {"state": "attempted"})
+    assert peer.context["summary"]["completed"] == 0
+    assert peer.context["summary"]["attempts"] == 1
+    assert str(failed.pk) not in peer.content.decode()
+    assert str(passed.pk) not in peer.content.decode()
+    assert str(excluded[-1].pk) in peer.content.decode()
+
+
+def test_progress_uses_current_published_concepts_and_versions(catalog, logged_client, user):
+    concept = "functions"
+    target = url("progress", concept)
+    for slug in ("tutorial-functions", FIRST_PATH, "missing"):
+        assert logged_client.get(url("progress", slug)).status_code == 404
+    old = job(user)
+    version = next_version(old.version)
+    fresh = logged_client.get(target, {"state": "new"})
+    assert fresh.context["summary"]["attempts"] == 0
+    assert any(c["id"] == version.problem_id for c in fresh.context["page"].paginator.object_list)
+    assert str(old.pk) not in fresh.content.decode()
+    failed = job(user, version, "syntax_error")
+    waiting = logged_client.get(target, {"state": "attempted"})
+    assert str(failed.pk) in waiting.content.decode()
+    passed = job(user, version)
+    completed = logged_client.get(target, {"state": "completed"}).content.decode()
+    assert completed.index(str(passed.pk)) < completed.index(str(failed.pk))
+    assert str(old.pk) not in completed
+    Problem.objects.filter(pk=version.problem_id).update(published=False)
+    removed = logged_client.get(target, {"state": "completed"})
+    assert removed.context["page"].paginator.count == 0
+    assert str(passed.pk) not in removed.content.decode()
+    KnowledgeNode.objects.filter(pk=concept).update(published=False)
+    assert logged_client.get(target).status_code == 404
+    assert target not in logged_client.get(url("index")).content.decode()
+
+
+def test_progress_keeps_latest_of_each_outcome_at_equal_timestamps(catalog, logged_client, user):
+    when = timezone.now()
+    passed = [job(user, at=when) for _ in range(2)]
+    failed = [job(user, verdict=v, at=when) for v in ("syntax_error", "wrong_answer")]
+    target = url("progress", "programming")
+    page = logged_client.get(target, {"state": "completed"})
+    (card,) = page.context["page"]
+    results = sorted([max(j.pk for j in attempts) for attempts in (passed, failed)], reverse=True)
+    assert [result["id"] for result in card["latest_results"]] == results
+    assert card["attempts"] == 4 and card["accepted_attempts"] == 2
+    assert page.context["filters"]["completed"][1] == 1
+    assert page.context["filters"]["attempted"][1] == 0
+
+
+def test_progress_pages_keep_subject_and_state_without_duplicate_exercises(
+    catalog, logged_client, user
+):
+    target = url("progress", "programming")
+    job(user)
+    first = logged_client.get(target, {"state": "new"})
+    assert b'href="?state=new&amp;page=2"' in first.content
+    second = logged_client.get(target, {"state": "new", "page": 2})
+    assert b'href="?state=new&amp;page=1"' in second.content
+    ids = [c["id"] for response in (first, second) for c in response.context["page"]]
+    assert len(ids) == len(set(ids)) == first.context["summary"]["problems"] - 1
+    assert "sum-positive" not in ids
+    assert logged_client.get(target, {"state": "unknown"}).status_code == 404
+
+
 def test_evidence_batches_translations_and_skips_statement_examples(catalog, user):
     wrong = job(user, verdict="wrong_answer")
     with (
@@ -557,6 +661,10 @@ def test_domain_evidence_matches_the_catalog(catalog, logged_client, user, domai
     coaching = logged_client.get(reverse("coaching:analysis")).context["domains"]
     progress = next(row for row in learning if row["id"] == domain)
     analysis = next(row for row in coaching if row["id"] == domain)
+    details = logged_client.get(url("progress", domain), {"state": "completed"})
+    assert {c["id"] for c in details.context["page"]} == completed
+    assert details.context["summary"]["problems"] == progress["problems"]
+    assert details.context["summary"]["completed"] == progress["completed"]
     assert (progress["problems"], progress["completed"], analysis["accepted_problems"]) == (
         catalog_page.paginator.count,
         len(completed),

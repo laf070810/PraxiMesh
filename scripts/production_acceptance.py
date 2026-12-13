@@ -433,6 +433,45 @@ def browse(base, context):
     return summary
 
 
+def browse_practice_records(clients, jobs):
+    """One signed-in client per account, each with a different real submission."""
+    pages = {
+        "overview": "/learning/",
+        "domain": "/learning/progress/programming/?state=completed",
+        "concept": "/learning/progress/functions/?state=completed",
+    }
+    assert len(clients) == len(set(jobs)) == JOB_SAMPLES
+
+    def check(account):
+        client, own_id = account
+        samples = {key: [] for key in pages}
+        for language in ("zh-hans", "en"):
+            for key, path in pages.items():
+                begin = time.monotonic()
+                status, headers, body = client.request(path, headers={"Accept-Language": language})
+                samples[key].append(time.monotonic() - begin)
+                assert status == 200 and headers.get("Cache-Control") == "no-store"
+                assert f'<html lang="{language}">'.encode() in body
+                if key == "overview":
+                    assert b'href="/learning/progress/functions/"' in body
+                else:
+                    assert body.count(b'data-exercise="sum-positive"') == 1
+                    assert f'href="/submissions/{own_id}/"'.encode() in body
+                assert all(other.encode() not in body for other in jobs if other != own_id)
+        return samples
+
+    with ThreadPoolExecutor(max_workers=JOB_SAMPLES) as pool:
+        samples = list(pool.map(check, zip(clients, jobs, strict=True)))
+    return {
+        "clients": len(clients),
+        "requests": sum(len(times) for sample in samples for times in sample.values()),
+        "latency_seconds": {
+            key: percentiles([elapsed for sample in samples for elapsed in sample[key]])
+            for key in pages
+        },
+    }
+
+
 def load_jobs(base, context, password, owner_url):
     # Browser journeys share 127.0.0.1. Use another real client address for the
     # load cohort so account setup does not exhaust that cohort's existing quota.
@@ -483,6 +522,7 @@ def load_jobs(base, context, password, owner_url):
         "execution_seconds": percentiles([float(row[1]) for row in rows]),
         "total_seconds": percentiles([float(row[2]) for row in rows]),
         "cross_account_result_denied": True,
+        "practice_records": browse_practice_records(clients, jobs),
     }
     return summary, during_judge, clients[0], source
 
@@ -579,6 +619,7 @@ def main():
                 "BROWSER_JUDGE": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
+                "BROWSER_SUBJECT_PROGRESS": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,
                 "XDG_DATA_HOME": str(temporary / "data"),
@@ -820,6 +861,11 @@ def main():
                 == JOB_SAMPLES
             )
         assert client.request("/practice/")[0] == 200
+        status, headers, records = signed_in.request(
+            "/learning/progress/functions/?state=completed"
+        )
+        assert status == 200 and headers.get("Cache-Control") == "no-store"
+        assert records.count(b'data-exercise="sum-positive"') == 1
         assert (
             signed_in.request(
                 "/problems/sum-positive/draft/",
@@ -885,6 +931,7 @@ def main():
                 "submission_status": 503,
                 "no_new_job": True,
                 "reading_and_drafts_available": True,
+                "practice_records_available": True,
             },
             "spoofed_client_ip_rate_limit": True,
             "percentile_method": "nearest rank",

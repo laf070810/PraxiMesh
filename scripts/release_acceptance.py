@@ -396,6 +396,9 @@ def main():
         browser_env["BROWSER_PINNED_STATEMENT"] = (
             "1" if "templates/pinned_problem_statement.html" in manifest["source_files"] else "0"
         )
+        browser_env["BROWSER_SUBJECT_PROGRESS"] = (
+            "1" if "templates/learning/progress.html" in manifest["source_files"] else "0"
+        )
         browser_env["BROWSER_PATH_PROGRESS"] = (
             "1" if "templates/path_summary.html" in manifest["source_files"] else "0"
         )

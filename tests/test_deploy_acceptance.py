@@ -34,12 +34,16 @@ def upgrade_arguments(*extra):
     )
 
 
-@pytest.mark.parametrize("enhanced,progress", [(False, False), (True, False), (True, True)])
+@pytest.mark.parametrize(
+    "enhanced,progress,subjects",
+    [(False, False, False), (True, False, False), (True, True, False), (True, True, True)],
+)
 def test_browser_contract_follows_verified_current_generation_not_inherited_override(
     tmp_path,
     monkeypatch,
     enhanced,
     progress,
+    subjects,
 ):
     options = parse_options(arguments("--artifacts", str(tmp_path / "artifacts")))
     options.artifacts.mkdir()
@@ -48,6 +52,9 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
     files = {"static/editor/manifest.json": "a" * 64} if enhanced else {}
     if progress:
         files["templates/path_summary.html"] = "b" * 64
+    if subjects:
+        files["templates/learning/progress.html"] = "c" * 64
+    monkeypatch.setenv("BROWSER_SUBJECT_PROGRESS", "0" if subjects else "1")
     rehearsal.journal = lambda: {"current": {"manifest": {"source_files": files}}}
     monkeypatch.setenv("BROWSER_EDITOR", "textarea" if enhanced else "codemirror")
     monkeypatch.setenv("BROWSER_PATH_PROGRESS", "0" if progress else "1")
@@ -62,6 +69,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
         rehearsal.browser()
     assert captured["BROWSER_EDITOR"] == ("codemirror" if enhanced else "textarea")
     assert captured["BROWSER_PATH_PROGRESS"] == ("1" if progress else "0")
+    assert captured["BROWSER_SUBJECT_PROGRESS"] == ("1" if subjects else "0")
     assert captured["BROWSER_ARTIFACTS"] == str(options.artifacts / "browser")
 
 

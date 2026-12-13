@@ -64,6 +64,23 @@ def test_enrolled_paths_translate_in_batches_and_fall_back_when_withdrawn(catalo
     assert "Chinese original" in fallback.content.decode()
 
 
+def test_progress_uses_exact_translated_titles_and_marks_withdrawals(catalog, en_client, user):
+    call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
+    en_client.force_login(user)
+    version = Problem.objects.get(pk="sum-positive").current
+    subject = KnowledgeNode.objects.get(pk="functions")
+    url = "/learning/progress/functions/"
+    translated = en_client.get(url).content.decode()
+    title = localized_problem(version, "en")["title"]
+    assert title in translated and localized_node(subject, "en")["title"] in translated
+    assert "Chinese original" not in translated
+    ProblemTranslation.objects.filter(version=version).update(published=False)
+    KnowledgeTranslation.objects.filter(snapshot__node=subject).update(published=False)
+    fallback = en_client.get(url).content.decode()
+    assert title not in fallback and version.data["title"] in fallback
+    assert subject.data["title"] in fallback and fallback.count("Chinese original") == 2
+
+
 def test_default_english_catalog_covers_every_published_source(catalog, en_client):
     call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
     nodes = KnowledgeNode.objects.filter(published=True)

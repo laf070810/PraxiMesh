@@ -868,6 +868,100 @@ form.card > p,
   margin: 28px 0;
   font-size: 14px;
 }
+.evidence-table table {
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+.evidence-table tbody th {
+  background: inherit;
+  font-size: inherit;
+  white-space: normal;
+  min-width: 13rem;
+  max-width: 17rem;
+}
+.record-detail {
+  display: block;
+  color: var(--green);
+  font-weight: 500;
+  margin-top: 4px;
+}
+.page-heading.practice-heading {
+  padding-bottom: 0;
+}
+.practice-context {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--green);
+  margin-bottom: 16px;
+}
+.practice-heading p {
+  margin-bottom: 0;
+}
+.practice-record + .muted {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.progress-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.progress-filters a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 8px 14px;
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+}
+.progress-filters [aria-current] {
+  background: var(--green);
+  color: var(--white);
+  font-weight: 650;
+}
+.practice-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 36%);
+  gap: 1rem;
+}
+.practice-record h2 {
+  margin: 6px 0;
+}
+.record-links {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.record-links time {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .practice-record {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+  .progress-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .progress-filters a {
+    justify-content: space-between;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
 .problem-heading {
   max-width: 1440px;
   padding: 28px 4% 12px;
@@ -1172,7 +1266,7 @@ form.card > p,
   border: 1px solid var(--line);
   border-radius: 8px;
 }
-.submission-log td > span[aria-hidden] {
+:is(.submission-log, .evidence-table) td > span[aria-hidden] {
   display: none;
 }
 .submission-log td:first-child,
@@ -1397,38 +1491,46 @@ footer .brand {
   }
 }
 @media (max-width: 760px) {
-  .submission-log table,
-  .submission-log tbody,
-  .submission-log tr {
+  :is(.submission-log, .evidence-table) table,
+  :is(.submission-log, .evidence-table) tbody,
+  :is(.submission-log, .evidence-table) tr {
     display: block;
     white-space: normal;
   }
-  .submission-log thead {
+  :is(.submission-log, .evidence-table) thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
   }
-  .submission-log tr {
+  :is(.submission-log, .evidence-table) tr {
     padding: 12px 18px;
   }
-  .submission-log tr + tr {
+  :is(.submission-log, .evidence-table) tr + tr {
     border-top: 1px solid var(--line);
   }
-  .submission-log td {
+  :is(.submission-log, .evidence-table) td {
     display: grid;
     grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
     gap: 12px;
     border-bottom: 0;
     padding: 4px 0;
   }
+  .evidence-table tbody th {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 4px 0 10px;
+    margin-bottom: 4px;
+    font-size: 16px;
+  }
   .submission-log td:first-child {
     display: block;
     font-size: 16px;
     line-height: 1.5;
   }
-  .submission-log td > span[aria-hidden] {
+  :is(.submission-log, .evidence-table) td > span[aria-hidden] {
     display: block;
     color: var(--muted);
   }

@@ -677,6 +677,7 @@ class Rehearsal:
             BROWSER_JUDGE="1",
             BROWSER_EDITOR="codemirror" if "static/editor/manifest.json" in files else "textarea",
             BROWSER_PATH_PROGRESS="1" if "templates/path_summary.html" in files else "0",
+            BROWSER_SUBJECT_PROGRESS="1" if "templates/learning/progress.html" in files else "0",
             BROWSER_ARTIFACTS=str(self.options.artifacts / "browser"),
         )
         with (self.options.artifacts / "browser.log").open("wb") as stream:
