@@ -15,8 +15,8 @@ def worker_evidence(services, role, info, db, database, token):
     state = info["State"]
     if not state["Running"] or state["Restarting"] or state["Paused"]:
         return None
-    started = datetime.fromisoformat(state["StartedAt"].replace("Z", "+00:00"))
     if role == "worker":
+        started = datetime.fromisoformat(state["StartedAt"].replace("Z", "+00:00"))
         judge = services.release["judge"]
         fingerprint = hashlib.sha256(
             f"wasi:{judge['bundle_sha256']}:{judge['policy_sha256']}".encode()
@@ -26,26 +26,31 @@ def worker_evidence(services, role, info, db, database, token):
                 return info["Id"], state["StartedAt"], fingerprint
         return None
     snap = db.gpu_worker_snapshot(database, token, services.saved["gpu"])
-    device = snap["device"]
+    if snap["pending"] or snap["reservations"]:
+        return None
+    return gpu_evidence(services, info, snap["device"], snap["observed_at"])
+
+
+def gpu_evidence(services, info, device, observed_at):
+    """Verify one unreserved publication after the caller checks its admission context."""
+    started = datetime.fromisoformat(info["State"]["StartedAt"].replace("Z", "+00:00"))
     if (
         not device
-        or snap["pending"]
-        or snap["reservations"]
         or device["state"] != "ready"
         or device["job_id"] is not None
         or device["reservation_token"] is not None
         or device["id"] != services.saved["gpu"]
         or device["worker_id"] != json.loads(services.worker_config)["worker_id"]
         or not device["checked_at"]
-        or not started <= device["checked_at"] <= snap["observed_at"]
-        or (snap["observed_at"] - device["checked_at"]).total_seconds() >= FRESH_SECONDS
+        or not started <= device["checked_at"] <= observed_at
+        or (observed_at - device["checked_at"]).total_seconds() >= FRESH_SECONDS
     ):
         return None
     owner = str(device["owner_token"])
     if str(uuid.UUID(owner)) != owner:
         raise UpgradeError("Invalid GPU readiness owner.")
     services.verify_gpu_environment(device)
-    return info["Id"], state["StartedAt"], owner, device["fingerprint"]
+    return info["Id"], info["State"]["StartedAt"], owner, device["fingerprint"]
 
 
 def public_health(info, bind):

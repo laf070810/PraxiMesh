@@ -14,6 +14,7 @@
 - CPU 评测支持函数、完整程序、类与 API、模型训练、加权拟合、工具调用和 NumPy 数值练习。启用单卡 CUDA 后，可提交向量加法和矩阵乘法，并比较两次正确提交的计时。
 - 支持私有草稿与笔记、学习计划、可选 AI 辅导、社区审核、组织课程、工程项目和限时挑战。用户可以逐条公开或撤回作品与成绩。
 - 提供 SQLite Compose、PostgreSQL Compose 和 HTTPS 发布协调器。PostgreSQL Compose 可以[更换显卡](docs/deployment/compose-postgres.md#switch-gpu)、等待设备空闲，或在 Web 和 CPU 继续服务时[恢复原 GPU 评测进程](docs/deployment/compose-postgres.md#idle-worker-restart)。
+- PostgreSQL Compose 的 `recover-gpu` 新增可选参数 `--wait-ready 秒数`。需要确认站点能接收 CUDA 提交时使用。省略它仍会在确认容器运行后立即返回。
 
 ### Changed
 

@@ -455,3 +455,152 @@ def test_no_duplicate_dispatch_when_response_was_lost(stopped, monkeypatch, wait
         restart.recover_gpu(stopped.options)
     assert restart.recover_gpu(stopped.options)["phase"] == "running"
     assert len(stopped.calls) == 1
+
+
+@pytest.mark.parametrize("seconds", [-1, 86401, 1.5, True])
+def test_invalid_readiness_budget_cannot_start_a_worker(stopped, seconds):
+    stopped.options.wait_ready = seconds
+    with pytest.raises(UpgradeError, match="--wait-ready"):
+        restart.recover_gpu(stopped.options)
+    assert not stopped.calls
+
+
+@pytest.fixture
+def observing(stopped, clock, monkeypatch):
+    site = stopped.site
+    site.saved = {"bind": "127.0.0.1"}
+    stopped.options.wait_ready = 12
+    for role in ("web", "postgres"):
+        stopped.members[role]["State"] = stopped.state | {
+            "StartedAt": "original",
+            "Status": "running",
+            "Running": True,
+        }
+
+    def inspect(identifier):
+        return copy.deepcopy(next(m for m in stopped.members.values() if m["Id"] == identifier))
+
+    def sleep(seconds):
+        assert not stopped.held
+        clock[0] += seconds
+
+    def healthy(web, bind):
+        assert web["Id"] == "web" and bind == "127.0.0.1"
+        return {"gpu_evaluation": "available"}
+
+    def evidence(current, members):
+        assert stopped.held == {"installation"}
+        return ("cluster", "owner", "fingerprint")
+
+    site.services.inspect = inspect
+    site.web_gate = lambda *args: {"admission": "open", "gpu_worker_available": True}
+    monkeypatch.setattr(restart.time, "sleep", sleep)
+    monkeypatch.setattr(restart, "public_health", healthy)
+    monkeypatch.setattr(restart, "online_evidence", evidence)
+    return stopped
+
+
+def test_idle_and_online_waits_have_separate_budgets_and_no_duplicate_start(
+    observing, clock, monkeypatch, capsys
+):
+    options = observing.options
+    options.wait_gpu = 20
+
+    def wait(*args, **kwargs):
+        assert kwargs["deadline"] == 30
+        restart.time.sleep(18)
+
+    def health(web, bind):
+        return {"gpu_evaluation": "available" if clock[0] >= 38 else "unavailable"}
+
+    monkeypatch.setattr(restart, "wait_for_idle", wait)
+    monkeypatch.setattr(restart, "public_health", health)
+    for initial in ("started", "running"):
+        assert restart.recover_gpu(options) == {
+            "phase": "ready",
+            "initial_phase": initial,
+            "worker": CID,
+            "started": "new",
+        }
+    captured = capsys.readouterr()
+    assert not captured.out and CID not in captured.err
+    assert captured.err.count("become idle") == 1
+    assert captured.err.count("self-checks") == 2
+    assert clock[0] == 38 and observing.calls == [["start", CID]]
+
+
+@pytest.mark.parametrize("phase", ["self-check", "reserved", "confirmation"])
+def test_wait_expiry_never_grants_readiness_or_restarts(observing, phase, clock, monkeypatch):
+    if phase == "self-check":
+        monkeypatch.setattr(restart, "public_health", lambda *a: {"gpu_evaluation": "unavailable"})
+    elif phase == "reserved":
+        monkeypatch.setattr(restart, "online_evidence", lambda *a: None)
+    else:
+
+        def slow(*args):
+            clock[0] += 6
+            return "ready"
+
+        monkeypatch.setattr(restart, "online_evidence", slow)
+    with pytest.raises(UpgradeError, match="readiness wait expired"):
+        restart.recover_gpu(observing.options)
+    assert clock[0] == 22 and observing.calls == [["start", CID]]
+    assert not observing.held
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "exit",
+        "restart",
+        "pause",
+        "postgres",
+        "web",
+        "maintenance",
+        "release",
+        "selector",
+        "installation",
+        "owner",
+        "admission",
+        "no-worker",
+        "health",
+        "last-inspect",
+    ],
+)
+def test_public_health_alone_cannot_confirm_a_restart(observing, change, monkeypatch):
+    def observe(web, bind):
+        site = observing.site
+        if change == "exit":
+            observing.state.update(Running=False, Status="exited")
+        elif change == "restart":
+            observing.state["StartedAt"] = "later"
+        elif change == "pause":
+            observing.state["Paused"] = True
+        elif change in ("postgres", "web"):
+            observing.members[change]["State"]["StartedAt"] = "later"
+        elif change == "maintenance":
+            site.record = {"phase": "frozen"}
+        elif change == "release":
+            site.current_pointer = lambda: {"generation": "other"}
+        elif change == "selector":
+            monkeypatch.setattr(restart, "physical_uuid", lambda *a: "other")
+        elif change == "installation":
+            site.digest = "other"
+        elif change == "owner" and not observing.held:
+            identities = iter(["original", "other"])
+            monkeypatch.setattr(restart, "online_evidence", lambda *a: next(identities))
+        elif change in ("admission", "no-worker"):
+            site.web_gate = lambda *a: {
+                "admission": "paused" if change == "admission" else "open",
+                "gpu_worker_available": change != "no-worker",
+            }
+        elif change == "health" and observing.held:
+            return {"gpu_evaluation": "unavailable"}
+        elif change == "last-inspect" and observing.held:
+            observing.state["StartedAt"] = "later"
+        return {"gpu_evaluation": "available"}
+
+    monkeypatch.setattr(restart, "public_health", observe)
+    with pytest.raises(UpgradeError):
+        restart.recover_gpu(observing.options)
+    assert observing.calls == [["start", CID]] and not observing.held

@@ -176,19 +176,31 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 <a id="idle-worker-restart"></a>
 #### 在线站点没有 GPU 排队任务和预约
 
-如果 worker 在等候提交时检测到外部进程而退出，Web、CPU 和数据库可以继续服务。在确认有权使用原卡后，使用当前代最近一次成功升级或换卡的私有记录。将 `WINDOW` 指向该次的维护输出目录。下例在 Slurm 共享节点等待原 GPU 1 连续采样空闲 90 秒，最多等待 600 秒。非 Slurm 主机去掉 `--slurm-idle`。
+如果其他进程占用显卡，GPU worker 可能退出。此时 Web、CPU 和数据库可以继续服务。确认原卡已允许本站使用后，把 `WINDOW` 指向最近一次成功升级或换卡的维护输出目录。以下示例恢复原来的 GPU 1，等到站点可以接收 CUDA 提交再返回。非 Slurm 主机去掉 `--slurm-idle`。
 
 ```sh
 .venv/bin/python scripts/upgrade_compose.py recover-gpu \
   --state "$SITE" --gpu 1 --release-record "$WINDOW/release.json" \
-  --wait-gpu 600 --idle-for 90 --slurm-idle
+  --wait-gpu 600 --idle-for 90 --slurm-idle --wait-ready 1800
 ```
 
 尚未换卡或升级的首次安装没有上述记录。首次正常启动时使用 `sh "$SITE/compose.sh" ps --all --quiet gpu-worker` 留存原始完整容器 ID。恢复时用 `--worker-id "$ORIGINAL_GPU_WORKER_ID"` 替换 `--release-record "$WINDOW/release.json"`。若原容器丢失或同名替代，保留现场，不能把新查到的替代 ID 当作原记录。
 
-命令核对安装、原库、容器配置和物理卡。等待时释放安装锁，返回后重新检查同一代及原容器。若复核期间又有外部作业，命令在剩余等待时间内重新采样。第一次核对发布包和最后启动服务也需要时间，整个命令可能比等待时长更久。
+两段等待分开计时。
 
-只有原 worker 已退出、设备处于隔离状态、评测准入开放且没有待处理 GPU 工作时才会单次启动。已有 CPU 任务可继续。返回 `started` 表示已观察到本次新启动，`running` 表示原容器已经运行。仍须等原卡通过全部自检并在 `/health/` 确认 `gpu_evaluation` 为 `available`。命令不会在后台持续重试。
+1. **等原卡空闲。** `--wait-gpu 600 --idle-for 90` 最多等 10 分钟，要求连续 90 秒采样都空闲。期间又有作业时，重新计算这 90 秒，总期限不变。只有原容器已退出、设备处于隔离状态、站点允许提交且没有待处理的 GPU 工作时，命令才会启动一次原容器。
+2. **等站点接单。** `--wait-ready 1800` 从确认容器运行时起再等最多 30 分钟。容器原本就在运行时直接进入这一步。自检期间可以用另一个终端访问 `/health/`。等 `gpu_evaluation` 变为 `available`，工具还会复核本次启动、评测环境、心跳和 Web 准入。如果已有学员在这张卡上运行代码，就等卡空闲再确认。
+
+命令在前台运行，等待时释放安装锁。核对发布包、启动容器和完成正在执行的检查也需要时间。进度写到标准错误，成功时标准输出是一行 JSON。
+
+| 结果 | 含义与下一步 |
+| --- | --- |
+| `phase=ready` | 原站点已确认可接收 GPU 提交。`initial_phase` 表示本次启动了容器（`started`）还是它原本就在运行（`running`）。 |
+| `phase=started` 或 `phase=running` | 省略 `--wait-ready` 或设为 0 时，命令只确认容器运行。请另查 `/health/`，或加上 `--wait-ready` 再运行同一条命令。 |
+| 就绪等待超时 | 原 worker 可能仍在自检。先查看原容器的日志和 `/health/`，无需为超时重启服务。 |
+| 进程退出或站点发生变化 | 命令返回非零退出码。先查原卡是否被占用，确认当前部署和退出原因，再决定是否重试。 |
+
+`--wait-ready` 接受 0 至 86400 的整数秒。改变这段等待时间只影响前台命令，评测器仍按原有时限自检。命令不会在后台重启服务、清理预约或终止其他作业。
 
 正在升级时按[候选站点恢复](#gpu-check-recovery)继续原操作。当前代有 GPU 预约或未完成任务时，先按下方记录排查。
 

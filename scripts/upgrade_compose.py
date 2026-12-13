@@ -524,6 +524,13 @@ def main():
     )
     origin.add_argument("--worker-id", help="Original full container ID on a first installation")
     add_gpu_wait(gpu_restart)
+    gpu_restart.add_argument(
+        "--wait-ready",
+        type=int,
+        default=0,
+        metavar="SECONDS",
+        help="After observing the worker running, wait for GPU admission (0-86400, default 0).",
+    )
     resume = commands.add_parser(
         "resume", help="Resume a drained current site after checking each actual worker startup"
     )

@@ -3,6 +3,7 @@
 import json
 import uuid
 from contextlib import nullcontext
+from datetime import timedelta
 from types import SimpleNamespace
 
 import psycopg
@@ -11,7 +12,7 @@ from django.db import connection
 from django.utils import timezone
 
 from core.models import GPUDevice, Problem, ProblemVersion, QueueLock, Submission
-from scripts.compose_gpu_restart import require_idle_database
+from scripts.compose_gpu_restart import online_evidence, require_idle_database
 from scripts.compose_upgrade_resources import UpgradeError
 
 pytestmark = pytest.mark.django_db(transaction=True)
@@ -107,3 +108,82 @@ def test_online_recovery_can_only_read_an_idle_quarantine(defect, user):
     assert len(opened) == int(defect != "peer") and all(c.closed for c in opened)
     assert original == list(GPUDevice.objects.order_by("pk").values())
     assert queues == list(QueueLock.objects.values())
+
+
+@pytest.mark.parametrize(
+    "condition",
+    ["fresh", "no_queue", "busy", "stale", "future", "previous", "owner", "pause", "other_pg"],
+)
+def test_online_readiness_binds_the_current_boot_without_changing_live_rows(condition):
+    if connection.vendor != "postgresql":
+        pytest.skip("Requires real PostgreSQL read-only transactions.")
+    params = connection.get_connection_params()
+    keys = {key: params[key] for key in ("host", "port", "user", "password", "dbname")}
+    queries = []
+
+    class ReadOnlyCursor(psycopg.Cursor):
+        def execute(self, query, *args, **kwargs):
+            if "FROM public.core_gpudevice" in query:
+                queries.append(super().execute("SHOW transaction_read_only").fetchone())
+            return super().execute(query, *args, **kwargs)
+
+    def connect(name):
+        assert name == "app"
+        return psycopg.connect(**keys, cursor_factory=ReadOnlyCursor)
+
+    now = timezone.now()
+    started = (now - timedelta(seconds=5)).isoformat()
+    heartbeat = now + timedelta(
+        seconds={"stale": -90, "future": 60, "previous": -10}.get(condition, 0)
+    )
+    if condition == "stale":
+        started = (now - timedelta(minutes=3)).isoformat()
+    if condition != "no_queue":
+        paused = condition == "pause"
+        QueueLock.objects.update_or_create(
+            id=1,
+            defaults={
+                "pause_token": uuid.uuid4() if paused else None,
+                "paused_at": now if paused else None,
+            },
+        )
+    busy = condition == "busy"
+    gpu = GPUDevice.objects.create(
+        pk="GPU-" + str(uuid.uuid4()),
+        owner_token=uuid.uuid4(),
+        worker_id="other" if condition == "owner" else "original",
+        fingerprint="b" * 64,
+        environment={"revision": "original"},
+        state="reserved" if busy else "ready",
+        checked_at=heartbeat,
+        job_id=uuid.uuid4() if busy else None,
+        reservation_token=uuid.uuid4() if busy else None,
+    )
+    original = list(GPUDevice.objects.values()), list(QueueLock.objects.values())
+    checked = []
+    site = SimpleNamespace(
+        database=lambda: nullcontext((SimpleNamespace(connection=connect), "cluster", "pg")),
+        site=SimpleNamespace(name="app"),
+        services=SimpleNamespace(
+            saved={"gpu": gpu.id},
+            worker_config=json.dumps({"worker_id": "original"}),
+            verify_gpu_environment=lambda row: checked.append(row["environment"]),
+        ),
+    )
+    members = {
+        "postgres": {"Id": "foreign" if condition == "other_pg" else "pg"},
+        "gpu-worker": {"Id": "worker", "State": {"StartedAt": started}},
+    }
+    if condition in ("fresh", "no_queue"):
+        assert online_evidence(site, members) == (
+            "cluster",
+            ("worker", started, str(gpu.owner_token), gpu.fingerprint),
+        )
+        assert checked == [gpu.environment]
+    elif busy:
+        assert online_evidence(site, members) is None
+    else:
+        with pytest.raises(UpgradeError):
+            online_evidence(site, members)
+    assert queries == ([] if condition == "other_pg" else [{"transaction_read_only": "on"}])
+    assert original == (list(GPUDevice.objects.values()), list(QueueLock.objects.values()))
