@@ -337,12 +337,26 @@ Docker 重启时会在同一路径重新创建 socket。网页可能已经恢复
 
 建议在完整的项目目录里登记。若把维护工具单独复制到主机上，请按原路径保留 `scripts/prepare_compose.py` 中 `COMPATIBLE_FILES` 列出的文件。启用本地辅导时，缺少仓库根目录的 `compose.ai.yaml` 会导致登记时报 `Backup pin-source failed (FileNotFoundError)`。
 
+根据安装目录 `$SITE` 的位置选择下面一条命令。刚装好或从备份恢复的站点也可以立即登记。
+
+**本地盘**上的安装目录只需登记 Docker 来源。
+
 ```sh
 SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
 .venv/bin/python "$TOOL" pin-source --state "$SITE" --output "$SOURCE_RECORD"
 ```
 
-把返回的 `source_sha256` 另存到可信位置，设置为 `SOURCE_SHA256`。以后创建备份时同时提供原记录和这个摘要。
+**NFS** 上的安装目录还要登记挂载点和共享目录。Docker 和数据库卷仍放在本地盘上。先用 `findmnt -T "$SITE"` 对照主机挂载配置。下面假设将 `storage:/projects` 挂载到本机 `/projects`，请换成自己站点的值。
+
+```sh
+SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
+.venv/bin/python "$TOOL" pin-source --state "$SITE" --output "$SOURCE_RECORD" \
+  --nfs-mount /projects --nfs-source storage:/projects
+```
+
+这条命令会生成版本 2 的来源记录，保存共享路径、安装和初始化目录及各自锁文件的身份。只在登记时指定这两个 NFS 参数。已按旧方式登记的站点可以趁原 Docker 还在运行时生成新记录，成功验证一份新备份后再更新定时任务。
+
+两种登记方式都会返回 `source_sha256`。把它另存到可信位置，设置为 `SOURCE_SHA256`。以后创建备份时同时提供原记录和这个摘要。
 
 ```sh
 .venv/bin/python "$TOOL" create --state "$SITE" --directory "$BACKUPS" \
@@ -363,7 +377,15 @@ SOURCE_RECORD="$KEY_DIR/backup-source-$(date -u +%Y%m%dT%H%M%SZ).json"
 
 这适用于**安装配置在 NFS、Docker 和数据库卷在本地盘**的 Linux 站点。主机重启后，同一份 NFS 共享可能获得新的设备号。此时网页和 CPU 评测可以正常运行，备份却可能在核对当前版本时报告 `Invalid active Compose generation or installation binding`。
 
-先从主机挂载配置确认原服务器、导出路径和挂载点，用 `findmnt -T "$SITE"` 对照当前挂载。再找出两份重启前的记录及另存的 SHA-256。
+先从主机挂载配置确认原服务器、导出路径和挂载点，用 `findmnt -T "$SITE"` 对照当前挂载。根据**重启前**的登记方式选择下一步。
+
+| 原登记方式 | 现在怎样备份 |
+| --- | --- |
+| 登记时提供了 NFS 挂载点和共享目录，来源记录为版本 2 | 继续用[原加密备份命令](#backup-source)。只需原来源记录和摘要。挂载点、共享、目录和锁文件都要匹配。 |
+| 只登记了 Docker 来源，记录为版本 1，站点还做过升级或换卡 | 使用下方的两份记录复核原安装。 |
+| 只有版本 1 的来源记录，没有维护记录，或缺少其他可信记录 | 保留原安装及卷，先[验证已有的备份](#portable-recovery)，核对备份后的提交及账号变更。 |
+
+**版本 1 的补充检查**需要以下两份记录及另存的 SHA-256。
 
 - 上一节登记的 `SOURCE_RECORD` 和 `SOURCE_SHA256`。
 - 最近一次成功升级或换卡的维护目录中的 `release.json` 和它的摘要。这里用的是**维护记录**，发布包里的同名清单不能代替它。
@@ -384,7 +406,7 @@ RELEASE_RECORD="$PWD/var/upgrade-example/release.json"
 
 确认输出中的 `verified` 为 `true` 后，给定时任务配置同样的参数，再手动触发一次。命令会核对原目录和锁、当前版本、容器、卷及集群，并在断网副本上检查新备份。它不会修改原来的设备号。GPU 或升级仍报身份不符时，按[重建站点](#site-from-backup)准备恢复。
 
-尚未升级或换卡的站点没有这份维护记录。缺少原记录、可信摘要或挂载信息时，保留原卷，先[验证已有的备份](#portable-recovery)，核对备份后还有哪些新提交和账号变更。不要用故障发生后现算的摘要补登记。
+尚未升级或换卡的站点没有这份维护记录。不要用故障发生后现算的摘要补登记。完成新安装后，可按上面的[版本 2 登记方式](#backup-source)提前保存挂载信息。
 
 ### 设置用户级定时器
 

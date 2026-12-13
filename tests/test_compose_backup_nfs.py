@@ -28,6 +28,21 @@ def write(path, data):
     return sha256(path)
 
 
+def test_mount_paths_with_spaces_do_not_hide_a_nested_mount(tmp_path, monkeypatch):
+    mount = tmp_path / "shared projects"
+    state = mount / "private site"
+    state.mkdir(parents=True, mode=0o700)
+    device = state.stat().st_dev
+    number = f"{os.major(device)}:{os.minor(device)}"
+    path = str(mount).replace(" ", r"\040")
+    rows = [rf"62 11 {number} / {path} rw - nfs4 files:/shared\040projects rw"]
+    monkeypatch.setattr(Path, "read_text", lambda self: "\n".join(rows))
+    assert nfs.mount_identity(state, mount, "files:/shared projects") == ("62", device)
+    rows.append(rf"63 62 {number} / {path}/private\040site/bootstrap rw - tmpfs tmpfs rw")
+    with pytest.raises(BackupError, match="nested"):
+        nfs.mount_identity(state, mount, "files:/shared projects")
+
+
 @pytest.fixture
 def site(tmp_path, monkeypatch):
     tmp_path.chmod(0o700)
@@ -230,14 +245,19 @@ def test_original_records_and_single_mount_required_before_docker(site, change, 
         elif change == "installation":
             operation["installation"] = "0" * 64
         digest = write(path, operation)
-    monkeypatch.setattr(encrypted, "load_source", lambda *a, **k: pytest.fail("source opened"))
+    source_record = site.state.parent / "source.json"
+    source_digest = write(
+        source_record,
+        {"source": "a" * 64, "schema": 1, "system_identifier": site.operation["system_identifier"]},
+    )
+    monkeypatch.setattr(source, "LocalEngine", lambda path: pytest.fail("Docker opened"))
     with pytest.raises(ValueError):
         encrypted.capture(
             site.state,
             site.state.parent,
             10,
-            path,
-            "b" * 64,
+            source_record,
+            source_digest,
             nfs_options=(mount, export, path, digest),
         )
 
@@ -268,18 +288,111 @@ def test_source_is_mandatory_and_must_identify_the_original_cluster(site, monkey
         source.load_source(site.state, site.saved, site.generation, record, digest, nfs=nfs_site)
 
 
+def saved_nfs_record(site):
+    return {
+        "mount": str(site.options[0]),
+        "source": site.options[1],
+        "installation": site.operation["identity"],
+        "bootstrap": site.identity["inode"],
+        "lock": (site.bootstrap / "bootstrap.lock").stat().st_ino,
+        "current": site.operation["transition"]["target"],
+    }
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "server",
+        "export",
+        "mount",
+        "prepare_lock",
+        "bootstrap_lock",
+        "bootstrap_dir",
+        "state",
+        "unbound",
+        "maintenance",
+        "new_pointer",
+        "wrong_device",
+        "bad_digest",
+        "missing_nfs",
+        "mixed_records",
+        "unknown_schema",
+        "wrong_inode_type",
+    ],
+)
+def test_pinned_first_install_rejects_substitutions_before_docker(site, monkeypatch, change):
+    # The initial installation has no upgrade receipt or generation pointer.
+    record = saved_nfs_record(site)
+    pointer = site.state / "current-release.json"
+    if change != "new_pointer":
+        pointer.unlink()
+    record["current"] = None
+    registration = site.state.parent / "source.json"
+    data = {"schema": 2, "nfs": record, "system_identifier": "123456789", "source": "a" * 64}
+    options = ()
+    if change in ("server", "export"):
+        site.rows[1] = site.rows[1].replace(
+            "server:/export", "new:/export" if change == "server" else "server:/other"
+        )
+    elif change == "mount":
+        record["mount"] = str(site.state.parent.parent)
+    elif change in ("prepare_lock", "bootstrap_lock"):
+        lock = site.lock if change == "prepare_lock" else site.bootstrap / "bootstrap.lock"
+        lock.rename(lock.with_suffix(".old"))
+        lock.touch(mode=0o600)
+    elif change == "bootstrap_dir":
+        record["bootstrap"] += 1
+    elif change == "state":
+        record["installation"][2] += 1
+    elif change == "unbound":
+        write(site.bootstrap / "state.json", {"schema": 1, "bound": False})
+    elif change == "maintenance":
+        (site.state / "maintenance.json").touch()
+    elif change == "wrong_device":
+        record["installation"][1] = record["installation"][3] = 0
+    elif change == "missing_nfs":
+        del data["nfs"]
+    elif change == "mixed_records":
+        options = site.options
+    elif change == "unknown_schema":
+        data["schema"] = 3
+    elif change == "wrong_inode_type":
+        record["lock"] = True
+    digest = write(registration, data)
+    if change == "bad_digest":
+        digest = "0" * 64
+    monkeypatch.setattr(source, "LocalEngine", lambda path: pytest.fail("Docker opened"))
+    with pytest.raises(BackupError):
+        encrypted.capture(
+            site.state, site.state.parent, 10, registration, digest, nfs_options=options
+        )
+
+
 @pytest.mark.parametrize("remount", [False, True])
-def test_capture_rechecks_the_original_volume_and_mount_after_copy(site, monkeypatch, remount):
+@pytest.mark.parametrize("mode", ["legacy", "pinned", "initial"])
+def test_capture_rechecks_the_original_volume_and_mount_after_copy(
+    site, monkeypatch, remount, mode
+):
     root = site.state.parent
     registration = root / "source.json"
     cluster = site.operation["system_identifier"]
     fingerprint = "a" * 64
-    digest = write(registration, {"source": fingerprint, "system_identifier": cluster, "schema": 1})
+    data = {"source": fingerprint, "system_identifier": cluster, "schema": 1}
+    options = site.options
+    if mode != "legacy":
+        options = ()
+        data.update(schema=2, nfs=saved_nfs_record(site))
+        if mode == "initial":
+            (site.state / "current-release.json").unlink()
+            data["nfs"]["current"] = None
+    digest = write(registration, data)
     endpoint = ("database-id", "start", 8001)
     engine = SimpleNamespace(identity=(5, 20))
 
     def inspect(state, saved, generation, current_engine, mount):
         assert current_engine is engine
+        assert generation == (None if mode == "initial" else site.generation)
+        assert mount.original[1] != state.stat().st_dev
         assert mount.registered_site(state, saved, generation) == site.operation["identity"][:3]
         return source.Observation(fingerprint, {}, endpoint, None)
 
@@ -301,12 +414,16 @@ def test_capture_rechecks_the_original_volume_and_mount_after_copy(site, monkeyp
     arguments = (site.state, root, 30, registration, digest)
     if remount:
         with pytest.raises(BackupError):
-            encrypted.capture(*arguments, nfs_options=site.options)
+            encrypted.capture(*arguments, nfs_options=options)
         assert not (root / "snapshot.tar").exists()
         assert not (root / "recovery.json").exists()
     else:
-        _, identity, registered = encrypted.capture(*arguments, nfs_options=site.options)
+        _, identity, registered = encrypted.capture(*arguments, nfs_options=options)
         assert identity == ("original", (5, 20))
         registered.confirm(site.state, registration, digest)
         assert json.loads((root / "recovery.json").read_text())["system_identifier"] == cluster
         assert (root / "snapshot.tar").is_file()
+        (site.bootstrap / "bootstrap.lock").rename(site.state / "previous.lock")
+        (site.bootstrap / "bootstrap.lock").touch(mode=0o600)
+        with pytest.raises(BackupError):
+            registered.confirm(site.state, registration, digest)

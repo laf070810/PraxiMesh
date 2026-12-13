@@ -1,8 +1,10 @@
-"""Read an upgraded site's registered backup source after a verified NFS remount."""
+"""Read registered backup sources across verified NFS remounts."""
 
 import hashlib
 import json
 import os
+import re
+from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -12,6 +14,11 @@ from scripts.compose_backup_archive import BackupError, private_directory, requi
 from scripts.compose_generation import CURRENT, _generation_files
 from scripts.compose_upgrade_resources import locked_directory
 from scripts.prepare_compose import read_private
+
+
+def _mount_field(value):
+    # mountinfo quotes literal spaces, tabs, newlines and backslashes in path fields.
+    return re.sub(r"\\(040|011|012|134)", lambda m: chr(int(m[1], 8)), value)
 
 
 def mount_identity(state, mount, source):
@@ -31,13 +38,13 @@ def mount_identity(state, mount, source):
         left, right = row.split(" - ", 1)
         fields = left.split()
         kind, origin = right.split()[:2]
-        path = Path(fields[4])
+        path = Path(_mount_field(fields[4]))
         if mount in path.parents and (state.is_relative_to(path) or path.is_relative_to(state)):
             raise BackupError("Unexpected nested mount in the backup installation.")
         if (
             path == mount
             and kind in ("nfs", "nfs4")
-            and origin == source
+            and _mount_field(origin) == source
             and fields[2:4] == [number, "/"]
         ):
             matches.append(fields[0])
@@ -46,41 +53,30 @@ def mount_identity(state, mount, source):
     return matches[0], device
 
 
-class NfsBackup:
-    """Keep live mount checks separate from the signed-off pre-reboot identities."""
+class NfsSite(ABC):
+    """Compare the current mount with the installation recorded before a reboot."""
 
-    def __init__(self, state, mount, source, record, digest):
-        require_digest(digest)
-        private_directory(record.parent)
+    def __init__(self, state, mount, source, original):
         self.state = state
         self.mount, self.source = mount, source
-        self.record, self.digest = record, digest
+        self.original = original
         self.identity = mount_identity(state, mount, source)
         self.bootstrap = state / "bootstrap"
         self.lock = (self.bootstrap / "bootstrap.lock").lstat()
         private(self.lock)
-        self.operation = self._operation()
+        self.check_installation()
 
-    def _operation(self):
-        raw = read_private(self.record)
-        if hashlib.sha256(raw).hexdigest() != self.digest:
-            raise BackupError("The original release record differs from its trusted digest.")
-        operation = json.loads(raw)
-        transition = operation["transition"]
-        result = transition["result"]
-        original = operation["identity"]
+    def check_installation(self):
+        original = self.original
         _, device = self.identity
         private_directory(self.state)
         directory = self.state.lstat()
         lock = (self.state / "prepare.lock").lstat()
         private(lock)
         if (
-            operation["schema"] != 2
-            or operation["phase"] != "frozen"
-            or transition["decision"] != "target"
-            or result["phase"] != "active"
-            or result["operation"] != operation["id"]
+            type(original) is not list
             or len(original) != 5
+            or any(type(n) is not int or n < 0 for n in original[1:])
             or original[0] != str(self.state)
             or original[1] != original[3]
             or directory.st_dev != device
@@ -91,32 +87,35 @@ class NfsBackup:
             or os.path.lexists(self.state / "maintenance.json")
         ):
             raise BackupError("The active release, original installation or lock changed.")
-        return operation
 
-    def generation(self, state, saved):
-        if state != self.state or self._operation() != self.operation:
+    def read_generation(self, state, saved, expected):
+        self.check_installation()
+        if state != self.state:
             raise BackupError("The registered installation changed.")
+        self.check_bootstrap(configuration_digest(saved["bootstrap"]))
+        if expected is None:
+            if os.path.lexists(state / CURRENT):
+                raise BackupError("The registered site now selects another release.")
+            return None
         pointer = json.loads(read_private(state / CURRENT))
-        transition = self.operation["transition"]
-        if pointer != transition["target"]:
+        if pointer != expected:
             raise BackupError("The release record does not select the active generation.")
         data, directory = _generation_files(state, saved, pointer)
-        if (
-            directory.st_dev != self.identity[1]
-            or data["directory_identity"] != [self.operation["identity"][1], directory.st_ino]
-            or data["installation_sha256"] != self.operation["installation"]
-            or data["source_operation"] != self.operation["id"]
-            or data["project"] != transition["result"]["project"]
-            or data["release_sha256"] != transition["sha256"]
-        ):
+        if directory.st_dev != self.identity[1] or data["directory_identity"] != [
+            self.original[1],
+            directory.st_ino,
+        ]:
             raise BackupError("The original generation directory or release changed.")
-        self.check_bootstrap(configuration_digest(saved["bootstrap"]))
         return data
+
+    @abstractmethod
+    def generation(self, state, saved):
+        """Return only the release selected by the trusted record."""
 
     def registered_site(self, state, saved, generation):
         if self.generation(state, saved) != generation:
             raise BackupError("The active release changed during backup.")
-        return self.operation["identity"][:3]
+        return self.original[:3]
 
     def check_bootstrap(self, digest):
         private_directory(self.bootstrap)
@@ -134,7 +133,7 @@ class NfsBackup:
             != {
                 "schema": 1,
                 "configuration": digest,
-                "device": self.operation["identity"][1],
+                "device": self.original[1],
                 "inode": directory.st_ino,
             }
             or type(bound.get("schema")) is not int
@@ -142,6 +141,95 @@ class NfsBackup:
             or bound != {"schema": 1, "bound": True}
         ):
             raise BackupError("The original bound initialization directory or lock changed.")
+
+
+class NfsBackup(NfsSite):
+    """A version 1 source needs a separately trusted completed release record."""
+
+    def __init__(self, state, mount, source, record, digest):
+        require_digest(digest)
+        private_directory(record.parent)
+        self.record, self.digest = record, digest
+        self.operation = self._operation()
+        super().__init__(state, mount, source, self.operation["identity"])
+
+    def _operation(self):
+        raw = read_private(self.record)
+        if hashlib.sha256(raw).hexdigest() != self.digest:
+            raise BackupError("The original release record differs from its trusted digest.")
+        operation = json.loads(raw)
+        transition = operation["transition"]
+        result = transition["result"]
+        if (
+            operation["schema"] != 2
+            or operation["phase"] != "frozen"
+            or transition["decision"] != "target"
+            or result["phase"] != "active"
+            or result["operation"] != operation["id"]
+            or not transition["target"]
+        ):
+            raise BackupError("A completed release is required for this backup source.")
+        return operation
+
+    def generation(self, state, saved):
+        if self._operation() != self.operation:
+            raise BackupError("The registered installation changed.")
+        transition = self.operation["transition"]
+        data = self.read_generation(state, saved, transition["target"])
+        if (
+            data["installation_sha256"] != self.operation["installation"]
+            or data["source_operation"] != self.operation["id"]
+            or data["project"] != transition["result"]["project"]
+            or data["release_sha256"] != transition["sha256"]
+        ):
+            raise BackupError("The original generation directory or release changed.")
+        return data
+
+
+class PinnedNfsSite(NfsSite):
+    """A version 2 source pins the export and both locks at registration."""
+
+    @classmethod
+    def register(cls, state, locked, mount, source):
+        identity = mount_identity(state, mount, source)
+        bootstrap = state / "bootstrap"
+        pointer = state / CURRENT
+        record = {
+            "mount": str(mount),
+            "source": source,
+            "installation": locked(),
+            "bootstrap": bootstrap.lstat().st_ino,
+            "lock": (bootstrap / "bootstrap.lock").lstat().st_ino,
+            "current": json.loads(read_private(pointer)) if os.path.lexists(pointer) else None,
+        }
+        site = cls(state, record)
+        if site.identity != identity or site.original[1] != identity[1]:
+            raise BackupError("The NFS mount changed during registration.")
+        return site
+
+    def __init__(self, state, record):
+        if (
+            type(record) is not dict
+            or set(record) != {"mount", "source", "installation", "bootstrap", "lock", "current"}
+            or type(record["mount"]) is not str
+            or type(record["source"]) is not str
+            or any(type(record[k]) is not int or record[k] < 0 for k in ("bootstrap", "lock"))
+            or (record["current"] is not None and type(record["current"]) is not dict)
+        ):
+            raise BackupError("Invalid NFS backup registration.")
+        self.record = record
+        super().__init__(state, Path(record["mount"]), record["source"], record["installation"])
+
+    def check_bootstrap(self, digest):
+        super().check_bootstrap(digest)
+        if (
+            self.bootstrap.lstat().st_ino != self.record["bootstrap"]
+            or self.lock.st_ino != self.record["lock"]
+        ):
+            raise BackupError("The registered initialization directory or lock changed.")
+
+    def generation(self, state, saved):
+        return self.read_generation(state, saved, self.record["current"])
 
 
 class BoundBackupState:
@@ -166,5 +254,6 @@ class BoundBackupState:
         if self.guard is None:
             raise BackupError("The original bootstrap lock is required.")
         self.guard()
+        self.nfs.check_installation()
         self.nfs.check_bootstrap(self.digest)
         return True

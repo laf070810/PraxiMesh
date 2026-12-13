@@ -110,15 +110,16 @@ def capture(state, work, timeout, source_record=None, source_sha256=None, *, nfs
                     "and both trusted digests."
                 )
             nfs = NfsBackup(state, *nfs_options)
-        selected = nfs.generation if nfs else current_generation
-        generation = selected(state, saved)
-        release = (generation or saved)["release_sha256"]
-        project = generation["project"] if generation else "px-" + saved["bootstrap"]["instance"]
         source = None
         if source_record is not None or source_sha256 is not None:
             if not source_record or not source_sha256:
                 raise BackupError("Provide both the backup source record and its trusted SHA-256.")
-            source = load_source(state, saved, generation, source_record, source_sha256, nfs=nfs)
+            source = load_source(state, saved, None, source_record, source_sha256, nfs=nfs)
+            nfs = source.nfs
+        selected = nfs.generation if nfs else current_generation
+        generation = selected(state, saved)
+        release = (generation or saved)["release_sha256"]
+        project = generation["project"] if generation else "px-" + saved["bootstrap"]["instance"]
         result = backup(
             state, work / CLUSTER, timeout, recovery_record=work / RECORD, source=source
         )
@@ -313,9 +314,10 @@ def main(argv=None):
         "--source-record", type=Path, help="Verify a previously registered backup source"
     )
     save.add_argument("--source-sha256", help="Trusted SHA-256 from pin-source")
-    nfs = save.add_argument_group("Upgraded site with installation records on NFS")
-    nfs.add_argument("--nfs-mount", type=Path, help="Original absolute NFS mount point")
-    nfs.add_argument("--nfs-source", help="Original server and export, e.g. host:/projects")
+    nfs = save.add_argument_group("Upgraded NFS site with a version 1 backup source")
+    for command in (pin, nfs):
+        command.add_argument("--nfs-mount", type=Path, help="Original absolute NFS mount point")
+        command.add_argument("--nfs-source", help="Original server and export, e.g. host:/projects")
     nfs.add_argument("--release-record", type=Path, help="Completed upgrade release.json")
     nfs.add_argument("--release-record-sha256", help="Trusted SHA-256 of the release record")
     restore.add_argument("--archive", type=Path, required=True)
@@ -331,7 +333,9 @@ def main(argv=None):
         if args.action == "generate-key":
             result = generate_key(args.key_file)
         elif args.action == "pin-source":
-            result = pin_source(args.state, args.output)
+            result = pin_source(
+                args.state, args.output, nfs_mount=args.nfs_mount, nfs_source=args.nfs_source
+            )
         elif args.action == "create":
             result = create(args, now)
         elif args.action == "verify":

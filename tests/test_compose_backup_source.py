@@ -8,6 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
+from core.compose_bootstrap import configuration_digest
+from core.compose_bootstrap_state import InstallationState, initialize
+from scripts import compose_backup_nfs as nfs
 from scripts import compose_backup_source as source
 from scripts import compose_postgres_backup as physical
 from scripts.compose_postgres_backup import BackupError
@@ -166,6 +169,86 @@ def test_restart_accepts_only_previously_registered_source(installed):
     assert granted.web_id == s.web["Id"] and granted.cluster == "123456789"
     assert not s.db_calls
     assert s.saved["socket_identity"] == [5, 19]
+
+
+@pytest.fixture
+def nfs_installation(installed, monkeypatch):
+    s = installed
+    s.mount = s.state.parent
+    s.export = "files:/projects"
+    s.mount_id = 100
+    bootstrap = s.state / "bootstrap"
+    digest = configuration_digest(s.saved["bootstrap"])
+    initialize(bootstrap, digest)
+    with InstallationState(bootstrap, digest).locked() as binding:
+        binding.bind()
+
+    def mounted(state, mount, export):
+        if mount != s.mount or export != s.export or state != s.state:
+            raise BackupError("Wrong export")
+        return s.mount_id, state.stat().st_dev
+
+    monkeypatch.setattr(nfs, "mount_identity", mounted)
+    return s
+
+
+@pytest.mark.parametrize("ai", [False, True])
+def test_register_nfs_without_an_upgrade_then_restart(nfs_installation, ai):
+    s = nfs_installation
+    s.saved["ai"] = ai
+    options = {"nfs_mount": s.mount, "nfs_source": s.export}
+    registered = source.pin_source(s.state, s.record, **options)
+    digest = registered["source_sha256"]
+    assert sha256(s.record) == digest
+    assert s.record.stat().st_mode & 0o777 == 0o600
+    assert not any(v in s.record.read_text() for v in ("do-not-print", "never-include-this"))
+    data = json.loads(s.record.read_bytes())
+    assert data["schema"] == 2 and data["nfs"]["current"] is None
+    assert data["nfs"]["lock"] == (s.state / "bootstrap/bootstrap.lock").stat().st_ino
+    assert data["nfs"]["installation"][-1] == (s.state / "prepare.lock").stat().st_ino
+    s.db_calls.clear()
+    s.mount_id += 1
+    s.engine.identity = (5, 20)
+    s.peer.update(start_ticks=2, socket=[5, 20])
+    s.web["State"]["StartedAt"] = s.pg["State"]["StartedAt"] = "second"
+    bound = source.load_source(s.state, s.saved, None, s.record, digest)
+    bound.confirm(s.state, s.record, digest)
+    with pytest.raises(BackupError, match="original Docker"):
+        source.pin_source(s.state, s.mount / "new.json", **options)
+    s.pg["Id"] = "f" * 64
+    with pytest.raises(BackupError, match="registered source"):
+        source.load_source(s.state, s.saved, None, s.record, digest)
+    s.mount_id += 1
+    with pytest.raises(BackupError):
+        bound.check(s.state, s.saved, None)
+    assert not s.db_calls
+
+
+@pytest.mark.parametrize("change", ["mount", "export", "partial", "lock", "remount"])
+def test_bad_nfs_registration_never_publishes(nfs_installation, change, monkeypatch):
+    s = nfs_installation
+    options = {"nfs_mount": s.mount, "nfs_source": s.export}
+    if change == "mount":
+        options["nfs_mount"] = s.mount.parent
+    elif change == "export":
+        options["nfs_source"] = "files:/unknown"
+    elif change == "partial":
+        del options["nfs_source"]
+    else:
+
+        def changed_cluster(site):
+            if change == "remount":
+                s.mount_id += 1
+            else:
+                lock = s.state / "bootstrap/bootstrap.lock"
+                lock.rename(lock.with_suffix(".previous"))
+                lock.touch(mode=0o600)
+            return "123456789"
+
+        monkeypatch.setattr(source, "cluster_identity", changed_cluster)
+    with pytest.raises(BackupError):
+        source.pin_source(s.state, s.record, **options)
+    assert not s.record.exists()
 
 
 def test_source_record_must_still_match_when_publishing(installed):

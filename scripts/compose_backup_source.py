@@ -10,7 +10,7 @@ from pathlib import Path
 from core.compose_bootstrap import Bootstrap
 from judge.container_service import HEX_ID, LocalEngine
 from scripts.compose_backup_archive import private_directory, require_digest
-from scripts.compose_backup_nfs import NfsBackup
+from scripts.compose_backup_nfs import NfsBackup, NfsSite, PinnedNfsSite
 from scripts.compose_generation import current_generation
 from scripts.compose_postgres_backup import (
     BackupError,
@@ -24,6 +24,11 @@ from scripts.deploy_database import write_private_backup
 from scripts.deploy_gpu_oom import observe_daemon
 from scripts.prepare_compose import read_private
 from scripts.release import sha256
+
+SOURCE_FIELDS = {
+    1: {"schema", "source", "system_identifier"},
+    2: {"schema", "source", "system_identifier", "nfs"},
+}
 
 
 def _digest(data):
@@ -140,7 +145,7 @@ class BackupSource:
     engine: LocalEngine
     observation: Observation
     cluster: str
-    nfs: NfsBackup | None = None
+    nfs: NfsSite | None = None
 
     def check(self, state, saved, generation):
         if _observe(state, saved, generation, self.engine, self.nfs) != self.observation:
@@ -160,14 +165,20 @@ class BackupSource:
         return self.observation.web[0]
 
 
-def pin_source(state, output):
+def pin_source(state, output, *, nfs_mount=None, nfs_source=None):
     """Issue an operator-held record only through the original installation socket."""
+    if (nfs_mount is None) != (nfs_source is None):
+        raise BackupError("Provide both the NFS mount point and the server export.")
     private_directory(output.parent)
     if output.is_relative_to(state) or os.path.lexists(output):
         raise BackupError("Use a new source record outside the installation.")
     with locked_directory(state, lock_name="prepare.lock") as locked:
         saved, original, _ = prepared_installation(state)
         generation = current_generation(state, saved)
+        nfs = None
+        if nfs_mount is not None:
+            nfs = PinnedNfsSite.register(state, locked, nfs_mount, nfs_source)
+            nfs.registered_site(state, saved, generation)
         engine = LocalEngine(saved["socket"])
         if list(engine.identity) != saved["socket_identity"]:
             raise BackupError("Register the backup source before the original Docker restart.")
@@ -188,14 +199,17 @@ def pin_source(state, output):
             or current_generation(state, saved) != generation
         ):
             raise BackupError("The installation changed during registration.")
-        BackupSource(engine, observation, cluster).check(state, saved, generation)
+        BackupSource(engine, observation, cluster, nfs).check(state, saved, generation)
         data = {"schema": 1, "source": observation.fingerprint, "system_identifier": cluster}
+        if nfs:
+            data.update(schema=2, nfs=nfs.record)
         raw = (json.dumps(data, sort_keys=True) + "\n").encode()
         write_private_backup(output, lambda stream: stream.write(raw))
         return {"source_sha256": hashlib.sha256(raw).hexdigest()}
 
 
 def load_source(state, saved, generation, path, expected, *, nfs=None):
+    """Resolve the registered generation before connecting to the database."""
     require_digest(expected)
     private_directory(path.parent)
     raw = read_private(path)
@@ -204,19 +218,28 @@ def load_source(state, saved, generation, path, expected, *, nfs=None):
     data = json.loads(raw)
     if (
         type(data) is not dict
-        or set(data) != {"schema", "source", "system_identifier"}
-        or type(data["schema"]) is not int
-        or data["schema"] != 1
+        or type(data.get("schema")) is not int
+        or set(data) != SOURCE_FIELDS.get(data["schema"])
         or not isinstance(data["source"], str)
         or not HEX_ID.fullmatch(data["source"])
         or not isinstance(data["system_identifier"], str)
         or not re.fullmatch(r"[1-9][0-9]{0,19}", data["system_identifier"])
     ):
         raise BackupError("Invalid backup source record.")
-    if nfs and nfs.operation["system_identifier"] != data["system_identifier"]:
+    if data["schema"] == 2:
+        if nfs is not None:
+            raise BackupError("Do not combine a pinned NFS source with a release record.")
+        nfs = PinnedNfsSite(state, data["nfs"])
+    elif nfs and (
+        not isinstance(nfs, NfsBackup)
+        or nfs.operation["system_identifier"] != data["system_identifier"]
+    ):
         raise BackupError("The registered cluster differs from the release record.")
+    current = (nfs.generation if nfs else current_generation)(state, saved)
+    if generation is not None and generation != current:
+        raise BackupError("The selected generation changed before backup.")
     engine = LocalEngine(saved["socket"])
-    observation = _observe(state, saved, generation, engine, nfs)
+    observation = _observe(state, saved, current, engine, nfs)
     if observation.fingerprint != data["source"]:
         raise BackupError(
             "The current Docker storage, site or containers differ from the registered source."

@@ -6,6 +6,7 @@
 
 ### Added
 
+- 初次安装或从备份恢复的 PostgreSQL Compose 站点可以提前[登记 NFS 上的配置目录](docs/deployment/compose-postgres.md#backup-source)。主机重启后，定时任务能核对重新挂载的共享并继续备份，无需先升级或换卡。
 - 登录后可以从领域、知识点或个人学习统计打开[我的练习记录](docs/editor.md#subject-records)，按当前版本的进度筛题，查看最近一次通过和未通过的提交。
 - PostgreSQL Compose 支持[每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups)。维护者可以检查最新备份是否过期、[按站点时区查找缺失日期和损坏文件](docs/deployment/compose-postgres.md#backup-history)，或在另一套 Docker 引擎上解密并启动数据库副本。提前[登记备份来源](docs/deployment/compose-postgres.md#backup-source)后，原站点重启 Docker 也能继续备份。已有站点需自行启用定时器。
 - Learn 和 Practice 提供中英文知识导航、教程、学习路径和题库筛选。练习、项目、挑战和课程可以从题面打开[前置知识](docs/editor.md#prerequisites)。
