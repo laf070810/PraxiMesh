@@ -335,7 +335,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 ### 提交、版本与变更日志
 
 1. 新提交遵循 [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)。标题写成 `type(scope): description`，范围可省略。新功能用 `feat`，修复用 `fix`，纯文档改动用 `docs`。不兼容变更在冒号前加 `!` 或在页脚写 `BREAKING CHANGE: ...`，说明影响与迁移办法。
-2. 项目版本遵循 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)（SemVer）。根据公开接口的兼容性选择 `MAJOR.MINOR.PATCH`。发布时核对 `pyproject.toml`、`uv.lock`、变更日志与 Git 标签。开发期的 `0.x` 规则和接口范围见[贡献指南](CONTRIBUTING.md#versioning)。保留已发布版本、标签和制品。
+2. 项目版本遵循 [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)（SemVer）。按公开接口的兼容性选择 `MAJOR.MINOR.PATCH`。发布时核对 `pyproject.toml`、`uv.lock`、变更日志与 Git 标签。开发期的 `0.x` 规则和预发布版本对照见[贡献指南](CONTRIBUTING.md#versioning)。例如，标签 `v1.0.0-rc.1` 对应 Python 项目版本 `1.0.0rc1`。保留已发布版本、标签和制品。
 3. 按 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) 维护 [CHANGELOG.md](CHANGELOG.md)。随功能改动把对使用者有影响的变化写到 `Unreleased`，按 `Added`、`Changed`、`Deprecated`、`Removed`、`Fixed`、`Security` 分类，只写有内容的类别。发布时将对应条目移到 `## [X.Y.Z] - YYYY-MM-DD`，最新版本在前，补上版本链接。构建摘要、测试详情和操作日志留在验收文档。
 
 ### 提交前检查

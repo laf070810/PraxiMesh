@@ -39,7 +39,14 @@ PraxiMesh 使用 [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html)。判断兼
 | 增加兼容功能，或宣布弃用某个接口 | 增加 MINOR，PATCH 归零 | 增加 MINOR，PATCH 归零 |
 | 现有调用者必须改动 | 增加 MAJOR，MINOR 和 PATCH 归零 | 增加 MINOR，PATCH 归零，并说明迁移方法 |
 
-版本号由整次发布中影响最大的改动决定。公开接口稳定后使用 `1.0.0`。预发布版本可以写成 `1.0.0-rc.1`。日常提交保留当前项目版本。
+版本号由整次发布中影响最大的改动决定。公开接口稳定后使用 `1.0.0`。日常提交保留当前项目版本。
+
+预发布时，Git 和变更日志沿用 SemVer 的写法。Python 工具按[打包规范](https://packaging.python.org/en/latest/specifications/version-specifiers/#pre-release-separators)去掉预发布标记两侧的分隔符。下面两行分别以候选版和正式版为例。
+
+| 发布阶段 | Git 标签 | 变更日志中的版本号 | `pyproject.toml` 和 `uv.lock` 中的项目版本 |
+| --- | --- | --- | --- |
+| 第一个候选版 | `v1.0.0-rc.1` | `1.0.0-rc.1` | `1.0.0rc1` |
+| 正式版 | `v1.0.0` | `1.0.0` | `1.0.0` |
 
 ### 维护变更日志
 
@@ -56,6 +63,7 @@ PraxiMesh 使用 [SemVer 2.0.0](https://semver.org/spec/v2.0.0.html)。判断兼
 
 ### 准备一次发布
 
-1. 核对上个版本以来的改动，选定版本号，更新 `pyproject.toml` 和 `uv.lock` 中的项目版本。根据[开发指南](AGENTS.md#环境与验证)重新检查依赖、评测策略和发布包。
-2. 把即将发布的条目移入形如 `## [1.2.3] - YYYY-MM-DD` 的小节，填入实际发布日期。最新版本排在最前，保留 `Unreleased` 供后续改动使用。
-3. 正式发布时让 Git 标签 `vX.Y.Z` 指向对应提交。为首版链接标签，后续版本链接两次发布间的差异，`Unreleased` 链接最近标签到 `main` 的差异。已发布的版本保持不变，后续修正使用新版本号。
+1. 核对上个版本以来的改动，选定版本号。在独立开发环境用 [`uv version`](https://docs.astral.sh/uv/guides/package/) 更新版本。例如，准备上表的候选版时运行 `uv version 1.0.0-rc.1 --no-sync`。这会更新 `pyproject.toml` 和 `uv.lock`，保留虚拟环境。
+2. 用 `uv lock --check` 检查一致性，再查看这两个文件的差异。锁文件参与评测策略摘要，按[开发指南](AGENTS.md#环境与验证)复查两份 Docker 依赖导出、评测自检和发布包。
+3. 把即将发布的条目移入形如 `## [1.2.3] - YYYY-MM-DD` 的小节，填入实际发布日期。最新版本排在最前，保留 `Unreleased` 供后续改动使用。
+4. 发布时让 Git 标签指向对应提交。为首版链接标签，后续版本链接两次发布间的差异，`Unreleased` 链接最近标签到 `main` 的差异。已发布的版本保持不变，后续修正使用新版本号。
