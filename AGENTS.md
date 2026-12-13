@@ -49,7 +49,7 @@
 
 ### 翻译、搜索与知识导航
 
-- 手机导航的「更多」由 `static/app.js` 控制。关闭 JavaScript 时保留全部链接。用 `scripts/browser_acceptance.py --interface` 检查中英文的游客和登录状态，以及切换宽度、键盘展开和 Escape 收起后的焦点。
+- 手机导航的「更多」用原生 `details` 展开。语言脚本还没到时就应能操作，关闭 JavaScript 时保留全部链接。`static/app.js` 处理 Escape 和窗口宽度变化时的焦点。用 `scripts/browser_acceptance.py --interface` 核对中英文、游客与登录状态，比较脚本载入前后页头的高度。
 
 - 界面字符串使用 Django 翻译，维护 `.po` 和编译后的 `.mo`。内容译文绑定准确的源版本。缺少译文明确回退，不能借用另一版本文本。
 - 官方目录的新增译文按原始片段分包，保留已发布的翻译修订。验证默认完整目录和显式选择的旧内容包。已有安装补译文使用[独立翻译导入](docs/deployment/README.md#catalog-translations)，检查源摘要、历史成绩、错误回滚与重复导入。

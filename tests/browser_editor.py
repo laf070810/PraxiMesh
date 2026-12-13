@@ -34,25 +34,54 @@ def check_exported_draft(page, base, source):
         tab.close()
 
 
+def navigation_before_scripts(page, base):
+    # Block the first deferred script so a fast response can't hide a layout shift.
+    pending = []
+    page.route("**/jsi18n/", lambda route: pending.append(route))
+    try:
+        page.goto(base + "/learning/progress/functions/?state=new", wait_until="commit")
+        page.wait_for_function("document.readyState === 'interactive'")
+        assert len(pending) == 1
+        header = page.locator(".site-header")
+        toggle = header.locator(".nav-toggle")
+        extra = header.locator("#more-links")
+        expect(toggle).to_be_visible()
+        expect(extra).to_be_hidden()
+        before = header.bounding_box()["height"]
+        toggle.focus()
+        page.keyboard.press("Enter")
+        expect(extra).to_be_visible()
+        page.keyboard.press("Space")
+        expect(extra).to_be_hidden()
+    finally:
+        for route in pending:
+            route.continue_()
+        page.unroute("**/jsi18n/")
+    page.wait_for_load_state()
+    assert abs(header.bounding_box()["height"] - before) < 1
+
+
 def mobile_navigation(page, base, artifacts, *, signed_in):
     status = "member" if signed_in else "guest"
     for language, width in [("en", 320), ("zh-hans", 390)]:
         page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
         page.set_viewport_size({"width": width, "height": 840})
+        if signed_in and width == 320:
+            navigation_before_scripts(page, base)
         page.goto(base + ("/learning/progress/functions/" if signed_in else "/"))
         header = page.locator(".site-header")
         toggle = header.locator(".nav-toggle")
         extra = header.locator("#more-links")
         first = extra.get_by_role("link").first
         expect(toggle).to_be_visible()
-        expect(toggle).to_have_attribute("aria-expanded", "false")
+        expect(header.locator(".nav-disclosure")).to_have_js_property("open", False)
         expect(extra).to_be_hidden()
         for path in ("/learn/", "/practice/", "/me/" if signed_in else "/accounts/login/"):
             expect(header.locator(f'a[href="{path}"]')).to_be_visible()
         expect(page.locator("#language-select")).to_be_visible()
         metrics = header.evaluate(
             """header => {
-                const controls = header.querySelectorAll('nav > a, nav > button');
+                const controls = header.querySelectorAll('nav > a, .nav-toggle');
                 return {height: header.offsetHeight, rows: [...controls].map(
                     e => Math.round(e.getBoundingClientRect().top + e.offsetHeight / 2)
                 )};
@@ -65,7 +94,7 @@ def mobile_navigation(page, base, artifacts, *, signed_in):
         page.screenshot(path=str(artifacts / f"nav-{status}-{width}.png"))
         toggle.focus()
         page.keyboard.press("Enter")
-        expect(toggle).to_have_attribute("aria-expanded", "true")
+        expect(header.locator(".nav-disclosure")).to_have_js_property("open", True)
         page.keyboard.press("Tab")
         expect(first).to_be_focused()
         expect(

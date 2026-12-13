@@ -21,7 +21,9 @@
     {% else %}
       <a href="{% url 'login' %}">{% translate "登录" %}</a>
     {% endif %}
-    <button type="button" class="nav-toggle" aria-controls="more-links" aria-expanded="true" hidden>{% translate "更多" %}</button>
+    <details class="nav-disclosure">
+      <summary class="nav-toggle" aria-controls="more-links">{% translate "更多" %}</summary>
+    </details>
     <div id="more-links">
       <a href="{% url 'community:index' %}">{% translate "社区" %}</a>
       <a href="{% url 'projects:index' %}">{% translate "工程项目" %}</a>
