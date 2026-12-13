@@ -45,7 +45,7 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。独立临时站点也实际执行过部署 job 的 `status`、`apply`、`recover`，升级并核对了旧站数据。[托管 CI](acceptance-hosted-ci.md) · [本地部署 job](acceptance-f-current.md#runner-upgrade) | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | 本机已验证独立数据库、回环 HTTPS、评测节点、升级、备份恢复及容量样本。常驻主机重启后网页和 CPU 自动恢复。GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。新卷的每日备份已按时触发并在独立引擎恢复。 | 继续核对注销后服务、实际容量、域名证书续期及日志和备份的长期保留。 |
+| 长期目标站点（§8.2、AC-07） | 本机已验证独立数据库、回环 HTTPS、评测节点、升级、备份恢复及容量样本。常驻主机重启后网页和 CPU 自动恢复。GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。新卷的每日备份已按时触发。改用[含 NFS 挂载信息的来源记录](acceptance-compose-postgres.md#nfs-source)后，试备份和手动触发的服务备份均在独立引擎恢复。 | 继续核对注销后服务、实际容量、域名证书续期及日志和备份的长期保留。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点

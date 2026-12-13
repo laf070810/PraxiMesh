@@ -17,6 +17,8 @@
 
 在同一提交的干净源码副本上，限制为两个 CPU 核，连续三次指定独立的外部目录运行 `--gpu-results`，全部通过。原任务的具体失败原因仍未确定。[浏览器诊断](deployment/ci.md)会在后续失败时标出可核对的源码位置，另行报告缺失或重复的结果文件。
 
+增加诊断的提交 `28180c9` 通过了[五项应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49155680358)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49155680336)，其中浏览器任务也已通过。
+
 ## 主机重启后的备份
 
 12 月 14 日核对了 `dea3dc6` 的两条工作流。[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49128191339)的五个任务全部通过。[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49128191415)也通过了隔离评测、HTTPS、发布包导入、迁移失败与中断恢复、依赖审计和制品上传。主机上的 NFS 重新挂载、加密备份和独立恢复另见[常驻站点实测](acceptance-compose-postgres.md#host-reboot)。
