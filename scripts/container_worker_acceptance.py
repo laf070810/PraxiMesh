@@ -27,10 +27,102 @@ from judge.container_worker_image import worker_digest  # noqa: E402
 from judge.driver_artifacts import library_names  # noqa: E402
 from judge.gpu_device_lock import DeviceLock  # noqa: E402
 from scripts.build_container_worker import build_worker  # noqa: E402
+from scripts.compose_site_services import command  # noqa: E402
 from scripts.configure_container_worker import create_json  # noqa: E402
 from scripts.deploy_database import worker_privileges  # noqa: E402
 from scripts.deploy_web import available_loopback_port  # noqa: E402
 from scripts.production_acceptance import POSTGRES  # noqa: E402
+
+OWNER_LABEL = "io.praximesh.worker.acceptance"
+
+
+def create_postgres(engine, token, pg_env):
+    # Preparing a cold database volume can take longer than a worker control
+    # command. Only the fixed, disposable PostgreSQL fixture gets this budget.
+    args = [
+        "container",
+        "create",
+        "--pull=never",
+        "--name",
+        token + "-postgres",
+        "--label",
+        f"{OWNER_LABEL}={token}",
+        "--network",
+        token + "-admin",
+        "--memory=512m",
+        "--pids-limit=128",
+        "--env-file",
+        str(pg_env),
+        "--mount",
+        f"type=volume,src={token}-data,dst=/var/lib/postgresql/data",
+        "--publish",
+        f"127.0.0.1:{available_loopback_port()}:5432",
+        POSTGRES,
+    ]
+    identifier = command(engine, args, timeout=60).decode().strip()
+    if not HEX_ID.fullmatch(identifier):
+        raise ValueError("Missing PostgreSQL test container ID")
+    return identifier
+
+
+def owned_ids(engine, token):
+    listing = engine.run(
+        "container", "ls", "-aq", "--no-trunc", "--filter", f"label={OWNER_LABEL}={token}"
+    )
+    return listing.stdout.decode().split()
+
+
+def late_postgres(engine, token):
+    """Recover a lost create response for cleanup only. Never start or recreate it."""
+    deadline = time.monotonic() + 30
+    while not (found := owned_ids(engine, token)):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("PostgreSQL creation is unconfirmed. Preserve the test resources.")
+        time.sleep(min(0.5, remaining))
+    if len(found) != 1 or not HEX_ID.fullmatch(found[0]):
+        raise ValueError("Ambiguous PostgreSQL test container identity")
+    identifier = found[0]
+    info = json.loads(engine.run("container", "inspect", identifier).stdout)[0]
+    if (
+        info["Id"] != identifier
+        or info["Name"] != "/" + token + "-postgres"
+        or info["Config"]["Labels"].get(OWNER_LABEL) != token
+        or info["Config"]["Image"] != POSTGRES
+        or info["State"]["Status"] != "created"
+        or info["State"]["Running"]
+        or info["HostConfig"]["NetworkMode"] != token + "-admin"
+        or [(m["Type"], m.get("Name"), m["Destination"]) for m in info["Mounts"]]
+        != [("volume", token + "-data", "/var/lib/postgresql/data")]
+    ):
+        raise ValueError("Unexpected PostgreSQL test container. Preserve the original resources.")
+    return identifier
+
+
+def remove_test_containers(engine, token, containers, *, pending_postgres):
+    if pending_postgres:
+        # No start was requested. A plain rm also fails if it starts after inspection.
+        identifier = late_postgres(engine, token)
+        engine.run("container", "rm", identifier)
+        return [identifier]
+    # A Compose run can fail after Docker has created the check container.
+    owned = owned_ids(engine, token)
+    removed = []
+    for identifier in reversed(list(dict.fromkeys([*containers, *owned]))):
+        if not HEX_ID.fullmatch(identifier):
+            raise ValueError("Incomplete test container ID")
+        value = json.loads(engine.run("container", "inspect", identifier).stdout)[0]
+        if (
+            value["Id"] != identifier
+            or value["Config"]["Labels"].get(OWNER_LABEL) != token
+            or not value["Name"].startswith("/" + token + "-")
+        ):
+            raise ValueError("Test container ownership changed")
+        if value["State"]["Running"]:
+            engine.run("container", "stop", "--time", "1", identifier)
+        engine.run("container", "rm", identifier)
+        removed.append(identifier)
+    return removed
 
 
 def main():
@@ -62,8 +154,9 @@ def main():
     temporary = Path(tempfile.mkdtemp(prefix=token + "-"))
     network, volume, tag = token + "-net", token + "-data", token + "-image"
     admin_network = token + "-admin"
-    label = "io.praximesh.worker.acceptance=" + token
+    label = f"{OWNER_LABEL}={token}"
     created_network = created_admin_network = created_volume = False
+    pending_postgres = False
     containers = []
     report = {
         "passed": False,
@@ -155,32 +248,10 @@ def main():
         pg_env = temporary / "postgres.env"
         pg_env.write_text("POSTGRES_DB=praximesh\nPOSTGRES_PASSWORD=" + password + "\n")
         pg_env.chmod(0o600)
-        pg = (
-            engine.run(
-                "container",
-                "create",
-                "--pull=never",
-                "--name",
-                token + "-postgres",
-                "--label",
-                label,
-                "--network",
-                admin_network,
-                "--memory=512m",
-                "--pids-limit=128",
-                "--env-file",
-                str(pg_env),
-                "--mount",
-                f"type=volume,src={volume},dst=/var/lib/postgresql/data",
-                "--publish",
-                f"127.0.0.1:{available_loopback_port()}:5432",
-                POSTGRES,
-            )
-            .stdout.decode()
-            .strip()
-        )
-        assert HEX_ID.fullmatch(pg)
+        pending_postgres = True
+        pg = create_postgres(engine, token, pg_env)
         containers.append(pg)
+        pending_postgres = False
         save()
         engine.run("network", "connect", "--alias", "database", network, pg)
         engine.run("container", "start", pg)
@@ -472,26 +543,16 @@ def main():
     except Exception as error:
         report["error"] = type(error).__name__
         (output / "failure.log").write_text(redact(traceback.format_exc()))
+        save()
         return 1
     finally:
-        cleanup = []
-        # A CLI observation failure can happen after Docker created the object.
-        # Reconcile only this random project's exact ownership label.
-        owned = (
-            engine.run(
-                "container", "ls", "--all", "--quiet", "--no-trunc", "--filter", "label=" + label
-            )
-            .stdout.decode()
-            .split()
+        if pending_postgres:
+            report["postgres_create_unconfirmed"] = True
+            report["owned_resources_removed"] = False
+            save()
+        cleanup = remove_test_containers(
+            engine, token, containers, pending_postgres=pending_postgres
         )
-        for identifier in reversed(list(dict.fromkeys([*containers, *owned]))):
-            value = inspect(identifier)
-            assert value["Config"]["Labels"]["io.praximesh.worker.acceptance"] == token
-            assert value["Name"].startswith("/" + token + "-")
-            if value["State"]["Running"]:
-                engine.run("container", "stop", "--time", "1", identifier)
-            engine.run("container", "rm", identifier)
-            cleanup.append(identifier)
         if created_volume:
             engine.run("volume", "rm", volume)
         if created_network:
@@ -501,9 +562,7 @@ def main():
         if (output / "worker/image-id").exists():
             engine.run("image", "rm", "--no-prune", tag)
         shutil.rmtree(temporary)
-        assert not engine.run(
-            "container", "ls", "--all", "--quiet", "--filter", "label=" + label
-        ).stdout.strip()
+        assert not owned_ids(engine, token)
         assert not engine.run(
             "volume", "ls", "--quiet", "--filter", "label=" + label
         ).stdout.strip()

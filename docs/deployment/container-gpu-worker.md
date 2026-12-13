@@ -382,4 +382,12 @@ docker --config "$PRAXIMESH_GPU_DOCKER_CONFIG" --host "unix://$PRAXIMESH_DOCKER_
   --management-library-dir /usr/lib64
 ```
 
-第一个入口使用 PostgreSQL 和明确的 GPU 运行时替身验证生命周期。第二个构建实际镜像，使用自有数据库、角色和 Compose 项目检查无设备预检、权限拒绝、配置保护、本地状态拒绝及重建。不查询或映射 GPU，不启动常驻 worker，不签发 GPU 凭证。报告在 `test-results/px-container-worker-*/`，检查结束后核对自有容器、网络、卷、密钥和镜像标签清理。初次交付见 [G41](../acceptance-g41.md)，共用启动流程复验见 [G65](../acceptance-g65.md)，新增本地状态互斥后的实际镜像检查见 [G66](../acceptance-g66.md)。
+第一个命令用 PostgreSQL 和模拟的 GPU 运行时检查进程的启动与停止。第二个命令构建实际镜像，在独立的数据库和 Compose 项目上检查角色权限、配置保护、旧配置拒绝和容器重建。整个检查不访问显卡，也不会签发 GPU 运行凭证。要测试已有的四镜像包，可以[直接导入并检查](releases.md#gpu-release)。
+
+### 测试数据库创建超时
+
+查看 `test-results/px-container-worker-*/result.json` 和同目录的 `failure.log`。首次在新存储上创建 PostgreSQL 容器可能较慢，工具会等待 60 秒。如果 Docker 没有返回完整容器 ID，工具最多再等 30 秒查找本次测试的容器。确认身份、挂载和未启动状态后，工具会移除它，原检查仍记为失败。上述时间只适用于测试数据库。
+
+出现 `postgres_create_unconfirmed` 时，先看 `owned_resources_removed`。值为 `true` 表示本次清理已完成，可以在空闲的测试引擎重试。若为 `false`，保留报告和临时目录，按本次的 `io.praximesh.worker.acceptance` 标签核对容器、网络和卷。仅凭同名或一次空列表无法确认创建结果。
+
+早期实测包括[镜像与数据库权限](../acceptance-g41.md)、[共用启动流程](../acceptance-g65.md)和[本地状态互斥](../acceptance-g66.md)。

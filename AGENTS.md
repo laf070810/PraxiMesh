@@ -278,6 +278,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 
 ### 容器启动检查与正式评测
 
+- `scripts/container_worker_acceptance.py` 的无设备检查单独等待临时 PostgreSQL 容器创建。创建响应丢失时，只清理能核对身份且未启动的测试容器，不改变评测时限。用 `tests/test_container_worker_acceptance.py` 检查迟到、同名替换和超时，再用[无设备预检](docs/deployment/container-gpu-worker.md#测试数据库创建超时)核对真实容器和清理结果。
 - 容器固定内核检查在 `judge/container_kernel_checks.py`，复用原 CUDA 目录和判定规则，仅接受维护目的、固定名称及随机挑战。嵌套 guest 使用独立清理报告，保存原状态与附着退出码。中断前须另行核对原 guest/附着进程活跃，事后已停止不能替代该观察。重复清理不能覆盖首次证据，私有标签不能冒充宿主容器 ID。
   修改后重放[无设备调用链检查](docs/deployment/gpu.md#container-kernel-flow)。CPU 夹具不能证明 CUDA、显存故障或完整启动通过。
 - 容器资源启动检查在 `judge/container_isolation.py`，报告由 `container_isolation_protocol.py` 按原请求、目标和设备选择校验。九项检查及十七个新 guest 保留顺序、测量值与原清理证据，之后还须独立正确恢复。GPU 逻辑序号不能冒充物理 minor，任务回环不能冒充宿主回环。CPU 模式不得加载驱动或查询设备。使用同一[无设备调用链入口](docs/deployment/gpu.md#container-kernel-flow)重放资源成功和后续恢复失败。整个任务 OOM 或断连不得作为资源报告成功，也不能生成 GPU receipt。
