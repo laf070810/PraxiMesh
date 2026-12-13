@@ -131,7 +131,7 @@ sh "$SITE/compose.sh" exec -T web python manage.py maintain --web-only
 | 方式 | 备份对象与入口 |
 | --- | --- |
 | 默认 SQLite Compose | 排空、停机后保存应用卷和可选模型凭据卷，私有配置另存。用清单摘要恢复到空卷后核对原会话和成绩。[停机备份与独立恢复](compose.md#sqlite-backup) |
-| 固定版本 PostgreSQL Compose | [每日加密备份](compose-postgres.md#scheduled-backups)包含集群、恢复文件和启用本地 AI 时的凭据。可检查最新备份的年龄和摘要，另在接收机上演练解密和数据库恢复。保留对应发布包、宿主私有安装目录与 GPU 状态 |
+| 固定版本 PostgreSQL Compose | [每日加密备份](compose-postgres.md#scheduled-backups)包含集群、恢复文件和启用本地 AI 时的凭据。用 `check` 查看最新一份是否过期，用 `audit` [按日查漏](compose-postgres.md#backup-history)。另在接收机上演练解密和数据库恢复。保留对应发布包、宿主私有安装目录与 GPU 状态。 |
 | 源码开发 | 当前 `SQLITE_PATH` 指向的数据库及使用中的应用密钥。使用下方 SQLite 在线备份命令 |
 | 发布协调器 | PostgreSQL 数据、私有配置、部署状态/journal、应用密钥及仍需恢复的发布包。下方 PG 备份与[协调器恢复](production.md#中断失败与恢复)配合使用 |
 

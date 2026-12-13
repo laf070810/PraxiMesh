@@ -7,7 +7,7 @@
 ### Added
 
 - 登录后可以从领域、知识点或个人学习统计打开[我的练习记录](docs/editor.md#subject-records)，按当前版本的进度筛题，查看最近一次通过和未通过的提交。
-- PostgreSQL Compose 支持[每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups)。维护者可以检查最新备份是否过期，或在另一套 Docker 引擎上解密并启动数据库副本。提前[登记备份来源](docs/deployment/compose-postgres.md#backup-source)后，原站点重启 Docker 也能继续备份。已有站点需自行启用定时器。
+- PostgreSQL Compose 支持[每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups)。维护者可以检查最新备份是否过期、[按站点时区查找缺失日期和损坏文件](docs/deployment/compose-postgres.md#backup-history)，或在另一套 Docker 引擎上解密并启动数据库副本。提前[登记备份来源](docs/deployment/compose-postgres.md#backup-source)后，原站点重启 Docker 也能继续备份。已有站点需自行启用定时器。
 - Learn 和 Practice 提供中英文知识导航、教程、学习路径和题库筛选。练习、项目、挑战和课程可以从题面打开[前置知识](docs/editor.md#prerequisites)。
 - 加入[学习路径](docs/editor.md#continuing-paths)后，可以从「我的学习」或正式通过后的成绩页继续做下一题，也可以先读相关教程。手机上的提交历史按条显示，题目、结果和时间都可以直接查看。
 - [浏览器编辑器](docs/editor.md)支持 Python、JavaScript 和 CUDA 的语法高亮、补全、格式化、检查和快捷键。也可以[在本机编辑和提交](docs/local-practice.md)。

@@ -28,6 +28,7 @@ from scripts.compose_backup_archive import (  # noqa: E402
     require_digest,
     write_snapshot,
 )
+from scripts.compose_backup_history import NAME, audit_history, check_latest  # noqa: E402
 from scripts.compose_backup_source import load_source, pin_source  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
 from scripts.compose_postgres_backup import (  # noqa: E402
@@ -41,7 +42,6 @@ from scripts.deploy_database import write_private_backup  # noqa: E402
 from scripts.prepare_compose import read_private  # noqa: E402
 from scripts.release import sha256  # noqa: E402
 
-NAME = "praximesh-%Y%m%dT%H%M%SZ.tar.gpg"
 READ_TUTOR = """
 import os, stat, sys
 fd = os.open('/ai/preview-secret.key', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -243,33 +243,6 @@ def verify(args):
     return result
 
 
-def check_latest(directory, max_hours, now):
-    private_directory(directory)
-    names = [
-        path.name.removesuffix(".json")
-        for path in directory.iterdir()
-        if re.fullmatch(r"praximesh-[0-9]{8}T[0-9]{6}Z\.tar\.gpg(\.json)?", path.name)
-    ]
-    if not names:
-        raise BackupError("No encrypted backup found.")
-    name = max(names)
-    created = datetime.strptime(name, NAME).replace(tzinfo=UTC)
-    age = (now - created).total_seconds()
-    if age < 0 or age > max_hours * 3600:
-        raise BackupError("The newest backup is expired or dated in the future.")
-    try:
-        receipt = json.loads(read_private(directory / (name + ".json")))
-        digest = copy_or_hash(directory / name)
-    except FileNotFoundError:
-        raise BackupError("The latest backup or its receipt is missing.") from None
-    if (
-        receipt != {"file": name, "sha256": digest, "verified": True}
-        or receipt["verified"] is not True
-    ):
-        raise BackupError("The latest backup does not match its receipt.")
-    return {"file": name, "age_seconds": int(age), "checksum_ok": True}
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
@@ -282,12 +255,16 @@ def main(argv=None):
     save = commands.add_parser("create", help="Encrypt and restore-test a new backup")
     restore = commands.add_parser("verify", help="Decrypt and test a transferred backup")
     check = commands.add_parser("check", help="Check latest ciphertext age and checksum")
+    audit = commands.add_parser("audit", help="Check encrypted backup coverage by calendar day")
+    audit.add_argument("--days", type=int, required=True, help="Number of consecutive days")
+    audit.add_argument("--timezone", default="UTC", help="IANA time zone, default UTC")
+    audit.add_argument("--through", metavar="YYYY-MM-DD", help="Last day, default yesterday")
     for command in (generate, save, restore):
         command.add_argument("--key-file", type=Path, required=True)
     for command in (save, restore):
         command.add_argument("--work-dir", type=Path, required=True)
         command.add_argument("--timeout", type=int, default=900, help="Per-operation seconds")
-    for command in (save, check):
+    for command in (save, check, audit):
         command.add_argument("--directory", type=Path, required=True)
     save.add_argument("--state", type=Path, required=True)
     save.add_argument(
@@ -312,6 +289,10 @@ def main(argv=None):
             result = create(args, now)
         elif args.action == "verify":
             result = verify(args)
+        elif args.action == "audit":
+            result = audit_history(
+                args.directory, args.days, now, timezone=args.timezone, through=args.through
+            )
         else:
             result = check_latest(args.directory, args.max_age_hours, now)
     except BlockingIOError:
@@ -325,6 +306,8 @@ def main(argv=None):
         print(f"Backup {args.action} failed ({type(exc).__name__}).", file=sys.stderr)
         return 1
     print(json.dumps(result))
+    if args.action == "audit" and not result["complete"]:
+        return 1
     return 0
 
 
