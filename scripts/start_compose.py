@@ -24,12 +24,12 @@ from scripts.prepare_compose import (  # noqa: E402
 )
 from scripts.release_oci import uses_containerd  # noqa: E402
 
-# Digests for the e1941ee application (Django 5.2.20) in each supported image store.
+# Digests for the 1376ae9 application (Django 5.2.20) in each supported image store.
 PACKAGES = {
-    "cpu": "11bfc91b77b264872fbf81d849fd894393066babbd3c85cf58e4dba93627807c",
-    "four-image": "99cd3fbd141303d96a180ebef8c8217ea16d711b626f862d1c60fd8364d028cb",
-    "cpu-oci": "970454227c50035236f90252e103795726712344cc2755030740ddb92d3be16e",
-    "four-image-oci": "393c83f9537324427618220054606abc924016ac8dbda7e48959741d2d9bad81",
+    "cpu": "7b06d9fce04dd552bba1be1508af8ff0628caf4ef48a0e97d384819654f85fa2",
+    "four-image": "34b4fcc544aa65bcb052d576a48642e625259fcf4b8514a5f47064abdd7e7813",
+    "cpu-oci": "3e6f7e7d07d6340eed3d4f7f1579dc082f5cac5444672715a118ce864a8d561b",
+    "four-image-oci": "5161a5d389a72c0310a61809880d089c95608eafea9fb837c2122589ee763051",
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
@@ -59,7 +59,7 @@ def select_release(options, saved):
         raise StartupInputError(
             "Docker image store is unknown. Supply --release and --sha256."
         ) from None
-    path = ROOT / "var/releases" / f"2026-12-13-evidence-{variant}-2"
+    path = ROOT / "var/releases" / f"2026-12-13-editor-1376ae9-{variant}"
     digest = PACKAGES[variant]
     if not path.is_dir():
         raise StartupInputError(
