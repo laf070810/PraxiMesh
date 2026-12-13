@@ -422,6 +422,12 @@ msgstr "The problem version changed. Refresh and try again."
 msgid "提交过于频繁，请稍后再试。"
 msgstr "Too many submissions. Please try again later."
 
+msgid "未保存的代码"
+msgstr "Unsaved code"
+
+msgid "这道题已更新或下线。请先复制当前代码，再打开题库。"
+msgstr "This problem has changed or is no longer available. Copy your code before opening the practice library."
+
 msgid "注册暂未开放"
 msgstr "Registration is closed"
 

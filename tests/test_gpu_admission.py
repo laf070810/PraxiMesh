@@ -392,6 +392,47 @@ def test_health_does_not_report_gpu_as_cpu(gpu_ready, client):
     assert health["evaluation"] == "unavailable" and health["gpu_evaluation"] == "available"
 
 
+@pytest.mark.parametrize("reason", ["offline", "budget"])
+def test_rejected_browser_submission_keeps_cuda_input_private_and_unsaved(
+    gpu_ready, version, user, logged_client, settings, reason
+):
+    path = f"/problems/{version.problem_id}/"
+    draft = Draft.objects.create(user=user, version=version, source="// earlier draft")
+    assert logged_client.get(path).context["judge_available"]
+    if reason == "offline":
+        GPUDevice.objects.filter(pk=gpu_ready.pk).update(state="quarantined", checked_at=None)
+        expected, message = 503, "temporarily unavailable"
+    else:
+        settings.JUDGE_DAILY_GPU_SECONDS = 1
+        expected, message = 429, "budget is exhausted"
+    source = "\n// 中文 🧮 </textarea><script>test</script>  \n"
+    data = {
+        "version": version.pk,
+        "mode": "submit",
+        "source": source.replace("\n", "\r\n"),
+        "source_line_endings": "lf",
+    }
+    for accept in ("application/json", "text/html"):
+        response = logged_client.post(
+            path + "submit/", data, HTTP_ACCEPT=accept, HTTP_ACCEPT_LANGUAGE="en"
+        )
+        assert response.status_code == expected and response["Cache-Control"] == "no-store"
+        assert b"<script>test</script>" not in response.content
+        if accept == "application/json":
+            error = response.json()["error"]
+            assert message in error and response.json() == {"error": error}
+        else:
+            assert response.headers["Content-Type"].startswith("text/html")
+            assert response.context["source"] == source
+            assert message in response.context["source_error"]
+            assert response.context["judge_available"] == (reason == "budget")
+            assert b"&lt;/textarea&gt;&lt;script&gt;" in response.content
+    draft.refresh_from_db()
+    assert draft.source == "// earlier draft"
+    assert not Submission.objects.exists()
+    assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == 0
+
+
 def test_problem_readiness_follows_public_version_device_and_pause(
     gpu_ready, version, client, settings
 ):

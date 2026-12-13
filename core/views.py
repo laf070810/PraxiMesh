@@ -286,9 +286,13 @@ def practice(request):
     )
 
 
-def current_problem(slug):
-    problem = get_object_or_404(Problem.objects.select_related("current"), id=slug, published=True)
-    if problem.current is None:
+def current_problem(slug, *, required=True):
+    problem = (
+        Problem.objects.select_related("current")
+        .filter(id=slug, published=True, current__isnull=False)
+        .first()
+    )
+    if required and problem is None:
         raise Http404
     return problem
 
@@ -335,7 +339,9 @@ def edit_submission(request, job_id):
     return render_problem(request, problem, submission=job)
 
 
-def render_problem(request, problem, *, submission=None, submitted_source=None, source_error=""):
+def render_problem(
+    request, problem, *, submission=None, submitted_source=None, source_error="", http_status=200
+):
     from localization.presentation import runtime_description
 
     request.code_editor = True
@@ -385,7 +391,7 @@ def render_problem(request, problem, *, submission=None, submitted_source=None, 
             "bookmarked": request.user.is_authenticated
             and Bookmark.objects.filter(user=request.user, problem=problem).exists(),
         },
-        status=400 if source_error else 200,
+        status=http_status,
     )
 
 
@@ -397,25 +403,41 @@ def editor_source(fields):
     return source
 
 
-def editor_input_error(request, problem, source, message):
+def editor_error(request, problem, source, message, status=400):
     if request.get_preferred_type(["application/json", "text/html"]) == "text/html":
-        return render_problem(request, problem, submitted_source=source, source_error=message)
-    return JsonResponse({"error": message}, status=400)
+        # Never put old code into a form targeting the replacement version.
+        if (
+            problem is None
+            or status == 409
+            or request.POST.get("version") != str(problem.current_id)
+        ):
+            return render(
+                request,
+                "unsaved_code.html",
+                {"source": source},
+                status=404 if problem is None else 409,
+            )
+        return render_problem(
+            request, problem, submitted_source=source, source_error=message, http_status=status
+        )
+    if problem is None:
+        raise Http404
+    return JsonResponse({"error": message}, status=status)
 
 
 @require_POST
 @login_required
 def save_draft(request, slug):
-    problem = current_problem(slug)
+    problem = current_problem(slug, required=False)
     source = editor_source(request.POST)
-    if request.POST.get("version") != str(problem.current_id):
-        return JsonResponse(
-            {"error": gettext("题目已更新，请刷新页面。旧版本草稿仍保留。")}, status=409
+    if problem is None or request.POST.get("version") != str(problem.current_id):
+        return editor_error(
+            request, problem, source, gettext("题目已更新，请刷新页面。旧版本草稿仍保留。"), 409
         )
     if len(source) > 20000:
-        return editor_input_error(request, problem, source, gettext("代码不能超过 20000 字符。"))
+        return editor_error(request, problem, source, gettext("代码不能超过 20000 字符。"))
     if not consume("draft", str(request.user.pk), 60, 60):
-        return JsonResponse({"error": gettext("保存过于频繁，请稍后重试。")}, status=429)
+        return editor_error(request, problem, source, gettext("保存过于频繁，请稍后重试。"), 429)
     Draft.objects.update_or_create(
         user=request.user, version=problem.current, defaults={"source": source}
     )
@@ -447,25 +469,25 @@ def draft_detail(request, draft_id):
 @require_POST
 @login_required
 def submit(request, slug):
-    problem = current_problem(slug)
+    problem = current_problem(slug, required=False)
     source = editor_source(request.POST)
     form = SourceForm({"source": source, "mode": request.POST.get("mode")})
     if not form.is_valid():
-        return editor_input_error(
+        return editor_error(
             request, problem, source, gettext("请提供不超过 20000 字符的源代码及有效的提交方式。")
         )
-    if request.POST.get("version") != str(problem.current_id):
-        return JsonResponse({"error": gettext("题目版本已更新，请刷新后重试。")}, status=409)
+    if problem is None or request.POST.get("version") != str(problem.current_id):
+        return editor_error(
+            request, problem, source, gettext("题目版本已更新，请刷新后重试。"), 409
+        )
     if not consume("submit", str(request.user.pk), 12, 60):
-        return JsonResponse({"error": gettext("提交过于频繁，请稍后再试。")}, status=429)
+        return editor_error(request, problem, source, gettext("提交过于频繁，请稍后再试。"), 429)
     try:
         job = enqueue(
             request.user, problem.current, form.cleaned_data["source"], form.cleaned_data["mode"]
         )
     except AdmissionError as exc:
-        if exc.status == 400:
-            return editor_input_error(request, problem, form.cleaned_data["source"], str(exc))
-        return JsonResponse({"error": str(exc)}, status=exc.status)
+        return editor_error(request, problem, source, str(exc), exc.status)
     Draft.objects.update_or_create(
         user=request.user, version=problem.current, defaults={"source": form.cleaned_data["source"]}
     )

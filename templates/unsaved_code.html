@@ -1,0 +1,11 @@
+{% extends "workspace_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "未保存的代码" %} · PraxiMesh{% endblock %}
+{% block content %}
+  <h1>{% translate "未保存的代码" %}</h1>
+  <p id="copy-help" class="notice warning">{% translate "这道题已更新或下线。请先复制当前代码，再打开题库。" %}</p>
+  <label for="source">{% translate "源代码" %}</label>
+  <textarea id="source" rows="16" readonly spellcheck="false" autocomplete="off" aria-describedby="copy-help">
+{{ source }}</textarea>
+  <p class="actions"><a class="button" href="{% url 'practice' %}">{% translate "返回题库 →" %}</a></p>
+{% endblock %}

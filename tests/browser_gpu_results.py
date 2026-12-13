@@ -108,6 +108,7 @@ def main():
                 "judge/gpu_policy.py",
                 "templates/submission.html",
                 "templates/problem.html",
+                "templates/unsaved_code.html",
                 "static/app.css",
                 "templates/gpu_feedback.html",
                 "templates/resource_reservation.html",

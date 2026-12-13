@@ -46,8 +46,29 @@ def check_readiness(page, base, path, directory, source):
     submit = page.locator('button[name="mode"][value="submit"]')
     expect(submit).to_be_enabled()
     fill(page, source)
+    native = page.context.browser.new_page(
+        locale="en-US",
+        java_script_enabled=False,
+        storage_state=page.context.storage_state(),
+        viewport={"width": 320, "height": 800},
+    )
+    native.goto(base + path)
+    native_source = "\n# 未保存 🧮  \n" + source + "\n"
+    native.locator("#source").fill(native_source)
+    native_submit = native.locator('button[name="mode"][value="submit"]')
+    expect(native_submit).to_be_enabled()
     assert admission("pause") == "paused"
     try:
+        with native.expect_response(base + path + "submit/") as declined:
+            native_submit.press("Enter")
+        assert declined.value.status == 503
+        expect(native.locator("#editor-status")).to_contain_text("temporarily unavailable")
+        expect(native_submit).to_be_disabled()
+        expect(native.locator("#source")).to_have_value(native_source)
+        assert native.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        native.locator('button[data-action="draft"]').press("Enter")
+        expect(native).to_have_url(base + path)
+        expect(native.locator("#source")).to_have_value(native_source)
         with page.expect_response(base + path + "submit/") as rejected:
             page.locator('button[name="mode"][value="run"]').click()
         assert rejected.value.status == 503
@@ -70,6 +91,7 @@ def check_readiness(page, base, path, directory, source):
             page.unroute(readiness_url)
     finally:
         assert admission("resume") == "open"
+        native.close()
     button.press("Enter")
     expect(submit).to_be_enabled()
     expect(page.locator("#judge-message")).to_have_text("评测已就绪。")
@@ -151,6 +173,7 @@ def main():
             if options.temporary_site:
                 check_readiness(page, base, path, options.temporary_site, answer)
                 report["readiness_preserved_unsaved_source"] = True
+                report["native_rejection_and_draft"] = True
 
             def submit(source, mode, *, editor_url=None):
                 page.goto(editor_url or base + path)

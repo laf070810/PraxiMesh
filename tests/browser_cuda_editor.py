@@ -131,6 +131,25 @@ def check_cuda_editor(page, address, slug, out, language):
         fallback.locator("#source").fill(newer)
         fallback.get_by_role("button", name=labels["save"], exact=True).click()
         expect(fallback.locator("#source")).to_have_value(newer)
+        fallback.set_viewport_size({"width": 320, "height": 800})
+        pending = "\n" + newer + "\n// 保留 </textarea> 🧮  \n"
+        fallback.locator("#source").fill(pending)
+        # Submit a stale version without republishing the fixture.
+        fallback.locator('#editor-form input[name="version"]').evaluate("node => node.value = '0'")
+        with fallback.expect_response(url + "draft/") as rejected:
+            fallback.get_by_role("button", name=labels["save"], exact=True).press("Enter")
+        assert rejected.value.status == 409
+        expect(fallback.locator("h1")).to_have_text("Unsaved code" if english else "未保存的代码")
+        copy = fallback.locator("#source")
+        expect(copy).to_have_value(pending)
+        expect(copy).not_to_be_editable()
+        expect(fallback.locator("#editor-form")).to_have_count(0)
+        box = copy.bounding_box()
+        back = fallback.locator('main a[href="/practice/"]').bounding_box()
+        assert box["x"] == fallback.locator("h1").bounding_box()["x"] == back["x"]
+        assert back["y"] - box["y"] - box["height"] >= 12
+        assert fallback.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        fallback.screenshot(path=str(out / (language + "-320-unsaved.png")), full_page=True)
     finally:
         no_js.close()
     page.goto(url)
@@ -153,5 +172,6 @@ def check_cuda_editor(page, address, slug, out, language):
             "wasm-failure-preserves-source",
             "check-without-wasm",
             "no-js-save",
+            "no-js-stale-version-copy",
         ],
     }

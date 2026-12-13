@@ -296,3 +296,42 @@ def test_stale_editor_cannot_submit_or_overwrite_new_revision(catalog, logged_cl
     )
     assert response.status_code == 409
     assert not Draft.objects.exists()
+
+
+@pytest.mark.parametrize("action", ["draft", "submit"])
+@pytest.mark.parametrize("withdrawn", [False, True])
+def test_stale_native_form_only_offers_a_copy_of_the_unsaved_input(
+    catalog, logged_client, action, withdrawn
+):
+    version = ProblemVersion.objects.get(problem_id="sum-positive")
+    if withdrawn:
+        version.problem.published = False
+        version.problem.save(update_fields=["published"])
+    source = "\n# unsaved </textarea><script>test</script>\n"
+    response = logged_client.post(
+        f"/problems/sum-positive/{action}/",
+        {"source": source, "version": version.pk if withdrawn else version.pk + 999, "mode": "run"},
+        HTTP_ACCEPT="text/html,application/xhtml+xml,*/*;q=0.8",
+    )
+    assert response.status_code == (404 if withdrawn else 409)
+    assert response.headers["Content-Type"].startswith("text/html")
+    assert response["Cache-Control"] == "no-store"
+    assert b"&lt;/textarea&gt;&lt;script&gt;" in response.content
+    assert b"readonly" in response.content and b'id="editor-form"' not in response.content
+    assert not Draft.objects.exists() and not Submission.objects.exists()
+
+
+@pytest.mark.parametrize("action", ["draft", "submit"])
+def test_native_editor_keeps_code_when_rate_limited(catalog, logged_client, action, monkeypatch):
+    version = ProblemVersion.objects.get(problem_id="sum-positive")
+    monkeypatch.setattr("core.views.consume", lambda *args: False)
+    source = "# still editing"
+    response = logged_client.post(
+        f"/problems/sum-positive/{action}/",
+        {"source": source, "version": version.pk, "mode": "run"},
+        HTTP_ACCEPT="text/html",
+    )
+    assert response.status_code == 429
+    assert response.headers["Content-Type"].startswith("text/html")
+    assert response.context["source"] == source and "频繁" in response.context["source_error"]
+    assert not Draft.objects.exists() and not Submission.objects.exists()
