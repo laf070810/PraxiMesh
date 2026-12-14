@@ -24,6 +24,7 @@ MAX_TOLERANCE = 0.01
 BATCH_REPETITIONS = 16
 # Two maximum-size float64 JSON arrays can exceed 128 KiB before float32 conversion.
 MESSAGE_BYTES = 256 * 1024
+_FLOAT32 = struct.Struct("<f")
 
 
 class GPUContractError(ValueError):
@@ -35,13 +36,13 @@ def invalid():
 
 
 def f32(value):
-    if type(value) not in {int, float}:
+    if type(value) is not float and type(value) is not int:
         raise invalid()
     try:
         value = float(value)
         if not math.isfinite(value):
             raise invalid()
-        return struct.unpack("<f", struct.pack("<f", value))[0]
+        return _FLOAT32.unpack(_FLOAT32.pack(value))[0]
     except (OverflowError, struct.error):
         raise invalid() from None
 
@@ -78,6 +79,13 @@ def input_shape(operation, inputs):
     return m * n, [(n + 15) // 16, (m + 15) // 16, 1], [16, 16, 1]
 
 
+def _dot_product(row, column):
+    value = 0.0
+    for left, right in zip(row, column, strict=True):
+        value = f32(value + f32(left * right))
+    return value
+
+
 def reference_values(operation, inputs):
     """Small correctness oracle; no submitted code is imported or executed."""
     input_shape(operation, inputs)
@@ -85,14 +93,16 @@ def reference_values(operation, inputs):
     if operation == "vector-add-f32-v1":
         return [f32(x + y) for x, y in zip(a, b, strict=True)]
     m, n, k = (inputs[key] for key in ("m", "n", "k"))
-    output = []
-    for row in range(m):
-        for column in range(n):
-            value = 0.0
-            for inner in range(k):
-                value = f32(value + f32(a[row * k + inner] * b[inner * n + column]))
-            output.append(value)
-    return output
+    # Match exact binary32 vectors, including signed zero. Reuse ends with this case.
+    vector = struct.Struct(f"<{k}f")
+    rows = [vector.pack(*a[i : i + k]) for i in range(0, m * k, k)]
+    columns = [vector.pack(*b[j::n]) for j in range(n)]
+    distinct_columns = {key: vector.unpack(key) for key in dict.fromkeys(columns)}
+    products = {}
+    for row in dict.fromkeys(rows):
+        left = vector.unpack(row)
+        products[row] = {key: _dot_product(left, right) for key, right in distinct_columns.items()}
+    return [products[row][column] for row in rows for column in columns]
 
 
 def validate_comparison(comparison):

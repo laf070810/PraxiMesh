@@ -174,6 +174,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-033 检查 GPU 可用性、单独计算额度和排空预约](adr/033-gpu-admission-and-drain.md)
 - [ADR-035 CUDA 内容校验、候选组合与正常队列验收](adr/035-cuda-content-and-review.md)
 - [ADR-084 GPU 控制事务先取得更新表锁](adr/084-gpu-control-table-lock-order.md)
+- [ADR-130 在同一矩阵用例中复用相同点积](adr/130-cuda-matrix-validation.md)
 
 <a id="topic-9"></a>
 

@@ -1,8 +1,12 @@
 import copy
 import json
+import random
+import struct
+from unittest.mock import Mock
 
 import pytest
 
+from judge import gpu_contract
 from judge.gpu_contract import (
     GPUContractError,
     batch_request,
@@ -69,6 +73,82 @@ def test_scalar_oracles_cover_float32_rounding_rectangular_shapes_and_empty_vect
     inputs = {"m": 2, "n": 3, "k": 2, "a": [1, 2, 3, 4], "b": [5, 6, 7, 8, 9, 10]}
     assert reference_values(MATRIX, inputs) == [21, 24, 27, 47, 54, 61]
     assert input_shape(MATRIX, inputs) == (6, [1, 1, 1], [16, 16, 1])
+
+
+def scalar_matrix(inputs):
+    """Independently round every product and addition in the original traversal order."""
+
+    def rounded(value):
+        return struct.unpack("<f", struct.pack("<f", value))[0]
+
+    m, n, k = inputs["m"], inputs["n"], inputs["k"]
+    a = list(map(rounded, inputs["a"]))
+    b = list(map(rounded, inputs["b"]))
+    output = []
+    for i in range(m):
+        for j in range(n):
+            total = 0.0
+            for t in range(k):
+                total = rounded(total + rounded(a[i * k + t] * b[t * n + j]))
+            output.append(total)
+    return output
+
+
+@pytest.mark.parametrize(
+    "m,n,k,repeat",
+    [(1, 1, 1, False), (3, 7, 5, True), (17, 1, 31, True), (64, 64, 64, True), (64, 64, 64, False)],
+)
+def test_matrix_reference_matches_scalar_float32_bytes(m, n, k, repeat):
+    rng = random.Random(873)
+    a = [rng.uniform(-10000, 10000) for _ in range(m * k)]
+    b = [rng.uniform(-10000, 10000) for _ in range(k * n)]
+    if repeat:
+        a = [a[(i % 2) * k + t] for i in range(m) for t in range(k)]
+        b = [b[t * n + j % 3] for t in range(k) for j in range(n)]
+    inputs = dict(m=m, n=n, k=k, a=a, b=b)
+    expected = scalar_matrix(inputs)
+    actual = reference_values(MATRIX, inputs)
+    output = struct.Struct(f"<{m * n}f")
+    assert output.pack(*actual) == output.pack(*expected)
+
+
+def test_matrix_reuse_is_bit_exact_and_limited_to_one_case(monkeypatch):
+    dot = Mock(wraps=gpu_contract._dot_product)
+    monkeypatch.setattr(gpu_contract, "_dot_product", dot)
+    # Rows 0 and 2 round to the same vector. Signed zeros and adjacent floats stay distinct.
+    inputs = {
+        "m": 5,
+        "k": 2,
+        "n": 3,
+        "a": [0.0, 1, -0.0, 1, 0.0, 1 + 2**-26, 0.0, 1 + 2**-23, -0.0, 1],
+        "b": [1, 2, 1, 3, 4, 3],
+    }
+    answer = reference_values(MATRIX, inputs)
+    assert answer == scalar_matrix(inputs)
+    assert dot.call_count == 3 * 2
+    answer[0] = -999
+    assert reference_values(MATRIX, inputs) == scalar_matrix(inputs)
+    assert dot.call_count == 2 * 3 * 2
+
+
+def test_matrix_validation_still_checks_every_protected_expectation():
+    source = problem()
+    source["operation"] = MATRIX
+    inputs = {
+        "m": 2,
+        "k": 3,
+        "n": 2,
+        "a": [8192, 1, -8192] * 2,
+        "b": [8192, 8192, 1, 1, 8192, 8192],
+    }
+    for case in source["tests"]:
+        case["inputs"] = copy.deepcopy(inputs)
+        case["expected"] = scalar_matrix(inputs)
+    assert source["tests"][0]["expected"] == [0.0] * 4
+    assert len(project_public_problem(source)["tests"]) == 1
+    source["tests"][1]["expected"][-1] = 1
+    with pytest.raises(GPUContractError):
+        project_public_problem(source)
 
 
 @pytest.mark.parametrize(

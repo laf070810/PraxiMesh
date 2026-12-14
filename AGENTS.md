@@ -45,6 +45,7 @@
 ### 导入和发布题库
 
 - CUDA 内容校验复用 `judge/gpu_contract.py`，不能放宽 CPU schema 或加入 CPU 分派。`content/candidates/` 只存候选新增内容。`content_compose` 生成完整包但不发布、不覆盖 ID。参考解/错解的真实检查使用 [GPU 指南](docs/deployment/gpu.md#cuda-content)中的正常 API 验收入口，只针对独立测试站点和合成账号。观察超时保留请求键、任务和站点，不把协议替身或静态校验当作硬件通过。
+- 矩阵参考值的点积只在同一用例中复用。修改时用 `tests/test_gpu_contract.py` 对照逐项单精度运算的字节结果，包含非方阵、重复行列、正负零和预期值损坏。重建 GPU 镜像后重新验证执行摘要、自检和真实矩阵评测。[精度与性能](docs/adr/130-cuda-matrix-validation.md)
 - 默认示例目录由 `core.content.load_catalog()` 组合，并校验真实内容验收时的完整摘要。保留 CPU 基础包和原 CUDA 评审输入供历史夹具及镜像核验。发布新内容先复核版本、可见性、硬件结果与摘要。显式包路径继续表示完整目录，见 [ADR-099](docs/adr/099-reviewed-default-catalog.md)。
 - `content_import` 是发布动作，会撤回官方全量包中缺失的内容。只在新建或明确授权的数据库导入示例包。应用升级默认保留现有目录。不自动覆盖维护者或组织的内容。
 
