@@ -40,6 +40,7 @@
 
 ### Fixed
 
+- 修复笔记本上浏览器可用高度较小时，做题页底部按钮落到窗口外的问题。[在较矮的窗口中](docs/acceptance-editor.md#laptop)，可以从「工具」展开编辑命令，看到更多代码。
 - 成绩页只显示一次最终评测结论，保留排队超时的说明。手机上 CUDA 计时的数值和单位会显示在同一行。
 - [使用 containerd 的本地辅导服务](docs/deployment/compose-postgres.md#tutor-platform)在 Docker 记录的是镜像索引、Compose 记录的是平台清单时，也能核对原镜像并继续维护。已有站点无需为此重建容器。
 - PostgreSQL Compose 使用代理构建本地 AI 时，新建容器只登记站点自己的配置文件，便于后续维护。启动结果可以直接按 JSON 读取。[旧站点的检查方法](docs/deployment/compose-postgres.md#proxy-source)

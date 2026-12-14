@@ -127,6 +127,57 @@ def touch_editor(context, problem, artifacts, results):
         expect(tab.locator("#problem-title")).to_be_in_viewport()
 
 
+def laptop(page, artifacts, results, key):
+    """Exercise the height left after browser chrome or desktop scaling."""
+    source = page.locator("#source").input_value()
+    tools = page.locator("#editor-compact-tools")
+    wrap = page.locator('[data-command="wrap"]')
+    expand = page.locator("#editor-expand")
+    for width, height in ((1366, 640), (1093, 535), (900, 540)):
+        page.set_viewport_size({"width": width, "height": height})
+        area = capture(page, artifacts, results, f"laptop-{key}-{width}")
+        assert area["actionsBottom"] <= height and area["lines"] >= 10, area
+        assert page.locator("#editor-panel").evaluate(
+            "el => el.scrollHeight <= el.clientHeight + 1"
+        )
+        expect(page.locator(".editor-budget summary")).to_be_in_viewport()
+        if page.locator("#judge-notice").is_visible():
+            expect(page.locator("[data-readiness-url]")).to_be_in_viewport()
+        if key == "cuda-en":
+            expect(page.locator("#cuda-source-size")).to_be_in_viewport()
+    expect(tools).to_have_attribute("aria-expanded", "false")
+    expect(wrap).to_be_hidden()
+    tools.press("Enter")
+    expect(wrap).to_be_visible()
+    tools.press("Enter")
+    expect(wrap).to_be_hidden()
+    expand.press("Enter")
+    focused = capture(page, artifacts, results, f"laptop-{key}-expanded")
+    assert focused["height"] > area["height"] and focused["actionsBottom"] <= height
+    expand.press("Enter")
+    page.set_viewport_size({"width": 900, "height": 720})
+    expect(tools).to_be_hidden()
+    expect(wrap).to_be_visible()
+    wrap.focus()
+    page.set_viewport_size({"width": 1366, "height": 640})
+    expect(tools).to_have_attribute("aria-expanded", "true")
+    expect(wrap).to_be_focused()
+    tools.press("Enter")
+    expect(wrap).to_be_hidden()
+    page.set_viewport_size({"width": 1366, "height": 720})
+    expect(expand).to_be_focused()
+    page.set_viewport_size({"width": 1366, "height": 640})
+    navigation = page.locator(".nav-toggle")
+    navigation.press("Enter")
+    page.keyboard.press("Tab")
+    expect(page.locator("#more-links a").first).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(navigation).to_be_focused()
+    page.set_viewport_size({"width": 1366, "height": 720})
+    expect(page.locator("#more-links a").first).to_be_focused()
+    expect(page.locator("#source")).to_have_value(source)
+
+
 def compact_cuda(context, base, artifacts, results):
     """Fit the longest English toolbar and CUDA notices without clipping the actions."""
     with context.browser.new_context(storage_state=context.storage_state()) as compact:
@@ -157,6 +208,7 @@ def compact_cuda(context, base, artifacts, results):
         expect(page.locator(".nav-disclosure")).to_have_js_property("open", True)
         page.keyboard.press("Escape")
         expect(toggle).to_be_focused()
+        laptop(page, artifacts, results, "cuda-en")
         for width, height in ((320, 640), (360, 740), (390, 844)):
             page.set_viewport_size({"width": width, "height": height})
             page.locator('.workspace-jump a[href="#editor-panel"]').click()
@@ -282,6 +334,7 @@ def check_workspace(context, base, artifacts, fill):
             expect(sibling.locator("#source")).not_to_have_value(original)
         divider.dblclick()
         expect(divider).to_have_attribute("aria-valuenow", "40")
+        laptop(page, artifacts, results, "python-zh")
         for width, height in ((390, 844), (320, 640), (768, 1024)):
             page.set_viewport_size({"width": width, "height": height})
             expect(divider).to_be_hidden()

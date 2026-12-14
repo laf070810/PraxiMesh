@@ -5,7 +5,9 @@ const moreLinks = document.getElementById("more-links");
 if (disclosure && moreLinks && window.matchMedia) {
   const navToggle = disclosure.querySelector("summary");
   const compactNav = window.matchMedia(
-    document.querySelector(".practice-workspace") ? "(max-width: 1199px)" : "(max-width: 760px)",
+    document.querySelector(".practice-workspace")
+      ? "(max-width: 1199px), (max-height: 660px)"
+      : "(max-width: 760px)",
   );
   navToggle.closest("nav").addEventListener("keydown", (event) => {
     if (event.key === "Escape" && compactNav.matches && disclosure.open) {

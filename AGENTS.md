@@ -62,7 +62,7 @@
 
 ### 编辑器和页面布局
 
-- 题面与编辑器的分栏在 `templates/problem.html`、`static/app.css` 和 `static/workspace.js`。调整布局只改变显示，保留同一编辑器实例。用 `scripts/browser_acceptance.py --interface` 和 `--judge` 运行 `tests/browser_workspace.py`，分别核对评测关闭与开放时的实际代码区、提交按钮、拖动与键盘调宽、放大还原、自动折行、撤销和无脚本输入。[布局决策](docs/adr/129-practice-workspace.md)
+- 题面与编辑器的分栏在 `templates/problem.html`、`static/app.css` 和 `static/workspace.js`。调整布局时保留同一编辑器实例。改动短窗口的工具栏或导航时，核对 `static/app.js` 的菜单断点和窗口变高、变矮时的键盘焦点。用 `scripts/browser_acceptance.py --interface` 和 `--judge` 运行 `tests/browser_workspace.py`，分别核对评测关闭与开放时的实际代码区、提交按钮、拖动与键盘调宽、放大还原、自动折行、撤销和无脚本输入。包含 900 × 540 的英文 CUDA 题和 1093 × 535 的中文长代码。[布局决策](docs/adr/129-practice-workspace.md)
 - 短屏用长代码检查两种操作。写到文件末尾时缩短窗口，光标应立即可见。手动滚回文件开头再缩短窗口，应留在原处。浏览器里模拟软键盘时，分别检查整个窗口和仅 `visualViewport` 变矮的情况，另测页面缩放。[触屏检查](docs/acceptance-editor.md#short-viewport)
 - 练习页在窗口宽度不足 1200 像素时使用「更多」导航，其他页面沿用手机断点。修改时一起核对 `static/app.js` 的键盘焦点切换和 `static/app.css` 的显示条件。用英文 CUDA 题检查 900 × 720 下的工具栏、字节数、额度、评测提示和底部按钮。窄屏放大后仍要能查看字节数、操作按钮和实际错误。短按钮的无障碍名称保留完整动作。
 

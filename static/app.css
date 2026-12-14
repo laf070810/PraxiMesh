@@ -1606,7 +1606,7 @@ form.card > p,
     display: inline;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 600px), (min-width: 900px) and (max-height: 660px) {
   .editor-toolbar,
   .editor-actions,
   .editor-tools,
@@ -1625,37 +1625,49 @@ form.card > p,
     overflow: hidden;
   }
 }
-@media (max-width: 600px), (max-height: 520px) {
-  .editor-expanded #editor-compact-tools {
-    display: inline-flex;
-    margin-left: auto;
+@media (min-width: 900px) and (max-height: 660px) {
+  body:has(.practice-workspace) > .site-header {
+    min-height: 48px;
+    padding-block: 3px;
   }
-  .editor-expanded #editor-expand {
-    margin-left: 0;
+  body:has(.practice-workspace) .site-header .brand {
+    line-height: 1.2;
   }
-  .editor-expanded .editor-panel:has(#editor-compact-tools[aria-expanded="false"])
-    :is(
-      #editor-tools,
-      #editor-keyboard-help,
-      #editor-fallback-help,
-      #kernel-instructions,
-      #editor-help:not(:has(#cuda-source-size))
-    ) {
-    display: none;
+  .practice-workspace {
+    min-height: 410px;
+    padding-block: 6px;
+    --code-min: 180px;
   }
-  .editor-expanded .editor-toolbar > span {
-    flex: 1 1 84px;
-  }
-  .editor-expanded .editor-toolbar,
-  .editor-expanded .editor-actions {
-    padding-block: 4px;
-  }
-  .editor-expanded .editor-extras {
-    padding-block: 2px;
-  }
-  .editor-expanded #judge-notice {
-    padding-block: 4px;
-  }
+}
+/* Hide secondary controls only after the disclosure button is operable. */
+.compact-tools #editor-compact-tools {
+  display: inline-flex;
+  margin-left: auto;
+}
+.compact-tools #editor-expand {
+  margin-left: 0;
+}
+.compact-tools:has(#editor-compact-tools[aria-expanded="false"])
+  :is(
+    #editor-tools,
+    #editor-keyboard-help,
+    #editor-fallback-help,
+    #kernel-instructions,
+    #editor-help:not(:has(#cuda-source-size))
+  ) {
+  display: none;
+}
+.compact-tools .editor-toolbar > span {
+  flex: 1 1 84px;
+}
+.compact-tools .editor-toolbar,
+.compact-tools .editor-actions,
+.compact-tools #judge-notice {
+  padding-block: 4px;
+}
+.compact-tools .editor-extras {
+  row-gap: 2px;
+  padding-block: 2px;
 }
 @media (max-width: 600px) {
   .editor-extras {
@@ -2289,7 +2301,8 @@ footer .brand {
   }
 }
 /* Keep the problem, code and actions in view when the desktop navigation wraps. */
-@media (min-width: 761px) and (max-width: 1199px) and (scripting: enabled) {
+@media (min-width: 761px) and (max-width: 1199px) and (scripting: enabled),
+  (min-width: 1200px) and (max-height: 660px) and (scripting: enabled) {
   body:has(.practice-workspace) .nav-disclosure {
     display: block;
   }

@@ -8,6 +8,8 @@
   const tools = document.getElementById("editor-compact-tools");
   const panel = document.getElementById("editor-panel");
   const wide = window.matchMedia("(min-width: 900px)");
+  const shortDesktop = window.matchMedia("(min-width: 900px) and (max-height: 660px)");
+  const smallWindow = window.matchMedia("(max-width: 600px), (max-height: 520px)");
   const storageKey = "praximesh.statementWidthPercent";
   const defaultWidth = 40;
   let preferred = defaultWidth;
@@ -42,8 +44,16 @@
   }
 
   function refresh() {
-    divider.hidden = !wide.matches || document.body.classList.contains("editor-expanded");
+    const expanded = document.body.classList.contains("editor-expanded");
+    divider.hidden = !wide.matches || expanded;
     setWidth(preferred);
+    const compact = shortDesktop.matches || (expanded && smallWindow.matches);
+    // Keep the current keyboard target reachable when the toolbar changes shape.
+    if (compact && document.activeElement?.closest("#editor-tools, #editor-keyboard-help")) {
+      tools.setAttribute("aria-expanded", "true");
+    }
+    if (!compact && document.activeElement === tools) expand.focus({ preventScroll: true });
+    panel.classList.toggle("compact-tools", compact);
     fitViewport();
   }
 
