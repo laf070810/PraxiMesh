@@ -249,4 +249,10 @@ def test_real_local_public_tests_are_private_and_not_formal(client, package, tmp
     assert result["result"]["total"] == len(package["public_tests"])
     assert result["formal_result"] is False and result["bundle"] == digest
     (directory / "solution.py").write_text("def solve(values): return None")
-    assert practice.local_test(directory, bundle, digest)["result"]["verdict"] == "wrong_answer"
+    wrong = practice.local_test(directory, bundle, digest)
+    assert not wrong["formal_result"] and wrong["result"]["verdict"] == "wrong_answer"
+    assert wrong["result"]["public_cases"][0]["difference"] == {
+        "kind": "type",
+        "path": [],
+        "actual": "null",
+    }

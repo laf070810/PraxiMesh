@@ -80,6 +80,40 @@ def learning_and_community(page, base, *, judge):
     return post_url
 
 
+def wrong_sample(page, base, artifacts):
+    """Compare the first public example, then reopen the original wrong submission."""
+    result = page.url
+    for language, width, labels in (
+        ("en", 320, ["Expected value", "Returned value"]),
+        ("zh-hans", 1440, ["预期值", "实际值"]),
+    ):
+        page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
+        page.set_viewport_size({"width": width, "height": 1050})
+        page.goto(result)
+        panel = page.locator(".sample-result")
+        expect(panel).to_have_count(1)
+        expect(panel.locator("dt")).to_have_text(labels)
+        expect(panel.locator("dd")).to_have_text(["7", "-1"])
+        expect(panel.locator(".example")).to_contain_text("solve([-3, 2, 0, 5])")
+        expect(panel.locator(".example")).to_contain_text(
+            "Expected result: 7" if language == "en" else "预期结果：7"
+        )
+        expect(panel.locator(".answer-difference")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert panel.evaluate(
+            "e => [...e.querySelectorAll('dd,pre,summary')].every(x => x.scrollWidth <= x.clientWidth + 1)"
+        )
+        panel.screenshot(path=str(artifacts / f"failed-sample-{language}-{width}.png"))
+        panel.locator("summary").press("Enter")
+        expect(panel.locator(".example")).to_be_hidden()
+        panel.locator("summary").press("Space")
+        expect(panel.locator(".example")).to_be_visible()
+    page.locator('a[href$="/edit/"].button').press("Enter")
+    expect(page.locator("#source")).to_have_value("def solve(values): return -1")
+    page.goto(result)
+    print("Verified the real wrong answer and public sample in both languages", flush=True)
+
+
 def practice_records(page, base, artifacts, results):
     for language, width in (("en", 320), ("zh-hans", 390), ("en", 1024), ("zh-hans", 1440)):
         page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
@@ -325,6 +359,8 @@ def main():
                 timeout=180000
             )
             results.append((page.url, "答案有误"))
+            if os.environ.get("BROWSER_ANSWER_FEEDBACK") == "1":
+                wrong_sample(page, base, artifacts)
             if check_paths:
                 expect(page.locator("[data-path-progress]")).to_have_count(0)
                 page.goto(base + "/me/")

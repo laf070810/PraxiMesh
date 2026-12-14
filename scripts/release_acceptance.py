@@ -402,6 +402,9 @@ def main():
         browser_env["BROWSER_PRACTICE_REVIEW"] = (
             "1" if "templates/coaching/subject_option.html" in manifest["source_files"] else "0"
         )
+        browser_env["BROWSER_ANSWER_FEEDBACK"] = (
+            "1" if "templates/answer_feedback.html" in manifest["source_files"] else "0"
+        )
         browser_env["BROWSER_PATH_PROGRESS"] = (
             "1" if "templates/path_summary.html" in manifest["source_files"] else "0"
         )

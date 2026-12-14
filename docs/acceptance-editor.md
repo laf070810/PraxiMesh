@@ -19,6 +19,10 @@
 
 在准备好 [WASI 环境](deployment/wasi.md#numpy)并运行 `sandbox_check` 后，用 `RUN_SANDBOX_TESTS=1 python -m pytest -q tests/test_answer_feedback_wasi.py` 重放这五项检查。另用 `tests/test_answer_feedback.py` 检查存入数据库再读取的结果。测试中，其他账号无法打开原提交，本人的 API 和导出可以读取提示，公开主页和成绩分享页没有返回该数字。[设计依据](adr/136-public-answer-feedback.md)
 
+在 `1b81c48` 的一次性站点上运行 `scripts/browser_acceptance.py --judge`。英文页面宽 320 像素时，预期值和实际值上下排列。中文页面宽 1440 像素时，两者并排显示。用 Enter 折叠样例、空格重新展开，再从成绩页打开编辑器，仍是刚提交的原代码。改正后正式评测通过。另用 `scripts/practice.py test` 的本地评测入口确认，返回 `None` 时提示类型不符，结果不计入正式进度。
+
+对比 `09e3d52` 和 `1b81c48` 的源码归档，CPU 评测策略摘要从 `d416560903d2` 变为 `d0259e960239`。GPU 执行环境摘要也从 `e0ee9dc812eb` 变为 `4b36f546054f`，参与计算的文件中仅 `core/result_evidence.py` 有变动。上文记录的是源码版检查。固定版站点需要随发布升级，单卡发布包还需[重新验证实际设备](deployment/releases.md#gpu-release)。
+
 <a id="workspace"></a>
 
 ## 读题和写代码可以各占多少空间

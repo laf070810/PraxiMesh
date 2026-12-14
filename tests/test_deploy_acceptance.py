@@ -35,13 +35,14 @@ def upgrade_arguments(*extra):
 
 
 @pytest.mark.parametrize(
-    "enhanced,progress,subjects,review",
+    "enhanced,progress,subjects,review,feedback",
     [
-        (False, False, False, False),
-        (True, False, False, False),
-        (True, True, False, False),
-        (True, True, True, False),
-        (True, True, True, True),
+        (False, False, False, False, False),
+        (True, False, False, False, False),
+        (True, True, False, False, False),
+        (True, True, True, False, False),
+        (True, True, True, True, False),
+        (True, True, True, True, True),
     ],
 )
 def test_browser_contract_follows_verified_current_generation_not_inherited_override(
@@ -51,6 +52,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
     progress,
     subjects,
     review,
+    feedback,
 ):
     options = parse_options(arguments("--artifacts", str(tmp_path / "artifacts")))
     options.artifacts.mkdir()
@@ -63,6 +65,9 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
         files["templates/learning/progress.html"] = "c" * 64
     if review:
         files["templates/coaching/subject_option.html"] = "d" * 64
+    if feedback:
+        files["templates/answer_feedback.html"] = "e" * 64
+    monkeypatch.setenv("BROWSER_ANSWER_FEEDBACK", "0" if feedback else "1")
     monkeypatch.setenv("BROWSER_PRACTICE_REVIEW", "0" if review else "1")
     monkeypatch.setenv("BROWSER_SUBJECT_PROGRESS", "0" if subjects else "1")
     rehearsal.journal = lambda: {"current": {"manifest": {"source_files": files}}}
@@ -81,6 +86,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
     assert captured["BROWSER_PATH_PROGRESS"] == ("1" if progress else "0")
     assert captured["BROWSER_SUBJECT_PROGRESS"] == ("1" if subjects else "0")
     assert captured["BROWSER_PRACTICE_REVIEW"] == ("1" if review else "0")
+    assert captured["BROWSER_ANSWER_FEEDBACK"] == ("1" if feedback else "0")
     assert captured["BROWSER_ARTIFACTS"] == str(options.artifacts / "browser")
 
 

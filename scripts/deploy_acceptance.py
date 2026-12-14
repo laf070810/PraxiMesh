@@ -678,6 +678,7 @@ class Rehearsal:
             BROWSER_EDITOR="codemirror" if "static/editor/manifest.json" in files else "textarea",
             BROWSER_PATH_PROGRESS="1" if "templates/path_summary.html" in files else "0",
             BROWSER_SUBJECT_PROGRESS="1" if "templates/learning/progress.html" in files else "0",
+            BROWSER_ANSWER_FEEDBACK="1" if "templates/answer_feedback.html" in files else "0",
             BROWSER_PRACTICE_REVIEW="1"
             if "templates/coaching/subject_option.html" in files
             else "0",
