@@ -18,6 +18,7 @@
 - [GPU 站点的整站发布与中断恢复](acceptance-gpu-site.md)
 - [单卡启动故障和修复](acceptance-gpu0-startup.md)
 - [GitHub Actions 与 HTTPS 并发检查](acceptance-hosted-ci.md)
+- [部署状态查询、错误路径与实际 HTTPS 恢复](acceptance-hosted-ci.md#deployment-status)
 - [11 月 13 日至 15 日的 CPU 和四镜像发布包](acceptance-current-releases.md)
 - [构建目录权限和非 root 镜像](acceptance-image-staging.md)
 - [旧站升级前的 CPU 发布包检查](acceptance-upgrade-preparation.md)

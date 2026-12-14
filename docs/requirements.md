@@ -46,11 +46,13 @@
 
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
-| GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。独立临时站点也实际执行过部署 job 的 `status`、`apply`、`recover`，升级并核对了旧站数据。[托管 CI](acceptance-hosted-ci.md) · [本地部署 job](acceptance-f-current.md#runner-upgrade) | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
+| GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。[本地部署任务](acceptance-f-current.md#runner-upgrade)已在独立站点执行 `status`、`apply`、`recover`。新版[状态查询](acceptance-hosted-ci.md#deployment-status)遇到空路径会报错，已在初始化、实际发布和恢复后核对。 | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
 | 长期目标站点（§8.2、AC-07） | 主机重启后网页和 CPU 自动恢复，GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。[重新登记 NFS 备份来源](acceptance-compose-postgres.md#nfs-source)并[升级至 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)后，两份新备份均已在独立引擎恢复。已核对六个容器的日志配置，在临时容器中[写满日志并核对轮换](acceptance-compose.md#log-rotation)。另在独立站点完成了[15 分钟的并发浏览和 6 人提交检查](acceptance-compose-postgres.md#catalog-capacity)。 | 用户服务已启用 Linger，检查时仍有正在关闭的会话和残留进程。还需观察全部注销后的服务状态、目标站点在更高负载下的容量、日常使用中的日志轮换和备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点
+
+R-09 与 AC-07 的[常驻站点浏览检查](acceptance-compose-postgres.md#gpu-offline-browsing)覆盖了显卡被占用的连续 15 分钟。中英文各 450 次页面读取全部成功，31 次健康检查均显示 CPU 评测可以接单。
 
 R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。[独立安装的四镜像包](acceptance-compose-postgres.md#laptop-package)通过 CPU 实测及备份试升级，尚未在独占显卡上复验。
 

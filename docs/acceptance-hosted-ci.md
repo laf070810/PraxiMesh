@@ -11,6 +11,25 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+<a id="deployment-status"></a>
+
+## 部署 runner 默认命令的本地验收
+
+2026 年 12 月 14 日，使用独立的私有目录复现了错误路径下的误报。控制器 `7f450bc` 创建了目录和锁，显示 `initialized`，实例名却为空。改用 `c8ea857` 后，同一检查返回退出码 1，没有创建文件，也没有输出状态正文。[部署主机上的查询步骤](deployment/production.md#deployment-status)
+
+在独立的 rootless Docker 引擎上，用新控制器和 [`4c52cb2` 的经典 CPU 包](acceptance-compose-postgres.md#feedback-package)执行 `deploy_acceptance.py --recovery-only`。每次查询都与真实部署记录逐项对照，并确认查询前后文件内容一致。
+
+| 时机 | 查询结果 |
+| --- | --- |
+| 尚未执行 `init` | 查询失败，原路径仍不存在 |
+| 完成 `init` | 显示正确实例名和 `initialized`，当前代与发布摘要为空 |
+| 发布到回环 HTTPS 地址 | 显示 `active`，当前代和发布摘要与实际部署相符 |
+| 恢复当前代后 | 仍为 `active`，当前代、发布摘要和数据库保持不变 |
+
+恢复后，既有账号的记录完整，之前删除的账号没有重新出现。保留的账号通过 HTTPS 提交了新答案，WASI 评测通过。临时进程、容器、卷和网络均已清理。
+
+另外 35 项查询测试覆盖了读锁并发、维护冲突、文件替换、权限、损坏记录和输出字段。切换中断阶段使用构造的记录验证。这里实测的是主机上的控制器命令，GitHub 向专用部署 runner 派单仍需在目标环境验收。
+
 ## 公开样例的错解反馈
 
 2026 年 12 月 14 日，应用 `4c52cb2` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49257203924)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49257204049)均通过。后者包括 HTTPS 站点、发布包导入、迁移失败和中断恢复。该工作流运行在 GitHub 的 CPU 主机上。单卡站点的硬件验收范围见[自部署包记录](acceptance-compose-postgres.md#feedback-package)。
