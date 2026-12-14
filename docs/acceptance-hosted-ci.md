@@ -11,6 +11,12 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+## 可调编辑器和练习回顾
+
+2026 年 12 月 14 日，`1679534` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49179848476)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49179848434)均通过。前者核对了编辑器构建、浏览器、容器、SQLite 和 PostgreSQL。后者完成了真实评测、HTTPS 练习流程、发布包导入、迁移失败与中断恢复、依赖审计和制品上传。
+
+在自部署主机上，还测量了[中英文桌面和手机布局](acceptance-editor.md#workspace)，并用同一个账号验证了[升级前后的草稿、正式成绩、单卡 CUDA 和本地辅导](acceptance-compose-postgres.md#workspace-upgrade)。
+
 ## CUDA 编辑器和私有成绩页的失败定位
 
 2026 年 12 月 14 日，`d84b8fa` 的[浏览器任务](https://github.com/laf070810/PraxiMesh/actions/runs/49152408918/job/151202089455)在 CUDA 编辑器和私有成绩页这一步退出。该步骤把报告写到运行机的临时目录。后续上传只检查了仓库里的 `test-results/`，公开注释没有给出失败行号。
