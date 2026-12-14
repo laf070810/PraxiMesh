@@ -50,6 +50,29 @@ Python 和 JavaScript 解答使用 UTF-8，最多 20,000 个 Unicode 码点。�
 
 `test` 仅支持 CPU/WASI 题，CUDA 会明确报错并保留本地文件。`test-gpu` 已通过真实完整启动与公开样例验收，适用于明确配置的独占单卡；它不产生服务器正式成绩。镜像构建、首次绑定、运行和 `recover-gpu` 集中在[本地 GPU 指南](deployment/local-gpu.md)。也可用下面的 `submit --mode run` 请求具有已验收 GPU 环境的服务器执行公开样例。服务器不可用时返回 503，不会改用宿主编译器或普通容器。
 
+<a id="answer-feedback"></a>
+
+## 查看答错的公开样例
+
+在源码版运行 `test`，或用 `status` 查询同版站点的成绩时，查看 `result.public_cases`。某个公开样例判为 `wrong_answer` 时，这一行可能有 `difference`。例如传感器项目的输出中，`range_sums` 的第三项返回了 `-4`，这条提示会写成下面这样。
+
+```json
+{"kind": "number", "path": ["range_sums", 2], "actual": "-4"}
+```
+
+从该版本公开样例的 `expected` 按 `path` 依次取字段或数组元素。空路径表示整个返回值。数组下标从 0 开始，字符位置和操作序号也一样。
+
+| `kind` | 如何读取 |
+| --- | --- |
+| `number` | `actual` 是数字的字符串形式，保留了 `1` 与 `1.0` 的区别。 |
+| `boolean`、`length` | `actual` 是返回的布尔值或实际长度。 |
+| `type` | `actual` 是返回值类型，如 `integer`、`float`、`array`。 |
+| `missing` | `path` 最后一项是缺少的字段名。 |
+| `character` | 两段文本等长，`index` 指向第一个不同的字符。 |
+| `operation` | `index` 指向类练习的某次操作。例如 `3` 表示第 4 步。 |
+
+请按 `verdict` 判断是否通过。旧成绩、执行异常和隐藏用例都没有差异提示。[网页上的对照方式](editor.md#answer-feedback)
+
 <a id="cuda-compilation"></a>
 
 ## 本地检查 CUDA 编译

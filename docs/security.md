@@ -1,13 +1,13 @@
 # 自部署版本威胁模型
 
-更新于 2026-11-30。独立站点已验证 CPU/WASI、PostgreSQL 最小权限、HTTPS，以及使用 gVisor 隔离的单卡 CUDA 评测和故障恢复。可选的 CPU Python gVisor 后端有独立的目标节点验收流程。长期站点的网络、服务监管和数据保留策略待目标环境确定。[推荐版本实测](acceptance-compose-postgres.md#current-package) · [CPU Python gVisor 后端](deployment/gvisor.md) · [长期站点范围](requirements.md#remaining-gates)
+更新于 2026-12-14。独立站点已验证 CPU/WASI、PostgreSQL 最小权限、HTTPS，以及使用 gVisor 隔离的单卡 CUDA 评测和故障恢复。可选的 CPU Python gVisor 后端有独立的目标节点验收流程。长期站点的网络、服务监管和数据保留策略待目标环境确定。[推荐版本实测](acceptance-compose-postgres.md#current-package) · [CPU Python gVisor 后端](deployment/gvisor.md) · [长期站点范围](requirements.md#remaining-gates)
 
 | 资产/威胁 | 控制与边界 | 验证 |
 | --- | --- | --- |
 | 宿主、数据库、其他用户代码 | Web 不能执行代码或访问 Docker socket；专用 worker；每用例新 WASI 实例，只读标准库，无网络/业务环境变量；gVisor 为独立策略 | 真实沙箱网络、文件、环境、跨任务隔离探针 |
 | CPU/内存/输出/磁盘耗尽 | 各评测契约固定线性内存、fuel、输出、驱动地址空间、CPU、墙钟与 FD 上限，无可写宿主目录；Python 基础函数及专门的完整程序/Agent 预算分别见 [WASI](deployment/wasi.md)、[完整程序](stdio-contract.md)和 [Agent](agent-contract.md) 契约；gVisor 保留 cgroup/ulimit 策略 | 真实死循环、内存、阻塞调用、输出、FD 与禁止写入/进程/线程探针 |
 | 伪造评测通过 | 预期值只在控制器；沙箱返回普通 JSON 值；控制器比较全部选定测试 | 比较器、错误变体与真实正确解测试 |
-| 私有测试泄露 | 白名单页面；隐藏用例输入/预期/输出/异常文本不回传；无网络；单用例输入不可避免可见 | Web projection 和结果脱敏测试 |
+| 私有测试泄露 | 沙箱只能看到正在执行的用例输入。隐藏用例的名称、输入、预期、输出和异常文本都不回传给学员。本人页面、API 和导出按原题版本核对已执行的公开样例。公开分享不含错解提示。 | [公开样例的差异提示](adr/136-public-answer-feedback.md)及跨账号、隐藏用例检查 |
 | 用户越权、XSS、CSRF | 每个草稿/提交/导出均按会话 user 过滤；模板默认转义；严格 CSP；CSRF；POST-only 修改 | 两账号越权、恶意源代码、CSRF 与方法测试 |
 | 密码、恢复码和会话 | Django Argon2、一次性恢复码哈希、密码验证与轮换、生产 Secure/HttpOnly cookie、无第三方脚本 | 恢复码重复使用/旧会话失效测试 |
 | 登录/注册/提交滥用 | 共享数据库的时间窗口限流；主体 HMAC；每用户 2 个活跃任务，全局 100；注册生产默认关 | 限流/队列测试；上线需反向代理全局连接和请求速率控制 |

@@ -1,0 +1,40 @@
+{% load i18n localized %}
+<div class="sample-result">
+  <details{% if case.verdict != 'accepted' %} open{% endif %}>
+    <summary><span lang="{{ case.sample.content_language }}">{{ case.name }}</span> · {{ case.label }}</summary>
+    {% if comparison %}
+      <div class="answer-difference">
+        {% if comparison.kind == "operation" %}
+          <p>{% blocktranslate with step=comparison.step %}第 {{ step }} 步的结果与预期不同。{% endblocktranslate %}</p>
+          <code>{{ comparison.call }}</code>
+          {% if comparison.expected.raises %}
+            <p>{% translate "预期抛出的异常" %} <code>{{ comparison.expected.raises }}</code></p>
+          {% else %}
+            <p>{% translate "这一步的预期结果" %} <code>{{ comparison.expected.value|example_literal:"python" }}</code></p>
+          {% endif %}
+        {% elif comparison.kind == "missing" %}
+          <p>{% translate "缺少字段" %} <code>{{ comparison.location }}</code></p>
+        {% else %}
+          {% if comparison.location %}
+            <p>{% translate "首个差异的位置" %} <code>{{ comparison.location }}</code></p>
+          {% endif %}
+          {% if comparison.kind == "character" %}
+            <p>{% blocktranslate with position=comparison.position %}从第 {{ position }} 个字符开始，返回的文本与预期不同。{% endblocktranslate %}</p>
+          {% else %}
+            <dl class="answer-values">
+              <div>
+                <dt>{% if comparison.kind == "type" %}{% translate "预期类型" %}{% elif comparison.kind == "length" %}{% translate "预期长度" %}{% else %}{% translate "预期值" %}{% endif %}</dt>
+                <dd>{% if comparison.kind == "type" %}{{ comparison.expected }}{% else %}<code>{{ comparison.expected|example_literal:case.sample.language }}</code>{% endif %}</dd>
+              </div>
+              <div>
+                <dt>{% if comparison.kind == "type" %}{% translate "实际类型" %}{% elif comparison.kind == "length" %}{% translate "实际长度" %}{% else %}{% translate "实际值" %}{% endif %}</dt>
+                <dd>{% if comparison.kind == "type" %}{{ comparison.actual }}{% elif comparison.kind == "boolean" %}<code>{{ comparison.actual|example_literal:case.sample.language }}</code>{% else %}<code>{{ comparison.actual }}</code>{% endif %}</dd>
+              </div>
+            </dl>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
+    {% include "problem_examples.html" with problem=case.sample hide_name=True only %}
+  </details>
+</div>

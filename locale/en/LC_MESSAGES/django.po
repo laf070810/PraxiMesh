@@ -2661,16 +2661,16 @@ msgstr "Public observations x / y / sigma:"
 msgid "标准输入："
 msgstr "Standard input:"
 
-msgid "JSON 输出："
-msgstr "JSON output:"
+msgid "预期 JSON 输出："
+msgstr "Expected JSON output:"
 
 #, python-format
 msgid ""
 "调用：%(value1)s\n"
-"返回结果：%(value2)s"
+"预期结果：%(value2)s"
 msgstr ""
 "Call: %(value1)s\n"
-"Return value: %(value2)s"
+"Expected result: %(value2)s"
 
 msgid "评测标准"
 msgstr "Evaluation rules"
@@ -3635,3 +3635,62 @@ msgstr "No exercises have been published here yet."
 
 msgid "更多"
 msgstr "More"
+
+msgid "整数"
+msgstr "Integer"
+
+msgid "浮点数"
+msgstr "Floating-point number"
+
+msgid "布尔值"
+msgstr "Boolean"
+
+msgid "空值"
+msgstr "Null"
+
+msgid "字符串"
+msgstr "String"
+
+msgid "数组"
+msgstr "Array"
+
+msgid "对象"
+msgstr "Object"
+
+#, python-format
+msgid "第 %(step)s 步的结果与预期不同。"
+msgstr "Step %(step)s returned a different result than expected."
+
+msgid "这一步的预期结果"
+msgstr "Expected result for this step"
+
+msgid "预期抛出的异常"
+msgstr "Expected exception"
+
+msgid "缺少字段"
+msgstr "Missing field"
+
+msgid "首个差异的位置"
+msgstr "First difference at"
+
+#, python-format
+msgid "从第 %(position)s 个字符开始，返回的文本与预期不同。"
+msgstr "The returned text first differs at character %(position)s."
+
+msgid "预期类型"
+msgstr "Expected type"
+
+msgid "实际类型"
+msgstr "Returned type"
+
+msgid "预期长度"
+msgstr "Expected length"
+
+msgid "实际长度"
+msgstr "Returned length"
+
+msgid "预期值"
+msgstr "Expected value"
+
+msgid "实际值"
+msgstr "Returned value"

@@ -104,7 +104,7 @@ def test_explicit_public_contract_is_cli_compatible_and_hidden_free(catalog, cli
         validate_cli_package(poisoned)
     page = client.get(f"/problems/{slug}/")
     assert page.status_code == 200 and "数据集身份" in page.content.decode()
-    assert "返回结果：None" not in page.content.decode()
+    assert "预期结果：None" not in page.content.decode()
 
 
 @pytest.mark.parametrize("slug", SLUGS)

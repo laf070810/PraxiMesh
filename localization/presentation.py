@@ -1,5 +1,6 @@
 """Read-only localized projections. Callers retain responsibility for object access."""
 
+import json
 from copy import deepcopy
 
 from django.db.models import OuterRef
@@ -268,20 +269,65 @@ def runtime_description(version=None):
     )
 
 
-def localized_public_cases(version, result):
-    data = localized_problem(version)
-    names = {
-        before["name"]: after["name"]
-        for before, after in zip(public_problem(version)["examples"], data["examples"], strict=True)
-    }
-    return [
-        {
-            **case,
-            "name": names.get(case["name"], case["name"]),
-            "label": VERDICTS.get(case.get("verdict"), ""),
+ANSWER_TYPES = {
+    "integer": _("整数"),
+    "float": _("浮点数"),
+    "boolean": _("布尔值"),
+    "null": _("空值"),
+    "string": _("字符串"),
+    "array": _("数组"),
+    "object": _("对象"),
+}
+
+
+def _answer_comparison(example, detail):
+    from core.answer_feedback import expected_at
+    from judge.evaluator import VALUE_TYPES
+
+    kind = detail["kind"]
+    if kind == "operation":
+        index = detail["index"]
+        return {
+            "kind": kind,
+            "step": index + 1,
+            "call": example["call"].split("\n")[index],
+            "expected": example["expected"][index],
         }
-        for case in result.get("public_cases", [])
-    ]
+    path = detail["path"]
+    location = "".join(f"[{json.dumps(key, ensure_ascii=False)}]" for key in path)
+    expected = expected_at(example["expected"], path)
+    actual = detail.get("actual")
+    if kind == "type":
+        expected, actual = ANSWER_TYPES[VALUE_TYPES[type(expected)]], ANSWER_TYPES[actual]
+    if kind == "length":
+        expected = len(expected)
+    if kind == "character":
+        return {"kind": kind, "location": location, "position": detail["index"] + 1}
+    return {"kind": kind, "location": location, "expected": expected, "actual": actual}
+
+
+def localized_public_cases(version, result, problem):
+    from core.result_evidence import SEQUENTIAL_EVALUATORS
+
+    names = (case["name"] for case in version.data["tests"] if case["public"])
+    examples = dict(zip(names, problem["examples"], strict=True))
+    rows = []
+    for case in result.get("public_cases", []):
+        example = examples[case["name"]]
+        row = {**case, "name": example["name"], "label": VERDICTS.get(case.get("verdict"), "")}
+        if problem["evaluator"] in SEQUENTIAL_EVALUATORS:
+            row["sample"] = {
+                "content_language": problem["content_language"],
+                "language": "json"
+                if problem["evaluator"] == "python-stdio-v1"
+                else problem["language"],
+                "evaluator": problem["evaluator"],
+                "examples": [example],
+            }
+            if "difference" in case:
+                row["comparison"] = _answer_comparison(example, case["difference"])
+        rows.append(row)
+    return rows
 
 
 def result_label(job):

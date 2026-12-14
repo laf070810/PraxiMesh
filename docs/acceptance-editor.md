@@ -2,6 +2,23 @@
 
 浏览器编辑器最初于 2026-10-31 验收。使用和构建说明见[编辑器指南](editor.md)，设计见 [RFC-020](rfcs/020-browser-editor.md) 与 [ADR-021](adr/021-browser-editor.md)。
 
+<a id="answer-feedback"></a>
+
+## 公开样例答错后，能看到哪些信息
+
+2026 年 12 月 14 日，用评测端 `6d845f9` 和已通过 140 项启动检查的 WASI 环境分别运行 Run 与 Submit。下面四份程序都完成了执行，并在第一个公开样例上判为答案有误。
+
+| 题目 | 程序的行为 | 本人收到的提示 |
+| --- | --- | --- |
+| 只累加正数 | 返回 −1 | 预期 7，实际 −1 |
+| 连续相同值的游程 | 把第二组的数量写成 0 | `[1][1]` 应为 1，实际为 0 |
+| 生成传感器读数分析报告 | 把第三个区间和写成 −4 | `["range_sums"][2]` 应为 0，实际为 −4 |
+| 实现有界队列的对象 API | `peek` 返回错误的数字 | 第 4 步 `q.peek()` 应返回 7 |
+
+第五份程序通过了两个公开样例，到隐藏用例才出错。正式提交显示答案有误。逐项反馈中只有两个公开样例的通过记录，没有失败用例的名称、程序返回的数字或差异提示。
+
+在准备好 [WASI 环境](deployment/wasi.md#numpy)并运行 `sandbox_check` 后，用 `RUN_SANDBOX_TESTS=1 python -m pytest -q tests/test_answer_feedback_wasi.py` 重放这五项检查。另用 `tests/test_answer_feedback.py` 检查存入数据库再读取的结果。测试中，其他账号无法打开原提交，本人的 API 和导出可以读取提示，公开主页和成绩分享页没有返回该数字。[设计依据](adr/136-public-answer-feedback.md)
+
 <a id="workspace"></a>
 
 ## 读题和写代码可以各占多少空间

@@ -508,6 +508,7 @@ def submission_detail(request, job_id):
         Submission.objects.select_related("version__problem"), id=job_id, user=request.user
     )
     result = safe_result(job)
+    problem = public_problem(job.version)
     parent = job.version.problem
     current_available = parent.published and parent.current_id is not None
     try:
@@ -521,13 +522,13 @@ def submission_detail(request, job_id):
         {
             "job": job,
             "result": result,
-            "problem": public_problem(job.version),
+            "problem": problem,
             "verdict_label": LABELS.get(job.verdict, ""),
             "pending": job.status != "finished",
             "evaluation_image": result_environment_label(
                 job.environment, job.evaluation_fingerprint
             ),
-            "public_cases": localized_public_cases(job.version, result),
+            "public_cases": localized_public_cases(job.version, result, problem),
             "reservation": reservation_data(job),
             "shareable": metrics is not None and current_available,
             "gpu_score": gpu_score,

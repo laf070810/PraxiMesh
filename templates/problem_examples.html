@@ -1,6 +1,6 @@
 {% load i18n localized %}
 {% for example in problem.examples %}
-<div class="example"><strong lang="{{ problem.content_language }}">{{ example.name }}</strong><pre>{% if problem.evaluator == "python-object-api-v1" %}{% translate "调用序列：" %}
+<div class="example">{% if not hide_name %}<strong lang="{{ problem.content_language }}">{{ example.name }}</strong>{% endif %}<pre>{% if problem.evaluator == "python-object-api-v1" %}{% translate "调用序列：" %}
 {{ example.call }}
 {% translate "预期返回值或异常：" %}
 {{ example.expected|example_literal:"python" }}
@@ -22,7 +22,7 @@
 {% translate "数据集身份：" %} {{ example.dataset|example_literal }}
 {% elif problem.evaluator == "python-stdio-v1" %}{% translate "标准输入：" %}
 {{ example.stdin }}
-{% translate "JSON 输出：" %}
+{% translate "预期 JSON 输出：" %}
 {{ example.expected|example_literal }}{% else %}{% blocktranslate with value1=example.call value2=example.expected|example_literal:problem.language %}调用：{{ value1 }}
-返回结果：{{ value2 }}{% endblocktranslate %}{% endif %}</pre></div>
+预期结果：{{ value2 }}{% endblocktranslate %}{% endif %}</pre></div>
 {% endfor %}

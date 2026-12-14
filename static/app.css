@@ -1711,6 +1711,53 @@ body.editor-expanded {
   padding: 30px;
   margin-bottom: 35px;
 }
+.sample-result {
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+}
+.sample-result details {
+  padding: 0;
+  border: 0;
+}
+.sample-result summary,
+.sample-result .answer-difference {
+  padding: 0.75rem 1rem;
+}
+.sample-result .answer-difference {
+  padding-top: 0;
+}
+.answer-difference p {
+  margin: 0 0 0.5rem;
+}
+.answer-values {
+  display: grid;
+  max-width: 32rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0;
+}
+.answer-values dt {
+  font-size: 0.875rem;
+}
+.answer-values dd {
+  margin: 0;
+  font-weight: 650;
+}
+.answer-values div + div dd {
+  color: var(--danger);
+}
+.sample-result .example {
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 7px 7px;
+  margin: 0;
+}
+.sample-result .example pre {
+  margin: 0;
+}
 .gpu-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
