@@ -35,6 +35,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | 维护任务 | 操作指南 |
 | --- | --- |
 | 选方案，确认主机要求、数据位置和备份方法 | [部署方案对照](docs/deployment/README.md) |
+| 查看 PostgreSQL 站点的评测启动进度和排队情况 | [站点状态](docs/deployment/operations.md#compose-status) |
 | 排查服务异常，查看日志保留多少份 | [容器日志与轮换设置](docs/deployment/operations.md#container-logs) |
 | 定时备份 PostgreSQL，确认备份可以恢复 | [每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups) · [检查缺失日期和演练恢复](docs/deployment/compose-postgres.md#backup-history) |
 | 换机器后保留账号、草稿和成绩 | [从加密备份恢复 PostgreSQL Compose 站点](docs/deployment/compose-postgres.md#site-from-backup) |

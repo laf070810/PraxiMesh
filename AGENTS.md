@@ -105,6 +105,7 @@
 
 ### 独立 Compose 的安装与备份
 
+- `scripts/compose_status.py` 只核对原安装和当前代，输出服务状态、有限的启动计数、健康接口和队列汇总。日志条数不能用来判定就绪。用 `tests/test_compose_status.py` 检查缺失数据、并发替换和输出隐私，再对照启动中和运行中的真实站点。[状态查询](docs/deployment/operations.md#compose-status)
 - 对照 `scripts/prepare_compose.py` 中的 `REVIEWED_TEMPLATES` 核对 PostgreSQL 和辅导模板的配对。初装读取归档原文，应用升级保留原日志去向。用 `tests/test_compose_preparation.py` 检查旧包和混搭拒绝，`scripts/compose_acceptance.py` 在独立容器中写入固定日志验证实际轮换。不要用站点日志做写满测试。[日志配置](docs/adr/131-compose-log-rotation.md)
 - 独立 Compose 的 Gunicorn worker 在 `core/compose_web.py`，后台线程仅复用 `expire_jobs()`，每轮关闭自己的数据库连接。修改时核对 SQLite 和受限 PostgreSQL Web 角色、任务自然超时、额度及 GPU 物理预约，另外验证协调器的原定时器。[离线队列](docs/adr/111-compose-queue-expiry.md)
 - Compose 单机入口为 `core/selfhost.py`，复用 `core/preview.py` 的原子数据库初始化。默认包括真实 WASI worker，可选 `compose.ai.yaml` 启动本地模型。修改时重放 `python3 scripts/compose_acceptance.py`。

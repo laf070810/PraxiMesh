@@ -86,7 +86,7 @@ GPU_UUID=$(nvidia-smi -i "$GPU_INDEX" --query-gpu=uuid --format=csv,noheader) &&
 
 浏览器访问 `http://服务器IP:8010/`。程序输出 Docker 实际发布的健康检查地址，指定 `--port 0` 时也可据此找到自动分配的端口。在 `/health/` 查看 `evaluation` 和 `gpu_evaluation`，各自变为 `available` 后即可提交对应题目。在测试用的 RTX 3090 上，单卡启动检查约需 14 分钟。
 
-用 `sh "$SITE/compose.sh" ps --all` 查看本站的六个服务。一次性初始化服务 `bootstrap` 成功后显示 `Exited (0)`。GPU 自检期间，同一 Docker 的 `docker ps` 还可能列出临时任务容器，它们会随各项自检结束而退出并清理。用 `sh "$SITE/compose.sh" logs --tail 30 gpu-worker` 查看自检进度。
+用 `.venv/bin/python scripts/compose_status.py --state "$SITE"` 查看[自检进度、接单情况和队列](operations.md#compose-status)。一次性初始化服务 `bootstrap` 成功后会退出，退出码为 0。GPU 自检期间，`docker ps` 还可能列出临时任务容器，它们会随各项检查结束而退出并清理。要看最近的自检日志，用 `sh "$SITE/compose.sh" logs --tail 30 gpu-worker`。
 
 站点按完整 UUID 使用所选显卡。重启会复查该卡的占用、隔离和正确性。需要更换显卡时，使用[换卡命令](#switch-gpu)。需要同时运行第二个独立站点时，指定另一张卡和不同的安装目录、数据库及端口。
 

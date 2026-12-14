@@ -7,7 +7,7 @@
 | 现象 | 检查与处理 |
 | --- | --- |
 | 在服务器上能打开网页，从局域网 IP 访问却超时 | 确认站点监听了局域网地址。在访问端用 `curl --noproxy 192.168.1.20 http://192.168.1.20:8010/health/` 测试，换成实际 IP 和端口。若直连成功而浏览器超时，把该 IP 加入浏览器的代理例外。终端启动的客户端也可把它追加到 `NO_PROXY` 和 `no_proxy`。 |
-| 页面正常，运行或提交按钮不可用 | 先查下方的[题目评测状态](#problem-readiness)。CPU 与 GPU 分别看 `/health/` 的 `evaluation` 和 `gpu_evaluation`。查看对应 worker 的启动与心跳，执行过排空的站点还应核对暂停状态。 |
+| 页面正常，运行或提交按钮不可用 | PostgreSQL Compose 先查[站点状态](#compose-status)。如果只有某一道题不能提交，再查[题目评测状态](#problem-readiness)。 |
 | Compose 跑了一天左右，CPU 评测短暂停止 | 看上次自检通过的时间和 `worker` 日志，确认是否正在[重新检查 WASI 环境](#cpu-recheck)。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
@@ -32,6 +32,32 @@ Compose 使用同一组文件查看 `ps`、`logs -f worker` 或 `logs -f tutor`�
 - **候选版本**是准备接替旧站的版本。升级工具先在副本上迁移和验证。新站一旦可能接收用户写入，恢复就要保留新库，以免丢失提交或恢复已经删除的账号。
 
 ## 监控与故障处置
+
+<a id="compose-status"></a>
+
+### PostgreSQL Compose 的评测进程启动到哪一步了
+
+在站点主机上运行下面的命令，`SITE` 使用首次安装时的目录，即使升级过也沿用原路径。
+
+```sh
+SITE="$HOME/praximesh-site"
+.venv/bin/python scripts/compose_status.py --state "$SITE"
+```
+
+命令输出一份 JSON。排查时按下面的顺序看。
+
+| 字段 | 怎样判断 |
+| --- | --- |
+| `web.evaluation` 和 `web.gpu_evaluation` | 分别表示 Web 能否接受 CPU 和 GPU 评测。CPU 已经是 `available` 时，可以先做 CPU 题。 |
+| `services.worker` 和 `services.gpu-worker` | 看进程是否在运行。没有启用 GPU 时，没有 `gpu-worker` 这一项。进程已退出时查看 `exit_code` 和最近的日志。 |
+| `checks_logged` | 本次启动以来，最近 512 行日志中能找到的自检通过条数。间隔一两分钟再查一次，条数增加说明自检在推进。日志轮换或重新自检后，条数可能减少。 |
+| `metrics.paused` | 为 `true` 时，站点已暂停接单。先核对原维护操作。 |
+| `metrics.queues` 和 `metrics.gpu_reserved` | 查看各队列中等待和运行的任务数，以及尚未释放的显卡预约。任务结束后可能还在清理设备。 |
+| `release_sha256` | 当前站点的发布清单摘要。可在[发布包记录](../acceptance-compose-postgres.md#current-package)查找对应版本。 |
+
+命令只读，退出码 0 表示查到了这次运行的状态。是否能提交要看 `web`，具体题目还取决于运行环境。无法读取健康接口、队列或日志时，对应字段为 `null`。各项数据来自先后几次读取，评测过程中数值会变化。
+
+站点正在启动或维护时，安装锁可能被占用，稍后重试即可。若持续无法核验，确认原 Docker 服务和安装目录，查看是否有待恢复的维护操作。早期使用代理构建辅导镜像的站点还需[核对容器记录的配置来源](compose-postgres.md#proxy-source)。
 
 <a id="problem-readiness"></a>
 
