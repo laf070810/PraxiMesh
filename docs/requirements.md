@@ -115,6 +115,8 @@ R-07 与 R-09 的独立 Compose 源码已加入离线提交的超时检查。在
 
 ### 备份、镜像与数据迁移
 
+R-09 与 AC-07 的[跨版本数据核对](acceptance-compose-postgres.md#feedback-upgrade)使用同一份在线加密备份，在经典存储和 containerd 上分别试升级到 `4c52cb2`。两套环境算出的表数据、列定义和序列摘要一致。维护工具 `be6b82c` 提供[可选的逐表检查](deployment/compose-postgres.md#unchanged-data)。
+
 R-09 与 AC-07 的独立 PostgreSQL 站点可以在重启 Docker 前登记备份来源。常驻主机重启后，安装目录所在的 NFS 设备号变化。结合原升级记录核对挂载后，恢复了原站备份。切换到新卷后，12 月 14 日 03:15 的自动备份在独立引擎上恢复成功。三个日历日的 11 份密文及其校验记录均匹配。[主机重启实测](acceptance-compose-postgres.md#host-reboot) · [Docker 重启演练](acceptance-compose-postgres.md#backup-docker-restart) · [按日检查](acceptance-compose-postgres.md#backup-history)
 
 R-09、R-16 与 AC-04 的独立 GPU 站点在重启 Docker 后，Web 和 CPU 恢复，GPU 因 socket 身份变化仍离线。通过备份在空引擎重建站点后，原账号可以继续正式提交 CPU 和 CUDA 答案。原安装仍然要求原 socket。[恢复记录](acceptance-compose-postgres.md#restored-site) · [操作步骤](deployment/compose-postgres.md#site-from-backup)

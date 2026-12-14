@@ -566,7 +566,7 @@ STAGE="$HOME/praximesh-upgrade-$(date -u +%Y%m%dT%H%M%SZ)"
 
 两版应用分别在隔离副本上按主键顺序读取业务表，比较每行内容、列名、类型、非空约束、主键和序列定义及当前状态。即使记录数相同，一份草稿被改写或一个序列多走了一步，也会导致核对失败。成功后，`result.json` 中的 `data_sha256` 是应用数据的摘要。要核对物理备份文件本身，请使用 `sha256`。
 
-预期会新增表、调整列或转换数据时，沿用普通的 `stage`，按发布说明核对迁移结果。逐表核对需要额外读取数据，当前每次读取上限为 10 GiB，时间上限为 900 秒。检查超限或内容不一致时，这次演练不会发布新的 `cluster.tar`。原始备份仍可使用。[核对范围](../adr/137-compare-upgrade-data.md)
+预期会新增表、调整列或转换数据时，沿用普通的 `stage`，按发布说明核对迁移结果。逐表核对需要额外读取数据，当前每次读取上限为 10 GiB，时间上限为 900 秒。检查超限或内容不一致时，这次演练不会发布新的 `cluster.tar`。原始备份仍可使用。[核对范围](../adr/137-compare-upgrade-data.md) · [两种镜像存储的恢复实测](../acceptance-compose-postgres.md#feedback-upgrade)
 
 <a id="portable-recovery"></a>
 ## 从转移到恢复机的文件演练
