@@ -2,7 +2,7 @@
 
 更新于 2026-12-14。项目目前提供自部署版本。新建 PostgreSQL Compose 站点默认使用 [`d91d88e`](acceptance-compose-postgres.md#current-package)，包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。
 
-[常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。升级后原会话仍有效，私有草稿和旧成绩均能读回。CPU 和 CUDA 正式提交、本地辅导与加密备份均已实测。
+[常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。升级后原会话仍有效，私有草稿和旧成绩均能读回。CPU 和 CUDA 正式提交、本地辅导与加密备份均已实测。原卡被占用后已[切换到 GPU 0](acceptance-compose-postgres.md#busy-card-switch)，并验证了新卷的加密备份。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
