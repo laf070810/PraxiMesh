@@ -1,0 +1,30 @@
+{% load i18n %}
+<details class="batch-times"{% if paired %} open{% endif %}>
+  <summary id="batch-times-label">{% translate "各批用时（毫秒）" %}</summary>
+  <table aria-labelledby="batch-times-label">
+    <thead>
+      <tr>
+        <th scope="col">{% translate "批次" %}</th>
+        {% if paired %}
+          <th scope="col">{% translate "基准提交" %}</th>
+          <th scope="col">{% translate "所选提交" %}</th>
+        {% else %}
+          <th scope="col">{% translate "往返时间" %}</th>
+        {% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in batches.rows %}
+        <tr>
+          <th scope="row">{{ forloop.counter }}</th>
+          {% for reading in row %}
+            <td>
+              {{ reading }}
+              <meter aria-hidden="true" min="0" max="{{ batches.limit }}" value="{{ reading }}"></meter>
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>

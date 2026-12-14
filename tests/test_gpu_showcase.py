@@ -39,6 +39,8 @@ def measured(user, version, median):
 def test_gpu_preview_requires_distinct_explicit_consent_and_never_copies_private_fields(
     logged_client, user, item
 ):
+    item.result["performance"]["samples_ms"][-1] = 67.8891
+    item.save(update_fields=["result"])
     assert not SharedResult.objects.exists()
     preview = logged_client.get(url("share", item.pk))
     assert preview.status_code == 200
@@ -47,6 +49,7 @@ def test_gpu_preview_requires_distinct_explicit_consent_and_never_copies_private
     enable(logged_client, user)
     preview = logged_client.get(url("share", item.pk))
     assert "这次正式 GPU 计时及评测环境指纹" in preview.content.decode()
+    assert b"67.889" not in preview.content
     assert not preview.context["form"]["confirm_public"].value()
     assert share(logged_client, item, confirm_public="").status_code == 400
     entry = shared(logged_client, item)
@@ -69,6 +72,8 @@ def test_gpu_preview_requires_distinct_explicit_consent_and_never_copies_private
             item.environment["target"]["model"],
             str(item.pk),
             "samples_ms",
+            "67.889",
+            "batch-times",
             "compile_initialization_ms",
         ):
             assert secret not in body

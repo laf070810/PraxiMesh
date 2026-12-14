@@ -34,6 +34,7 @@ from core.result_evidence import (
     is_formal_evidence,
     safe_result,
 )
+from core.submission_history import batch_times
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
@@ -513,6 +514,7 @@ def submission_detail(request, job_id):
         metrics = result_metrics(job)
     except SharingError:
         metrics = None
+    gpu_score = metrics if job.version.data.get("evaluator") == CUDA_EVALUATOR else None
     return render(
         request,
         "submission.html",
@@ -528,8 +530,8 @@ def submission_detail(request, job_id):
             "public_cases": localized_public_cases(job.version, result),
             "reservation": reservation_data(job),
             "shareable": metrics is not None and current_available,
-            "can_compare": metrics is not None
-            and job.version.data.get("evaluator") == CUDA_EVALUATOR,
+            "gpu_score": gpu_score,
+            "batches": batch_times(job) if gpu_score else None,
             "current_available": current_available,
             "is_current": current_available and parent.current_id == job.version_id,
             "tracked_paths": tracked_paths(request.user, after=job) if current_available else [],

@@ -25,6 +25,79 @@ def measured(user, version, milliseconds):
     return job
 
 
+def test_private_batch_times_preserve_order_and_use_one_scale(logged_client, user, other_user):
+    version = version_fixture()
+    first = measured(user, version, 9.9945)
+    first.result["performance"]["samples_ms"] = [9.9945, 61.8215, 9.32, 11.432, 9.1]
+    first.save(update_fields=["result"])
+    second = measured(user, version, 10.25)
+    url = f"/submissions/{first.pk}/"
+    detail = logged_client.get(url, HTTP_ACCEPT_LANGUAGE="en")
+    assert b"Batch times (ms)" in detail.content and b"9.995 ms" in detail.content
+    assert detail.context["batches"] == {
+        "rows": [["9.995"], ["61.822"], ["9.320"], ["11.432"], ["9.100"]],
+        "limit": "61.822",
+    }
+    assert b"61.8215" not in detail.content
+    pair = logged_client.get(compare(first, second), HTTP_ACCEPT_LANGUAGE="en")
+    assert b"identical code" in pair.content
+    assert pair.content.count(b'max="61.822"') == 10
+    assert pair.context["batches"]["rows"][1] == ["61.822", "10.250"]
+    assert b"0.255 ms" in pair.content
+    assert first.source_digest.encode() not in pair.content
+    assert first.source.encode() not in pair.content
+    assert b"61.822" not in logged_client.get(history(version)).content
+    different = job_fixture(user, version, source=first.source + "\n")
+    assert (
+        b"identical code"
+        not in logged_client.get(compare(first, different), HTTP_ACCEPT_LANGUAGE="en").content
+    )
+    logged_client.force_login(other_user)
+    assert logged_client.get(url).status_code == 404
+    assert logged_client.get(compare(first, second)).status_code == 404
+    assert not SharedResult.objects.exists() and not PublicProfile.objects.exists()
+
+
+def test_batch_times_require_complete_formal_evidence_and_allow_displayed_zero(logged_client, user):
+    version = version_fixture()
+    first = measured(user, version, 0.0001)
+    second = measured(user, version, 0.0004)
+    pair = logged_client.get(compare(first, second))
+    assert pair.content.count(b'max="0.001" value="0.000"') == 10
+    assert "两次计时在 0.001 ms 的显示精度下相同" in pair.content.decode()
+    url = f"/submissions/{first.pk}/"
+    first.result["performance"]["samples_ms"].pop()
+    first.save(update_fields=["result"])
+    assert b"batch-times" not in logged_client.get(url).content
+    assert logged_client.get(compare(first, second)).status_code == 400
+    second.budget_units += 1
+    second.save(update_fields=["budget_units"])
+    assert b"batch-times" not in logged_client.get(f"/submissions/{second.pk}/").content
+
+
+def test_finished_result_keeps_the_queue_timeout_without_repeating_the_verdict(
+    catalog, logged_client, user
+):
+    job = Submission.objects.create(
+        user=user, version=Problem.objects.get(pk="sum-positive").current, mode="submit"
+    )
+    url = f"/submissions/{job.pk}/"
+    assert b'id="poll-status"' in logged_client.get(url).content
+    job.status = "finished"
+    job.verdict = "internal_error"
+    job.result = {"label": "等待评测超时，请稍后重新提交。"}
+    job.save()
+    for lang, message in (
+        ("zh-hans", "等待评测超时，请稍后重新提交。"),
+        ("en", "The wait for judging timed out. Please submit again later."),
+    ):
+        reply = logged_client.get(url, HTTP_ACCEPT_LANGUAGE=lang)
+        assert message in reply.content.decode() and b'id="poll-status"' not in reply.content
+    job.result = {}
+    job.save()
+    assert logged_client.get(url).content.decode().count("评测服务故障，请稍后重试") == 1
+
+
 def test_editing_a_submission_opens_its_own_source_without_replacing_the_draft(
     logged_client, user, other_user
 ):

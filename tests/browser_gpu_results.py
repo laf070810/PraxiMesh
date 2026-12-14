@@ -13,6 +13,35 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
+def check_batch_times(page, expected, maximum, *, opened):
+    from playwright.sync_api import expect
+
+    chart = page.locator(".batch-times")
+    summary = chart.locator("summary")
+    cells = chart.locator("td")
+    if not opened:
+        expect(cells.first).to_be_hidden()
+        summary.press("Enter")
+    expect(cells.first).to_be_visible()
+    expect(cells).to_have_text(expected)
+    readings = cells.locator("meter").evaluate_all(
+        """meters => meters.map(m => {
+          const bounds = m.getBoundingClientRect();
+          const cell = m.closest("td").getBoundingClientRect();
+          return [m.value, m.max, bounds.width, bounds.left >= cell.left &&
+            bounds.right <= cell.right && cell.right <= innerWidth + 1];
+        })"""
+    )
+    assert [value for value, *_ in readings] == [float(value) for value in expected]
+    assert all(limit == maximum and width > 30 and fits for _, limit, width, fits in readings)
+    assert len({round(width) for _, _, width, _ in readings}) == 1
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    summary.press("Space")
+    expect(cells.first).to_be_hidden()
+    summary.press("Enter")
+    expect(cells.first).to_be_visible()
+
+
 def main():
     database = Path(os.environ.get("SQLITE_PATH", "")).resolve(strict=True)
     address = os.environ.get("BROWSER_URL", "")
@@ -67,6 +96,10 @@ def main():
     jobs["corrupt"].result["total"] = "PROTECTED_COUNT_SENTINEL"
     jobs["corrupt"].save(update_fields=["result"])
     showcase_fixtures = prepare_gpu_showcase(user, other, version)
+    for pair in showcase_fixtures.values():
+        own = pair["own"]
+        own.result["performance"]["samples_ms"] = [2.3455, 61.8215, 1.9, 3.2, 2.1]
+        own.save(update_fields=["result"])
     status_version = Problem.objects.get(pk="sum-positive").current
     status_source = "# Pending status fixture"
     pending_jobs = {
@@ -111,6 +144,7 @@ def main():
                 "templates/unsaved_code.html",
                 "static/app.css",
                 "templates/gpu_feedback.html",
+                "templates/gpu_batches.html",
                 "templates/resource_reservation.html",
                 "locale/en/LC_MESSAGES/django.mo",
                 "localization/presentation.py",
@@ -188,7 +222,7 @@ def main():
                     assert page.url == address + attention
                     pair = showcase_fixtures[language]
                     for width in (320, 1440):
-                        check_history(
+                        comparison = check_history(
                             page,
                             address,
                             version.problem_id,
@@ -197,11 +231,36 @@ def main():
                             ["2.346", "0.100"],
                             width,
                         )
+                        times = ["2.346", "61.822", "1.900", "3.200", "2.100"]
+                        paired = [reading for value in times for reading in (value, "0.100")]
+                        check_batch_times(page, paired, 61.822, opened=True)
+                        page.locator(".batch-times").screenshot(
+                            path=str(out / f"{language}-{width}-pair.png")
+                        )
+                        if width == 320:
+                            plain = browser.new_page(
+                                storage_state=context.storage_state(),
+                                java_script_enabled=False,
+                                viewport={"width": width, "height": 800},
+                            )
+                            try:
+                                plain.goto(address + comparison)
+                                check_batch_times(plain, paired, 61.822, opened=True)
+                                plain.locator(".timing-pair a").first.press("Enter")
+                                check_batch_times(plain, times, 61.822, opened=False)
+                            finally:
+                                plain.close()
                         check_submission_editor(
                             page, address, version.problem_id, pair["own"].pk, pair["own"].source
                         )
                         record["history_checks"].append(
-                            {"language": language, "width": width, "reopened_submission": True}
+                            {
+                                "language": language,
+                                "width": width,
+                                "reopened_submission": True,
+                                "compared_batches": len(times),
+                                "without_scripts": width == 320,
+                            }
                         )
                     for width in (390, 768, 1440):
                         page.set_viewport_size({"width": width, "height": 900})
@@ -219,7 +278,7 @@ def main():
                             label = (
                                 "控制器批次往返时间中位数"
                                 if language == "zh-hans"
-                                else "Controller round-trip batch median"
+                                else "Median controller batch round-trip time"
                             )
                             units = (
                                 "秒 GPU 整卡时段"
@@ -228,8 +287,21 @@ def main():
                             )
                             assert units in text
                             assert (label in text) == (kind == "accepted")
+                            expect(page.locator(".batch-times")).to_have_count(
+                                int(kind == "accepted")
+                            )
                             if kind == "accepted":
                                 assert "12.500" in text and "3.000" in text
+                                expect(page.locator(".gpu-summary dd")).to_have_text(
+                                    ["12.500 ms", "3.000 ms"]
+                                )
+                                assert page.locator(".gpu-summary dd").evaluate_all(
+                                    """cells => cells.every(cell => cell.scrollWidth <= cell.clientWidth
+                                    && cell.offsetHeight <= parseFloat(getComputedStyle(cell).lineHeight) + 1)"""
+                                )
+                                check_batch_times(
+                                    page, [f"{n}.000" for n in range(1, 6)], 5, opened=False
+                                )
                             if kind == "batch-failed":
                                 assert (
                                     "重复批次仍可能失败"

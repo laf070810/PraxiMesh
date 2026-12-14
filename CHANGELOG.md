@@ -6,6 +6,7 @@
 
 ### Added
 
+- 正确的 CUDA 正式提交可以[逐批查看用时](docs/editor.md#practice-history)。比较两次成绩时，两列使用同一刻度，代码完全相同会有提示。各批用时只有本人能查看。
 - 新建单卡测试站后，可以用[双账号检查](docs/deployment/gpu.md#cuda-practice)复验 CUDA 正误判定、学习记录、私有代码和手机草稿。命令会实际运行 13 次评测。
 - PostgreSQL Compose 增加[站点状态命令](docs/deployment/operations.md#compose-status)。一次查询即可查看各服务的运行状态、CPU 和 GPU 自检记录、接单情况和队列长度。
 - 自部署站点可以用[只读浏览检查](docs/deployment/operations.md#catalog-timing)比较升级前后的页面响应时间，分别查看各页面和两种语言的统计。在独立的本机测试站，还可以[模拟 8 人同时打开题目](docs/deployment/operations.md#local-bursts)。
@@ -37,6 +38,7 @@
 
 ### Fixed
 
+- 成绩页只显示一次最终评测结论，保留排队超时的说明。手机上 CUDA 计时的数值和单位会显示在同一行。
 - [使用 containerd 的本地辅导服务](docs/deployment/compose-postgres.md#tutor-platform)在 Docker 记录的是镜像索引、Compose 记录的是平台清单时，也能核对原镜像并继续维护。已有站点无需为此重建容器。
 - PostgreSQL Compose 使用代理构建本地 AI 时，新建容器只登记站点自己的配置文件，便于后续维护。启动结果可以直接按 JSON 读取。[旧站点的检查方法](docs/deployment/compose-postgres.md#proxy-source)
 - 在[放大的编辑器](docs/editor.md#workspace)里写长代码时，窗口变矮后仍能看到当前行。手动滚去读其他行时，编辑器也会保留阅读位置。

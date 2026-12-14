@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-16 与 AC-08 的源码版可以[逐批比较本人的 CUDA 成绩](acceptance-editor.md#batch-times)。中英浏览器检查使用合成记录。[独立显卡检查](acceptance-g4.md#batch-cpu)另在五次会话里运行同一份矩阵乘法测试程序。
+
 [新安装的四个发布包](acceptance-compose-postgres.md#current-package)均使用 `d91d88e`。已用常驻站点的备份在独立引擎试升级。两个四镜像包都在 GPU 0 上跑过两道 CUDA 题。测试结束后，原容器通过运行配置检查，站点排空了队列，物理备份在隔离环境重新打开。[单卡实测和维护记录](acceptance-compose-postgres.md#logs-gpu)
 
 [常驻站点](acceptance-compose-postgres.md#viewport-upgrade)使用经典存储的 `b79ca6c` 四镜像包。升级后，CUDA 向量加法和矩阵乘法各通过 6 个用例，本地模型回答了只含公开题目信息的问题。数据库和辅导服务的日志上限由主机提供，与新安装相同。

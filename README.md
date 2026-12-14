@@ -53,7 +53,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
 - 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。点[回顾各版本成绩](docs/coaching.md#practice-review)，可以找出通过后又答错的题，对照两次提交的代码。
 - 想用 NumPy 练习深度学习，可以找「注意力机制」，用二维数组实现缩放点积注意力。运行公开样例后，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
-- 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
+- 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。源码版还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
 - 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
 
 网页编辑器提供 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。桌面上默认左边读题，右边写代码。向左[拖动分隔条](docs/editor.md#workspace)能加宽编辑区，双击可以还原。手机上点「写代码」跳到输入区，再点「放大编辑器」就能暂时收起题面和导航。

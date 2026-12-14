@@ -1855,20 +1855,11 @@ msgstr "Problem statement and version when saved"
 msgid "%(passed)s / %(total)s 个正确性用例通过。"
 msgstr "%(passed)s / %(total)s correctness cases passed."
 
-#, python-format
-msgid "编译与初始化：%(milliseconds)s ms。"
-msgstr "Compilation and initialization: %(milliseconds)s ms."
+msgid "编译与初始化"
+msgstr "Compilation and initialization"
 
-#, python-format
-msgid "控制器批次往返时间中位数：%(milliseconds)s ms。"
-msgstr "Controller round-trip batch median: %(milliseconds)s ms."
-
-#, python-format
-msgid "每批 %(repetitions)s 次执行；%(warmup)s 批预热，%(samples)s 批采样。"
-msgstr "%(repetitions)s executions per batch; %(warmup)s warmup batches and %(samples)s measured batches."
-
-msgid "该时间包含通信和同步成本；只比较同一题目版本、设备与评测环境。"
-msgstr "This time includes communication and synchronization. Compare only the same problem version, device, and evaluation environment."
+msgid "计时包含通信和同步开销。比较时，请选择题目版本、设备和评测环境都相同的提交。"
+msgstr "Timings include communication and synchronization. Compare submissions for the same problem version, device and evaluation environment."
 
 msgid "全部正确性用例通过后，重复批次仍可能失败；最终状态以评测结论为准。"
 msgstr "Repeated batches can fail after all correctness cases pass. The final verdict determines the outcome."
@@ -3464,6 +3455,18 @@ msgstr "Median controller batch round-trip time"
 
 msgid "所选提交"
 msgstr "Selected submission"
+
+msgid "两次提交的代码完全相同。对照各批用时，可以看出重复测量时的波动。"
+msgstr "Both submissions used identical code. Compare the batches to see how much the timings vary from run to run."
+
+msgid "各批用时（毫秒）"
+msgstr "Batch times (ms)"
+
+msgid "批次"
+msgstr "Batch"
+
+msgid "往返时间"
+msgstr "Round-trip time"
 
 #, python-format
 msgid "所选提交比基准短 %(ms)s ms。"

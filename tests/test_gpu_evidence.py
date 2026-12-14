@@ -291,7 +291,7 @@ def test_english_gpu_result_page_has_translated_units_and_timing(job, logged_cli
             reverse("submission", args=[job.pk]), HTTP_ACCEPT_LANGUAGE="en"
         )
     text = response.content.decode()
-    assert "Controller round-trip batch median" in text and "GPU device-slot seconds" in text
+    assert "Median controller batch round-trip time" in text and "GPU device-slot seconds" in text
 
 
 def test_compilation_failure_is_an_attempt_without_a_performance_score(user, version):

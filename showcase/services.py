@@ -30,6 +30,11 @@ class SharingError(Exception):
         super().__init__(message)
 
 
+def batch_milliseconds(value):
+    """Use the same precision for individual readings, medians and leaderboard ties."""
+    return Decimal(str(value)).quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+
+
 def result_metrics(job):
     try:
         if job.version.data.get("evaluator") == "cuda-kernel-v1":
@@ -42,10 +47,7 @@ def result_metrics(job):
             ):
                 raise InvalidResult("GPU sharing needs a complete accepted immutable result")
             performance = job.result["performance"]
-            # Decimal rounding defines both visible precision and tie policy.
-            milliseconds = Decimal(str(performance["median_batch_ms"])).quantize(
-                Decimal("0.001"), rounding=ROUND_HALF_UP
-            )
+            milliseconds = batch_milliseconds(performance["median_batch_ms"])
             return {
                 "metric_kind": SharedResult.Metric.GPU_BATCH,
                 "passed": evidence["passed"],

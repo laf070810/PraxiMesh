@@ -13,7 +13,19 @@ from django.views.decorators.http import require_GET
 from core.models import Problem, Submission
 from judge.gpu_contract import EVALUATOR
 from localization.presentation import localized_problem
-from showcase.services import SharingError, result_metrics
+from showcase.services import SharingError, batch_milliseconds, result_metrics
+
+
+def batch_times(*jobs):
+    """For verified owner views only. Keep samples out of shared result metrics."""
+    rows = []
+    limit = Decimal("0.001")  # Meters need a positive maximum even if every value rounds to zero.
+    samples = (job.result["performance"]["samples_ms"] for job in jobs)
+    for batch in zip(*samples, strict=True):
+        values = [batch_milliseconds(value) for value in batch]
+        limit = max(limit, *values)
+        rows.append([format(value, ".3f") for value in values])
+    return {"rows": rows, "limit": format(limit, ".3f")}
 
 
 def gpu_timing(job):
@@ -109,7 +121,7 @@ def problem_history(request, slug):
 @require_GET
 @login_required
 def compare_submissions(request, job_id, other_id):
-    jobs = Submission.objects.filter(user=request.user).select_related("version").defer("source")
+    jobs = Submission.objects.filter(user=request.user).select_related("version")
     first = get_object_or_404(jobs, pk=job_id)
     second = get_object_or_404(jobs, pk=other_id)
     problem_id = first.version.problem_id
@@ -135,6 +147,8 @@ def compare_submissions(request, job_id, other_id):
             "candidate": second,
             "baseline_timing": first_score,
             "candidate_timing": second_score,
+            "same_source": first.source == second.source,
+            "batches": batch_times(first, second),
             "difference": difference,
             "difference_ms": format(Decimal(abs(difference)).scaleb(-3), ".3f"),
         },
