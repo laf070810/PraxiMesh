@@ -39,12 +39,55 @@ from scripts.prepare_compose import (
     resolved_model,
     sources,
 )
+from scripts.release_native import METADATA_LIMIT, check_descriptor, parse, platform_identity
+from scripts.release_oci import INDEX, PLATFORM, uses_containerd
 
 
 def fingerprint(value):
     return hashlib.sha256(
         json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
+
+
+def compose_image_matches(engine, role, info, image):
+    """Bind a tutor's Compose platform label to the original local OCI index."""
+    identity = info["Image"]
+    label = info["Config"]["Labels"].get("com.docker.compose.image")
+    if image["Id"] != identity:
+        return False
+    if label == identity:
+        return True
+    if role != "tutor":
+        return False
+    try:
+        index = image["Descriptor"]
+        descriptor = info["ImageManifestDescriptor"]
+        check_descriptor(index, (INDEX,), METADATA_LIMIT)
+        digest, size = platform_identity(descriptor)
+        if (
+            index["digest"] != identity
+            or not index["size"]
+            or not size
+            or descriptor.get("platform") != PLATFORM
+            or info.get("Platform") != "linux"
+            or label != digest
+            or not uses_containerd(engine.verify()["DriverStatus"])
+        ):
+            return False
+        # Resolve through the parent. A matching image found separately by tag
+        # or child ID would not prove that it belongs to this particular index.
+        result = engine.run("image", "inspect", "--platform=linux/amd64", identity)
+        (selected,) = parse(result.stdout)
+        return (
+            selected["Id"] == digest
+            and selected["Descriptor"] == descriptor
+            and selected["Os"] == image["Os"] == "linux"
+            and selected["Architecture"] == image["Architecture"] == "amd64"
+            and selected["Config"] == image["Config"]
+            and selected["RootFS"] == image["RootFS"]
+        )
+    except (KeyError, TypeError, ValueError):
+        return False
 
 
 def command(engine, args, timeout, *, data=None):
@@ -315,12 +358,11 @@ class SiteServices:
             info["Name"] != "/" + name
             or labels.get("com.docker.compose.project") != self.project
             or labels.get("com.docker.compose.config-hash") != expected_hash
-            or labels.get("com.docker.compose.image") != info["Image"]
+            or not compose_image_matches(self.engine, role, info, image)
             or labels.get("com.docker.compose.project.config_files") != str(self.model_file)
             or labels.get("com.docker.compose.oneoff", "").lower() != "false"
             or cfg["Image"] != reference
             or any(labels.get(k) != v for k, v in service.get("labels", {}).items())
-            or image["Id"] != info["Image"]
             or cfg["User"] != service.get("user", base.get("User", ""))
             or cfg.get("Cmd") != cmd
             or cfg.get("Entrypoint") != entry

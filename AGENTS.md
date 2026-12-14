@@ -85,6 +85,7 @@
 
 ### 数据库、发布包和镜像
 
+- `scripts/compose_site_services.py` 只对 containerd 上本地辅导服务的不同镜像摘要核对索引与平台清单。必须从原索引解析 Linux/amd64，比较完整描述、配置和文件层。用 `tests/test_compose_tutor_platform.py` 验证初装、固定代及拒绝场景，再在真实引擎上检查原容器、排空和备份。[镜像身份](docs/adr/134-compose-tutor-platform.md)
 - 数据库结构变化追加迁移，保留已交付迁移文件。新增表/应用时核对 `scripts/deploy_database.py` 的角色权限、`scripts/release.py` 的源码范围和 `Dockerfile` 的复制范围。Web/worker 不获得全表权限来规避授权错误。
 - 发布包不可原地改写。新控制器必须能校验需要升级的旧制品。新增开发文档不得无意变成旧清单的必填项。源码快照须独立于调用者 umask，让非 root 镜像可读管理命令、迁移和静态资源。runtime/编译/驱动镜像的追加源码也须覆盖，只归一化白名单源码的内部目录/文件权限，保留外层工作区和配置私有。schema 升级、失败恢复和内容发布分别说明验证范围。
 - GPU 发布使用同一冻结源码的四镜像 format 2，默认 CPU format 1 保持兼容。构建与核验在 `scripts/release.py`、`scripts/release_gpu.py`。有序源码契约从归档字节计算，导入前核对完整镜像层、角色和入口，不能执行归档代码或借用当前工作树/daemon 缓存。

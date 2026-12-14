@@ -63,6 +63,10 @@ docker --host "unix://$SOCKET" inspect --type container --format '{{.Name}} {{in
 
 旧启动器若把构建配置带进了启动步骤，文件名末尾会多出 `,-`。这项标签随容器创建，更新仓库或重启原容器都不会改写。先保留原站、配置和卷，核对可恢复的备份，再安排维护。不要放宽配置检查或直接删卷重装。[构建和启动为什么要分开](../adr/132-compose-tutor-build.md)
 
+<a id="tutor-platform"></a>
+
+如果文件名正确，站点使用 containerd 且启用了本地辅导，检查工具是否来自当前仓库。Docker 可能保存了辅导镜像的索引摘要，而 Compose 使用索引里 Linux/amd64 镜像的摘要。使用当前工具重新查询即可核对两者的关系，无需重建容器。若仍然失败，请保留原镜像与安装目录，检查原构建标签、镜像配置和文件层。[核对规则](../adr/134-compose-tutor-platform.md)
+
 构建本地 AI 时，如果拉取公开的 Python 基础镜像报错 `401 Unauthorized: personal access token is expired`，使用当前仓库的 `start_compose.py`，对原安装目录重复原启动命令。准备工具会核对旧启动脚本的完整内容，再为同一站点更新脚本。Compose 及其调用的 Buildx 使用站点自己的 Docker 客户端目录和 socket。维护者原有的 Docker 登录与其他站点可以继续使用。[Docker 客户端配置](https://docs.docker.com/reference/cli/docker/) · [Buildx 配置与构建器选择](https://docs.docker.com/build/building/variables/)
 
 如需先准备再启动，使用 `scripts/prepare_compose.py` 并显式提供发布目录、摘要、状态目录和 Docker socket。它核对完整归档、镜像角色、原 daemon 与配置协议，生成私有凭据及固定项目的 `compose.sh`。返回的 `start_command` 可在准备后单独执行。解析后的私有 `compose.json` 包含凭据，不要公开提交或打印其完整内容。
