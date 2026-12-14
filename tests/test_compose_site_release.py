@@ -20,7 +20,10 @@ from scripts.compose_upgrade_resources import UpgradeError
 from scripts.prepare_compose import compose_launcher
 
 
-def test_generation_uses_original_database_name_and_private_state_with_distinct_images(tmp_path):
+@pytest.mark.parametrize("explicit_logs", [False, True])
+def test_generation_uses_original_database_name_and_private_state_with_distinct_images(
+    tmp_path, explicit_logs
+):
     saved = {"gpu": "GPU-a", "ai": True, "bootstrap": {"database": {"container": "old-pg"}}}
     services = {
         r: {"image": "old", "container_name": "old-" + r, "environment": {}, "volumes": []}
@@ -33,6 +36,12 @@ def test_generation_uses_original_database_name_and_private_state_with_distinct_
         {"type": "bind", "source": "/private/original-node", "target": "/var/lib/praximesh-control"}
     ]
     services["tutor"] = {"build": {"context": "/old/site"}, "network_mode": "service:web"}
+    if explicit_logs:
+        for role in ("postgres", "tutor"):
+            services[role]["logging"] = {
+                "driver": "local",
+                "options": {"max-size": "10m", "max-file": "3"},
+            }
     base = {
         "name": "old",
         "services": services,
@@ -57,6 +66,7 @@ def test_generation_uses_original_database_name_and_private_state_with_distinct_
     model = generation_model(base, saved, release, generation, tmp_path)
     pg = model["services"]["postgres"]
     assert base == original
+    assert pg.get("logging") == services["postgres"].get("logging")
     assert (
         pg["container_name"] == "new-project-postgres"
         and pg["environment"]["PGDATA"] == "verified-pgdata"
@@ -80,6 +90,7 @@ def test_generation_uses_original_database_name_and_private_state_with_distinct_
         "ai-credentials": {"external": True, "name": "original-ai"},
     }
     assert model["services"]["tutor"] == {
+        **({"logging": services["tutor"]["logging"]} if explicit_logs else {}),
         "image": "original-tutor",
         "network_mode": "service:web",
         "pull_policy": "never",

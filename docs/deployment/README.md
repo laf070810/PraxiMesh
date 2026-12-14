@@ -169,6 +169,7 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 | Compose 的完整生命周期 | [compose.md](compose.md) |
 | PostgreSQL/HTTPS 安装、发布、升级与中断恢复 | [production.md](production.md) |
 | 监控、排障、数据库备份与恢复演练 | [operations.md](operations.md) |
+| 查看容器日志，确认大小限制和保留文件数 | [日志轮换](operations.md#container-logs) |
 | 制作、校验和导入不可变发布包 | [releases.md](releases.md) |
 | 接入 GitHub CI、部署 runner 和检查作业等待原因 | [ci.md](ci.md) |
 | 准备 GPU 节点或排查 CPU 控制器委派 | [gpu.md](gpu.md)、[生产 GPU 入口](production.md#gpu-release) |

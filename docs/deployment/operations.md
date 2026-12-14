@@ -54,6 +54,40 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 
 日常监控还应包括 HTTP 5xx 和延迟、数据库连通性、心跳间隔、排队数与最早任务的等待时间、平台故障率、执行节点资源和遗留容器。按本站试运行的结果设置告警阈值。
 
+<a id="container-logs"></a>
+
+### 容器日志能保留多少
+
+从仓库的新版模板创建容器时，Compose 使用 Docker 的 `local` 日志驱动。每个容器分别轮换，数量包括正在写入的文件。
+
+| 服务 | 每个文件的轮换大小 | 保留文件数 |
+| --- | ---: | ---: |
+| Web、CPU 评测、数据库初始化 | 10 MiB | 2 |
+| PostgreSQL、本地辅导 | 10 MiB | 3 |
+| GPU 评测与预检 | 1 MiB | 1 |
+
+**在 SQLite 站点上**，到启动时使用的项目目录运行。启用了辅导时，两条 Compose 命令都要带上原来的 `-f compose.yaml -f compose.ai.yaml`。
+
+```sh
+docker compose logs --tail 50 worker
+ids=$(docker compose ps --all --quiet)
+docker inspect --type container --format '{{.Name}} {{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' $ids
+```
+
+**在 PostgreSQL 站点上**，`SITE` 指向原安装目录，`SOCKET` 填安装时使用的 Docker socket 绝对路径。查看正在使用的这一代服务。
+
+```sh
+sh "$SITE/compose.sh" logs --tail 50 worker
+ids=$(sh "$SITE/compose.sh" ps --all --quiet)
+docker --host "unix://$SOCKET" inspect --type container --format '{{.Name}} {{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' $ids
+```
+
+例如，Web 行的 `local 10m 2` 表示使用表中的 Web 设置。大小或文件数为空时，需要核对该主机和驱动的默认值。不要把完整的 `docker inspect` 输出贴到公开讨论中，里面可能有数据库密码和模型凭据。
+
+SQLite 容器在按新模板重建时采用新设置。PostgreSQL Compose 保留初装时的日志配置。用 `b79ca6c` 或更早的包安装时，数据库和辅导的日志由 Docker 主机决定，更新应用不会替换这两个服务的日志策略。不要编辑安装目录里的 `compose.json`。
+
+日志的保留时长取决于写入量。排查故障时先保存必要的日志片段，再重建或移除容器。需要长期归档时，单独安排收集、脱敏和访问权限。数据库备份不含容器日志。[轮换检查](../acceptance-compose.md#log-rotation)
+
 <a id="catalog-timing"></a>
 
 ### 比较升级前后的页面响应时间

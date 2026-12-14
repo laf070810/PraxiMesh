@@ -7,6 +7,7 @@
 | 安装新站 | [准备环境和发布包](#首次准备) · [同时启用 CUDA 和 AI](#full-site) |
 | 显卡正忙，或评测进程已退出 | [首次等待](#wait-for-gpu) · [恢复原进程](#gpu-worker-recovery) · [在 Slurm 节点预留显卡](#slurm-gpu) |
 | 调整已有站点 | [换卡](#switch-gpu) · [重建同一版本](#maintenance) · [升级版本](#apply-release) |
+| 排查日志增长 | [查看当前容器的日志和轮换设置](operations.md#container-logs) |
 | 原主机或 Docker 环境不可用 | [从加密备份重建站点](#site-from-backup) · [仅恢复数据库副本](#portable-recovery) |
 | 备份和演练 | [每日加密备份](#scheduled-backups) · [Docker 重启后继续备份](#backup-source) · [检查缺失日期](#backup-history) · [物理备份](#plain-database-backup) · [在副本上试升级](#upgrade-copy) · [异机恢复](#portable-recovery) |
 

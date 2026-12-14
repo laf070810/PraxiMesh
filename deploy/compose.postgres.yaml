@@ -21,6 +21,9 @@ x-application: &application
 
 services:
   postgres:
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: "3"}
     image: postgres:17-alpine@sha256:e4cb93687b062cd25a0e8f672d85a7708235009d70d31f8a7698d9370092a9c4
     container_name: px-${PRAXIMESH_COMPOSE_INSTANCE:?prepared instance required}-postgres
     env_file: ${PRAXIMESH_POSTGRES_ENV:?private PostgreSQL env file required}

@@ -1,7 +1,12 @@
 # Complete single-host CPU practice: docker compose up --build -d
 # Add -f compose.yaml -f compose.ai.yaml for the optional local CPU tutor.
+x-application-logs: &application-logs
+  driver: local
+  options: {max-size: 10m, max-file: "2"}
+
 services:
   web:
+    logging: *application-logs
     build:
       context: .
       target: compose-web
@@ -52,6 +57,7 @@ services:
       start_period: 30s
       retries: 12
   worker:
+    logging: *application-logs
     build:
       context: .
       target: compose-worker

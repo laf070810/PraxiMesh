@@ -22,23 +22,50 @@ from scripts.prepare_compose import (
 )
 
 
-def test_only_reviewed_cpu_start_period_templates_are_interchangeable(tmp_path, monkeypatch):
-    name = "deploy/compose.postgres.yaml"
+def test_only_reviewed_compose_template_pairs_are_interchangeable(tmp_path, monkeypatch):
+    postgres, tutor = prepare_compose.TEMPLATE_PATHS
     files = {
         path: hashlib.sha256((prepare_compose.ROOT / path).read_bytes()).hexdigest()
         for path in prepare_compose.COMPATIBLE_FILES
     }
-    now = (prepare_compose.ROOT / name).read_bytes()
-    old = now.replace(b"start_period: 10m", b"start_period: 5m")
-    assert {files[name], hashlib.sha256(old).hexdigest()} == prepare_compose.CPU_STARTUP_TEMPLATES
+    logging = b'    logging:\n      driver: local\n      options: {max-size: 10m, max-file: "3"}\n'
+    pg = (prepare_compose.ROOT / postgres).read_bytes()
+    ai = (prepare_compose.ROOT / tutor).read_bytes()
+    assert pg.count(logging) == ai.count(logging) == 1
+    old = pg.replace(logging, b"")
+    old_ai = hashlib.sha256(ai.replace(logging, b"")).hexdigest()
+    previous = hashlib.sha256(old).hexdigest()
+    earlier = hashlib.sha256(old.replace(b"start_period: 10m", b"start_period: 5m")).hexdigest()
+    current = (files[postgres], files[tutor])
+    assert prepare_compose.REVIEWED_TEMPLATES == {
+        (earlier, old_ai),
+        (previous, old_ai),
+        current,
+    }
     monkeypatch.setattr(prepare_compose, "verify", lambda *_: {"source_files": files})
     monkeypatch.setattr(prepare_compose, "verify_source", lambda *_, **__: {})
-    for digest in prepare_compose.CPU_STARTUP_TEMPLATES:
-        files[name] = digest
+
+    def check(pair):
+        files[postgres], files[tutor] = pair
         prepare_compose.frozen_release(tmp_path, "a" * 64)
-    files[name] = hashlib.sha256(now.replace(b"read_only: true", b"read_only: false")).hexdigest()
+
+    for pair in prepare_compose.REVIEWED_TEMPLATES:
+        check(pair)
+    for pair in (
+        (previous, current[1]),
+        (earlier, current[1]),
+        (current[0], old_ai),
+        (
+            hashlib.sha256(pg.replace(b"read_only: true", b"read_only: false")).hexdigest(),
+            current[1],
+        ),
+        (current[0], hashlib.sha256(ai.replace(b'file: "3"', b'file: "9"')).hexdigest()),
+    ):
+        with pytest.raises(ValueError, match="protocol"):
+            check(pair)
+    del files["core/compose_bootstrap.py"]
     with pytest.raises(ValueError, match="protocol"):
-        prepare_compose.frozen_release(tmp_path, "a" * 64)
+        check((previous, old_ai))
 
 
 @pytest.mark.parametrize("existing", [False, True])

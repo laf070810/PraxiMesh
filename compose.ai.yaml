@@ -6,6 +6,9 @@ services:
     volumes:
       - ai-credentials:/ai
   tutor:
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: "3"}
     build:
       context: .
       dockerfile: deploy/tutor.Dockerfile

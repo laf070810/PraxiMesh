@@ -53,11 +53,22 @@ COMPATIBLE_FILES = (
     "compose.ai.yaml",
 )
 
-# These two reviewed templates differ only in the CPU worker's startup grace.
-# Existing installations continue to render the exact file in their archive.
-CPU_STARTUP_TEMPLATES = {
-    "0b937c71bbde30027244e31438f3f886f9f66ecb849043184ae208e19f2b98d3",
-    "794fe11438ffd0b04533642a62a3da918870e8b5950d783ca5513fe16a1be084",
+# Only these paired templates have been reviewed together. Differences are
+# confined to the CPU startup grace and local log rotation (ADR-131).
+TEMPLATE_PATHS = ("deploy/compose.postgres.yaml", "compose.ai.yaml")
+REVIEWED_TEMPLATES = {
+    (
+        "0b937c71bbde30027244e31438f3f886f9f66ecb849043184ae208e19f2b98d3",
+        "a2e8ae837ee292760b1afb4ca8ce3d295ec7214887e8294f8f6a1a3da96dea11",
+    ),
+    (
+        "794fe11438ffd0b04533642a62a3da918870e8b5950d783ca5513fe16a1be084",
+        "a2e8ae837ee292760b1afb4ca8ce3d295ec7214887e8294f8f6a1a3da96dea11",
+    ),
+    (
+        "33654418ab509f395553901862f958e1ab7d13efcdc2758a9a8565ccbd517775",
+        "423b1d06cb2428e973fec5939ed75dd9fd1470c49af896493d31bb004a877ef3",
+    ),
 }
 
 
@@ -119,13 +130,17 @@ def frozen_release(path, digest):
     if not path.is_absolute() or path.resolve() != path:
         raise ValueError("Release must use its original canonical absolute directory")
     release = verify(path, digest)
-    for name in COMPATIBLE_FILES:
-        archived = release["source_files"].get(name)
-        current = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-        if archived != current and not (
-            name == "deploy/compose.postgres.yaml" and {archived, current} <= CPU_STARTUP_TEMPLATES
-        ):
-            raise ValueError("Frozen release does not implement this Compose preparation protocol")
+    archived = release["source_files"]
+    current = {
+        name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest() for name in COMPATIBLE_FILES
+    }
+    changed = {name for name, digest in current.items() if archived.get(name) != digest}
+    if changed and not (
+        changed.issubset(TEMPLATE_PATHS)
+        and tuple(current[name] for name in TEMPLATE_PATHS) in REVIEWED_TEMPLATES
+        and tuple(archived.get(name) for name in TEMPLATE_PATHS) in REVIEWED_TEMPLATES
+    ):
+        raise ValueError("Frozen release does not implement this Compose preparation protocol")
     contents = verify_source(
         path / "source.tar.gz", release["source_files"], capture=release["source_files"]
     )

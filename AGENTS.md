@@ -103,6 +103,7 @@
 
 ### 独立 Compose 的安装与备份
 
+- 对照 `scripts/prepare_compose.py` 中的 `REVIEWED_TEMPLATES` 核对 PostgreSQL 和辅导模板的配对。初装读取归档原文，应用升级保留原日志去向。用 `tests/test_compose_preparation.py` 检查旧包和混搭拒绝，`scripts/compose_acceptance.py` 在独立容器中写入固定日志验证实际轮换。不要用站点日志做写满测试。[日志配置](docs/adr/131-compose-log-rotation.md)
 - 独立 Compose 的 Gunicorn worker 在 `core/compose_web.py`，后台线程仅复用 `expire_jobs()`，每轮关闭自己的数据库连接。修改时核对 SQLite 和受限 PostgreSQL Web 角色、任务自然超时、额度及 GPU 物理预约，另外验证协调器的原定时器。[离线队列](docs/adr/111-compose-queue-expiry.md)
 - Compose 单机入口为 `core/selfhost.py`，复用 `core/preview.py` 的原子数据库初始化。默认包括真实 WASI worker，可选 `compose.ai.yaml` 启动本地模型。修改时重放 `python3 scripts/compose_acceptance.py`。
   涉及模型或界面时使用 `--ai --browsers`。核对真实探针与七种题型、worker 离线关闭提交、直接 IP/CSRF、初始化恢复、旧内容不重导及成绩/会话跨重建保留。不得用旧 receipt 或宿主缓存代替镜像内自检。此入口不替代生产发布协调器。

@@ -23,6 +23,7 @@
 
 ### Changed
 
+- SQLite Compose 的 Web、CPU 评测和本地辅导，以及使用新版模板初装的 PostgreSQL 与辅导服务，都有明确的[容器日志轮换上限](docs/deployment/operations.md#container-logs)。已有 PostgreSQL 站点升级应用时保留初装配置。
 - 打开 CUDA 矩阵乘法题时，同一个测试用例中相同的行列组合只计算一次。所有预期值仍会逐项核对。
 - 小窗口做题时，社区和项目等入口收进「更多」。英文手机页面用较短的 Run 和 Submit 按钮，给代码多留一行空间。放大编辑器后仍可查看 CUDA 字节数和可用额度。
 - 手机上保留 Learn、Practice 和「我的学习」或「登录」，其他入口放在「更多」里。菜单无需等待语言脚本加载，关闭 JavaScript 后所有入口直接显示。

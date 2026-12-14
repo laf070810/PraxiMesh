@@ -11,6 +11,7 @@
 - [常驻站点的加密备份、按日检查与断网恢复](acceptance-compose-postgres.md#backup-history)
 - [从备份恢复可做题的站点，跨引擎保留 CPU 和 CUDA 成绩](acceptance-compose-postgres.md#restored-site)
 - [SQLite Compose 的安装、离线队列和恢复](acceptance-compose.md)
+- [单机容器的日志轮换和旧安装兼容性](acceptance-compose.md#log-rotation)
 - [GPU 站点的整站发布与中断恢复](acceptance-gpu-site.md)
 - [单卡启动故障和修复](acceptance-gpu0-startup.md)
 - [GitHub Actions 与 HTTPS 并发检查](acceptance-hosted-ci.md)

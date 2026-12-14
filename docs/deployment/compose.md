@@ -26,6 +26,8 @@ docker compose logs -f worker
 curl http://127.0.0.1:8000/health/
 ```
 
+要查看各服务的日志大小限制和保留文件数，请看[容器日志](operations.md#container-logs)。
+
 就绪响应包含 `"evaluation": "available"`。NumPy 题还会检查 worker 的数值运行库与独立自检结果。旧版格式 3 运行包可继续处理原 CPU 题。探针失败会保留不可用状态并输出具体失败。不跳过检查、不生成假记录，也不在宿主直接运行学员代码。worker 无网络，解释器只通过 WASI 能力接口执行，平台保留预期结果。每次重启重新检查。24 小时 receipt 过期后 worker 退出，Compose 重启并重跑检查，期间新提交关闭。
 
 默认绑定 `0.0.0.0:8000`。端口可用 `PRAXIMESH_PORT=8001` 调整。仅本机使用可设 `PRAXIMESH_BIND=127.0.0.1`。显式设置 `APP_ALLOWED_HOSTS` 时，保留 `127.0.0.1` 供健康检查。部署配置写入本机 `.env`，不要提交。基础配置关闭 Django 调试详情。

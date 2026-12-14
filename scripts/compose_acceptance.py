@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from judge.gpu_policy import execution_digest  # noqa: E402
+from scripts.compose_log_probe import check_limits, probe_rotation, settings  # noqa: E402
 
 # Trusted synthetic fixtures, never learner code. The session key is kept only
 # in controller memory; command output containing it is not saved to logs.
@@ -230,6 +231,14 @@ def main():
             )
             assert observed[service] == expected_gpu_policy, (phase, service)
         report.setdefault("gpu_policy_source_checks", {})[phase] = observed
+
+    def check_service_logs(phase, stack):
+        observed = {}
+        for role in config["services"]:
+            identifier = stack("ps", "--quiet", role)
+            info = json.loads(run("inspect", identifier, private=True))[0]
+            observed[role] = check_limits(role, info)
+        report.setdefault("service_log_limits", {})[phase] = observed
 
     def address():
         published = compose("port", "web", "8000")
@@ -478,6 +487,7 @@ def main():
                 published = copy("port", "web", "8000")
                 assert created and set(copy("ps", "--all", "--quiet").splitlines()) == created
                 assert published == "127.0.0.1:" + port
+                check_service_logs("restored", copy)
                 url = "http://" + published
                 verification = json.loads(
                     copy("exec", "-T", "web", "python", "-c", FIXTURE, "verify", private=True)
@@ -539,9 +549,12 @@ def main():
         assert config["services"]["web"]["environment"]["APP_SECRET_KEY"] == ""
         assert config["services"]["web"]["environment"]["APP_ALLOWED_HOSTS"] == "*"
         assert config["services"]["web"]["ports"][0]["host_ip"] == "0.0.0.0"
+        for role, service in config["services"].items():
+            assert service["logging"] == {"driver": "local", "options": settings(role)}
         print("Building and starting full Compose with real WASI checks", flush=True)
         compose("up", "--build", "--detach", "--wait", "--wait-timeout", "900")
         check_policy_sources("initial")
+        check_service_logs("initial", compose)
         container = compose("ps", "--quiet", "web")
         info = json.loads(run("inspect", container, private=True))[0]
         assert info["Config"]["User"] == "65532:65532"
@@ -554,6 +567,11 @@ def main():
             item["Destination"] in {"/data", "/tmp", "/ai"} and item["Type"] != "bind"
             for item in info["Mounts"]
         )
+        print("Checking local log rotation in isolated containers", flush=True)
+        report["log_rotation"] = {
+            role: probe_rotation(run, info["Image"], role)
+            for role in ("web", "postgres", "gpu-worker")
+        }
         base = address()
         assert json.loads(get(base, "/health/")) == {
             "status": "ok",
@@ -673,6 +691,7 @@ def main():
         print("Recreating the service with the preserved data volume", flush=True)
         compose("up", "--detach", "--no-build", "--wait", "--wait-timeout", "900")
         check_policy_sources("recreated")
+        check_service_logs("recreated", compose)
         second = json.loads(
             compose("exec", "-T", "web", "python", "-c", FIXTURE, "verify", private=True)
         )
@@ -711,6 +730,7 @@ def main():
                     "core/selfhost.py",
                     "Dockerfile",
                     "scripts/compose_acceptance.py",
+                    "scripts/compose_log_probe.py",
                     "scripts/compose_sqlite_backup.py",
                     "scripts/compose_sqlite_check.py",
                     "judge/gpu_policy.py",
