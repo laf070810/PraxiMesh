@@ -40,7 +40,7 @@ msgstr "Code must not exceed 20,000 characters."
 
 #, javascript-format
 msgid "第 %s 行，第 %s 列"
-msgstr "Line %s, column %s"
+msgstr "Ln %s, Col %s"
 
 msgid "源代码"
 msgstr "Source code"
@@ -146,7 +146,7 @@ msgid "代码结构可能有语法错误；完整 CUDA 检查以隔离编译结�
 msgstr "Possible syntax structure error; full CUDA checks require isolated compilation."
 
 msgid "未发现代码结构错误；CUDA 类型、头文件和设备能力仍需隔离编译检查。"
-msgstr "No structure errors found; CUDA types, headers and device support still require isolated compilation."
+msgstr "No structure errors found. Full checks require CUDA compilation."
 
 msgid "评测暂不可用。"
 msgstr "Evaluation is temporarily unavailable."
@@ -162,4 +162,4 @@ msgstr "Could not check evaluation status. Try again in a moment."
 
 #, python-format
 msgid "CUDA 运行与提交已用 %(used)s / %(limit)s 个 UTF-8 字节。"
-msgstr "Using %(used)s / %(limit)s UTF-8 bytes for CUDA runs and submissions."
+msgstr "Run and Submit · %(used)s / %(limit)s UTF-8 bytes"

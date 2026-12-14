@@ -2850,6 +2850,12 @@ msgstr "Save draft"
 msgid "运行样例"
 msgstr "Run examples"
 
+msgid "运行"
+msgstr "Run"
+
+msgid "提交"
+msgstr "Submit"
+
 msgid "提交评测 ↗"
 msgstr "Submit for judging ↗"
 
@@ -3507,7 +3513,7 @@ msgid "你可以继续编辑，登录后可保存草稿。"
 msgstr "You can still edit. Log in to save your draft."
 
 msgid "重新检查评测状态"
-msgstr "Recheck evaluation status"
+msgstr "Recheck status"
 
 msgid "保存草稿后刷新本页可重新检查评测状态。"
 msgstr "Save your draft and reload this page to check evaluation status again."

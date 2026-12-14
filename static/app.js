@@ -4,16 +4,18 @@ const disclosure = document.querySelector(".nav-disclosure");
 const moreLinks = document.getElementById("more-links");
 if (disclosure && moreLinks && window.matchMedia) {
   const navToggle = disclosure.querySelector("summary");
-  const mobile = window.matchMedia("(max-width: 760px)");
+  const compactNav = window.matchMedia(
+    document.querySelector(".practice-workspace") ? "(max-width: 1199px)" : "(max-width: 760px)",
+  );
   navToggle.closest("nav").addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && mobile.matches && disclosure.open) {
+    if (event.key === "Escape" && compactNav.matches && disclosure.open) {
       disclosure.open = false;
       navToggle.focus();
     }
   });
-  if (mobile.addEventListener) {
-    mobile.addEventListener("change", () => {
-      if (mobile.matches) {
+  if (compactNav.addEventListener) {
+    compactNav.addEventListener("change", () => {
+      if (compactNav.matches) {
         disclosure.open = moreLinks.contains(document.activeElement);
       } else if (document.activeElement === navToggle) {
         moreLinks.querySelector("a").focus();

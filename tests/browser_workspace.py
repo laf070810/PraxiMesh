@@ -73,6 +73,70 @@ def touch_editor(context, problem, artifacts, results):
         expect(tab.locator("#problem-title")).to_be_in_viewport()
 
 
+def compact_cuda(context, base, artifacts, results):
+    """Fit the longest English toolbar and CUDA notices without clipping the actions."""
+    with context.browser.new_context(storage_state=context.storage_state()) as compact:
+        compact.add_cookies([{"name": "django_language", "value": "en", "url": base}])
+        page = compact.new_page()
+        page.set_viewport_size({"width": 900, "height": 720})
+        page.goto(base + "/problems/cuda-matrix-product/")
+        expect(page.locator(".cm-content")).to_be_visible()
+        expect(page.locator("#editor-analysis")).not_to_be_empty(timeout=30000)
+        toggle = page.locator(".nav-toggle")
+        links = page.locator("#more-links")
+        first_link = links.get_by_role("link").first
+        expect(links).to_be_hidden()
+        original = page.locator("#source").input_value()
+        desktop = capture(page, artifacts, results, "cuda-en-900")
+        assert desktop["lines"] >= 12 and desktop["actionsBottom"] <= 720, desktop
+        toggle.press("Enter")
+        page.keyboard.press("Tab")
+        expect(first_link).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(links).to_be_hidden()
+        expect(toggle).to_be_focused()
+        page.set_viewport_size({"width": 1200, "height": 720})
+        expect(first_link).to_be_focused()
+        expect(toggle).to_be_hidden()
+        page.set_viewport_size({"width": 1199, "height": 720})
+        expect(first_link).to_be_focused()
+        expect(page.locator(".nav-disclosure")).to_have_js_property("open", True)
+        page.keyboard.press("Escape")
+        expect(toggle).to_be_focused()
+        for width, height in ((320, 640), (360, 740), (390, 844)):
+            page.set_viewport_size({"width": width, "height": height})
+            page.locator('.workspace-jump a[href="#editor-panel"]').click()
+            page.locator("#editor-expand").click()
+            expect(page.locator("#cuda-source-size")).to_contain_text("UTF-8 bytes")
+            expect(page.locator("#kernel-instructions")).to_be_hidden()
+            expect(page.locator(".editor-budget summary")).to_be_in_viewport()
+            if page.locator("#judge-notice").is_visible():
+                expect(page.locator("[data-readiness-url]")).to_be_in_viewport()
+            area = capture(page, artifacts, results, f"cuda-en-focus-{width}")
+            assert area["lines"] >= (12 if width == 320 else 17), area
+            assert area["actionsBottom"] <= height, area
+            actions = page.locator(".editor-actions")
+            expect(actions.get_by_role("button", name="Run examples")).to_have_text(
+                "Run", use_inner_text=True
+            )
+            expect(actions.get_by_role("button", name="Submit for judging ↗")).to_have_text(
+                "Submit", use_inner_text=True
+            )
+            assert actions.evaluate(
+                """el => {
+                    const buttons = [...el.querySelectorAll('button')];
+                    return buttons.length === 3 && buttons.every(b =>
+                        b.offsetTop === buttons[0].offsetTop && b.offsetHeight >= 42
+                    );
+                }"""
+            )
+            page.locator("#editor-compact-tools").press("Enter")
+            expect(page.locator("#kernel-instructions")).to_be_visible()
+            expect(page.locator("[data-command=format]")).to_be_visible()
+            page.locator("#editor-expand").click()
+            expect(page.locator("#source")).to_have_value(original)
+
+
 def check_workspace(context, base, artifacts, fill):
     page = context.new_page()
     results = {}
@@ -211,6 +275,7 @@ def check_workspace(context, base, artifacts, fill):
     finally:
         page.close()
     touch_editor(context, problem, artifacts, results)
+    compact_cuda(context, base, artifacts, results)
     with context.browser.new_context(
         storage_state=context.storage_state(),
         java_script_enabled=False,
@@ -224,6 +289,9 @@ def check_workspace(context, base, artifacts, fill):
         expect(tab.locator("#workspace-split")).to_be_hidden()
         rect = textarea.bounding_box()
         assert rect["height"] >= 520 and rect["width"] >= 810, rect
+        tab.set_viewport_size({"width": 900, "height": 720})
+        expect(tab.locator(".nav-toggle")).to_be_hidden()
+        expect(tab.locator("#more-links .user-link")).to_be_visible()
         tab.set_viewport_size({"width": 320, "height": 640})
         tab.locator('.workspace-jump a[href="#editor-panel"]').click()
         expect(textarea).to_be_in_viewport()

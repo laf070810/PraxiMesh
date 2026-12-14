@@ -230,6 +230,36 @@ main {
   padding: 0;
   border: 0;
 }
+.nav-toggle {
+  list-style: none;
+  background: var(--white);
+  color: var(--green);
+  font-weight: 600;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.nav-toggle::-webkit-details-marker {
+  display: none;
+}
+.nav-toggle::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 1px 3px 8px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg);
+}
+.nav-disclosure[open] .nav-toggle::after {
+  transform: rotate(225deg);
+  margin-bottom: 0;
+}
+.nav-disclosure[open] .nav-toggle {
+  background: var(--green);
+  color: var(--white);
+}
 #more-links {
   display: contents;
 }
@@ -1519,6 +1549,11 @@ form.card > p,
   margin: 0;
   padding: 2px 0;
 }
+#editor-help:has(#cuda-source-size) {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1em;
+}
 .editor-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1539,8 +1574,37 @@ form.card > p,
   font-size: 13px;
   padding: 9px 12px;
 }
+.editor-actions .short-label {
+  display: none;
+}
 #editor-status {
   color: var(--ink);
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .editor-toolbar,
+  .editor-panel > .notice {
+    padding-block: 4px;
+  }
+  .editor-tools,
+  .editor-extras {
+    gap: 4px 6px;
+    padding-inline: 10px;
+  }
+  .editor-tools button {
+    padding-inline: 6px;
+  }
+  .editor-actions {
+    gap: 6px;
+    padding: 6px 10px;
+  }
+}
+@media (max-width: 440px) {
+  .editor-actions:lang(en) .full-label {
+    display: none;
+  }
+  .editor-actions:lang(en) .short-label {
+    display: inline;
+  }
 }
 @media (max-width: 600px) {
   .editor-toolbar,
@@ -1570,7 +1634,13 @@ form.card > p,
     margin-left: 0;
   }
   .editor-expanded .editor-panel:has(#editor-compact-tools[aria-expanded="false"])
-    :is(#editor-tools, #editor-keyboard-help, #editor-fallback-help, #editor-help:not(:has(#cuda-source-size))) {
+    :is(
+      #editor-tools,
+      #editor-keyboard-help,
+      #editor-fallback-help,
+      #kernel-instructions,
+      #editor-help:not(:has(#cuda-source-size))
+    ) {
     display: none;
   }
   .editor-expanded .editor-toolbar > span {
@@ -1929,36 +1999,6 @@ footer .brand {
   .site-header nav > a {
     padding: 7px 0;
   }
-  .nav-toggle {
-    list-style: none;
-    background: var(--white);
-    color: var(--green);
-    font-weight: 600;
-    padding: 6px 9px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-  }
-  .nav-toggle::-webkit-details-marker {
-    display: none;
-  }
-  .nav-toggle::after {
-    content: "";
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin: 0 1px 3px 8px;
-    border-right: 2px solid;
-    border-bottom: 2px solid;
-    transform: rotate(45deg);
-  }
-  .nav-disclosure[open] .nav-toggle::after {
-    transform: rotate(225deg);
-    margin-bottom: 0;
-  }
-  .nav-disclosure[open] .nav-toggle {
-    background: var(--green);
-    color: var(--white);
-  }
   #more-links {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(118px, 100%), 1fr));
@@ -2149,6 +2189,32 @@ footer .brand {
   }
   .nav-disclosure:not([open]) + #more-links:not(:focus-within) {
     display: none;
+  }
+}
+/* Keep the problem, code and actions in view when the desktop navigation wraps. */
+@media (min-width: 761px) and (max-width: 1199px) and (scripting: enabled) {
+  body:has(.practice-workspace) .nav-disclosure {
+    display: block;
+  }
+  body:has(.practice-workspace) .nav-disclosure:not([open]) + #more-links:not(:focus-within) {
+    display: none;
+  }
+  body:has(.practice-workspace) #more-links {
+    display: flex;
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    gap: 8px 15px;
+    align-items: center;
+    padding-block: 8px;
+    border-top: 1px solid var(--line);
+  }
+}
+@media (min-width: 900px) and (max-width: 1050px) and (scripting: enabled) {
+  body:has(.practice-workspace) > .site-header {
+    grid-template-columns: auto 1fr auto;
+  }
+  body:has(.practice-workspace) .site-header :is(nav, nav + form) {
+    grid-area: auto;
   }
 }
 @media (min-width: 761px) {

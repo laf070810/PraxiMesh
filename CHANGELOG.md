@@ -22,6 +22,7 @@
 
 ### Changed
 
+- 小窗口做题时，社区和项目等入口收进「更多」。英文手机页面用较短的 Run 和 Submit 按钮，给代码多留一行空间。放大编辑器后仍可查看 CUDA 字节数和可用额度。
 - 手机上保留 Learn、Practice 和「我的学习」或「登录」，其他入口放在「更多」里。菜单无需等待语言脚本加载，关闭 JavaScript 后所有入口直接显示。
 - 学习统计一次读取同类译文，打开页面时无需逐题生成样例。手机上按行展示领域和知识点的进度。
 - 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和是否使用 CUDA 选择[基于 `1679534` 的发布包](docs/acceptance-compose-postgres.md#current-package)，包含可调整大小的编辑器和练习回顾。已有站点保留当前版本。
