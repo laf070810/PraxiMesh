@@ -6,7 +6,26 @@
 
 ## 当前推荐的四个发布包
 
-新站默认使用 `6985915`。这一版给小窗口里的代码和操作按钮留出了更多空间，也减少了打开 CUDA 矩阵乘法题时的重复计算。启动器根据 Docker 的镜像存储方式和是否启用 CUDA 选包。已有站点继续使用原版本，管理员可以按[升级指南](deployment/compose-postgres.md#apply-release)安排切换。
+新站默认使用 `b79ca6c`。这一版修复了窗口变矮时看不见光标的问题。桌面默认约六成宽度用于写代码，手机点「写代码」可以跳过长题面。[查看不同窗口的实测尺寸](acceptance-editor.md#workspace)
+
+启动器根据 Docker 的镜像存储方式和是否启用 CUDA 选包。已有站点保留安装时选择的版本，管理员可以按[升级指南](deployment/compose-postgres.md#apply-release)安排切换。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-14-viewport-b79ca6c-cpu` | `4e72f895701818e4e982b311037c091b1a729ce907b1d75eb0d83caff447eb6f` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-14-viewport-b79ca6c-four-image` | `35d06e1fb69db0fb1a6555887949cfe56448f25561d54c20053c8fabcfbe49f5` |
+| containerd | CPU | `2026-12-14-viewport-b79ca6c-cpu-oci` | `5684ddb6ef82abd5ea518d69476252d66a75d3521d1407f6017c9bd7b7d72706` |
+| containerd | CPU 和单卡 CUDA | `2026-12-14-viewport-b79ca6c-four-image-oci` | `a95106d20cc02327a70d967270c4dc65f57a86bfe0a08c3d1622a8f986e0ade9` |
+
+四个包使用同一提交的 1,211 个源文件。与 [`6985915`](#matrix-package) 相比，数据库迁移、题库、CPU 和 GPU 评测策略都保持不变。每个包导入对应的引擎后，都通过了 140 项 WASI 自检、公开样例运行、错解与正确解提交、11 组浏览器流程和队列恢复检查。两个四镜像包各通过了 10 项无设备检查。
+
+在两种存储上分别用默认启动器新建 CPU 站点，均能自动选包、分配端口和启动评测。1440 × 1000 窗口中，代码区默认宽 824 像素，放大后宽 1440 像素。
+
+<a id="matrix-package"></a>
+
+## 6985915 的小窗口布局和矩阵校验
+
+这一版给小窗口里的代码和操作按钮留出了更多空间，也减少了打开 CUDA 矩阵乘法题时的重复计算。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
