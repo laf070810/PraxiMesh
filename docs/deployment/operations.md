@@ -91,7 +91,7 @@ SITE_URL=http://127.0.0.1:8000
 
 这个选项只接受带端口的 `127.0.0.1` 地址。每组访问 4 个页面的中英文版，共 8 个请求。两组之间至少间隔一秒。如果上一组还没结束，等它完成才发下一组。每轮 18 组，共 144 次访问。运行期间不会登录或提交代码。
 
-要了解单个请求要等多久，看 `latency_seconds`。要了解一整组多久能全部打开，看 `bursts.duration_seconds`。`bursts.over_one_second` 是整组耗时超过一秒的组数。遇到慢请求时，可以结合各页耗时和同一时间段的[评测队列](#judge-metrics)查找原因。
+要了解单个请求要等多久，看 `latency_seconds`。要了解一整组多久能全部打开，看 `bursts.duration_seconds`。`bursts.over_one_second` 是整组耗时超过一秒的组数。遇到慢请求时，可以结合各页耗时和同一时间段的[评测队列](#judge-metrics)查找原因。[查看 7,200 次访问和 6 人同时提交的实测结果](../acceptance-compose-postgres.md#catalog-capacity)
 
 <a id="cpu-recheck"></a>
 

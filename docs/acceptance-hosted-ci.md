@@ -11,12 +11,14 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
-## 小窗口编辑和矩阵校验
+## 编辑器、浏览响应和矩阵校验
 
-2026 年 12 月 14 日核对了下面两个提交。每个提交的六个任务均通过。应用工作流检查编辑器、浏览器、容器、SQLite 和 PostgreSQL。WASI 工作流完成了隔离评测、HTTPS 做题、数据库角色与并发、发布包导入、迁移失败与中断恢复、依赖审计和制品上传。
+2026 年 12 月 14 日核对了下面四个提交。每个提交的六个任务均通过。应用工作流检查编辑器、浏览器、容器、SQLite 和 PostgreSQL。WASI 工作流完成了隔离评测、HTTPS 做题、数据库角色与并发、发布包导入、迁移失败与中断恢复、依赖审计和制品上传。
 
 | 提交 | 应用与内容 | 真实 WASI |
 | --- | --- | --- |
+| `b79ca6c`，短屏输入与本机并发浏览 | [49201446113](https://github.com/laf070810/PraxiMesh/actions/runs/49201446113) | [49201446129](https://github.com/laf070810/PraxiMesh/actions/runs/49201446129) |
+| `b232c5e`，题库响应时间检查与操作说明 | [49198722670](https://github.com/laf070810/PraxiMesh/actions/runs/49198722670) | [49198722702](https://github.com/laf070810/PraxiMesh/actions/runs/49198722702) |
 | `6985915`，窄屏编辑器与矩阵校验 | [49188436961](https://github.com/laf070810/PraxiMesh/actions/runs/49188436961) | [49188436976](https://github.com/laf070810/PraxiMesh/actions/runs/49188436976) |
 | `8228656`，此前的启动器和文档更新 | [49186063553](https://github.com/laf070810/PraxiMesh/actions/runs/49186063553) | [49186063500](https://github.com/laf070810/PraxiMesh/actions/runs/49186063500) |
 
