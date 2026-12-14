@@ -11,6 +11,10 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+## 公开样例的错解反馈
+
+2026 年 12 月 14 日，应用 `4c52cb2` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49257203924)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49257204049)均通过。后者包括 HTTPS 站点、发布包导入、迁移失败和中断恢复。该工作流运行在 GitHub 的 CPU 主机上。单卡站点的硬件验收范围见[自部署包记录](acceptance-compose-postgres.md#feedback-package)。
+
 ## 单卡站点状态与 CUDA 计时
 
 逐批查看 CUDA 成绩的 `04d37d9` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49238393440)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49238393447)。应用检查包括编辑器构建、浏览器、SQLite、PostgreSQL 和容器。自部署主机另外核对了[四个候选包](acceptance-compose-postgres.md#batch-package)，并在经典存储的单卡站点上逐批对照浏览器和评测接口的结果。

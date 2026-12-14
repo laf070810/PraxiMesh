@@ -69,6 +69,36 @@
 
 在独立引擎上解密常驻站点的备份，把副本从 `b79ca6c` 升级到 `d91d88e`，再用升级后的物理备份启动独立数据库。两次核对时，36 条迁移记录和原有数据条数都一致，角色权限检查通过。常驻站点沿用 `b79ca6c`，主机已为数据库和辅导配置相同的日志上限。
 
+<a id="feedback-package"></a>
+
+## 试用新版成绩页
+
+2026 年 12 月 14 日，`4c52cb2` 把[公开样例的首处差异](acceptance-editor.md#answer-feedback)和[私有 CUDA 逐批计时](editor.md#practice-history)放进同一版应用。想先在新站试用错解提示，可以按 Docker 的存储方式选下表中的 CPU 包。首次启动时指定 `--release` 和该行的 `--sha256`，需要本地辅导时再加 `--ai`。[启动命令](deployment/compose-postgres.md#full-site)
+
+| 镜像存储 | 类型 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-14-feedback-4c52cb2-cpu` | `3c92bbb61dc0282a5d4a87ae57d0fee9a86ea90d5e909bae9d314ac526f95698` |
+| 经典 | 四镜像 | `2026-12-14-feedback-4c52cb2-four-image` | `681b6dbd00a6afb121f42b1abea6d132df0bda1c7aa1782a55d1937adee4bc32` |
+| containerd | CPU | `2026-12-14-feedback-4c52cb2-cpu-oci` | `cf012e5e7eb604682700d61b608439219bf079ade704c53794d6ff801dbc2ca1` |
+| containerd | 四镜像 | `2026-12-14-feedback-4c52cb2-four-image-oci` | `d932e665d608bb793500c2aa694afad9a648dfb753b895544d67713d0c5425fc` |
+
+四个包使用同一提交的 1,234 个源文件，分别在对应的 Docker 存储上导入。每个包通过了 140 项 WASI 启动检查、公开运行、错解和正确解提交、11 组浏览器流程及队列排空和恢复。四个包中英文错解提示的截图分别一致，两种语言都能用键盘展开样例并返回原代码。
+
+两个四镜像包还各通过了 10 项无设备检查。这里验证的是导入、服务权限和配置，尚未在这版镜像上完成真实 CUDA 评测。需要单卡评测时请先用[已验证的推荐包](#current-package)。
+
+### 两次从空卷安装的结果
+
+在两套独立的 rootless Docker 引擎上，用 `scripts/start_compose.py` 从空卷启动 PostgreSQL 和 CPU 评测。两个站点都用浏览器完成了注册、运行公开样例、查看错误位置、改正后正式通过和删除测试账号。经典存储的站点还实际调用了本地辅导模型。用户确认输入后才发送请求，私有代码默认未选中，正式成绩没有变化。
+
+用[目录计时脚本](deployment/operations.md#catalog-timing)在每个站点执行两轮 `--local-bursts`，8 个客户端从本机回环地址读取 9 个中英文页面。每个站点共 288 次计时请求，页面标记、语言和健康检查都通过。表中时间单位为秒，反映这两次短时测试的响应时间。
+
+| 安装方式 | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| 经典存储，开启本地辅导 | 0.229 | 0.415 | 0.486 |
+| containerd，关闭辅导 | 0.239 | 0.440 | 0.458 |
+
+两个站点排空后都核对了账号、草稿和提交为空，随后移除了各自的服务、网络和临时数据卷。
+
 <a id="feedback-upgrade"></a>
 
 ## 升级到新版成绩页后，原来的数据是否相同

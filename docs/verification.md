@@ -7,6 +7,7 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [新版成绩页的四个候选包、CPU 安装和本地辅导](acceptance-compose-postgres.md#feedback-package)
 - [在临时 GPU 站点复验做题、成绩和账号隔离](deployment/gpu.md#cuda-practice)
 - [经典存储与 containerd 的单卡启动时间、站点状态和镜像核对](acceptance-compose-postgres.md#logs-gpu)
 - [GPU 在线恢复、等待超时和就绪确认](acceptance-compose-postgres.md#recover-gpu-ready)

@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-07、R-09 和 AC-04 的[错解反馈候选包](acceptance-compose-postgres.md#feedback-package)已在两套 Docker 引擎上通过 CPU 评测。两次从空卷安装还核对了真实错解、改正后的正式成绩与账号删除，其中一站启用了本地辅导。该版 CUDA 验收尚待独占设备。
+
 R-16 与 AC-08 的 `04d37d9` 在独立站点完成了 15 次单卡评测。浏览器逐项核对了[真实提交的每批用时](acceptance-editor.md#batch-times-device)，包括同一份代码的两次测量和不同内核的比较。另用[合成记录](acceptance-editor.md#batch-times)检查中英文、无脚本操作和分享范围。
 
 [新安装的四个发布包](acceptance-compose-postgres.md#current-package)均使用 `d91d88e`。已用常驻站点的备份在独立引擎试升级。两个四镜像包都在 GPU 0 上跑过两道 CUDA 题。测试结束后，原容器通过运行配置检查，站点排空了队列，物理备份在隔离环境重新打开。[单卡实测和维护记录](acceptance-compose-postgres.md#logs-gpu)
