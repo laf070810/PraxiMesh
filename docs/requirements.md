@@ -52,7 +52,7 @@
 
 ### 常驻站点与临时站点
 
-R-16 与 AC-08 的源码版可以[逐批比较本人的 CUDA 成绩](acceptance-editor.md#batch-times)。中英浏览器检查使用合成记录。[独立显卡检查](acceptance-g4.md#batch-cpu)另在五次会话里运行同一份矩阵乘法测试程序。
+R-16 与 AC-08 的 `04d37d9` 在独立站点完成了 15 次单卡评测。浏览器逐项核对了[真实提交的每批用时](acceptance-editor.md#batch-times-device)，包括同一份代码的两次测量和不同内核的比较。另用[合成记录](acceptance-editor.md#batch-times)检查中英文、无脚本操作和分享范围。
 
 [新安装的四个发布包](acceptance-compose-postgres.md#current-package)均使用 `d91d88e`。已用常驻站点的备份在独立引擎试升级。两个四镜像包都在 GPU 0 上跑过两道 CUDA 题。测试结束后，原容器通过运行配置检查，站点排空了队列，物理备份在隔离环境重新打开。[单卡实测和维护记录](acceptance-compose-postgres.md#logs-gpu)
 

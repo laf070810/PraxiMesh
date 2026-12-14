@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import connection
@@ -87,6 +88,44 @@ def check_pending_status(browser, base, storage_state, job, language):
     finally:
         native.close()
     return {"language": language, "manual_refresh": True, "status_reads": len(calls)}
+
+
+def check_batch_times(page, expected, maximum, *, opened):
+    chart = page.locator(".batch-times")
+    summary = chart.locator("summary")
+    cells = chart.locator("td")
+    if not opened:
+        expect(cells.first).to_be_hidden()
+        summary.press("Enter")
+    expect(cells.first).to_be_visible()
+    expect(cells).to_have_text(expected)
+    readings = cells.locator("meter").evaluate_all(
+        """meters => meters.map(m => {
+          const bounds = m.getBoundingClientRect();
+          const cell = m.closest("td").getBoundingClientRect();
+          return [m.value, m.max, bounds.width, bounds.left >= cell.left &&
+            bounds.right <= cell.right && cell.right <= innerWidth + 1];
+        })"""
+    )
+    assert [value for value, *_ in readings] == [float(value) for value in expected]
+    assert all(limit == maximum and width > 30 and fits for _, limit, width, fits in readings)
+    assert len({round(width) for _, _, width, _ in readings}) == 1
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    summary.press("Space")
+    expect(cells.first).to_be_hidden()
+    summary.press("Enter")
+    expect(cells.first).to_be_visible()
+
+
+def display_ms(value):
+    return str(Decimal(str(value)).quantize(Decimal("0.001"), ROUND_HALF_UP))
+
+
+def check_recorded_batches(page, *performances):
+    """Match each displayed batch to the private API response, in request order."""
+    columns = [p["samples_ms"] for p in performances]
+    readings = [display_ms(value) for row in zip(*columns, strict=True) for value in row]
+    check_batch_times(page, readings, max(0.001, *map(float, readings)), opened=len(columns) == 2)
 
 
 def check_history(page, base, problem, first, second, expected_scores, width):

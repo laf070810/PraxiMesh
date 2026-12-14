@@ -19,6 +19,7 @@ from browser_community import (
     register,
 )
 from browser_editor import fill
+from browser_practice_history import check_history, check_recorded_batches, display_ms
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
 from browser_workspace import measure
@@ -180,7 +181,27 @@ def check_source_limit(api, page, token, exercise, jobs, report, save):
     save()
 
 
-def run(api, browser, output, problems, mistakes, report):
+def check_repeat(page, other, base, slug, jobs):
+    first, second = jobs[1], jobs[-1]
+    assert first["source_sha256"] == second["source_sha256"]
+    performances = [job["result"]["performance"] for job in (first, second)]
+    comparison = check_history(
+        page,
+        base,
+        slug,
+        first["submission_id"],
+        second["submission_id"],
+        [display_ms(p["median_batch_ms"]) for p in performances],
+        320,
+    )
+    expect(page.locator(".same-source")).to_contain_text("两次提交的代码完全相同")
+    check_recorded_batches(page, *performances)
+    assert other.goto(base + comparison).status == 404
+    page.locator(".timing-pair a").first.press("Enter")
+    check_recorded_batches(page, performances[0])
+
+
+def run(api, browser, output, problems, mistakes, report, *, check_batches=False):
     base = api.origin
     accounts = {
         slug: {
@@ -215,6 +236,9 @@ def run(api, browser, output, problems, mistakes, report):
         page = accounts[slug]["page"]
         verify_export(export_account(page, base), jobs)
         verify_records(page, base, slug, jobs)
+        if check_batches:
+            check_repeat(page, accounts[other]["page"], base, slug, jobs)
+            review["repeat_batches_verified"] = True
         review.update(private_results=True, export_verified=True, records_verified=True)
         save()
     jobs = [job for review in report["reviews"].values() for job in review["jobs"]]
@@ -248,6 +272,11 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--allow-local-http", action="store_true")
     parser.add_argument("--ca-file")
+    parser.add_argument(
+        "--check-batch-times",
+        action="store_true",
+        help="Compare every measured batch on a site with private batch tables.",
+    )
     parser.add_argument("--isolated-test-site", required=True, action="store_true")
     args = parser.parse_args()
     api = Client(args.server, allow_local_http=args.allow_local_http, ca_file=args.ca_file)
@@ -277,7 +306,15 @@ def main():
             pw, args=launch_arguments(api.origin, os.getenv("BROWSER_TEST_SPKI", ""))
         )
         try:
-            run(api, browser, args.output, problems, mistakes, report)
+            run(
+                api,
+                browser,
+                args.output,
+                problems,
+                mistakes,
+                report,
+                check_batches=args.check_batch_times,
+            )
         finally:
             browser.close()
 

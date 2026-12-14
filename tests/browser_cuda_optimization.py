@@ -13,7 +13,7 @@ from pathlib import Path
 import django
 from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
-from browser_practice_history import check_history, check_submission_editor
+from browser_practice_history import check_history, check_recorded_batches, check_submission_editor
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
 from playwright.sync_api import expect, sync_playwright
@@ -29,7 +29,18 @@ LESSON = "/learn/tutorial-cuda-matrix-tiling/"
 PATH = "/learn/cuda-matrix-optimization-path/"
 
 
-def run_lab(api, out, browser, password, username, exercise, report, *, check_editor=False):
+def run_lab(
+    api,
+    out,
+    browser,
+    password,
+    username,
+    exercise,
+    report,
+    *,
+    check_editor=False,
+    check_batches=False,
+):
     from core.content import digest
 
     base = api.origin
@@ -60,6 +71,7 @@ def run_lab(api, out, browser, password, username, exercise, report, *, check_ed
         }
         fingerprint = None
         scores = []
+        performances = []
         for method, source in sources.items():
             fill(page, source)
             row = {
@@ -91,6 +103,11 @@ def run_lab(api, out, browser, password, username, exercise, report, *, check_ed
             # The API and the browser observe the same job independently. Wait
             # for the result page's final reload before navigating away.
             expect(page.locator(".result-panel:not([data-poll-url])")).to_be_visible(timeout=30000)
+            if check_batches:
+                check_recorded_batches(page, perf)
+                performances.append(perf)
+                row["samples_ms"] = perf["samples_ms"]
+                atomic_json(out / "result.json", report)
             page.goto(base + exercise_url)
 
         first, second = report["jobs"]
@@ -104,6 +121,10 @@ def run_lab(api, out, browser, password, username, exercise, report, *, check_ed
             [str(value) for value in scores],
             1280,
         )
+        if check_batches:
+            expect(page.locator(".same-source")).to_have_count(0)
+            check_recorded_batches(page, *performances)
+            report["compared_batches_verified"] = True
         difference = scores[1] - scores[0]
         if difference:
             expect(page.locator("main")).to_contain_text(f"{abs(difference)} ms")
@@ -140,6 +161,11 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--allow-local-http", action="store_true")
     parser.add_argument("--ca-file")
+    parser.add_argument(
+        "--check-batch-times",
+        action="store_true",
+        help="Compare every measured batch on a site with private batch tables.",
+    )
     parser.add_argument("--isolated-test-site", required=True, action="store_true")
     parser.add_argument(
         "--check-submission-editor",
@@ -175,6 +201,7 @@ def main():
                 exercise=exercise,
                 report=report,
                 check_editor=args.check_submission_editor,
+                check_batches=args.check_batch_times,
             )
         finally:
             browser.close()

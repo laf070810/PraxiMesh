@@ -13,35 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 
-def check_batch_times(page, expected, maximum, *, opened):
-    from playwright.sync_api import expect
-
-    chart = page.locator(".batch-times")
-    summary = chart.locator("summary")
-    cells = chart.locator("td")
-    if not opened:
-        expect(cells.first).to_be_hidden()
-        summary.press("Enter")
-    expect(cells.first).to_be_visible()
-    expect(cells).to_have_text(expected)
-    readings = cells.locator("meter").evaluate_all(
-        """meters => meters.map(m => {
-          const bounds = m.getBoundingClientRect();
-          const cell = m.closest("td").getBoundingClientRect();
-          return [m.value, m.max, bounds.width, bounds.left >= cell.left &&
-            bounds.right <= cell.right && cell.right <= innerWidth + 1];
-        })"""
-    )
-    assert [value for value, *_ in readings] == [float(value) for value in expected]
-    assert all(limit == maximum and width > 30 and fits for _, limit, width, fits in readings)
-    assert len({round(width) for _, _, width, _ in readings}) == 1
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-    summary.press("Space")
-    expect(cells.first).to_be_hidden()
-    summary.press("Enter")
-    expect(cells.first).to_be_visible()
-
-
 def main():
     database = Path(os.environ.get("SQLITE_PATH", "")).resolve(strict=True)
     address = os.environ.get("BROWSER_URL", "")
@@ -64,6 +35,7 @@ def main():
     from browser_cuda_editor import check_cuda_editor
     from browser_gpu_showcase import check_gpu_showcase, prepare_gpu_showcase
     from browser_practice_history import (
+        check_batch_times,
         check_history,
         check_pending_status,
         check_submission_editor,
