@@ -323,6 +323,13 @@ def is_formal_evidence(job):
 
 
 def safe_result(job):
+    if job.version.data.get("evaluator") in SEQUENTIAL_EVALUATORS:
+        from core.answer_feedback import sequential_feedback
+
+        try:
+            return sequential_feedback(job)
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return {}
     if job.version.data.get("evaluator") == "python-numpy-function-v1":
         from judge.numpy_arrays import feedback
 

@@ -284,6 +284,13 @@ def evaluate_public(problem, source, sandbox):
     return _evaluate(problem, source, "run", sandbox, lambda: None)
 
 
+def _operation_difference(results, expected):
+    if type(results) is list and len(results) == len(expected):
+        for index, (observed, wanted) in enumerate(zip(results, expected, strict=True)):
+            if not matches(observed, wanted, COMPARISON, depth=1):
+                return {"kind": "operation", "index": index}
+
+
 def _evaluate(version, source, mode, sandbox, on_case):
     if mode not in {"run", "submit"} or type(source) is not str or len(source) > 20000:
         raise invalid()
@@ -296,6 +303,7 @@ def _evaluate(version, source, mode, sandbox, on_case):
             raise APIContractError("Invalid sandbox result metadata.")
         elapsed += execution.elapsed_ms
         outcome = execution.verdict
+        difference = None
         if outcome == "ok":
             data = execution.value
             outcome = "wrong_answer"
@@ -303,6 +311,8 @@ def _evaluate(version, source, mode, sandbox, on_case):
                 if set(data) == {"status", "results"} and data["status"] == "ok":
                     if matches(data["results"], case["expected"], COMPARISON):
                         outcome = "accepted"
+                    elif case["public"]:
+                        difference = _operation_difference(data["results"], case["expected"])
                 elif (
                     set(data) == {"status"}
                     and type(data["status"]) is str
@@ -312,7 +322,10 @@ def _evaluate(version, source, mode, sandbox, on_case):
         elif outcome not in FAILURES:
             raise APIContractError("Unavailable or invalid sandbox execution result.")
         if case["public"]:
-            feedback.append({"name": case["name"], "verdict": outcome, "label": LABELS[outcome]})
+            row = {"name": case["name"], "verdict": outcome, "label": LABELS[outcome]}
+            if difference is not None:
+                row["difference"] = difference
+            feedback.append(row)
         if outcome != "accepted":
             verdict = outcome
             break

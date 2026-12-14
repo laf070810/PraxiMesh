@@ -1,3 +1,5 @@
+import math
+
 from judge.agent import python_agent_tools_v1
 from judge.ml import python_ml_linear_v1
 from judge.numpy_arrays import public_diagnostic
@@ -5,6 +7,70 @@ from judge.numpy_wasi import EVALUATOR as NUMPY_EVALUATOR
 from judge.object_api import python_object_api_v1
 from judge.results import LABELS, matches
 from judge.scientific import python_weighted_fit_v1
+
+VALUE_TYPES = {
+    type(None): "null",
+    bool: "boolean",
+    int: "integer",
+    float: "float",
+    str: "string",
+    list: "array",
+    dict: "object",
+}
+MAX_NUMBER_CHARS = 64
+MAX_FIELD_CHARS = 128
+
+
+def public_difference(actual, expected, comparison):
+    """Explain one failed comparison without copying arbitrary guest text or keys."""
+    path = []
+    while len(path) <= 32:
+        left, right = type(actual), type(expected)
+        if left not in VALUE_TYPES or right not in VALUE_TYPES:
+            break
+        if left != right and not (
+            comparison["kind"] == "numeric" and left in (int, float) and right in (int, float)
+        ):
+            return {"kind": "type", "path": path, "actual": VALUE_TYPES[left]}
+        if left in (int, float):
+            if left is float and not math.isfinite(actual):
+                break
+            if left is int and abs(actual) >= 10**MAX_NUMBER_CHARS:
+                break
+            # Keep 1 and 1.0 distinct across a database JSON round trip.
+            literal = repr(actual)
+            if len(literal) > MAX_NUMBER_CHARS:
+                break
+            return {"kind": "number", "path": path, "actual": literal}
+        if left is bool:
+            return {"kind": "boolean", "path": path, "actual": actual}
+        if left is type(None):
+            break
+        if left is dict:
+            missing = min(expected.keys() - actual.keys(), default=None)
+            if missing is not None:
+                if len(missing) > MAX_FIELD_CHARS or len(path) == 32:
+                    break
+                return {"kind": "missing", "path": [*path, missing]}
+        if len(actual) != len(expected):
+            return {"kind": "length", "path": path, "actual": len(actual)}
+        if left is str:
+            for index, (a, b) in enumerate(zip(actual, expected, strict=True)):
+                if a != b:
+                    return {"kind": "character", "path": path, "index": index}
+            break
+        # Only descend through known public keys. Sorting survives JSONB key reordering.
+        keys = range(len(expected)) if left is list else sorted(expected)
+        for key in keys:
+            if left is dict and len(key) > MAX_FIELD_CHARS:
+                return None
+            if not matches(actual[key], expected[key], comparison, len(path) + 1):
+                path.append(key)
+                actual, expected = actual[key], expected[key]
+                break
+        else:
+            break
+    return None
 
 
 def python_function_v1(version, source, mode, sandbox, on_case):
@@ -52,6 +118,12 @@ def function_v1(version, source, mode, execute, on_case, program=False, *, diagn
             row = {"name": case["name"], "verdict": outcome, "label": LABELS[outcome]}
             if diagnostic is not None and result.verdict == "ok":
                 row["numerical"] = diagnostic(result.value, case["expected"])
+            elif outcome == "wrong_answer" and result.verdict == "ok":
+                difference = public_difference(
+                    result.value, case["expected"], version["comparison"]
+                )
+                if difference is not None:
+                    row["difference"] = difference
             feedback.append(row)
         if outcome != "accepted":
             verdict = outcome
