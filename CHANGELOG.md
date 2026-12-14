@@ -26,7 +26,7 @@
 - 小窗口做题时，社区和项目等入口收进「更多」。英文手机页面用较短的 Run 和 Submit 按钮，给代码多留一行空间。放大编辑器后仍可查看 CUDA 字节数和可用额度。
 - 手机上保留 Learn、Practice 和「我的学习」或「登录」，其他入口放在「更多」里。菜单无需等待语言脚本加载，关闭 JavaScript 后所有入口直接显示。
 - 学习统计一次读取同类译文，打开页面时无需逐题生成样例。手机上按行展示领域和知识点的进度。
-- 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和是否使用 CUDA 选择[基于 `1679534` 的发布包](docs/acceptance-compose-postgres.md#current-package)，包含可调整大小的编辑器和练习回顾。已有站点保留当前版本。
+- 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和是否使用 CUDA 选择[基于 `6985915` 的发布包](docs/acceptance-compose-postgres.md#current-package)。已有站点保留当前版本。
 - 默认 Compose 在 `0.0.0.0:8000` 提供服务。只允许本机访问时，设置 `PRAXIMESH_BIND=127.0.0.1`。
 - 新构建的半核评测容器须在五秒内完成创建检查、十秒内确认入口就绪，两项时限从同一时刻开始计算。已安装的旧镜像沿用原时限。
 - [部署指南](docs/deployment/README.md)集中说明各方案的主机要求、权限、数据库和备份位置。[文档首页](docs/README.md)将使用指南、设计决定和验收记录分别编排。
