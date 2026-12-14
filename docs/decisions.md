@@ -50,6 +50,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-045 从练习查看教程、历史与 CUDA 优化结果](rfcs/045-private-practice-history.md)
 - [RFC-046 在同一道矩阵乘法题上练习 CUDA 优化](rfcs/046-cuda-matrix-optimization-practice.md)
 - [RFC-067 给题目和代码分配可调整的空间](rfcs/067-practice-workspace.md)
+- [RFC-073 看懂两次 CUDA 提交之间的时间差](rfcs/073-cuda-batch-times.md)
 
 - [ADR-021 站内渐进编辑器与本地静态分析](adr/021-browser-editor.md)
 - [ADR-034 CUDA 编辑、公开包与独立资源显示](adr/034-cuda-editor-and-public-tools.md)
@@ -57,6 +58,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-105 按题查看本人的提交与 CUDA 计时](adr/105-private-practice-history.md)
 - [ADR-106 用同一矩阵乘法题完成 CUDA 优化实验](adr/106-cuda-matrix-optimization-practice.md)
 - [ADR-129 做题时在原页面调整编辑区](adr/129-practice-workspace.md)
+- [ADR-135 在本人成绩中保留批次顺序](adr/135-cuda-batch-times.md)
 
 <a id="topic-4"></a>
 
