@@ -79,6 +79,20 @@ SITE_URL=http://127.0.0.1:8000
 
 这里测量的是 HTTP 响应，浏览器渲染和评测排队另计。[常驻站点升级前后对照](../acceptance-compose-postgres.md#matrix-browsing) · [HTTPS 与提交并发验收](validation.md)
 
+<a id="local-bursts"></a>
+
+### 在独立测试站模拟多人同时打开题目
+
+要观察一批学员同时进来时的响应时间，用一套独立的本机测试站，保留默认题库。将下面的端口换成它实际监听的端口。先跑一轮，确认网页和评测进程正常后再加上 `--rounds 50`，持续约 15 分钟。
+
+```sh
+.venv/bin/python scripts/measure_catalog.py --server http://127.0.0.1:18080 --local-bursts
+```
+
+这个选项只接受带端口的 `127.0.0.1` 地址。每组访问 4 个页面的中英文版，共 8 个请求。两组之间至少间隔一秒。如果上一组还没结束，等它完成才发下一组。每轮 18 组，共 144 次访问。运行期间不会登录或提交代码。
+
+要了解单个请求要等多久，看 `latency_seconds`。要了解一整组多久能全部打开，看 `bursts.duration_seconds`。`bursts.over_one_second` 是整组耗时超过一秒的组数。遇到慢请求时，可以结合各页耗时和同一时间段的[评测队列](#judge-metrics)查找原因。
+
 <a id="cpu-recheck"></a>
 
 ### CPU 评测进程为何在运行一天后重启

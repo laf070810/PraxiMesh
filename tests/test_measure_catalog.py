@@ -56,6 +56,62 @@ def test_round_limits_before_contacting_site(monkeypatch):
     fetch.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    "server",
+    [
+        "https://example.org:8443",
+        "http://127.0.0.1",
+        "http://127.0.0.1.example.org:8010",
+        "http://localhost:8010",
+        "http://[::1]:8010",
+    ],
+)
+def test_local_bursts_require_explicit_loopback_before_any_request(monkeypatch, server):
+    fetch = Mock()
+    monkeypatch.setattr(timings, "fetch", fetch)
+    with pytest.raises(ValueError, match="127.0.0.1"):
+        timings.measure(server, 1, local_bursts=True)
+    fetch.assert_not_called()
+
+
+def test_local_bursts_are_balanced_and_never_catch_up_after_a_slow_batch(monkeypatch):
+    calls = Counter()
+    sleeps = []
+    elapsed = [0]
+    batch = set()
+
+    def read(server, path, language):
+        calls[path, language] += 1
+        if calls[path, language] == 1:
+            return 100  # Warmup.
+        batch.add((path, language))
+        return 0.1
+
+    def sleep(seconds):
+        assert len(batch) == 8 and len({path for path, _ in batch}) == 4
+        batch.clear()
+        sleeps.append(seconds)
+        elapsed[0] += seconds
+
+    def now():
+        if batch and not sleeps:
+            elapsed[0] += 1.5
+        return elapsed[0]
+
+    health = Mock(return_value=json.dumps(HEALTH).encode())
+    monkeypatch.setattr(timings, "time", Mock(monotonic=now, sleep=sleep))
+    monkeypatch.setattr(timings, "fetch", health)
+    monkeypatch.setattr(timings, "read_page", read)
+    report = timings.measure(ORIGIN, 50, local_bursts=True)
+    assert report["requests"] == 7200 and report["seconds"] == 900.5
+    assert len(calls) == 18 and set(calls.values()) == {401}
+    assert sleeps == [0] + [1] * 899
+    assert health.call_count == 31
+    assert report["latency_seconds"]["p95"] == 0.1
+    assert report["bursts"]["count"] == 900 and report["bursts"]["clients"] == 8
+    assert report["bursts"]["over_one_second"] == 1
+
+
 def test_fixed_pairs_exclude_warmup_and_report_every_health_sample(monkeypatch):
     calls = Counter()
     sleeps = []
@@ -79,6 +135,7 @@ def test_fixed_pairs_exclude_warmup_and_report_every_health_sample(monkeypatch):
     report = timings.measure(ORIGIN + "/", 50)
     assert len(calls) == 18 and set(calls.values()) == {51}
     assert report["requests"] == 900 and sleeps == [2] * 450
+    assert "bursts" not in report
     assert report["seconds"] == 900
     assert report["health"] == {"evaluation_available": 31, "gpu_evaluation_unavailable": 31}
     assert health.call_count == 31

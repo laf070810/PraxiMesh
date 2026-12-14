@@ -6,7 +6,7 @@
 
 ### Added
 
-- 自部署站点可以用[只读浏览检查](docs/deployment/operations.md#catalog-timing)比较升级前后的页面响应时间，分别查看各页面和两种语言的统计。
+- 自部署站点可以用[只读浏览检查](docs/deployment/operations.md#catalog-timing)比较升级前后的页面响应时间，分别查看各页面和两种语言的统计。在独立的本机测试站，还可以[模拟 8 人同时打开题目](docs/deployment/operations.md#local-bursts)。
 - [做题页](docs/editor.md#workspace)可以拖动分隔条调整宽度、放大编辑器和切换自动换行。手机上能直接在题面与代码之间跳转。
 - [练习回顾](docs/coaching.md#practice-review)可以按学习目标、领域或知识点筛选，找出通过后又失败、超过 30 天未练或已经改版的题目，直接打开当时的代码和成绩。
 - 初次安装或从备份恢复的 PostgreSQL Compose 站点可以提前[登记 NFS 上的配置目录](docs/deployment/compose-postgres.md#backup-source)。主机重启后，定时任务能核对重新挂载的共享并继续备份，无需先升级或换卡。
