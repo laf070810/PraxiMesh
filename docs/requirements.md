@@ -45,7 +45,7 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。独立临时站点也实际执行过部署 job 的 `status`、`apply`、`recover`，升级并核对了旧站数据。[托管 CI](acceptance-hosted-ci.md) · [本地部署 job](acceptance-f-current.md#runner-upgrade) | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | 主机重启后网页和 CPU 自动恢复，GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。已验证[重新登记 NFS 备份来源](acceptance-compose-postgres.md#nfs-source)。[升级到推荐版](acceptance-compose-postgres.md#matrix-upgrade)后，两份新备份在独立引擎恢复。8 个并发客户端的 160 次浏览全部成功。 | 继续观察全部注销后的服务状态、持续负载下的容量和日志与备份的长期保留。若公开运营，还要在实际域名验证证书续期。 |
+| 长期目标站点（§8.2、AC-07） | 主机重启后网页和 CPU 自动恢复，GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。已验证[重新登记 NFS 备份来源](acceptance-compose-postgres.md#nfs-source)。[升级到推荐版](acceptance-compose-postgres.md#matrix-upgrade)后，两份新备份在独立引擎恢复。升级前后各做了[15 分钟的浏览测量](acceptance-compose-postgres.md#matrix-browsing)，每轮 900 次访问全部成功。 | 用户服务已启用 Linger，检查时仍有处于关闭过程的会话及残留进程。继续观察全部注销后的服务状态、持续高并发容量和日志与备份的长期保留。若公开运营，还要在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点

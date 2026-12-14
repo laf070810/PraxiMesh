@@ -77,7 +77,7 @@ SITE_URL=http://127.0.0.1:8000
 - `languages_seconds` 分开统计中英文。`health` 记录 CPU 和 GPU 可用、不可用各出现了多少次。即使关闭评测，也能测量浏览速度。
 - 程序不跟随重定向。遇到 HTTP 错误、语言不符、样例目录缺失或题目数量不符会停止，并指出出错的页面。自定义过题库的站点可用访问日志对照同一批路径。
 
-这里测量的是 HTTP 响应，浏览器渲染和评测排队另计。[HTTPS 与提交并发验收](validation.md)
+这里测量的是 HTTP 响应，浏览器渲染和评测排队另计。[常驻站点升级前后对照](../acceptance-compose-postgres.md#matrix-browsing) · [HTTPS 与提交并发验收](validation.md)
 
 <a id="cpu-recheck"></a>
 
