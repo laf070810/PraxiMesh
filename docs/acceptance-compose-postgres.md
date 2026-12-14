@@ -6,16 +6,16 @@
 
 ## 当前推荐的四个发布包
 
-新建 CPU 站点使用 `cbf8618`，包含[笔记本编辑布局](acceptance-editor.md#laptop)和[公开样例的错解提示](acceptance-editor.md#answer-feedback)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)，该版有分栏编辑器，尚未包含这两项改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
+新建 CPU 站点使用 `d47db04`，包含[笔记本编辑布局](acceptance-editor.md#laptop)、[导航焦点修复](acceptance-editor.md#navigation-resize)和[公开样例的错解提示](acceptance-editor.md#answer-feedback)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)，该版有分栏编辑器，尚未包含上述三项改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
-| 经典 | CPU | `2026-12-14-laptop-cbf8618-cpu` | `a05c6181f14da5087dc26f9777096d82e78b70bfb78a1cb491c98417d1b3a670` |
+| 经典 | CPU | `2026-12-14-navigation-d47db04-cpu` | `6fecabdc2b0a672caa7aa6a5067f2d435115c694c5b68f05718046d5851a4804` |
 | 经典 | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image` | `9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45` |
-| containerd | CPU | `2026-12-14-laptop-cbf8618-cpu-oci` | `5fc5760856543ee7046eabd70b06f634cc9d8522125652e93f7a2881f0492a42` |
+| containerd | CPU | `2026-12-14-navigation-d47db04-cpu-oci` | `580ff7960eb7c5076d48edef0c0d2204482a1c2a34aca93beef334fa5c438c4c` |
 | containerd | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image-oci` | `4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e` |
 
-启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[新建和再次启动的实测结果](#default-cpu-start)
+启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#navigation-package) · [已有安装再次启动](#default-cpu-start)
 
 <a id="logs-package"></a>
 
@@ -94,18 +94,37 @@
 
 在独立引擎上解密常驻站点的备份，把副本从 `b79ca6c` 升级到 `d91d88e`，再用升级后的物理备份启动独立数据库。两次核对时，36 条迁移记录和原有数据条数都一致，角色权限检查通过。常驻站点沿用 `b79ca6c`，主机已为数据库和辅导配置相同的日志上限。
 
+<a id="navigation-package"></a>
+
+## 窗口缩小时保留菜单焦点的 `d47db04`
+
+2026 年 12 月 14 日，两个[推荐的 CPU 包](#current-package)和下面两个四镜像包都由同一份源码构建，共 1,243 个文件。[编辑器回归测试](acceptance-editor.md#navigation-resize)覆盖了窗口刚变矮时展开「更多」、按 Tab 进入菜单和恢复完整导航。
+
+| 镜像存储 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2026-12-14-navigation-d47db04-four-image` | `691ea5105a6bcff2f4e49f3355923d3fbf41d16b4d23a955ba6badf24a140540` |
+| containerd | `2026-12-14-navigation-d47db04-four-image-oci` | `9eb1fb1bdd04bd31e4c067960b5663271b165e812b64b810e1e07264268c011e` |
+
+四个包各通过 140 项 WASI 启动检查、公开运行、错解与正确提交、11 组浏览器流程以及队列排空与恢复。两个四镜像包还分别通过 10 项无设备检查。新包的真实 CUDA 评测仍需独占显卡，已验证单卡的版本见[单卡实测](#logs-gpu)。
+
+另用[一键启动命令](deployment/compose-postgres.md#full-site)从空卷新建两个 CPU 站点。经典 Docker 上开启了本地辅导，containerd 上关闭了辅导。两站都自动选中了对应的 `d47db04` 包。重复启动后，端口、数据卷和容器 ID 保持不变，评测进程没有重启。两站都通过了真实提交和中英文错解提示检查，26 种编辑布局的测量结果相同。开启辅导的站点收到了本地模型的回答。
+
+在经典 Docker 和 containerd 上，分别将 `b79ca6c` 常驻站点的同一份加密备份[试升级](deployment/compose-postgres.md#upgrade-copy)到上面的两个四镜像包。两次都核对了 36 条迁移记录、应用数据和序列摘要，再用升级后的备份独立启动 PostgreSQL。
+
 <a id="laptop-package"></a>
 
 ## 笔记本编辑布局和错解提示
 
 2026 年 12 月 14 日，`cbf8618` 在[较矮的窗口](acceptance-editor.md#laptop)里把编辑命令收进「工具」，为代码和提交按钮留出空间。这一版也会显示[公开样例中答错的位置](acceptance-editor.md#answer-feedback)。
 
-两个 CPU 包的目录和摘要见[推荐表](#current-package)。以下两个四镜像包与它们使用相同的 1,238 个源文件，单卡验收单独记录。
+下列四个包保留供已有安装和恢复时核对。它们使用相同的 1,238 个源文件。
 
-| 镜像存储 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
-| --- | --- | --- |
-| 经典 | `2026-12-14-laptop-cbf8618-four-image` | `aa4cd3fd6339baacd95ee8d488fc32fccaeae9799dcc7345fcafff0623df391d` |
-| containerd | `2026-12-14-laptop-cbf8618-four-image-oci` | `954afe7ec5fb7e207a966618441fca087f794f25a3627be82d67c3235d7ed1a0` |
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-14-laptop-cbf8618-cpu` | `a05c6181f14da5087dc26f9777096d82e78b70bfb78a1cb491c98417d1b3a670` |
+| 经典 | 四镜像 | `2026-12-14-laptop-cbf8618-four-image` | `aa4cd3fd6339baacd95ee8d488fc32fccaeae9799dcc7345fcafff0623df391d` |
+| containerd | CPU | `2026-12-14-laptop-cbf8618-cpu-oci` | `5fc5760856543ee7046eabd70b06f634cc9d8522125652e93f7a2881f0492a42` |
+| containerd | 四镜像 | `2026-12-14-laptop-cbf8618-four-image-oci` | `954afe7ec5fb7e207a966618441fca087f794f25a3627be82d67c3235d7ed1a0` |
 
 四个包都在对应的独立引擎上通过了 140 项 WASI 启动检查。浏览器分别验证了公开运行、错解、正确提交和另外 11 组功能流程。各站都能暂停接单、排空队列并恢复评测。两个四镜像包还分别通过了 10 项无设备检查。
 

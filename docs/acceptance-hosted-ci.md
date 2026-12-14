@@ -34,6 +34,8 @@
 
 2026 年 12 月 14 日，`6a6fd96` 的[浏览器检查](https://github.com/laf070810/PraxiMesh/actions/runs/49294634321/job/151670678935)在关闭评测的流程中失败。任务注释指向 `tests/browser_workspace.py` 第 173 行，窗口刚变矮时，Tab 没有移到菜单的第一个链接。本地复现了[窗口变化时菜单意外收起](acceptance-editor.md#navigation-resize)的情况。
 
+修复后的 `d47db04` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49298006535)，包括原来失败的浏览器任务、编辑器构建、SQLite、PostgreSQL 和容器检查。[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49298006565)也已通过，覆盖发布包导入、部署、迁移失败和中断恢复。
+
 2026 年 12 月 14 日，`cbf8618` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49275351372)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49275351395)。浏览器任务检查了关闭评测时的做题流程、CUDA 编辑器和私有成绩页。自部署主机另行测量了[不同窗口下能看见的代码行数](acceptance-editor.md#laptop)，并核对了[两种镜像存储对应的发布包](acceptance-compose-postgres.md#laptop-package)。
 
 ## 公开样例的错解反馈

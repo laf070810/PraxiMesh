@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-14。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `cbf8618`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-14。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `d47db04`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 [常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。升级后原会话仍有效，私有草稿和旧成绩均能读回。CPU 和 CUDA 正式提交、本地辅导与加密备份均已实测。原卡被占用后已[切换到 GPU 0](acceptance-compose-postgres.md#busy-card-switch)，并验证了新卷的加密备份。
 
@@ -54,7 +54,7 @@
 
 R-09 与 AC-07 的[常驻站点浏览检查](acceptance-compose-postgres.md#gpu-offline-browsing)覆盖了显卡被占用的连续 15 分钟。中英文各 450 次页面读取全部成功，31 次健康检查均显示 CPU 评测可以接单。
 
-R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。`cbf8618` 的[四个发布包](acceptance-compose-postgres.md#laptop-package)都通过了 CPU 评测。两个四镜像包用常驻站点的同一份加密备份完成了试升级，尚待独占显卡复验。
+R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。`d47db04` 修复了[窗口缩小时的导航焦点](acceptance-editor.md#navigation-resize)，[四个发布包](acceptance-compose-postgres.md#navigation-package)都通过了 CPU 评测。两个四镜像包用常驻站点的同一份加密备份完成了试升级，尚待独占显卡复验。
 
 R-09 与 AC-07 的[显卡占用查询](acceptance-compose-postgres.md#gpu-occupancy)已在换过卡的常驻站点和独立 CPU 站点验证。维护者可以分别看当前选卡、各卡上的进程、Slurm 分配和 Web 接单状态。
 
