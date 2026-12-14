@@ -473,7 +473,32 @@ JUDGE_ENABLED=1 .venv/bin/python manage.py gpu_worker \
 
 ## CUDA 内容准备与真实验收
 
-新版本默认包含向量加法和矩阵乘法。要重放内容验收，先从原始评审输入生成供检查工具读取的完整包。此步骤仅读取本地文件。[CUDA 内容契约](../cuda-contract.md)。
+默认题库包含向量加法和矩阵乘法。要从浏览器验证一套新站，可直接使用下面的双账号检查。要单独复验一题或检查自己准备的内容包，请用[令牌和评审包](#cuda-review-package)。
+
+<a id="cuda-practice"></a>
+
+### 在临时站点检查做题、成绩和账号隔离
+
+准备一个只用于测试的[单卡站点](compose-postgres.md#full-site)，导入默认题库。确认显卡可独占，`/health/` 中的 `evaluation` 和 `gpu_evaluation` 都是 `available`。在已安装浏览器依赖和 Chromium 的开发环境里，把下面的端口改为测试站的 Web 端口。这个命令会创建两个账号、申请令牌并实际运行 CUDA 代码。
+
+```sh
+mkdir -p test-results
+.venv/bin/python tests/browser_cuda_practice.py \
+  --server http://127.0.0.1:8019 --allow-local-http \
+  --isolated-test-site --output test-results/cuda-practice
+```
+
+每个账号检查一道题。先运行公开样例，再依次正式提交参考解、三份错解和参考解。学习记录应显示五次正式成绩，其中两次通过。脚本还检查中英文进度页面、账号导出的原始代码、游客和另一账号的访问权限。
+
+向量题另有一次正式提交。脚本在手机窗口保存包含中文和表情符号的 20,001 字节草稿，在关闭 JavaScript 的表单中确认超限提示，再删去一个字节提交。共执行 13 次评测。按默认额度，向量题账号需要 1,170 整卡秒，矩阵题账号需要 990 整卡秒。
+
+每轮选择新的输出目录。通过时 `result.json` 的 `passed` 为 `true`，两名测试用户已删除。中途退出时保留原站和输出目录。`accounts.private.json` 含测试账号密码，请勿上传。先核对报告中最后一次请求或提交，再从该账号查看题目历史。不确定任务是否已运行时，不要重复提交。想比较两种矩阵实现，可继续运行[优化实验](#matrix-optimization-lab)。
+
+<a id="cuda-review-package"></a>
+
+### 使用令牌和评审包
+
+先从原始评审输入生成供检查工具读取的完整包。此步骤仅读取本地文件。[CUDA 内容契约](../cuda-contract.md)。
 
 ```sh
 mkdir -p test-results
