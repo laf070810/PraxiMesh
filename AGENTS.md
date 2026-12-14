@@ -126,6 +126,7 @@
 
 ### 升级、切换和恢复
 
+- `stage --require-unchanged-data` 在写出副本前核对新旧应用生成的数据摘要。保留同版本异地恢复的自动核对和普通数据迁移流程。用 `tests/test_compose_upgrade.py` 检查摘要缺失、错配和副本发布，在独立 PostgreSQL 上运行 `tests/test_deploy_database_postgres.py` 检查行数相同但值或序列改变的情况。[核对范围](docs/deployment/compose-postgres.md#unchanged-data)
 - 跨版本副本用 `scripts/upgrade_compose.py stage`。旧镜像核对真实迁移历史，目标镜像迁移并重授最小权限，独立重新打开产出的物理备份。容器内固定维护程序通过私有标准输入接收配置。清理须绑定原目录、锁、daemon、完整容器 ID 和恢复卷，不接管同名替代。站点曝光还须核对最终冻结快照和实际 worker。[操作与恢复](docs/deployment/compose-postgres.md#upgrade-copy)。
 - 原地址切换使用 `scripts/upgrade_compose.py apply/recover`。维护记录绑定原安装锁、暂停、最终快照和两代具体容器。目标只读 GPU 配置共用原节点锁与 journal。保存开放站点的决定后恢复仅走目标卷。
   测试旧会话、评测、已删除账号和中断边界。真实 CUDA 必须得到独占卡授权。日常排空重建后的 `resume` 须检查实际 worker 启动与新鲜环境，避免用旧心跳放行。见 [ADR-102](docs/adr/102-compose-site-release.md)。

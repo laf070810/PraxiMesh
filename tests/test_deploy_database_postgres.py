@@ -395,6 +395,32 @@ def test_real_column_or_grant_option_change_prevents_thaw(
             item.runtime(item.name, identity)
 
 
+def test_upgrade_signature_distinguishes_a_changed_value_and_a_sequence_without_new_rows(
+    migrated_pg,
+):
+    item, database = migrated_pg, migrated_pg.database
+    with database.operation_lock():
+        database.freeze(item.name)
+        original = database._signature(item.name)
+        with database.connection(item.name) as session:
+            session.execute(
+                "UPDATE auth_user SET first_name=%s WHERE id=%s",
+                ("private-revision", item.user_id),
+            )
+        revised = database._signature(item.name)
+        before = original["tables"]["auth_user"]
+        after = revised["tables"]["auth_user"]
+        assert before["rows"] == after["rows"] == 1
+        assert before["sha256"] != after["sha256"]
+        assert original["sequences"] == revised["sequences"]
+
+        with database.connection(item.name) as session:
+            session.execute("SELECT nextval(pg_get_serial_sequence('auth_user', 'id'))")
+        advanced = database._signature(item.name)
+        assert revised["tables"] == advanced["tables"]
+        assert revised["sequences"] != advanced["sequences"]
+
+
 def test_real_dump_restore_and_target_recovery_preserve_rows_sequences_and_new_writes(
     migrated_pg, tmp_path
 ):

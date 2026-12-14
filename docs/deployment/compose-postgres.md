@@ -558,6 +558,16 @@ STAGE="$HOME/praximesh-upgrade-$(date -u +%Y%m%dT%H%M%SZ)"
 
 演练归档只包含源备份时点的数据。当前站点后续发生的提交、草稿修改和账号删除仍在原库，站点切换需要维护窗口内的最终快照。[真实升级与故障验收](../acceptance-compose-postgres.md#upgrade-copy)。
 
+<a id="unchanged-data"></a>
+
+### 升级后应当保留每一条数据时
+
+如果新版只调整了页面或评测逻辑，预期数据库内容完全相同，可以在上面的 `stage` 命令后加 `--require-unchanged-data`。使用[私有恢复文件](#portable-recovery)在另一台机器演练时也能加这个选项。
+
+两版应用分别在隔离副本上按主键顺序读取业务表，比较每行内容、列名、类型、非空约束、主键和序列定义及当前状态。即使记录数相同，一份草稿被改写或一个序列多走了一步，也会导致核对失败。成功后，`result.json` 中的 `data_sha256` 是应用数据的摘要。要核对物理备份文件本身，请使用 `sha256`。
+
+预期会新增表、调整列或转换数据时，沿用普通的 `stage`，按发布说明核对迁移结果。逐表核对需要额外读取数据，当前每次读取上限为 10 GiB，时间上限为 900 秒。检查超限或内容不一致时，这次演练不会发布新的 `cluster.tar`。原始备份仍可使用。[核对范围](../adr/137-compare-upgrade-data.md)
+
 <a id="portable-recovery"></a>
 ## 从转移到恢复机的文件演练
 
@@ -591,7 +601,9 @@ DEST_SOCKET="$XDG_RUNTIME_DIR/docker.sock"
 
 同时更换存储和升级应用时，在上述命令追加 `--source-runtime-release /absolute/path/to/source-for-destination --source-runtime-sha256 "$SOURCE_RUNTIME_SHA256"`。它指定原应用在目标存储上的等价包，用于核对旧库。目标应用照常由 `--release` 指定。
 
-输出目录须尚未存在。`result.json` 记录源和目标版本、迁移、业务计数及已复验的 `cluster.tar`。换存储时另记 `source_runtime_release`。同一冻结应用的恢复还报告 `data_sha256`，覆盖表结构、业务行和序列。可以用上文的 `verify --keep-copy` 将输出备份打开为独立卷。该流程保留原始输入，日常站点继续使用自己的数据库、设备和路由。永久接替服务还需核对最后写入点、域名、节点和可选服务的配置。[恢复设计](../adr/104-portable-compose-recovery.md)
+输出目录须尚未存在。`result.json` 记录源和目标版本、迁移、业务计数及已复验的 `cluster.tar`。换存储时另记 `source_runtime_release`。恢复同一冻结应用时自动核对并报告 `data_sha256`。跨版本时也可以[要求数据库内容保持不变](#unchanged-data)。
+
+可以用上文的 `verify --keep-copy` 将输出备份打开为独立卷。原始输入会保留，日常站点继续使用自己的数据库、设备和路由。永久接替服务还需核对最后写入点、域名、节点和可选服务的配置。[恢复设计](../adr/104-portable-compose-recovery.md)
 
 <a id="site-from-backup"></a>
 ## 从加密备份重建站点

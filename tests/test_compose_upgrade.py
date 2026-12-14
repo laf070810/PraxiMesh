@@ -1,8 +1,10 @@
 import json
 import os
 import shutil
+import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -48,6 +50,140 @@ class Engine:
 
     def verify(self):
         return {"ID": "original-daemon"}
+
+
+@pytest.fixture
+def copy_trial(tmp_path, monkeypatch):
+    """Keep the real stage selection, archive publication, lock and command parser."""
+    cluster = {
+        "database": "px_test_one",
+        "site": "test",
+        "system_identifier": "1234",
+        "container": "restore",
+        "users": 2,
+        "drafts": 1,
+        "submissions": 3,
+        "problems": 29,
+        "migrations": 1,
+    }
+    source = upgrade.StageSource(
+        bootstrap={"site_id": "test", "instance": "test", "generation": "one", "database": {}},
+        web_secret="private",
+        directory=tmp_path / "original",
+        source_release={"images": {"web": "old"}, "platform": "linux/amd64", "source_id": "old"},
+        target_release={"images": {"web": "new"}, "platform": "linux/amd64", "source_id": "new"},
+        socket="/original.sock",
+        provenance={"source_release": "a" * 64},
+        confirm=Mock(),
+    )
+    reports = {
+        role: {
+            "database": cluster["database"],
+            "migrations": [["core", "0001"]],
+            "data_sha256": "d" * 64,
+        }
+        for role in ("source", "target")
+    }
+    requests = {}
+
+    def migrate(resources, pg, role, image, request, timeout):
+        requests[role] = request.copy()
+        return reports[role]
+
+    session = Mock(engine=Engine(source.socket))
+    monkeypatch.setattr(upgrade, "stage_source", lambda opts: source)
+    monkeypatch.setattr(upgrade, "UpgradeResources", Mock(return_value=session))
+    monkeypatch.setattr(upgrade, "imported_images", Mock())
+    monkeypatch.setattr(upgrade, "verify_backup", Mock(return_value=cluster))
+    monkeypatch.setattr(upgrade, "start_database", Mock(return_value="postgres"))
+    monkeypatch.setattr(upgrade, "run_migrations", migrate)
+    monkeypatch.setattr(upgrade, "copy_cluster", lambda *args: args[-1].write(b"database-copy"))
+    output = tmp_path / "trial"
+
+    def run(*flags):
+        origin = ["--state", str(tmp_path / "site")]
+        if source.cluster:
+            origin = ["--recovery-record", str(tmp_path / "record")]
+        monkeypatch.setattr(
+            sys,
+            "argv",
+            [
+                "upgrade_compose.py",
+                "stage",
+                *origin,
+                "--backup",
+                str(tmp_path / "backup"),
+                "--backup-sha256",
+                "b" * 64,
+                "--release",
+                str(tmp_path / "new"),
+                "--sha256",
+                "c" * 64,
+                "--output",
+                str(output),
+                *flags,
+            ],
+        )
+        return upgrade.main()
+
+    return SimpleNamespace(
+        run=run, source=source, reports=reports, requests=requests, output=output, session=session
+    )
+
+
+@pytest.mark.parametrize("record", [True, False])
+def test_require_unchanged_data_compares_different_applications(copy_trial, record, capsys):
+    trial = copy_trial
+    if record:
+        trial.source.cluster = "1234"
+        trial.source.frozen_data_sha256 = "d" * 64
+    assert trial.run("--require-unchanged-data") == 0
+    assert trial.requests["source"]["compare_data"] is True
+    assert trial.requests["target"]["expected_target_data_sha256"] == "d" * 64
+    result = json.loads(capsys.readouterr().out)
+    assert result["data_sha256"] == "d" * 64 and result["live_cutover"] is False
+    assert result == json.loads((trial.output / "result.json").read_bytes())
+    assert (trial.output / "cluster.tar").read_bytes() == b"database-copy"
+    trial.source.confirm.assert_called_once()
+    trial.session.cleanup.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "role,digest",
+    [("source", None), ("source", "Not a digest"), ("target", 1), ("target", "f" * 64)],
+)
+def test_invalid_or_changed_data_stops_before_publishing(copy_trial, role, digest, capsys):
+    trial = copy_trial
+    trial.reports[role]["data_sha256"] = digest
+    assert trial.run("--require-unchanged-data") == 1
+    assert ("target" in trial.requests) == (role == "target")
+    error = capsys.readouterr()
+    assert not error.out and "private" not in error.err and str(digest) not in error.err
+    assert not any(
+        (trial.output / name).exists()
+        for name in ("result.json", "candidate.partial.tar", "cluster.tar")
+    )
+    trial.session.cleanup.assert_called_once()
+
+
+def test_cross_version_data_migrations_remain_possible_by_default(copy_trial):
+    trial = copy_trial
+    for report in trial.reports.values():
+        report.pop("data_sha256")
+    assert trial.run() == 0
+    assert "compare_data" not in trial.requests["source"]
+    assert "expected_target_data_sha256" not in trial.requests["target"]
+    assert "data_sha256" not in json.loads((trial.output / "result.json").read_bytes())
+
+
+def test_portable_same_release_still_requires_equal_data_by_default(copy_trial):
+    trial = copy_trial
+    trial.source.cluster = "1234"
+    trial.source.provenance["source_release"] = "c" * 64
+    trial.reports["target"]["data_sha256"] = "e" * 64
+    assert trial.run() == 1
+    assert trial.requests["target"]["expected_target_data_sha256"] == "d" * 64
+    assert not (trial.output / "cluster.tar").exists()
 
 
 def test_copied_operation_or_replaced_lock_cannot_clean_original_objects(tmp_path, monkeypatch):

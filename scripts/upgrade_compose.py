@@ -302,6 +302,15 @@ def run_migrations(resources, pg, role, image, request, timeout):
     return run_private_command(resources, pg, role, image, request, timeout, BRIDGE.read_text())
 
 
+def checked_data_digest(report, expected=None):
+    digest = report.get("data_sha256") if isinstance(report, dict) else None
+    if not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
+        raise UpgradeError("The frozen application did not return a valid data digest.")
+    if expected is not None and digest != expected:
+        raise UpgradeError("The restored application data differs from the expected snapshot.")
+    return digest
+
+
 def stage(options, *, expected_data_sha256=None):
     state, output = options.state, options.output
     if (
@@ -359,21 +368,29 @@ def stage(options, *, expected_data_sha256=None):
             }
             if expected_data_sha256 or origin.frozen_data_sha256:
                 request["expected_data_sha256"] = expected_data_sha256 or origin.frozen_data_sha256
-            compare_data = origin.cluster is not None and (
-                inputs["source_release"] == options.sha256
-                or same_frozen_application(source, target)
+            # An operator can also require unchanged data across an application update.
+            compare_data = getattr(options, "require_unchanged_data", False) or (
+                origin.cluster is not None
+                and (
+                    inputs["source_release"] == options.sha256
+                    or same_frozen_application(source, target)
+                )
             )
             if compare_data:
                 request["compare_data"] = True
             before = run_migrations(
                 resources, pg, "source", source["images"]["web"], request, options.timeout
             )
-            request["previous_migrations"] = before["migrations"]
             if compare_data:
-                request["expected_target_data_sha256"] = before["data_sha256"]
+                request["expected_target_data_sha256"] = checked_data_digest(
+                    before, request.get("expected_data_sha256")
+                )
+            request["previous_migrations"] = before["migrations"]
             after = run_migrations(
                 resources, pg, "target", target["images"]["web"], request, options.timeout
             )
+            if compare_data:
+                checked_data_digest(after, request["expected_target_data_sha256"])
             if before["database"] != expected_db or after["database"] != expected_db:
                 raise UpgradeError("Frozen application checked a different database.")
             resources.inspect("postgres")
@@ -462,6 +479,12 @@ def main():
     upgrade.add_argument("--backup-sha256", required=True)
     upgrade.add_argument("--release", required=True, type=Path)
     upgrade.add_argument("--sha256", required=True, help="Trusted SHA-256 of target release.json")
+    upgrade.add_argument(
+        "--require-unchanged-data",
+        action="store_true",
+        help="Compare application rows, columns, primary keys and sequences before and after "
+        "migration. Use only when the release should leave data unchanged.",
+    )
     upgrade.add_argument(
         "--docker-socket", help="Private recovery daemon (default: installation daemon)"
     )
