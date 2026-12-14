@@ -23,9 +23,11 @@
 
 取得维护者提供的推荐包后，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下对应目录。启动工具根据所选 Docker 的存储及是否启用 GPU 选包，并校验内置摘要。新站提供 63 个双语知识节点和 29 道双语题，包括 CUDA 矩阵分块优化实验。[推荐包目录与摘要](../acceptance-compose-postgres.md#current-package)
 
-如果想在新站试用公开样例的错解提示，可以选[新版 CPU 候选包](../acceptance-compose-postgres.md#feedback-package)。只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。使用候选包或自建包时，首次启动同时传入 `--release` 和独立核对过的 `--sha256`。构建输入、两种存储的选择及启动示例集中在[从仓库源码构建](releases.md#self-build)。
+CPU 版和单卡版分别选用通过相应验收的版本。当前推荐的 CPU 包包含[笔记本编辑布局](../editor.md#workspace)和[公开样例的错解提示](../editor.md#answer-feedback)。单卡版继续使用已在独占显卡上验证的版本。
 
-首次使用空 Docker 存储时，Compose 还会按固定摘要拉取 PostgreSQL 17 镜像，需要该 daemon 能访问镜像仓库。Web、CPU 评测器和数值运行库随发布包一起交付。启动器找不到包时会打印所需目录和清单摘要，复制后可以重复原命令。[空存储首次安装实测](../acceptance-compose-postgres.md#fresh-operator-install)
+只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。首次安装要使用自建包或其他已核对的版本，同时传入 `--release` 和独立确认的 `--sha256`。启动器找不到推荐包时会提示缺少的目录和摘要，不会自动改用其他版本。[从仓库源码构建](releases.md#self-build)
+
+首次使用空 Docker 存储时，Compose 还会按固定摘要拉取 PostgreSQL 17 镜像，需要该 daemon 能访问镜像仓库。Web、CPU 评测器和数值运行库随发布包一起交付。[空存储首次安装实测](../acceptance-compose-postgres.md#fresh-operator-install)
 
 在本机默认的 rootless Docker 上，一条命令即可准备并启动 PostgreSQL、Web 和 CPU 评测：
 

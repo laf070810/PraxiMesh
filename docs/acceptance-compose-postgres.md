@@ -6,7 +6,22 @@
 
 ## 当前推荐的四个发布包
 
-新建站点默认使用 `d91d88e`。该版为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。启动器根据 Docker 的存储方式和是否启用 CUDA 选包。复制发布包后，用下表核对清单的 SHA-256。已有站点仍使用原版本，管理员可按[升级指南](deployment/compose-postgres.md#apply-release)安排切换。
+新建 CPU 站点使用 `cbf8618`，包含[笔记本编辑布局](acceptance-editor.md#laptop)和[公开样例的错解提示](acceptance-editor.md#answer-feedback)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)，该版有分栏编辑器，尚未包含这两项改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-14-laptop-cbf8618-cpu` | `a05c6181f14da5087dc26f9777096d82e78b70bfb78a1cb491c98417d1b3a670` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image` | `9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45` |
+| containerd | CPU | `2026-12-14-laptop-cbf8618-cpu-oci` | `5fc5760856543ee7046eabd70b06f634cc9d8522125652e93f7a2881f0492a42` |
+| containerd | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image-oci` | `4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e` |
+
+启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。
+
+<a id="logs-package"></a>
+
+## 带日志轮换的 `d91d88e`
+
+下面保留这一版的四个原始摘要，供已有安装和恢复演练核对。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -81,27 +96,30 @@
 
 <a id="laptop-package"></a>
 
-## 在笔记本上试用新版编辑器
+## 笔记本编辑布局和错解提示
 
-2026 年 12 月 14 日，`cbf8618` 在[较矮的窗口](acceptance-editor.md#laptop)里把编辑命令收进「工具」。这个经典 Docker 四镜像包也包含[错解反馈](#feedback-package)。
+2026 年 12 月 14 日，`cbf8618` 在[较矮的窗口](acceptance-editor.md#laptop)里把编辑命令收进「工具」，为代码和提交按钮留出空间。这一版也会显示[公开样例中答错的位置](acceptance-editor.md#answer-feedback)。
 
-| 本地目录 | `release.json` SHA-256 |
-| --- | --- |
-| `var/releases/2026-12-14-laptop-cbf8618-four-image` | `aa4cd3fd6339baacd95ee8d488fc32fccaeae9799dcc7345fcafff0623df391d` |
+两个 CPU 包的目录和摘要见[推荐表](#current-package)。以下两个四镜像包与它们使用相同的 1,238 个源文件，单卡验收单独记录。
 
-在独立引擎上导入后，10 项无设备检查和 140 项 WASI 启动检查全部通过。浏览器验证了公开运行、错解、通过和另外 11 组功能流程。随后站点暂停接单、排空了队列，又恢复了评测。
+| 镜像存储 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2026-12-14-laptop-cbf8618-four-image` | `aa4cd3fd6339baacd95ee8d488fc32fccaeae9799dcc7345fcafff0623df391d` |
+| containerd | `2026-12-14-laptop-cbf8618-four-image-oci` | `954afe7ec5fb7e207a966618441fca087f794f25a3627be82d67c3235d7ed1a0` |
 
-用常驻站点 `b79ca6c` 的加密备份[试升级](deployment/compose-postgres.md#upgrade-copy)。两版都有 36 条迁移记录。核对表结构、数据和序列后，再用升级后的物理备份启动独立的 PostgreSQL，检查通过。
+四个包都在对应的独立引擎上通过了 140 项 WASI 启动检查。浏览器分别验证了公开运行、错解、正确提交和另外 11 组功能流程。各站都能暂停接单、排空队列并恢复评测。两个四镜像包还分别通过了 10 项无设备检查。
 
-从空卷启动同一包的 PostgreSQL 和 CPU 评测后，用浏览器访问实际站点。收到的样式表、页面脚本和分栏脚本都与发布清单一致。在 1440、1366、1093、900、390 和 320 像素宽的窗口里分别试写、放大、还原和撤销。1093 × 535 的游客页面能显示约 14 行，操作栏全部可见。[手机与笔记本实测](acceptance-editor.md#laptop)
+用常驻站点 `b79ca6c` 的同一份加密备份，分别[试升级](deployment/compose-postgres.md#upgrade-copy)到两个四镜像包。两次都保留了原来的 36 条迁移记录，应用数据和序列的摘要一致。再用升级后的两份物理备份分别启动独立的 PostgreSQL，表结构、迁移记录和各表行数都通过了复核。
+
+在经典 Docker 上从空卷启动四镜像包的 PostgreSQL 和 CPU 评测后，用浏览器访问实际站点。收到的样式表、页面脚本和分栏脚本都与发布清单一致。在 1440、1366、1093、900、390 和 320 像素宽的窗口里分别试写、放大、还原和撤销。1093 × 535 的游客页面能显示约 14 行，操作栏全部可见。[手机与笔记本实测](acceptance-editor.md#laptop)
 
 本次安装没有启用 GPU。四镜像包的真实 CUDA 评测和常驻站点升级仍待独占设备。[已验证单卡评测的版本](#current-package)
 
 <a id="feedback-package"></a>
 
-## 试用新版成绩页
+## 首次提供公开样例差异的 `4c52cb2`
 
-2026 年 12 月 14 日，`4c52cb2` 把[公开样例的首处差异](acceptance-editor.md#answer-feedback)和[私有 CUDA 逐批计时](editor.md#practice-history)放进同一版应用。想先在新站试用错解提示，可以按 Docker 的存储方式选下表中的 CPU 包。首次启动时指定 `--release` 和该行的 `--sha256`，需要本地辅导时再加 `--ai`。[启动命令](deployment/compose-postgres.md#full-site)
+2026 年 12 月 14 日，`4c52cb2` 把[公开样例的首处差异](acceptance-editor.md#answer-feedback)和[私有 CUDA 逐批计时](editor.md#practice-history)放进同一版应用。下表供核对原包。新建 CPU 站点时，[默认安装](deployment/compose-postgres.md#full-site)已包含错解提示。
 
 | 镜像存储 | 类型 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

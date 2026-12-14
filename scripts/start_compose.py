@@ -25,12 +25,25 @@ from scripts.prepare_compose import (  # noqa: E402
 )
 from scripts.release_oci import uses_containerd  # noqa: E402
 
-# Digests for the d91d88e application (Django 5.2.20) in each supported image store.
+# Each entry pins a local directory and its independently reviewed manifest.
+# CPU and CUDA releases may finish acceptance at different times.
 PACKAGES = {
-    "cpu": "c11c90507db8b3c1bb62e27feb3ecdbee71936c8e76d6b6d7b615e00244fdcf9",
-    "four-image": "9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45",
-    "cpu-oci": "e6a41ec2ca8bbc9d70f5fd5ee7635a315994b0c065a3e3881d48f232f6bc66d0",
-    "four-image-oci": "4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e",
+    "cpu": (
+        "2026-12-14-laptop-cbf8618-cpu",
+        "a05c6181f14da5087dc26f9777096d82e78b70bfb78a1cb491c98417d1b3a670",
+    ),
+    "cpu-oci": (
+        "2026-12-14-laptop-cbf8618-cpu-oci",
+        "5fc5760856543ee7046eabd70b06f634cc9d8522125652e93f7a2881f0492a42",
+    ),
+    "four-image": (
+        "2026-12-14-logs-d91d88e-four-image",
+        "9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45",
+    ),
+    "four-image-oci": (
+        "2026-12-14-logs-d91d88e-four-image-oci",
+        "4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e",
+    ),
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
 
@@ -60,8 +73,8 @@ def select_release(options, saved):
         raise StartupInputError(
             "Docker image store is unknown. Supply --release and --sha256."
         ) from None
-    path = ROOT / "var/releases" / f"2026-12-14-logs-d91d88e-{variant}"
-    digest = PACKAGES[variant]
+    directory, digest = PACKAGES[variant]
+    path = ROOT / "var/releases" / directory
     if not path.is_dir():
         raise StartupInputError(
             f"Copy release.json, source.tar.gz and images.tar to {path} "

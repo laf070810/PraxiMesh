@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-14。项目目前提供自部署版本。新建 PostgreSQL Compose 站点默认使用 [`d91d88e`](acceptance-compose-postgres.md#current-package)，包含 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道使用 CUDA。
+更新于 2026-12-14。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `cbf8618`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 [常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。升级后原会话仍有效，私有草稿和旧成绩均能读回。CPU 和 CUDA 正式提交、本地辅导与加密备份均已实测。原卡被占用后已[切换到 GPU 0](acceptance-compose-postgres.md#busy-card-switch)，并验证了新卷的加密备份。
 
@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。共享知识点撤回后，其他题库的教程和练习仍可独立访问。按原类型重新发布后恢复双向链接。[检索用法](challenges.md#按实际环境选题) · [跨包引用与撤回](content.md#组织投稿的题库) |
 | R-05 账号与隐私 | 登录、恢复、私有数据、导出与删除 | 通过了跨账号权限、导出和删除检查。在 HTTPS 站点和数据库升级前后也核对了可见范围。 |
-| R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | 源码版已在 WASI 中核对 Python、JavaScript、完整程序和类练习的[公开样例差异](editor.md#answer-feedback)，另有 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)。拖动分隔条、放大或还原编辑区时，未保存的代码和撤销记录都保留。[桌面与手机实测](acceptance-editor.md#workspace) |
+| R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | 推荐的 CPU 版已包含[公开样例的错解提示](editor.md#answer-feedback)。WASI 测试覆盖 Python、JavaScript、完整程序和类练习，另有 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)。拖动分隔条、放大或还原编辑区时，未保存的代码和撤销记录都保留。[桌面与手机实测](acceptance-editor.md#workspace) |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。[新版反馈的 WASI 复验](acceptance-editor.md#answer-feedback)覆盖 27 份 CPU 参考解、194 个用例和 73 份针对性错解。另两道 CUDA 题及其 6 份错解已在此前的独占显卡环境验收。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#logs-cuda-practice) |
 | R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 已在两种 Docker 存储上验证 CPU、单卡 CUDA、本地辅导、[启动进度与排队查询](acceptance-compose-postgres.md#logs-status)。分别从 PostgreSQL 和 SQLite 备份恢复站点后，原账号都能继续做题并取得新成绩。常驻主机重启后已在新卷上恢复 GPU 评测。远程部署 runner 仍待验收。[当前版本](acceptance-compose-postgres.md#current-package) · [恢复后重新判题](acceptance-compose-postgres.md#restored-site) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | 说明用法、设计理由和维护流程 | [文档首页](README.md)按任务导航。[部署指南](deployment/README.md)集中说明安装与维护。已验证空环境初始化、页面访问和旧发布包兼容性。 |
@@ -54,7 +54,7 @@
 
 R-09 与 AC-07 的[常驻站点浏览检查](acceptance-compose-postgres.md#gpu-offline-browsing)覆盖了显卡被占用的连续 15 分钟。中英文各 450 次页面读取全部成功，31 次健康检查均显示 CPU 评测可以接单。
 
-R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。[独立安装的四镜像包](acceptance-compose-postgres.md#laptop-package)通过 CPU 实测及备份试升级，尚未在独占显卡上复验。
+R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。`cbf8618` 的[四个发布包](acceptance-compose-postgres.md#laptop-package)都通过了 CPU 评测。两个四镜像包用常驻站点的同一份加密备份完成了试升级，尚待独占显卡复验。
 
 R-09 与 AC-07 的[显卡占用查询](acceptance-compose-postgres.md#gpu-occupancy)已在换过卡的常驻站点和独立 CPU 站点验证。维护者可以分别看当前选卡、各卡上的进程、Slurm 分配和 Web 接单状态。
 
@@ -62,7 +62,7 @@ R-07、R-09 和 AC-04 的[错解反馈候选包](acceptance-compose-postgres.md#
 
 R-16 与 AC-08 的 `04d37d9` 在独立站点完成了 15 次单卡评测。浏览器逐项核对了[真实提交的每批用时](acceptance-editor.md#batch-times-device)，包括同一份代码的两次测量和不同内核的比较。另用[合成记录](acceptance-editor.md#batch-times)检查中英文、无脚本操作和分享范围。
 
-[新安装的四个发布包](acceptance-compose-postgres.md#current-package)均使用 `d91d88e`。已用常驻站点的备份在独立引擎试升级。两个四镜像包都在 GPU 0 上跑过两道 CUDA 题。测试结束后，原容器通过运行配置检查，站点排空了队列，物理备份在隔离环境重新打开。[单卡实测和维护记录](acceptance-compose-postgres.md#logs-gpu)
+[`d91d88e` 的四个原始发布包](acceptance-compose-postgres.md#logs-package)都保留了日志轮换设置。已用常驻站点的备份在独立引擎试升级。两个四镜像包都在 GPU 0 上跑过两道 CUDA 题。测试结束后，原容器通过运行配置检查，站点排空了队列，物理备份在隔离环境重新打开。[单卡实测和维护记录](acceptance-compose-postgres.md#logs-gpu)
 
 [常驻站点](acceptance-compose-postgres.md#viewport-upgrade)使用经典存储的 `b79ca6c` 四镜像包。升级后，CUDA 向量加法和矩阵乘法各通过 6 个用例，本地模型回答了只含公开题目信息的问题。数据库和辅导服务的日志上限由主机提供，与新安装相同。
 

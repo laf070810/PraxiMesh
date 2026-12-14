@@ -136,6 +136,7 @@
 - [从加密备份重建站点](docs/deployment/compose-postgres.md#site-from-backup)使用 `scripts/restore_compose.py` 和 `scripts/compose_restore_storage.py`。只向独立接收端的新卷写入。按原初始化记录绑定集群，另验接收端镜像和卷归属。调用普通准备入口前拒绝待处理提交和显卡预约。不要复制旧 socket、设备锁、任务日志或运行凭证。用 `tests/test_restore_compose.py` 核对替换、权限和中断，另在真实引擎验证原账号、草稿、旧成绩和新提交。启用辅导时检查恢复的凭据与真实提示。[ADR-125](docs/adr/125-compose-site-from-backup.md)
 - 一条命令启动固定版站点使用 `scripts/start_compose.py`。新安装按实际 Docker 存储和显式 GPU UUID 选择经独立摘要确认的本地制品，已有安装取原记录中的当前代。启动只执行正常准备生成的私有 `compose.sh`，并让 Compose 子进程与 Buildx 使用同一个站点客户端目录和 socket。替换旧启动脚本时按原项目与代际核对完整字节。零值端口新建时向宿主分配，重试时取原记录。AI 构建用固定 tutor 覆盖经标准输入传递代理名称，验证运行环境、持久模型和镜像历史中的隐私边界。准备失败保留现场。更新推荐包时核对两种存储的清单及实际启动，将硬件成绩记到对应版本。
   用 `tests/test_start_compose.py` 对照[推荐包表格](docs/acceptance-compose-postgres.md#current-package)检查四个目录名和清单摘要。设置代理时只给 `build tutor` 传入额外配置，持原安装锁再用原模型启动。复验首次启动和重放的标准输出均可直接按 JSON 解析，并用 `SiteServices.inventory()` 逐项核对文件来源、容器和运行配置。[构建决策](docs/adr/132-compose-tutor-build.md)
+  CPU 与单卡版可以[分别更新推荐包](docs/adr/140-compose-release-selection.md)。同一评测类型的两种 Docker 存储使用同一份冻结源码。核对缺包提示、已有安装重启和显式指定版本，不能把无设备检查记作 CUDA 通过。
   按原 Compose 项目、服务角色和完整 ID 核对站点服务。GPU 自检期间额外出现的任务容器须从本站原 journal 核对身份，排空后再查残留。[启动说明](docs/deployment/compose-postgres.md#full-site)
 - Compose 实际模型在准备时由空白客户端和最小环境解析，私有保存为 `compose.json`。固定启动脚本显式传原项目与 daemon。不能仅依靠 `.env` 防止宿主变量覆盖镜像。模型含角色凭据，不打印完整内容。派生配置的重新生成不授权重建数据库、改设备锁或清理未知文件，见 [ADR-098](docs/adr/098-frozen-compose-model.md)。
 

@@ -52,7 +52,8 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     published = published_packages()
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    package = tmp_path / "var/releases" / f"2026-12-14-logs-d91d88e-{variant}"
+    series = "2026-12-14-logs-d91d88e" if gpu else "2026-12-14-laptop-cbf8618"
+    package = tmp_path / "var/releases" / f"{series}-{variant}"
     assert package.name in published
     digest = published[package.name]
     with pytest.raises(start_compose.StartupInputError, match=digest):
@@ -60,6 +61,25 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     assert not options.state.exists()
     package.mkdir(parents=True)
     assert start_compose.select_release(options, None) == (package, digest)
+
+
+@pytest.mark.parametrize("oci", [False, True])
+@pytest.mark.parametrize("gpu", [None, "GPU-00000000-0000-4000-8000-000000000001"])
+def test_no_substitution_when_only_a_different_release_is_present(tmp_path, monkeypatch, oci, gpu):
+    options = SimpleNamespace(state=tmp_path / "site", gpu=gpu, docker_socket="chosen-socket")
+    rows = [["driver-type", "io.containerd.snapshotter.v1"]] if oci else []
+    engine = SimpleNamespace(verify=lambda: {"DriverStatus": rows})
+    monkeypatch.setattr(start_compose, "LocalEngine", lambda _: engine)
+    monkeypatch.setattr(start_compose, "ROOT", tmp_path)
+    releases = tmp_path / "var/releases"
+    suffix = "-oci" if oci else ""
+    for name in ("2026-12-14-logs-d91d88e-cpu", "2026-12-14-laptop-cbf8618-four-image"):
+        (releases / (name + suffix)).mkdir(parents=True)
+    selected = "2026-12-14-logs-d91d88e-four-image" if gpu else "2026-12-14-laptop-cbf8618-cpu"
+    with pytest.raises(start_compose.StartupInputError) as failure:
+        start_compose.select_release(options, None)
+    assert str(releases / (selected + suffix)) + " " in str(failure.value)
+    assert not options.state.exists()
 
 
 @pytest.mark.parametrize("rows", [None, ["unknown"], [["driver-type", "unknown"]]])

@@ -30,6 +30,10 @@
 
 另外 35 项查询测试覆盖了读锁并发、维护冲突、文件替换、权限、损坏记录和输出字段。切换中断阶段使用构造的记录验证。这里实测的是主机上的控制器命令，GitHub 向专用部署 runner 派单仍需在目标环境验收。
 
+## 笔记本编辑布局
+
+2026 年 12 月 14 日，`cbf8618` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49275351372)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49275351395)。浏览器任务检查了关闭评测时的做题流程、CUDA 编辑器和私有成绩页。自部署主机另行测量了[不同窗口下能看见的代码行数](acceptance-editor.md#laptop)，并核对了[两种镜像存储对应的发布包](acceptance-compose-postgres.md#laptop-package)。
+
 ## 公开样例的错解反馈
 
 2026 年 12 月 14 日，应用 `4c52cb2` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49257203924)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49257204049)均通过。后者包括 HTTPS 站点、发布包导入、迁移失败和中断恢复。该工作流运行在 GitHub 的 CPU 主机上。单卡站点的硬件验收范围见[自部署包记录](acceptance-compose-postgres.md#feedback-package)。
