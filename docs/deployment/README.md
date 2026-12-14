@@ -175,6 +175,7 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 | 单独构建 WASI 或开发执行后端 | [wasi.md](wasi.md) |
 | 研究尚未验收的 gVisor 后端 | [gvisor.md](gvisor.md)，不作为已交付部署方案 |
 | 已有模型接入、协议限制及模型验证 | [ai.md](ai.md) |
+| 比较升级前后题库、搜索和做题页的响应时间 | [现有站点的只读检查](operations.md#catalog-timing) |
 | 重放临时 HTTPS 验收 | [validation.md](validation.md) |
 
 实际交付结果另见 [Compose 验收](../acceptance-compose.md)和 [10 月 24 日题目反馈版的发布与升级验收](../acceptance-f.md)。历史记录保留当次版本与范围，不能代替新主机或新制品的检查。

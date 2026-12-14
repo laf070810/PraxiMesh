@@ -35,6 +35,7 @@
 - 项目阶段、挑战任务和组织课程单元通过 `localized_problem_statement()` 读取固定版本，和练习页共用公开样例与评分模板。新增题型时用 `tests/test_pinned_examples.py` 检查各入口、语言、归档及撤回，保留课程成员权限。Practice 的工程项目筛选按当前公开修订的题目版本匹配，变更时核对改版、撤回和共享阶段。
   用 `scripts/browser_acceptance.py --project` 核对本人已通过的筛选、四个阶段的真实成绩链接、重复提交和另一账号的进度。[项目验收](projects/README.md#check-the-complete-learner-journey)
 - 浏览题卡使用 `localized_problem(..., summary_only=True)` 读取该版本的公开元数据与译文。目录和学习路径渲染不构造执行样例。题目详情、内容发布和正式评测继续执行各自的完整校验。相关改动检查中英搜索、资源筛选以及真实 HTTPS 并发浏览。
+- [公开页面计时](docs/deployment/operations.md#catalog-timing)使用 `scripts/measure_catalog.py`。改动默认题库、分页或示例项目时核对路径和两种语言的页面标记。用 `tests/test_measure_catalog.py` 检查热身、分位数和错误退出，再在自己的临时站点运行默认一轮。浏览延迟和提交耗时分别记录。
 - 新题提供独立题意、目标、约束、公开样例、受保护测试、参考实现、针对性错解、来源和授权信息。静态校验后须实际运行参考实现与错解。官方 CPU 题使用通过启动检查的 WASI 运行包，CUDA 题使用独占显卡上的普通评测接口。[内容规范与复验命令](docs/content.md#reference-review)
 - 组织投稿的检索、撤回和私有成绩用 `scripts/browser_organizations.py` 验证。`--local` 覆盖关闭评测的站点，冻结镜像验收另核对同一投稿题上的公开 Run、错解、参考实现及撤回后的原代码。跨包知识链接按当前已发布的 ID 和类型解析。
   用 `tests/test_organizations.py` 检查上游撤回、重新发布和类型变更后的筛选、路径与阅读记录。[组织投稿验收](docs/content.md#组织投稿的题库)
