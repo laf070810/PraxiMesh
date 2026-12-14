@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。[独立安装的四镜像包](acceptance-compose-postgres.md#laptop-package)通过 CPU 实测及备份试升级，尚未在独占显卡上复验。
+
 R-09 与 AC-07 的[显卡占用查询](acceptance-compose-postgres.md#gpu-occupancy)已在换过卡的常驻站点和独立 CPU 站点验证。维护者可以分别看当前选卡、各卡上的进程、Slurm 分配和 Web 接单状态。
 
 R-07、R-09 和 AC-04 的[错解反馈候选包](acceptance-compose-postgres.md#feedback-package)已在两套 Docker 引擎上通过 CPU 评测。两次从空卷安装还核对了真实错解、改正后的正式成绩与账号删除，其中一站启用了本地辅导。该版 CUDA 验收尚待独占设备。
