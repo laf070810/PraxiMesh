@@ -5,6 +5,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import uuid
 from pathlib import Path
 
@@ -648,7 +649,7 @@ def main(*, reviewed_catalog=False):
             browser.close()
 
 
-if __name__ == "__main__":
+def cli():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--reviewed-catalog",
@@ -656,3 +657,10 @@ if __name__ == "__main__":
         help="Check the current default CUDA and JavaScript learning links",
     )
     main(reviewed_catalog=parser.parse_args().reviewed_catalog)
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from scripts.ci_diagnostics import run_browser_check
+
+    run_browser_check(cli)

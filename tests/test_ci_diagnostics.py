@@ -101,12 +101,19 @@ def test_child_failure_file_only_records_the_real_assertion_line(tmp_path, monke
     assert marker.read_bytes() == b"existing file"
 
 
+@pytest.mark.parametrize(
+    "caller_name, helper_name",
+    [
+        ("browser_gpu_results", "browser_cuda_editor"),
+        ("browser_editor", "browser_workspace"),
+    ],
+)
 def test_browser_actions_failure_reports_only_verified_call_and_helper(
-    repository, monkeypatch, capsys
+    repository, monkeypatch, capsys, caller_name, helper_name
 ):
     root, _ = repository
-    caller = root / "tests/browser_gpu_results.py"
-    helper = root / "tests/browser_cuda_editor.py"
+    caller = root / f"tests/{caller_name}.py"
+    helper = root / f"tests/{helper_name}.py"
     caller.write_text("def main():\n    check_editor()\n")
     helper.write_text("def check_editor():\n    assert False\n")
     git(root, "add", "--", "tests")
@@ -135,7 +142,7 @@ def test_browser_actions_failure_reports_only_verified_call_and_helper(
     expected = [
         f"::error file=tests/{name}.py,line=2,title=Browser acceptance::"
         "The browser check failed at this line."
-        for name in ("browser_gpu_results", "browser_cuda_editor")
+        for name in (caller_name, helper_name)
     ]
     assert check_failure() == expected
     helper.write_text("private worktree changes\n")
@@ -155,6 +162,36 @@ def test_incomplete_child_location_keeps_the_original_failure(tmp_path, contents
     error = subprocess.CalledProcessError(1, ["browser"])
     ci_diagnostics.attach_browser_failure_line(error, marker)
     assert not hasattr(error, "browser_check_line")
+
+
+def test_local_browser_runner_reports_failed_module_without_command_arguments(
+    repository, monkeypatch, capsys
+):
+    root, _ = repository
+    runner = root / "scripts/browser_acceptance.py"
+    runner.parent.mkdir(exist_ok=True)
+    runner.write_text("def main():\n    run_browser()\n")
+    script = root / "tests/browser_editor.py"
+    script.write_text("# Browser entry point\n")
+    git(root, "add", "--", "scripts", "tests")
+    git(root, "commit", "-qm", "Local browser fixture")
+    monkeypatch.setattr(ci_diagnostics, "ROOT", root)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_SHA", git(root, "rev-parse", "HEAD"))
+    monkeypatch.delenv("PRAXIMESH_BROWSER_FAILURE_LINE", raising=False)
+    failure = subprocess.CalledProcessError(1, [sys.executable, str(script), "private-argument"])
+
+    def main():
+        raise failure
+
+    main.__code__ = main.__code__.replace(co_filename=str(runner), co_firstlineno=1)
+    with pytest.raises(subprocess.CalledProcessError) as original:
+        ci_diagnostics.run_browser_check(main)
+    assert original.value is failure
+    output = capsys.readouterr().out
+    assert "file=scripts/browser_acceptance.py,line=2" in output
+    assert "file=tests/browser_editor.py,line=1" in output
+    assert "private-argument" not in output
 
 
 def test_https_assertion_maps_to_the_in_process_check(monkeypatch):

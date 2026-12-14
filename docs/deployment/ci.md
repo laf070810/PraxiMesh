@@ -35,6 +35,7 @@ GitHub Actions 把工作流中的任务交给 runner。推送代码后，GitHub 
 | pytest | `Report failed test locations` 从 JUnit 报告中提取最多十处测试位置。点击注释查看该次提交的文件、行号和函数。报告损坏或找不到对应源码时，直接查看失败步骤的日志。 |
 | HTTPS 站点验收 | 查看调用检查的位置和失败的辅助函数。若浏览器在独立进程运行，注释也会标出测试模块。提交响应解析失败时，检查 HTTP 状态和响应类型。 |
 | NumPy 练习的浏览器测试 | 测试把失败行号写到本次验收的私有临时目录。注释通常直接链接到这一行。若浏览器进程提前退出，先从注释指向的模块查看。 |
+| 关闭评测的本地浏览器流程 | 在 `Local browser journey, evaluation disabled` 查看 `Browser acceptance` 注释。启动器标出失败的步骤和子程序。编辑器检查还会标出具体断言及调用它的辅助函数。若只看到模块第 1 行，请查看该次运行的 `browser` 测试报告。 |
 | CUDA 编辑器和私有成绩页 | 查看 `Browser acceptance` 注释。检查失败时，注释会指出经过源码核对的调用位置和辅助函数行号。若提示报告数量有误，检查 `BROWSER_ARTIFACTS` 指向的目录里是否恰好有一份 `px-gpu-results-*/result.json`。该项使用临时数据库，不需要显卡。 |
 | Chromium | `Install Chromium system dependencies` 检查系统依赖，`Install pinned Chromium` 下载指定版本。两步都通过后，再看截图预检。 |
 
