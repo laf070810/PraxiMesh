@@ -12,6 +12,40 @@ from judge.gpu_probes import VECTOR_REFERENCE, correctness_fixtures, fault_fixtu
 from judge.sandbox import SandboxUnavailable
 
 
+def workload_cpu():
+    """Read the fixed parent created in this probe's private cgroup namespace."""
+    path = Path("/sys/fs/cgroup/workloads/cpu.stat")
+    counters = dict(line.split() for line in path.read_text().splitlines())
+    return {key: int(counters[key]) for key in ("usage_usec", "nr_throttled", "throttled_usec")}
+
+
+class ObservedSession:
+    """Measure around execute(), leaving the controller's narrower timing intact."""
+
+    def __init__(self, session):
+        self.mode = session.mode
+        self.compile = session.compile
+        self.finish = session.finish
+        self.session = session
+        self.samples = []
+        self.warmups = PROFILE["warmup_batches"]
+
+    def execute(self, case, *, batch=False):
+        if not batch:
+            return self.session.execute(case)
+        if self.warmups:
+            self.warmups -= 1
+            return self.session.execute(case, batch=True)
+        before = workload_cpu()
+        values, milliseconds = self.session.execute(case, batch=True)
+        after = workload_cpu()
+        delta = {key: after[key] - value for key, value in before.items()}
+        if any(value < 0 for value in delta.values()):
+            raise RuntimeError("Workload CPU counters decreased during a batch")
+        self.samples.append({"roundtrip_ms": milliseconds, **delta})
+        return values, milliseconds
+
+
 def verify_sessions(factory, report, save):
     root = Path(__file__).resolve().parents[1]
     report["session_profile"] = PROFILE
@@ -36,8 +70,10 @@ def verify_sessions(factory, report, save):
     def grade(fixture, expected, *, mode="submit", name=None):
         name = name or fixture["name"]
         problem = problem_for(fixture)
+        observe = mode == "submit" and expected == "accepted"
         with factory(name, mode=mode, on_tick=lambda: None) as session:
-            result = evaluate_kernel(problem, fixture["source"], mode, session)
+            target = ObservedSession(session) if observe else session
+            result = evaluate_kernel(problem, fixture["source"], mode, target)
         if result["verdict"] != expected:
             raise RuntimeError(f"{name}: expected {expected}, got {result['verdict']}")
         if any("protected-case" in row["name"] for row in result["public_cases"]):
@@ -51,11 +87,13 @@ def verify_sessions(factory, report, save):
                     raise RuntimeError("Missing measured benchmark samples")
                 if not all(value > 0 for value in performance["samples_ms"]):
                     raise RuntimeError("Invalid controller wall times")
+                if [s["roundtrip_ms"] for s in target.samples] != performance["samples_ms"]:
+                    raise RuntimeError("Observed batches differ from the controller samples")
             elif "performance" in result or result["total"] != 1:
                 raise RuntimeError("Run must select only public cases and produce no performance")
         elif "performance" in result:
             raise RuntimeError("Failed correctness received a performance result")
-        record(name, result=result)
+        record(name, result=result, **({"batch_cpu": target.samples} if observe else {}))
 
     fixtures = correctness_fixtures()
     for fixture in fixtures:
@@ -75,23 +113,24 @@ def verify_sessions(factory, report, save):
     )
     grade(maximum, "accepted")
     matrix = next(f for f in fixtures if f["name"] == "matrix-reference")
-    grade(
-        dict(
-            matrix,
-            name="maximum-matrix",
-            inputs=[
-                matrix["inputs"][0],
-                {
-                    "m": 64,
-                    "n": 64,
-                    "k": 64,
-                    "a": [float(i % 7 - 3) / 4 for i in range(4096)],
-                    "b": [float(i % 11 - 5) / 2 for i in range(4096)],
-                },
-            ],
-        ),
-        "accepted",
+    maximum_matrix = dict(
+        matrix,
+        name="maximum-matrix",
+        inputs=[
+            matrix["inputs"][0],
+            {
+                "m": 64,
+                "n": 64,
+                "k": 64,
+                "a": [float(i % 7 - 3) / 4 for i in range(4096)],
+                "b": [float(i % 11 - 5) / 2 for i in range(4096)],
+            },
+        ],
     )
+    # Each replay has its own compilation, warmups, measurements and physical cleanup.
+    grade(maximum_matrix, "accepted")
+    for repeat in range(2, 6):
+        grade(maximum_matrix, "accepted", name=f"maximum-matrix-{repeat}")
     faults = {fixture["name"]: fixture for fixture in fault_fixtures()}
     for name, verdict in [
         ("printf-spoof", "accepted"),

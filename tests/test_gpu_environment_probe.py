@@ -9,10 +9,46 @@ from types import SimpleNamespace
 import pytest
 
 from judge.gpu_device_lock import DeviceLock, DeviceLockError
+from judge.gpu_policy import PROFILE
+from scripts import gpu_session_probe
 from scripts.gpu_environment_probe import gpu_selector, parent, runtime_from_archive, selected_cdi
 
 UUID = "GPU-12345678-1234-1234-1234-123456789abc"
 TARGET = {"index": 0, "uuid": UUID}
+
+
+def test_cpu_observations_exclude_correctness_and_warmup(monkeypatch, tmp_path):
+    samples = []
+    calls = []
+    counter = tmp_path / "cpu.stat"
+    monkeypatch.setattr(gpu_session_probe, "Path", lambda _: counter)
+
+    def execute(case, *, batch=False):
+        calls.append((case, batch))
+        count = len(calls)
+        counter.write_text(
+            f"usage_usec {17 * count}\nnr_throttled {count}\nthrottled_usec {5 * count}\n"
+            "user_usec 1\n"
+        )
+        return [case], count / 10
+
+    session = SimpleNamespace(mode="submit", execute=execute, compile=None, finish=None)
+    observer = gpu_session_probe.ObservedSession(session)
+    case = "protected-case"
+    assert observer.execute(case) == ([case], 0.1)
+    for i in range(PROFILE["warmup_batches"] + PROFILE["sample_batches"]):
+        values, elapsed = observer.execute(case, batch=True)
+        assert values == [case] and elapsed == (i + 2) / 10
+        if i >= PROFILE["warmup_batches"]:
+            samples.append(
+                dict(roundtrip_ms=elapsed, usage_usec=17, nr_throttled=1, throttled_usec=5)
+            )
+    assert observer.samples == samples
+    assert calls == [(case, False)] + [(case, True)] * (i + 1)
+    counter.write_text("usage_usec 10000\nnr_throttled 0\nthrottled_usec 0\n")
+    with pytest.raises(RuntimeError, match="decreased"):
+        observer.execute(case, batch=True)
+    assert observer.samples == samples
 
 
 @pytest.mark.parametrize("value", ["all", "0,1", "GPU-short", "-1", "0\n1"])

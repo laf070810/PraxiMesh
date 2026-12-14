@@ -749,7 +749,7 @@ GODEBUG=http2client=0 GOMAXPROCS=2 skopeo \
 
 ## 交互执行与批次计时检查
 
-此模式使用相同固定制品，逐条编译/执行请求，受保护答案由控制器比较。仅在独占条件恢复后运行：
+要了解同一段代码重复运行时的波动，可以在一张空闲、可独占的显卡上做这项检查。示例选用 GPU 0。它会启动独立的 Podman 和 runsc 会话，控制器负责比较预期结果。
 
 ```sh
 .venv/bin/python scripts/gpu_environment_probe.py \
@@ -759,7 +759,11 @@ GODEBUG=http2client=0 GOMAXPROCS=2 skopeo \
   --session-probes
 ```
 
-它覆盖参考解、错解、编译/入口错误、最大输入、公开 Run、批次采样、输出上限、取消、客户端异常退出和后续参考解恢复，仍需检查退出码、`result.json` 与 `outer.json` 的实际成功和清理记录。不能和 `--fault-probes` 合并运行。会话模式关闭 runsc 和 NVRTC 的详细诊断日志。
+命令会检查参考解、错解、编译与入口错误、最大输入、公开 Run、批次采样、资源超限、取消、客户端异常退出和故障后的恢复。它会关闭 runsc 和 NVRTC 的详细诊断日志。请把 `--fault-probes` 留给单独的一次运行。
+
+1. 确认命令正常退出，`outer.json` 中的 `temporary_cgroup_removed` 和 `result.json` 中的 `passed` 都为真。逐项核对 `session_cleanup` 里的容器退出和设备空闲记录。
+2. 在 `session_probes` 里找到 `maximum-matrix` 到 `maximum-matrix-5`。五次会话使用相同代码和输入，各自重新编译和预热。`result.performance.samples_ms` 依次列出五批测量值。
+3. 对照每项检查的 `batch_cpu`。其中的 `roundtrip_ms` 与同一批的成绩一致。其余三项取自本次私有工作负载组的 `cpu.stat`，分别是消耗的 CPU 时间 `usage_usec`、限流次数 `nr_throttled` 和累计限流时间 `throttled_usec` 的增量。两个时间计数器都用微秒。读数间隔还包括请求编码和响应解码，不能把限流时间直接从成绩里减掉。[实测示例](../acceptance-g4.md#batch-cpu)
 
 采样条件固定为同一输入、每批 16 次、2 批预热和 5 批测量。取控制器发送请求到收到结果的批次墙钟中位数，包含通信、分配及同步成本。若要测量单个 CUDA 内核的执行时间，需要单独计时。此命令只检查会话组件。站点仍需完成启动、核对本次凭证并通过正常队列提交。参阅[公开计时榜](../sharing.md)和[单卡计时结果](../acceptance-gpu-site.md)。
 
