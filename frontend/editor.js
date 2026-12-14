@@ -38,6 +38,7 @@ function enhance() {
   const wrapButton = tools.querySelector('[data-command="wrap"]');
   const narrow = window.matchMedia("(max-width: 700px)");
   let wrapOverride;
+  let followCursor = true;
   let revision = 0,
     serial = 0,
     worker,
@@ -201,7 +202,10 @@ function enhance() {
             clearTimeout(debounce);
             debounce = setTimeout(() => request("check"), 600);
           }
-          if (update.docChanged || update.selectionSet) cursor(update.view);
+          if (update.docChanged || update.selectionSet) {
+            followCursor = true;
+            cursor(update.view);
+          }
         }),
         EditorView.theme(
           {
@@ -421,6 +425,37 @@ function enhance() {
     updateWrapping();
   });
   narrow.addEventListener("change", updateWrapping);
+
+  // A keyboard or a shorter window can hide the current line before the
+  // next keystroke. Leave the reader where they are if they scrolled away.
+  if (typeof ResizeObserver === "function") {
+    const visibility = {
+      read(view) {
+        const caret = view.coordsAtPos(view.state.selection.main.head);
+        const box = view.scrollDOM.getBoundingClientRect();
+        followCursor =
+          !!caret &&
+          caret.top < box.bottom &&
+          caret.bottom > box.top &&
+          caret.left < box.right &&
+          caret.right >= box.left;
+      },
+    };
+    view.scrollDOM.addEventListener("scroll", () =>
+      view.requestMeasure(visibility),
+    );
+    let height = 0;
+    new ResizeObserver(([entry]) => {
+      const previous = height;
+      height = entry.contentRect.height;
+      if (height < previous && followCursor && view.hasFocus) {
+        view.dispatch({
+          effects: EditorView.scrollIntoView(view.state.selection.main.head),
+        });
+      }
+    }).observe(view.scrollDOM);
+  }
+
   window.addEventListener("pagehide", () => {
     clearTimeout(debounce);
     for (const item of pending.values()) clearTimeout(item.timeout);

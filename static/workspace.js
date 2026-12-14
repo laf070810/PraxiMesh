@@ -44,6 +44,18 @@
   function refresh() {
     divider.hidden = !wide.matches || document.body.classList.contains("editor-expanded");
     setWidth(preferred);
+    fitViewport();
+  }
+
+  function fitViewport() {
+    // Some mobile keyboards shrink only the visual viewport. Pinch zoom
+    // should magnify the existing layout without resizing the editor.
+    const viewport = window.visualViewport;
+    if (viewport?.scale === 1 && viewport.height < innerHeight) {
+      panel.style.setProperty("--visible-height", viewport.height + "px");
+    } else {
+      panel.style.removeProperty("--visible-height");
+    }
   }
 
   divider.addEventListener("pointerdown", (event) => {
@@ -107,5 +119,6 @@
     }
   });
   window.addEventListener("resize", refresh);
+  window.visualViewport?.addEventListener("resize", fitViewport);
   refresh();
 })();

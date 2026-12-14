@@ -34,6 +34,59 @@ def capture(page, artifacts, results, key):
     return data
 
 
+def shorter_viewport(tab, source, artifacts, results):
+    """Keep the caret visible on resize, unless the reader deliberately scrolled away."""
+    editor = tab.locator(".cm-content")
+    scroller = tab.locator(".cm-scroller")
+    extra = "".join(f"# Example {i}\n" for i in range(120))
+    lines = source + extra
+    editor.press("Control+End")
+    tab.keyboard.insert_text(extra)
+    expect(tab.locator("#source")).to_have_value(lines)
+    at_end = """() => {
+        const box = document.querySelector(".cm-scroller").getBoundingClientRect();
+        const caret = document.querySelector(".cm-activeLine")?.getBoundingClientRect();
+        return caret && caret.top >= box.top - 1 && caret.bottom <= box.bottom + 1;
+    }"""
+    tab.wait_for_function(at_end)
+    # Headless Chromium has no soft keyboard. Model a shorter visual viewport
+    # without changing the layout viewport, then restore the native properties.
+    simulate = """scale => {
+        const viewport = window.visualViewport;
+        for (const [key, value] of Object.entries({height: 455, scale})) {
+            if (scale) Object.defineProperty(viewport, key, {configurable: true, value});
+            else delete viewport[key];
+        }
+        viewport.dispatchEvent(new Event("resize"));
+    }"""
+    try:
+        tab.evaluate(simulate, 2)
+        assert measure(tab)["actionsBottom"] > 800
+        tab.evaluate(simulate, 1)
+        tab.wait_for_function(at_end)
+        assert measure(tab)["actionsBottom"] <= 455
+    finally:
+        tab.evaluate(simulate, None)
+    assert measure(tab)["actionsBottom"] > 800
+    tab.set_viewport_size({"width": 390, "height": 455})
+    tab.wait_for_function(at_end)
+    expect(editor).to_be_focused()
+    short = capture(tab, artifacts, results, "short-en")
+    assert short["actionsBottom"] <= 455, short
+    tab.keyboard.insert_text("# end")
+    expect(tab.locator("#source")).to_have_value(lines + "# end")
+    scroller.evaluate("el => el.scrollTop = 0")
+    tab.set_viewport_size({"width": 390, "height": 844})
+    measure(tab)
+    tab.set_viewport_size({"width": 390, "height": 455})
+    measure(tab)
+    assert scroller.evaluate("el => el.scrollTop") == 0
+    expect(editor).to_be_focused()
+    tab.set_viewport_size({"width": 390, "height": 844})
+    editor.press("Control+Home")
+    return lines + "# end"
+
+
 def touch_editor(context, problem, artifacts, results):
     with context.browser.new_context(
         storage_state=context.storage_state(),
@@ -57,6 +110,7 @@ def touch_editor(context, problem, artifacts, results):
         expect(tab.locator("#source")).to_have_value(source)
         phone_view = capture(tab, artifacts, results, "touch-en")
         assert phone_view["width"] >= 388
+        source = shorter_viewport(tab, source, artifacts, results)
         tools = tab.get_by_role("button", name="Tools", exact=True)
         tools.tap()
         wrap = tab.get_by_role("button", name="Wrap lines", exact=True)

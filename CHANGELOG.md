@@ -34,6 +34,7 @@
 
 ### Fixed
 
+- 在[放大的编辑器](docs/editor.md#workspace)里写长代码时，窗口变矮后仍能看到当前行。手动滚去读其他行时，编辑器也会保留阅读位置。
 - 使用 NFS 保存安装配置的 PostgreSQL Compose 站点，在主机重启、挂载设备号变化后，可以凭[原维护记录和备份登记](docs/deployment/compose-postgres.md#nfs-backup)继续创建加密备份。
 - [GPU 镜像的无设备检查](docs/deployment/container-gpu-worker.md#测试数据库创建超时)会为首次创建 PostgreSQL 测试容器预留更多时间。即使创建响应丢失，也能核对并清理稍后才出现的容器。
 - 关闭 JavaScript 后，遇到评测暂停、额度不足或操作过于频繁时，编辑框会保留刚输入的代码。题目改版或下线时可以复制[尚未保存的代码](docs/editor.md#评测或编辑器暂时不可用时)。

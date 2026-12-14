@@ -1700,7 +1700,7 @@ body.editor-expanded {
 }
 .editor-expanded .editor-panel {
   height: 100vh;
-  height: 100dvh;
+  height: min(100dvh, var(--visible-height, 100dvh));
   border: 0;
   border-radius: 0;
 }
