@@ -127,6 +127,34 @@ def touch_editor(context, problem, artifacts, results):
         expect(tab.locator("#problem-title")).to_be_in_viewport()
 
 
+def navigation_during_resize(page):
+    """Activate the visible summary before the browser delivers the media query change."""
+    toggle = page.locator(".nav-toggle")
+    menu = page.locator(".nav-disclosure")
+    first = page.locator("#more-links a").first
+    page.locator("#editor-expand").focus()
+    page.evaluate(
+        """() => window.addEventListener("resize", () => {
+            const toggle = document.querySelector(".nav-toggle");
+            toggle.focus();
+            toggle.click();
+        }, {once: true})"""
+    )
+    page.set_viewport_size({"width": 1366, "height": 640})
+    expect(toggle).to_be_focused()
+    expect(menu).to_have_js_property("open", True)
+    page.keyboard.press("Tab")
+    expect(first).to_be_focused()
+    page.set_viewport_size({"width": 1366, "height": 720})
+    expect(menu).to_have_js_property("open", False)
+    expect(first).to_be_focused()
+    page.locator("#editor-expand").focus()
+    page.set_viewport_size({"width": 1366, "height": 640})
+    expect(toggle).to_be_visible()
+    expect(page.locator("#more-links")).to_be_hidden()
+    page.set_viewport_size({"width": 1366, "height": 720})
+
+
 def laptop(page, artifacts, results, key):
     """Exercise the height left after browser chrome or desktop scaling."""
     source = page.locator("#source").input_value()
@@ -175,6 +203,7 @@ def laptop(page, artifacts, results, key):
     expect(navigation).to_be_focused()
     page.set_viewport_size({"width": 1366, "height": 720})
     expect(page.locator("#more-links a").first).to_be_focused()
+    navigation_during_resize(page)
     expect(page.locator("#source")).to_have_value(source)
 
 

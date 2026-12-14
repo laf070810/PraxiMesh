@@ -18,9 +18,11 @@ if (disclosure && moreLinks && window.matchMedia) {
   if (compactNav.addEventListener) {
     compactNav.addEventListener("change", () => {
       if (compactNav.matches) {
-        disclosure.open = moreLinks.contains(document.activeElement);
-      } else if (document.activeElement === navToggle) {
-        moreLinks.querySelector("a").focus();
+        // CSS can expose the summary before this event. Keep a menu just opened by the user.
+        if (moreLinks.contains(document.activeElement)) disclosure.open = true;
+      } else {
+        disclosure.open = false;
+        if (document.activeElement === navToggle) moreLinks.querySelector("a").focus();
       }
     });
   }
