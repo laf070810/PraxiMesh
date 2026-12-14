@@ -106,7 +106,7 @@
 - 对照 `scripts/prepare_compose.py` 中的 `REVIEWED_TEMPLATES` 核对 PostgreSQL 和辅导模板的配对。初装读取归档原文，应用升级保留原日志去向。用 `tests/test_compose_preparation.py` 检查旧包和混搭拒绝，`scripts/compose_acceptance.py` 在独立容器中写入固定日志验证实际轮换。不要用站点日志做写满测试。[日志配置](docs/adr/131-compose-log-rotation.md)
 - 独立 Compose 的 Gunicorn worker 在 `core/compose_web.py`，后台线程仅复用 `expire_jobs()`，每轮关闭自己的数据库连接。修改时核对 SQLite 和受限 PostgreSQL Web 角色、任务自然超时、额度及 GPU 物理预约，另外验证协调器的原定时器。[离线队列](docs/adr/111-compose-queue-expiry.md)
 - Compose 单机入口为 `core/selfhost.py`，复用 `core/preview.py` 的原子数据库初始化。默认包括真实 WASI worker，可选 `compose.ai.yaml` 启动本地模型。修改时重放 `python3 scripts/compose_acceptance.py`。
-  涉及模型或界面时使用 `--ai --browsers`。核对真实探针与七种题型、worker 离线关闭提交、直接 IP/CSRF、初始化恢复、旧内容不重导及成绩/会话跨重建保留。不得用旧 receipt 或宿主缓存代替镜像内自检。此入口不替代生产发布协调器。
+  涉及模型或界面时加上 `--ai --browsers`。在镜像内重新运行启动探针，不得使用旧 receipt 或宿主缓存代替。检查含 NumPy 在内的八种 CPU 题型、通过 IP 访问时的 CSRF 校验和 worker 离线后能否停止接单。中断初始化后再恢复，确认重建服务保留会话与成绩，已有内容不重复导入。生产发布协调器单独验收。
 - 默认 SQLite Compose 从私有克隆构建时，仅归一化镜像内复制的应用源码和模型入口。现有数据库须使用原文件密钥或显式配置。冷备份工具在 `scripts/compose_sqlite_backup.py`，用原 Web 镜像中的 SQLite 检查归档副本、JSON 约束和排空状态，恢复前核对服务镜像及全部空卷。
   用 `scripts/compose_acceptance.py --ai --browsers --restore` 验证原会话、成绩和新提交。修复已有实例时，还要从原地址验证登录、练习页、编辑器资源和正式成绩。[停机备份与恢复](docs/deployment/compose.md#sqlite-backup) · [原站恢复](docs/deployment/compose.md#sqlite-image-recovery)
 - PostgreSQL Compose 应用入口为 `core/postgres_selfhost.py`，只接受已经准备好的安装、数据库与角色。不迁移、不导入内容、不启动 GPU。复用本地 AI 配置与 CPU 健康检查，保留 SQLite 入口的原限制。完整站点准备与维护见 [RFC-042](docs/rfcs/042-complete-gpu-compose-site.md)。入口组件通过不能代替真实镜像、最小数据库权限和 Compose 生命周期验收。
@@ -130,6 +130,7 @@
 - 使用 `stage --recovery-record` 时，源信息只从经核对摘要的私有文件和转移的冻结包读取。备份、集群、原初始化和选定发布须匹配。演练覆盖原目录不可用、同版本数据与序列对照、旧会话、删除记录及新正式提交。输出报告只含核对结果。[ADR-104](docs/adr/104-portable-compose-recovery.md)
 - [从加密备份重建站点](docs/deployment/compose-postgres.md#site-from-backup)使用 `scripts/restore_compose.py` 和 `scripts/compose_restore_storage.py`。只向独立接收端的新卷写入。按原初始化记录绑定集群，另验接收端镜像和卷归属。调用普通准备入口前拒绝待处理提交和显卡预约。不要复制旧 socket、设备锁、任务日志或运行凭证。用 `tests/test_restore_compose.py` 核对替换、权限和中断，另在真实引擎验证原账号、草稿、旧成绩和新提交。启用辅导时检查恢复的凭据与真实提示。[ADR-125](docs/adr/125-compose-site-from-backup.md)
 - 一条命令启动固定版站点使用 `scripts/start_compose.py`。新安装按实际 Docker 存储和显式 GPU UUID 选择经独立摘要确认的本地制品，已有安装取原记录中的当前代。启动只执行正常准备生成的私有 `compose.sh`，并让 Compose 子进程与 Buildx 使用同一个站点客户端目录和 socket。替换旧启动脚本时按原项目与代际核对完整字节。零值端口新建时向宿主分配，重试时取原记录。AI 构建用固定 tutor 覆盖经标准输入传递代理名称，验证运行环境、持久模型和镜像历史中的隐私边界。准备失败保留现场。更新推荐包时核对两种存储的清单及实际启动，将硬件成绩记到对应版本。
+  用 `tests/test_start_compose.py` 对照[推荐包表格](docs/acceptance-compose-postgres.md#current-package)检查四个目录名和清单摘要。设置代理时只给 `build tutor` 传入额外配置，持原安装锁再用原模型启动。复验首次启动和重放的标准输出均可直接按 JSON 解析，并用 `SiteServices.inventory()` 逐项核对文件来源、容器和运行配置。[构建决策](docs/adr/132-compose-tutor-build.md)
   按原 Compose 项目、服务角色和完整 ID 核对站点服务。GPU 自检期间额外出现的任务容器须从本站原 journal 核对身份，排空后再查残留。[启动说明](docs/deployment/compose-postgres.md#full-site)
 - Compose 实际模型在准备时由空白客户端和最小环境解析，私有保存为 `compose.json`。固定启动脚本显式传原项目与 daemon。不能仅依靠 `.env` 防止宿主变量覆盖镜像。模型含角色凭据，不打印完整内容。派生配置的重新生成不授权重建数据库、改设备锁或清理未知文件，见 [ADR-098](docs/adr/098-frozen-compose-model.md)。
 

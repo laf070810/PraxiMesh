@@ -11,6 +11,12 @@
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
 
+## 容器日志配置和浏览器报错位置
+
+12 月 14 日，`d91d88e` 的[五项应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49212714954)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49212714992)均通过。后者包括导入发布包、部署、迁移失败与中断恢复、依赖审计和制品上传。自部署主机另行核对了[容器日志轮换](acceptance-compose.md#log-rotation)。
+
+此前，`3556948` 的[浏览器任务](https://github.com/laf070810/PraxiMesh/actions/runs/49209130586/job/151384452041)在关闭评测的本地练习流程中退出，公开记录只有退出码 1。用该提交的干净副本重跑完整流程，又重复了 32 次手机窗口检查，均未复现。原始原因仍不确定。`d91d88e` 为这条流程和编辑器检查补上了[失败位置提示](deployment/ci.md)，原断言和超时不变。
+
 ## 编辑器、浏览响应和矩阵校验
 
 2026 年 12 月 14 日核对了下面四个提交。每个提交的六个任务均通过。应用工作流检查编辑器、浏览器、容器、SQLite 和 PostgreSQL。WASI 工作流完成了隔离评测、HTTPS 做题、数据库角色与并发、发布包导入、迁移失败与中断恢复、依赖审计和制品上传。
@@ -22,7 +28,7 @@
 | `6985915`，窄屏编辑器与矩阵校验 | [49188436961](https://github.com/laf070810/PraxiMesh/actions/runs/49188436961) | [49188436976](https://github.com/laf070810/PraxiMesh/actions/runs/49188436976) |
 | `8228656`，此前的启动器和文档更新 | [49186063553](https://github.com/laf070810/PraxiMesh/actions/runs/49186063553) | [49186063500](https://github.com/laf070810/PraxiMesh/actions/runs/49186063500) |
 
-两种 Docker 存储的[实际启动、单卡 CUDA 与站点升级](acceptance-compose-postgres.md#current-package)在自部署主机上另行验证。
+自部署主机另行验证了 `b79ca6c` 在[两种存储上的启动](acceptance-compose-postgres.md#viewport-package)，以及[单卡 CUDA 与站点升级](acceptance-compose-postgres.md#viewport-upgrade)。
 
 ## 可调编辑器和练习回顾
 

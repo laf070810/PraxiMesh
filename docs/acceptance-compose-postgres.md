@@ -6,9 +6,34 @@
 
 ## 当前推荐的四个发布包
 
-新站默认使用 `b79ca6c`。这一版修复了窗口变矮时看不见光标的问题。桌面默认约六成宽度用于写代码，手机点「写代码」可以跳过长题面。[查看不同窗口的实测尺寸](acceptance-editor.md#workspace)
+新建站点默认使用 `d91d88e`。该版为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。启动器根据 Docker 的存储方式和是否启用 CUDA 选包。复制发布包后，用下表核对清单的 SHA-256。已有站点仍使用原版本，管理员可按[升级指南](deployment/compose-postgres.md#apply-release)安排切换。
 
-启动器根据 Docker 的镜像存储方式和是否启用 CUDA 选包。已有站点保留安装时选择的版本，管理员可以按[升级指南](deployment/compose-postgres.md#apply-release)安排切换。
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-14-logs-d91d88e-cpu` | `c11c90507db8b3c1bb62e27feb3ecdbee71936c8e76d6b6d7b615e00244fdcf9` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image` | `9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45` |
+| containerd | CPU | `2026-12-14-logs-d91d88e-cpu-oci` | `e6a41ec2ca8bbc9d70f5fd5ee7635a315994b0c065a3e3881d48f232f6bc66d0` |
+| containerd | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image-oci` | `4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e` |
+
+四个包来自同一提交的 1,215 个源文件。与 [`b79ca6c`](#viewport-package) 相比，题库、编辑器、数据库迁移和评测策略都没有变化。每个包都在对应的 Docker 引擎上通过了 140 项 WASI 启动检查、公开样例运行、错解与正确解提交、11 组浏览器流程和队列恢复检查。两个四镜像包各通过 10 项无设备检查。本次没有在 `d91d88e` 上运行 CUDA 任务。
+
+用默认命令在两种引擎上各新建了一个 CPU 站点，经典存储的站点同时开启了本地辅导。两个站点均能自动分配端口、加载题目并接受提交。核对容器时，数据库和辅导各保留三个 10 MiB 的日志文件，Web、评测和初始化服务各保留两个。[三种日志上限的实测结果](acceptance-compose.md#log-rotation)
+
+### 通过代理构建本地辅导
+
+在这台测试主机上，旧启动命令输出了 64 行，最后一行才是 JSON。五个服务都能运行，但配置来源带有额外的 `,-`，维护工具因此拒绝继续。[核对旧站点](deployment/compose-postgres.md#proxy-source)
+
+启动器修复见 [`d04eb59` 的构建与启动决策](adr/132-compose-tutor-build.md)。用修正后的启动器和上表的经典 CPU 包重新从空卷安装，五个服务都通过了原有的运行配置检查。再执行一次相同命令，容器 ID、端口和卷保持不变。两次命令均只向标准输出写入一行 JSON。站点配置、服务环境、辅导镜像配置和构建历史均未包含终端的代理值。
+
+### 用常驻站点的备份试升级
+
+在独立引擎上解密常驻站点的备份，把副本从 `b79ca6c` 升级到 `d91d88e`，再用升级后的物理备份启动独立数据库。两次核对时，36 条迁移记录和原有数据条数都一致，角色权限检查通过。常驻站点沿用 `b79ca6c`，主机已为数据库和辅导配置相同的日志上限。
+
+<a id="viewport-package"></a>
+
+## b79ca6c 的编辑器和常驻站点升级
+
+这一版修复了窗口变矮时看不见光标的问题。桌面默认约六成宽度用于写代码，手机点「写代码」可以跳过长题面。[查看不同窗口的实测尺寸](acceptance-editor.md#workspace)
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |

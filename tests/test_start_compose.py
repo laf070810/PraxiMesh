@@ -1,6 +1,7 @@
 import errno
 import fcntl
 import json
+import re
 import socket
 import subprocess
 import sys
@@ -10,6 +11,16 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import start_compose
+
+
+def published_packages():
+    guide = start_compose.ROOT / "docs/acceptance-compose-postgres.md"
+    # Older releases have their own tables. Only the current one guides a new install.
+    section = guide.read_text(encoding="utf-8").split('<a id="current-package">', 1)[1]
+    table = section.split("\n## ", 2)[1]
+    rows = re.findall(r"`([\w.-]+)`\s*\|\s*`([a-f0-9]{64})`", table)
+    assert len(rows) == len(dict(rows)) == len(start_compose.PACKAGES)
+    return dict(rows)
 
 
 @pytest.mark.parametrize("partial", [["--release", "/some/release"], ["--sha256", "a" * 64]])
@@ -38,10 +49,12 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
         return SimpleNamespace(verify=lambda: {"DriverStatus": status})
 
     monkeypatch.setattr(start_compose, "LocalEngine", engine)
+    published = published_packages()
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    package = tmp_path / "var/releases" / f"2026-12-14-viewport-b79ca6c-{variant}"
-    digest = start_compose.PACKAGES[variant]
+    package = tmp_path / "var/releases" / f"2026-12-14-logs-d91d88e-{variant}"
+    assert package.name in published
+    digest = published[package.name]
     with pytest.raises(start_compose.StartupInputError, match=digest):
         start_compose.select_release(options, None)
     assert not options.state.exists()
