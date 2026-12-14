@@ -87,6 +87,46 @@ def private_file(path):
     info = path.stat()
     if info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise DeploymentError("Configuration must be owned by this user with mode 0600")
+    return info
+
+
+def status_identity(info):
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        raise DeploymentError("Expected the original deployment journal")
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def validate_status(state, instance):
+    """Validate the identity and fields printed by status, without contacting services."""
+    from scripts.deploy_gpu_release import PHASES
+
+    if (
+        type(state["format"]) is not int
+        or state["format"] != 1
+        or state["instance"] != instance
+        or not re.fullmatch("[0-9a-f]{32}", state["site_id"])
+    ):
+        raise DeploymentError("Unknown deployment identity")
+    current, operation = state["current"], state["operation"]
+    if operation is None:
+        if current is not None:
+            raise DeploymentError("Missing operation for current generation")
+    else:
+        # The first coordinated release records "exposing" before publishing its target.
+        phases = PHASES | {"validating", "recovering_previous", "recovering_current", "rolled_back"}
+        phase = operation["phase"]
+        if phase not in phases or (
+            phase in {"active", "rolled_back", "recovering_current"} and current is None
+        ):
+            raise DeploymentError("Unknown or inconsistent deployment phase")
+    if current is not None and (
+        not re.fullmatch("[0-9a-f]{12}", current["id"])
+        or not re.fullmatch("[0-9a-f]{64}", current["release_sha256"])
+    ):
+        raise DeploymentError("Invalid current generation")
+    attachment = state.get("gpu_attachment")
+    if attachment is not None and attachment["phase"] not in {"prepared", "attached"}:
+        raise DeploymentError("Invalid GPU attachment phase")
 
 
 def configuration(path):
@@ -196,24 +236,34 @@ class Deployment:
         return self._database
 
     @contextmanager
-    def locked(self, *, attach_gpu=False):
+    def locked(self, *, attach_gpu=False, read_only=False):
         if self._lock_descriptor is not None:
             raise DeploymentError("Nested deployment operation is forbidden")
-        self.proxy.ensure_directory()
+        self.proxy.ensure_directory(create=not read_only)
         lock_path = self.directory / "deployment.lock"
         if lock_path.is_symlink():
             raise DeploymentError("Deployment lock must not be a symlink")
-        descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        flags = os.O_RDONLY | os.O_NONBLOCK if read_only else os.O_CREAT | os.O_RDWR
+        descriptor = os.open(lock_path, flags | os.O_NOFOLLOW, 0o600)
         try:
             try:
-                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                mode = fcntl.LOCK_SH if read_only else fcntl.LOCK_EX
+                fcntl.flock(descriptor, mode | fcntl.LOCK_NB)
             except BlockingIOError:
                 raise DeploymentError("Another operation owns this deployment") from None
             self._lock_descriptor = descriptor
             self.require_locked()
-            if self.path.exists():
-                private_file(self.path)
-                self.state = json.loads(self.path.read_text())
+            if read_only or self.path.exists():
+                info = private_file(self.path)
+                if read_only:
+                    original = status_identity(info)
+                    fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+                    with os.fdopen(fd, "rb") as stream:
+                        if status_identity(os.fstat(fd)) != original:
+                            raise DeploymentError("Deployment journal changed before reading")
+                        self.state = json.load(stream)
+                else:
+                    self.state = json.loads(self.path.read_text())
                 if self.state.get("config_digest") != self.config_digest:
                     original = {key: value for key, value in self.config.items() if key != "gpu"}
                     original_digest = hashlib.sha256(
@@ -227,7 +277,14 @@ class Deployment:
                         raise DeploymentError(
                             "Configuration changed; reconcile it explicitly before deployment"
                         )
+            if read_only:
+                validate_status(self.state, self.config["instance"])
             yield
+            if read_only:
+                self.proxy.ensure_directory(create=False)
+                self.require_locked()
+                if status_identity(private_file(self.path)) != original:
+                    raise DeploymentError("Deployment journal changed while reading")
         finally:
             self._lock_descriptor = None
             os.close(descriptor)
@@ -1051,7 +1108,9 @@ def main():
                 command = deployment.proxy.command()
                 environment = deployment.proxy.environment()
             os.execvpe(command[0], command, environment)
-        with deployment.locked(attach_gpu=options.action == "attach-gpu"):
+        with deployment.locked(
+            attach_gpu=options.action == "attach-gpu", read_only=options.action == "status"
+        ):
             if options.action == "reload-tls":
                 if not deployment.state:
                     raise ProxyError(
@@ -1094,19 +1153,21 @@ def main():
             elif options.action != "status":
                 getattr(deployment, options.action)()
             state = deployment.state or {}
-            print(
-                json.dumps(
-                    {
-                        "instance": state.get("instance"),
-                        "phase": (state.get("operation") or {}).get("phase", "initialized"),
-                        "current_generation": (state.get("current") or {}).get("id"),
-                        "current_release": (state.get("current") or {}).get("release_sha256"),
-                        "gpu_attachment": (state.get("gpu_attachment") or {}).get("phase"),
-                    },
-                    indent=2,
-                )
-            )
+            report = {
+                "instance": state.get("instance"),
+                "phase": (state.get("operation") or {}).get("phase", "initialized"),
+                "current_generation": (state.get("current") or {}).get("id"),
+                "current_release": (state.get("current") or {}).get("release_sha256"),
+                "gpu_attachment": (state.get("gpu_attachment") or {}).get("phase"),
+            }
+        print(json.dumps(report, indent=2))
     except Exception as error:
+        if options.action == "status":
+            parser.exit(
+                1,
+                "Cannot read deployment status. Check the original configuration, state "
+                "directory, deployment.lock and deployment.json. Retry after maintenance.\n",
+            )
         if options.action == "reload-tls" and isinstance(error, ProxyError):
             parser.exit(1, f"TLS certificate reload failed: {error}\n")
         location = ""

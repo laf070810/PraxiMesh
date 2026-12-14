@@ -196,9 +196,9 @@ class DeploymentProxy:
             "XDG_CONFIG_HOME": str(self.state_dir / "config"),
         }
 
-    def ensure_directory(self):
-        """Create/validate private storage before the caller acquires its lock."""
-        self._check_directory(create=True)
+    def ensure_directory(self, *, create=True):
+        """Validate private storage before locking it, optionally creating it."""
+        self._check_directory(create=create)
         return self.state_dir
 
     def command(self):

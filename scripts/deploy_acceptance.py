@@ -294,6 +294,13 @@ class Rehearsal:
         descriptor = os.open(self.config_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, "w") as stream:
             json.dump(self.config, stream)
+        assert not self.state_dir.exists()
+        missing = subprocess.run(self.cli("status"), cwd=ROOT, capture_output=True, timeout=30)
+        assert (
+            missing.returncode == 1 and not missing.stdout and b"deployment.json" in missing.stderr
+        )
+        assert not self.state_dir.exists()
+        self.result["status_missing_directory_unchanged"] = True
         self.run("init", log="init")
         self.site_id = self.journal()["site_id"]
         self.proxy = DeploymentProxy(self.config["proxy"], self.state_dir)
@@ -354,6 +361,27 @@ class Rehearsal:
         result = process.wait(timeout=900)
         if result:
             raise RuntimeError(f"Deployment {log} failed; see its bounded rehearsal log")
+        if arguments[0] in {"init", "apply", "recover"}:
+            self.check_status()
+
+    def check_status(self):
+        """Compare the installed CLI's projection to the unchanged private journal."""
+        path = self.state_dir / "deployment.json"
+        before = path.read_bytes()
+        state = json.loads(before)
+        current = state["current"]
+        phase = state["operation"]["phase"] if state["operation"] else "initialized"
+        expected = {
+            "instance": self.instance,
+            "phase": phase,
+            "current_generation": current["id"] if current else None,
+            "current_release": current["release_sha256"] if current else None,
+            "gpu_attachment": (state.get("gpu_attachment") or {}).get("phase"),
+        }
+        checked = subprocess.run(self.cli("status"), cwd=ROOT, capture_output=True, timeout=30)
+        assert checked.returncode == 0 and not checked.stderr
+        assert json.loads(checked.stdout) == expected and path.read_bytes() == before
+        self.result.setdefault("status_phases_checked", []).append(phase)
 
     def journal(self):
         # Read only. No acceptance test ever creates/edits this authoritative file.
@@ -1168,6 +1196,7 @@ class Rehearsal:
         assert self.proxy.status()["mode"] == "maintenance"
         stop(interrupted)
         assert interrupted.returncode == -signal.SIGKILL
+        self.check_status()
         self.run("recover", log="recover-previous")
         journal = self.journal()
         assert journal["operation"]["phase"] == "rolled_back"
@@ -1205,6 +1234,7 @@ class Rehearsal:
         exposed_snapshot = self.snapshot(exposed, [first_user, new_user])["tables"]
         stop(interrupted)
         assert interrupted.returncode == -signal.SIGKILL
+        self.check_status()
         self.run("recover", log="recover-current")
         final = self.journal()
         assert final["operation"]["phase"] == "active"

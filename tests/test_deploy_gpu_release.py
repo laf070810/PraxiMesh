@@ -120,7 +120,7 @@ class Host(deploy.Deployment):
         self.previous_release = directory / "previous-release"
         self.target_release = directory / "target-release"
         self.proxy = SimpleNamespace(
-            ensure_directory=lambda: None,  # Owned temporary directory already exists.
+            ensure_directory=lambda *, create: None,  # Owned temporary directory already exists.
             probe=lambda: {"port": self.read()["port"]},
             maintenance=self.maintenance,
             activate=self.activate,

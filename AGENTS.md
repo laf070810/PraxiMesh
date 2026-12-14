@@ -227,6 +227,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 - CI 结果绑定确切提交。失败位置摘要使用 `scripts/ci_diagnostics.py`，只从该提交的原始 Git 对象解析已有测试定义，不执行源码，不采用工作区、替换对象或参数/异常正文。系统依赖诊断使用 `scripts/ci_install_diagnostics.py`，仅在内存中分类并输出固定注释，不额外上传原始安装日志。
   保留原安装和 pytest 失败状态。本地通过不能替代远端失败定位。操作和诊断统一见 [CI 指南](docs/deployment/ci.md)。
 - 托管 CI、部署 runner 与 GPU 评测 worker 分别验证。接入步骤见 [CI 指南](docs/deployment/ci.md)。自定义 runner 标签不构成权限隔离，公开 PR 不能接触持有站点权限的 runner。GitHub 管理 API 查询失败不得当作 runner 不存在。部署 `status` 只验证记录读取，不证明站点健康。
+- 协调器的 [`deploy.py status`](docs/deployment/production.md#deployment-status) 只读已有部署目录和记录，使用原锁的共享读锁。更改发布阶段时同步核对 `validate_status()` 和 `tests/test_deploy_status.py`，包括首次发布尚未选定当前代的中断点。用 `scripts/deploy_acceptance.py --recovery-only` 核对实际初始化、发布和恢复，完整演练另查切换前后中断时的记录。
 - 保留原始失败和修复后的结果，记录代码/策略/制品身份。结果文件放忽略目录 `test-results/`，必要的结论写入对应验收文档。隔离、GPU、模型和部署均需单独实测，报告中将模拟结果单列。
 - 修改文档后，核对链接、命令参数和当前行为。设计与验收记录分别维护在[设计索引](docs/decisions.md)和[验收索引](docs/verification.md)。初始化、导入和恢复示例尽量在临时副本/数据库验证，避免改变开发者已有数据。
 

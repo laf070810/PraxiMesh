@@ -28,6 +28,7 @@
 
 ### Changed
 
+- **部署脚本兼容性变更**。协调器的 [`deploy.py status`](docs/deployment/production.md#deployment-status) 遇到缺失的状态目录、锁或部署记录时返回非零退出码，查询不会创建文件。原先用空目录检查 runner 的脚本，请改为查询已初始化的独立测试站。
 - SQLite Compose 的 Web、CPU 评测和本地辅导，以及使用新版模板初装的 PostgreSQL 与辅导服务，都有明确的[容器日志轮换上限](docs/deployment/operations.md#container-logs)。已有 PostgreSQL 站点升级应用时保留初装配置。
 - 打开 CUDA 矩阵乘法题时，同一个测试用例中相同的行列组合只计算一次。所有预期值仍会逐项核对。
 - 小窗口做题时，社区和项目等入口收进「更多」。英文手机页面用较短的 Run 和 Submit 按钮，给代码多留一行空间。放大编辑器后仍可查看 CUDA 字节数和可用额度。

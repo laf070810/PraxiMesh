@@ -153,14 +153,32 @@ GPU worker 就绪与题库发布是两件事。新版本的初始目录包含经
 
 ## 中断、失败与恢复
 
+<a id="deployment-status"></a>
+
+先查看原站点的部署记录。
+
 ```sh
 .venv/bin/python scripts/deploy.py --config /srv/praximesh/config.json \
     --state /srv/praximesh/state status
+```
+
+即使数据库暂时离线，也能用 `status` 查询。命令只读取原状态目录中的 `deployment.lock` 和 `deployment.json`，不会新建文件。它可以和其他查询同时运行。发布或维护正在持锁时，等操作结束后再试。
+
+| 查询结果 | 维护者接下来可以做什么 |
+| --- | --- |
+| `initialized`，实例名正确，当前代为空 | 站点已经完成 `init`，还没有发布应用。核对维护页，再按首次安装步骤发布。 |
+| `active` 或 `rolled_back` | 核对当前代和发布摘要。从站点地址检查 `/health/` 和真实提交，确认服务已经恢复。 |
+| 发布进程已退出，记录仍处于切换或恢复阶段 | 保留原配置和日志。查明中断原因，使用下面的 `recover` 继续原操作。 |
+| 命令失败且没有状态输出 | 先查是否有操作正在持锁，再核对原目录、挂载、文件权限和配置。已有站点不要用 `init`、另建锁或编辑记录来消除错误。 |
+
+需要恢复时，在同一台主机上使用原配置和目录。
+
+```sh
 .venv/bin/python scripts/deploy.py --config /srv/praximesh/config.json \
     --state /srv/praximesh/state recover
 ```
 
-状态目录的 `deployment.json` 记录当前代、操作 token、阶段、制品及恢复决策。`status` 可在数据库离线时读取它。它不是实时健康证明。不要编辑 journal 或换 token 解除暂停。配置摘要发生变化时拒绝继续。凭证轮换、迁移到另一主机或丢失 journal 需要单独审查，不可临时重建一个同名实例绕过所有权检查。
+恢复命令沿用 `deployment.json` 中的操作令牌、制品和切换决定。配置摘要改变时会停止。更换凭证、迁移主机或找回丢失的记录后，先核对部署身份和数据库归属。
 
 排空超时保留已接收任务和关闭的新入口，原站阅读/草稿仍可用。修复 worker 或等待租约回收后运行 `recover`。候选开放之前的迁移/启动失败，协调器恢复旧库及旧进程并再次验证。首次安装失败维持维护页。已冻结旧库、失败候选库及备份保留供诊断。
 
