@@ -1,6 +1,7 @@
 """Start a fixed PostgreSQL Compose site, optionally with CUDA assessment and a local CPU tutor."""
 
 import argparse
+import fcntl
 import json
 import os
 import socket
@@ -107,23 +108,48 @@ def health_url(launcher, bind, requested_port):
 
 
 def start_services(launcher, *, ai):
-    command = ["sh", str(launcher)]
-    if os.path.lexists(Path(launcher).with_name(CURRENT)):
-        # A selected generation pins the tutor by image ID. Adding a build-arg
-        # overlay would reintroduce an empty build context in that generation.
-        subprocess.run([*command, "up", "--no-build", "--detach"], check=True)
+    launcher = Path(launcher)
+    state = launcher.parent
+
+    def compose(*args, data=None):
+        # Buildx can write progress to stdout. Keep it out of the JSON result.
+        subprocess.run(["sh", str(launcher), *args], input=data, stdout=sys.stderr, check=True)
+
+    if os.path.lexists(state / CURRENT):
+        # The selected generation already pins the tutor by image ID.
+        compose("up", "--no-build", "--detach")
         return
     args = [name for key in PROXY_NAMES for name in (key, key.lower()) if os.environ.get(name)]
-    up = ["up", "--build", "--detach"]
-    if ai and args:
-        # Compose resolves these names for this build. The frozen site model and
-        # the service environments never need to store the proxy values.
+    if not ai or not args:
+        compose("up", "--build", "--detach")
+        return
+
+    # Each launcher invocation takes a shared lock. Hold it across both commands
+    # so maintenance cannot switch generations in the gap after the build.
+    lock = state / "prepare.lock"
+    fd = os.open(lock, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        identity = os.fstat(handle.fileno())
+        private(identity)
+        fcntl.flock(handle, fcntl.LOCK_SH | fcntl.LOCK_NB)
+
+        def inputs():
+            if (
+                not os.path.samestat(identity, lock.lstat())
+                or os.path.lexists(state / CURRENT)
+                or os.path.lexists(state / "maintenance.json")
+            ):
+                raise StartupInputError("The installation changed. Check its current release.")
+            return read_private(launcher), read_private(state / "compose.json")
+
+        original = inputs()
+        # Passing this overlay to 'up' adds stdin to the config_files label on
+        # every service, so later maintenance cannot verify the original model.
         overlay = {"services": {"tutor": {"build": {"args": dict.fromkeys(args)}}}}
-        subprocess.run(
-            [*command, "--file", "-", *up], input=json.dumps(overlay).encode(), check=True
-        )
-    else:
-        subprocess.run([*command, *up], check=True)
+        compose("--file", "-", "build", "tutor", data=json.dumps(overlay).encode())
+        if inputs() != original:
+            raise StartupInputError("The prepared launcher or configuration changed during build.")
+        compose("up", "--no-build", "--detach")
 
 
 def main(argv=None):

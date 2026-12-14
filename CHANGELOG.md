@@ -35,6 +35,7 @@
 
 ### Fixed
 
+- PostgreSQL Compose 使用代理构建本地 AI 时，新建容器只登记站点自己的配置文件，便于后续维护。启动结果可以直接按 JSON 读取。[旧站点的检查方法](docs/deployment/compose-postgres.md#proxy-source)
 - 在[放大的编辑器](docs/editor.md#workspace)里写长代码时，窗口变矮后仍能看到当前行。手动滚去读其他行时，编辑器也会保留阅读位置。
 - 使用 NFS 保存安装配置的 PostgreSQL Compose 站点，在主机重启、挂载设备号变化后，可以凭[原维护记录和备份登记](docs/deployment/compose-postgres.md#nfs-backup)继续创建加密备份。
 - [GPU 镜像的无设备检查](docs/deployment/container-gpu-worker.md#测试数据库创建超时)会为首次创建 PostgreSQL 测试容器预留更多时间。即使创建响应丢失，也能核对并清理稍后才出现的容器。

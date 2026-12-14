@@ -1,6 +1,9 @@
 import errno
+import fcntl
 import json
 import socket
+import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -209,9 +212,12 @@ def test_start_executes_only_the_prepared_launcher(tmp_path, monkeypatch, fail, 
         return {"state": str(options.state), "start_command": "unused shell string"}
 
     monkeypatch.setattr(start_compose, "prepare", prepare)
-    monkeypatch.setattr(
-        start_compose.subprocess, "run", lambda args, *, check: commands.append((args, check))
-    )
+
+    def run(args, *, check, stdout, input):
+        assert stdout is sys.stderr and input is None
+        commands.append((args, check))
+
+    monkeypatch.setattr(start_compose.subprocess, "run", run)
     state = tmp_path / "site with space"
 
     def published(args, *, text):
@@ -274,11 +280,24 @@ def test_selected_generation_keeps_its_pinned_tutor_when_proxy_is_set(tmp_path, 
     calls = []
     monkeypatch.setattr(start_compose.subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)))
     start_compose.start_services(launcher, ai=True)
-    assert calls == [(["sh", str(launcher), "up", "--no-build", "--detach"], {"check": True})]
+    assert calls == [
+        (
+            ["sh", str(launcher), "up", "--no-build", "--detach"],
+            {"check": True, "input": None, "stdout": sys.stderr},
+        )
+    ]
+
+
+@pytest.fixture
+def prepared_launcher(tmp_path):
+    launcher = tmp_path / "compose.sh"
+    for file in (launcher, tmp_path / "compose.json", tmp_path / "prepare.lock"):
+        file.touch(mode=0o600)
+    return launcher
 
 
 @pytest.mark.parametrize("ai", [False, True])
-def test_proxy_names_only_reach_the_optional_tutor_build(monkeypatch, ai):
+def test_proxy_names_only_reach_the_optional_tutor_build(prepared_launcher, monkeypatch, ai):
     for key in start_compose.PROXY_NAMES:
         monkeypatch.delenv(key, raising=False)
         monkeypatch.delenv(key.lower(), raising=False)
@@ -288,20 +307,108 @@ def test_proxy_names_only_reach_the_optional_tutor_build(monkeypatch, ai):
     monkeypatch.setenv("OTHER_PRIVATE_OPTION", marker)
     calls = []
     monkeypatch.setattr(start_compose.subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)))
-    start_compose.start_services("/private/site/compose.sh", ai=ai)
-    assert len(calls) == 1
-    command, options = calls[0]
-    assert command == [
-        "sh",
-        "/private/site/compose.sh",
-        *(["--file", "-"] if ai else []),
-        "up",
-        "--build",
-        "--detach",
-    ]
-    assert options.pop("check") is True
+    start_compose.start_services(prepared_launcher, ai=ai)
+    command = ["sh", str(prepared_launcher)]
     if ai:
+        build, options = calls.pop(0)
+        assert build == [*command, "--file", "-", "build", "tutor"]
         assert json.loads(options.pop("input")) == {
             "services": {"tutor": {"build": {"args": {"HTTPS_PROXY": None, "no_proxy": None}}}}
         }
-    assert not options
+        assert options == {"check": True, "stdout": sys.stderr}
+    assert calls == [
+        (
+            [*command, "up", "--no-build" if ai else "--build", "--detach"],
+            {"check": True, "input": None, "stdout": sys.stderr},
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "build",
+        "prepare.lock",
+        "compose.sh",
+        "compose.json",
+        "maintenance.json",
+        "current-release.json",
+    ],
+)
+def test_changed_or_failed_tutor_build_never_starts_services(
+    prepared_launcher, monkeypatch, change
+):
+    state = prepared_launcher.parent
+    lock = state / "prepare.lock"
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid")
+    calls = []
+
+    def during_build(command, **kwargs):
+        calls.append(command)
+        assert command[-2:] == ["build", "tutor"] and kwargs["check"]
+        with lock.open("rb") as other, pytest.raises(BlockingIOError):
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if change == "build":
+            raise subprocess.CalledProcessError(1, command)
+        if change == "prepare.lock":
+            lock.rename(state / "old.lock")
+            lock.touch(mode=0o600)
+        else:
+            (state / change).write_text("changed")
+
+    monkeypatch.setattr(start_compose.subprocess, "run", during_build)
+    failure = (
+        subprocess.CalledProcessError if change == "build" else start_compose.StartupInputError
+    )
+    with pytest.raises(failure):
+        start_compose.start_services(prepared_launcher, ai=True)
+    assert len(calls) == 1
+    with lock.open("rb") as other:
+        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def test_exclusive_maintenance_lock_prevents_build(prepared_launcher, monkeypatch):
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid")
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("Started Compose"))
+    with prepared_launcher.with_name("prepare.lock").open("rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with pytest.raises(BlockingIOError):
+            start_compose.start_services(prepared_launcher, ai=True)
+
+
+def test_build_progress_is_separate_from_startup_json(prepared_launcher, monkeypatch, capfd):
+    prepared_launcher.write_text(
+        'case "$1" in\n'
+        '  --file) cat >/dev/null; echo "building tutor";;\n'
+        '  up) echo "starting services";;\n'
+        '  port) echo "127.0.0.1:8010";;\n'
+        "  *) exit 1;;\n"
+        "esac\n"
+    )
+    state = prepared_launcher.parent
+    monkeypatch.setenv("HTTPS_PROXY", "http://proxy.invalid")
+    monkeypatch.setattr(start_compose, "saved_installation", lambda _: None)
+    monkeypatch.setattr(start_compose, "prepare", lambda _: {"state": str(state)})
+    result = start_compose.main(
+        [
+            "--state",
+            str(state),
+            "--docker-socket",
+            "/unused",
+            "--release",
+            str(state / "bundle"),
+            "--sha256",
+            "a" * 64,
+            "--bind",
+            "127.0.0.1",
+            "--port",
+            "8010",
+            "--postgres-port",
+            "15432",
+            "--ai",
+        ]
+    )
+    output = capfd.readouterr()
+    assert result == 0
+    assert json.loads(output.out)["health_url"] == "http://127.0.0.1:8010/health/"
+    assert output.err.splitlines() == ["building tutor", "starting services"]
