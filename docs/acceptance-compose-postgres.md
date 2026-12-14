@@ -59,6 +59,16 @@
 
 [状态命令](deployment/operations.md#compose-status)在同一站点依次读到 7、10 和 24 条 GPU 自检通过记录。前两次只有 CPU 评测可用，第三次 Web 已能接受 CUDA 提交。向量加法运行期间，命令读到一个正在执行的 GPU 任务和一个设备预约，练习结束后两项均归零。常驻站点升级后使用的固定镜像也通过了检查。
 
+<a id="gpu-occupancy"></a>
+
+### Slurm 显示空闲时，显卡上还有进程吗
+
+2026 年 12 月 14 日，用 `ac4f966` 的[本机查询](deployment/operations.md#gpu-occupancy)检查[换过卡的常驻站点](#busy-card-switch)。安装时选的是 GPU 1，查询正确标出了当前的 GPU 0。Slurm 显示节点没有作业和 GPU 分配，但四张卡的 `occupied` 都是 `true`。在查询前后独立读取计算进程表，两次都看到每张卡各有一个进程。
+
+当时 GPU 评测进程已退出，站点没有 GPU 预约。Web 仍可接受 CPU 提交，CUDA 暂不可用。查询未启动容器或改变队列。另用模拟输入验证了图形进程、查询失败、序号变化以及查询期间更换服务实例的处理。
+
+在独立引擎从空卷启动 [`4c52cb2` 的经典 CPU 包](#feedback-package)，首次查询读到 4 条启动检查记录，CPU 尚未开始接单。通过 140 项 WASI 检查后，Web 返回 `available`。两次加上 `--gpu-occupancy --slurm` 都得到 `configured: false` 和空设备表，未调用 NVIDIA 或 Slurm 命令。就绪后再运行默认查询，原有字段全部一致。四个容器的 ID 和启动时间保持不变。
+
 ### 通过代理构建本地辅导
 
 在这台测试主机上，旧启动命令输出了 64 行，最后一行才是 JSON。五个服务都能运行，但配置来源带有额外的 `,-`，维护工具因此拒绝继续。[核对旧站点](deployment/compose-postgres.md#proxy-source)

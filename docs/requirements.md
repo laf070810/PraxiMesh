@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-09 与 AC-07 的[显卡占用查询](acceptance-compose-postgres.md#gpu-occupancy)已在换过卡的常驻站点和独立 CPU 站点验证。维护者可以分别看当前选卡、各卡上的进程、Slurm 分配和 Web 接单状态。
+
 R-07、R-09 和 AC-04 的[错解反馈候选包](acceptance-compose-postgres.md#feedback-package)已在两套 Docker 引擎上通过 CPU 评测。两次从空卷安装还核对了真实错解、改正后的正式成绩与账号删除，其中一站启用了本地辅导。该版 CUDA 验收尚待独占设备。
 
 R-16 与 AC-08 的 `04d37d9` 在独立站点完成了 15 次单卡评测。浏览器逐项核对了[真实提交的每批用时](acceptance-editor.md#batch-times-device)，包括同一份代码的两次测量和不同内核的比较。另用[合成记录](acceptance-editor.md#batch-times)检查中英文、无脚本操作和分享范围。
