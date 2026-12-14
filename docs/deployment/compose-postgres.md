@@ -195,7 +195,7 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 <a id="idle-worker-restart"></a>
 #### 在线站点没有 GPU 排队任务和预约
 
-如果其他进程占用显卡，GPU worker 可能退出。此时 Web、CPU 和数据库可以继续服务。确认原卡已允许本站使用后，把 `WINDOW` 指向最近一次成功升级或换卡的维护输出目录。以下示例恢复原来的 GPU 1，等到站点可以接收 CUDA 提交再返回。非 Slurm 主机去掉 `--slurm-idle`。
+如果其他进程占用显卡，GPU worker 可能退出。此时 Web、CPU 和数据库可以继续服务。先[核对本站当前选用的显卡和占用情况](operations.md#gpu-occupancy)。确认原卡已允许本站使用后，把 `WINDOW` 指向最近一次成功升级或换卡的维护输出目录。以下示例恢复原来的 GPU 1，等到站点可以接收 CUDA 提交再返回。非 Slurm 主机去掉 `--slurm-idle`。
 
 ```sh
 .venv/bin/python scripts/upgrade_compose.py recover-gpu \

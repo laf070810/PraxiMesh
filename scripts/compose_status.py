@@ -1,16 +1,24 @@
 """Read a prepared PostgreSQL Compose site's service, admission and queue status."""
 
 import argparse
+import csv
 import json
 import os
 import re
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from http.client import HTTPException
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from judge.gpu_device_lock import GPU_UUID  # noqa: E402
+from judge.gpu_monitor import query  # noqa: E402
 from judge.sandbox import SandboxUnavailable  # noqa: E402
+from scripts.compose_generation import current_generation  # noqa: E402
+from scripts.compose_gpu_availability import slurm_idle  # noqa: E402
+from scripts.compose_gpu_selection import GPUOccupied, idle_observer  # noqa: E402
+from scripts.compose_postgres_backup import prepared_installation  # noqa: E402
 from scripts.compose_readiness import public_health  # noqa: E402
 from scripts.compose_site_maintenance import SiteMaintenance  # noqa: E402
 from scripts.compose_site_services import command  # noqa: E402
@@ -100,7 +108,65 @@ def identity(members):
     }
 
 
-def observe(site):
+def device_map():
+    """Resolve host indices without relying on row order or publishing physical UUIDs."""
+    devices = {}
+    seen = set()
+    for line in query("--query-gpu=index,uuid", "--format=csv,noheader").splitlines():
+        index, _, raw = line.partition(",")
+        device = raw.strip()
+        if (
+            not re.fullmatch(r"0|[1-9][0-9]{0,2}", index)
+            or not GPU_UUID.fullmatch(device)
+            or int(index) in devices
+            or device.lower() in seen
+        ):
+            raise ValueError("Ambiguous GPU inventory.")
+        devices[int(index)] = device
+        seen.add(device.lower())
+    return devices
+
+
+def occupied(services, index, device):
+    try:
+        if device == services.saved["gpu"]:
+            services.require_idle_device()
+        elif idle_observer(device, services.release)["target"]["index"] != index:
+            return None
+    except GPUOccupied:
+        return True
+    except (*UNAVAILABLE, ET.ParseError, csv.Error):
+        return None
+    return False
+
+
+def occupancy(services, target, slurm):
+    result = {"configured": True, "devices": None}
+    if slurm:
+        try:
+            result["slurm_idle"] = slurm_idle()
+        except UNAVAILABLE:
+            result["slurm_idle"] = None
+    try:
+        before = device_map()
+        if before.get(target["index"]) != target["uuid"]:
+            return result
+        devices = [
+            {
+                "index": index,
+                "selected": device == target["uuid"],
+                "occupied": occupied(services, index, device),
+            }
+            for index, device in sorted(before.items())
+        ]
+        if before == device_map():
+            result["devices"] = devices
+    except UNAVAILABLE:
+        pass
+    return result
+
+
+def observe(site, *, expected=None):
     services = site.services
     active = services.generation or site.saved
     digest = active["release_sha256"]
@@ -108,6 +174,8 @@ def observe(site):
     if not re.fullmatch("[a-f0-9]{64}", digest) or not members.keys() <= ROLES:
         raise UpgradeError("Unknown release or service.")
     original = identity(members)
+    if expected is not None and original != expected:
+        raise UpgradeError("Services changed during the GPU observation.")
     report = {
         "release_sha256": digest,
         "services": {
@@ -125,22 +193,52 @@ def observe(site):
     return report
 
 
-def status(state):
+def status(state, *, gpu_occupancy=False, slurm=False):
     with locked_directory(state, lock_name="prepare.lock") as locked:
         if os.path.lexists(state / "maintenance.json"):
             raise UpgradeError("Maintenance is pending.")
         site = SiteMaintenance(state, locked)
-        report = observe(site)
-        locked()
-        return report
+        if not gpu_occupancy:
+            return observe(site)
+        services = site.services
+        if not services.saved["gpu"]:
+            return observe(site) | {"gpu_occupancy": {"configured": False, "devices": []}}
+        original = locked()
+        pointer = site.current_pointer()
+        members = identity(services.inventory())
+        target = services.original_gpu()["target"]
+        if target["uuid"] != services.saved["gpu"]:
+            raise UpgradeError("The GPU binding differs from the active generation.")
+
+    # A driver or scheduler timeout must not block recovery on the installation lock.
+    sample = occupancy(services, target, slurm)
+    with locked_directory(state, lock_name="prepare.lock") as locked:
+        if (
+            locked() != original
+            or os.path.lexists(state / "maintenance.json")
+            or prepared_installation(state)[2]["installation"] != site.digest
+            or site.current_pointer() != pointer
+            or current_generation(state, site.saved) != services.generation
+            or services.original_gpu()["target"] != target
+        ):
+            raise UpgradeError("The installation changed during the GPU observation.")
+        return observe(site, expected=members) | {"gpu_occupancy": sample}
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--state", type=Path, required=True, help="Absolute private site directory")
+    parser.add_argument(
+        "--gpu-occupancy", action="store_true", help="Check each GPU for processes on GPU sites"
+    )
+    parser.add_argument(
+        "--slurm", action="store_true", help="Also check Slurm allocations on this node"
+    )
     args = parser.parse_args(argv)
+    if args.slurm and not args.gpu_occupancy:
+        parser.error("--slurm requires --gpu-occupancy")
     try:
-        report = status(args.state)
+        report = status(args.state, gpu_occupancy=args.gpu_occupancy, slurm=args.slurm)
     except BlockingIOError:
         print("Site busy. Retry after the current Compose operation.", file=sys.stderr)
         return 1

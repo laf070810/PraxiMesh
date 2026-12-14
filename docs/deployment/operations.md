@@ -11,6 +11,7 @@
 | Compose 跑了一天左右，CPU 评测短暂停止 | 看上次自检通过的时间和 `worker` 日志，确认是否正在[重新检查 WASI 环境](#cpu-recheck)。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
+| Slurm 显示空闲，站点却一直在等显卡 | [检查各张卡上的进程](#gpu-occupancy)，确认站点当前用的是哪一张。 |
 | Docker 重启后 CPU 恢复了，GPU 命令却要求原 socket | 核对[备份来源](compose-postgres.md#backup-source)并保留最新数据。可以[在独立引擎重建站点](compose-postgres.md#site-from-backup)，重新选择空闲卡。保留旧安装和挂载记录。 |
 | 主机重启后网页正常，NFS 上的安装记录却无法通过备份检查 | 核对原共享和锁文件。根据登记时是否指定 NFS 挂载点，选择[重新挂载后的备份步骤](compose-postgres.md#nfs-backup)。 |
 | CUDA 提交已结束，GPU worker 退出，设备仍有预约 | 核对原容器和物理卡，按[保留设备预约时的恢复步骤](compose-postgres.md#reserved-gpu-recovery)处理。 |
@@ -58,6 +59,28 @@ SITE="$HOME/praximesh-site"
 命令只读，退出码 0 表示查到了这次运行的状态。是否能提交要看 `web`，具体题目还取决于运行环境。无法读取健康接口、队列或日志时，对应字段为 `null`。各项数据来自先后几次读取，评测过程中数值会变化。
 
 站点正在启动或维护时，安装锁可能被占用，稍后重试即可。若持续无法核验，确认原 Docker 服务和安装目录，查看是否有待恢复的维护操作。早期使用代理构建辅导镜像的站点还需[核对容器记录的配置来源](compose-postgres.md#proxy-source)。
+
+<a id="gpu-occupancy"></a>
+
+### 共享主机上哪张卡正在使用
+
+在上面的命令后加 `--gpu-occupancy`。使用 Slurm 的主机还可以加 `--slurm`。
+
+```sh
+.venv/bin/python scripts/compose_status.py --state "$SITE" --gpu-occupancy --slurm
+```
+
+看返回的 `gpu_occupancy`。只装了 CPU 评测的站点会返回 `configured: false` 和空列表，跳过设备和调度器查询。
+
+| 字段 | 怎样判断 |
+| --- | --- |
+| `devices` | 每张卡一行。`index` 是本机当前序号，`selected: true` 标出站点现在用的卡。换过卡时，以这次查询为准。 |
+| `occupied` | `true` 表示读到进程，可能来自本站、其他作业或图形程序。`false` 表示这次没有看到进程。 |
+| `slurm_idle` | 只在加了 `--slurm` 的 GPU 站点显示。`true` 表示 Slurm 在整个节点上都没有作业和 GPU 分配。调度器之外启动的程序仍可能占用显卡。 |
+
+读不到进程表或调度器状态时，对应字段为 `null`。如果无法核对设备序号或找不到本站的卡，整个 `devices` 为 `null`。查询期间遇到换卡、升级或容器重启，请在操作结束后重查。
+
+查询不会预留显卡。若原卡有进程，保留正在运行的作业。可以[等原卡空闲再恢复](compose-postgres.md#idle-worker-restart)，也可以在确认另一张卡可供本站独占后[安排换卡](compose-postgres.md#switch-gpu)。判断学员能否提交 CUDA 题，仍看 `web.gpu_evaluation`。
 
 <a id="problem-readiness"></a>
 

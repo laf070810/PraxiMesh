@@ -2,11 +2,15 @@ import copy
 import fcntl
 import json
 from http.client import IncompleteRead
-from types import SimpleNamespace
+from types import MethodType, SimpleNamespace
 
 import pytest
 
+from scripts import compose_gpu_selection as selection
+from scripts import compose_site_services as services
 from scripts import compose_status as monitor
+from tests.test_deploy_gpu import synthetic_observer
+from tests.test_smi_inventory import row, xml
 
 SECRET = "test-private-marker"
 
@@ -200,3 +204,184 @@ def test_maintenance_and_missing_lock_never_create_or_query_services(site, monke
     assert monitor.main(args) == 1 and not lock.exists()
     output = capsys.readouterr()
     assert not output.out and SECRET not in output.err
+
+
+def test_default_and_cpu_only_reports_never_probe_hardware_or_slurm(site, monkeypatch, capsys):
+    def unexpected(*_args):
+        pytest.fail("Unexpected host query")
+
+    monkeypatch.setattr(monitor, "query", unexpected)
+    monkeypatch.setattr(monitor, "slurm_idle", unexpected)
+    site.prepared.services.saved = {"gpu": SECRET}
+    assert "gpu_occupancy" not in monitor.status(site.state)
+    args = ["--state", str(site.state), "--slurm"]
+    with pytest.raises(SystemExit, match="2"):
+        monitor.main(args)
+    assert "--slurm requires --gpu-occupancy" in capsys.readouterr().err
+    del site.members["gpu-worker"]
+    site.prepared.services.saved["gpu"] = None
+    assert monitor.main([*args, "--gpu-occupancy"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["gpu_occupancy"] == {"configured": False, "devices": []}
+    assert result["metrics"]["paused"] is False
+
+
+@pytest.fixture
+def cards(site, monkeypatch):
+    first, active = synthetic_observer(), synthetic_observer()
+    active["target"]["index"] = 1
+    active["minor"] = 3
+    a, b = first["target"]["uuid"], active["target"]["uuid"]
+    prepared = site.prepared
+    prepared.saved["gpu"] = a
+    prepared.services.saved = prepared.saved | {"gpu": b}
+    prepared.services.original_gpu = lambda: copy.deepcopy(active)
+    prepared.services.require_idle_device = MethodType(
+        services.SiteServices.require_idle_device, prepared.services
+    )
+    prepared.services.release = {
+        "gpu": {"driver": {"driver_version": "590.48.01"}, "management": active["library"]}
+    }
+    prepared.services.generation = {"release_sha256": "a" * 64, "id": SECRET}
+    prepared.digest = "c" * 64
+    prepared.current_pointer = lambda: {"id": SECRET}
+    monkeypatch.setattr(monitor, "current_generation", lambda *_: prepared.services.generation)
+    monkeypatch.setattr(
+        monitor, "prepared_installation", lambda _: (None, None, {"installation": "c" * 64})
+    )
+    data = SimpleNamespace(
+        a=a,
+        b=b,
+        lines=f"1, {b}\n0, {a}\n",
+        active=active,
+        inventories={a: xml(first), b: xml(active, row(537829, "G"))},
+    )
+
+    def device_list(*args):
+        assert args == ("--query-gpu=index,uuid", "--format=csv,noheader")
+        with (site.state / "prepare.lock").open("rb") as other:
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return data.lines
+
+    def inventory(*args):
+        assert args == ("-i", args[1], "-q", "-x")
+        return data.inventories[args[1]].decode()
+
+    monkeypatch.setattr(monitor, "query", device_list)
+    monkeypatch.setattr(monitor, "slurm_idle", lambda: pytest.fail("Slurm was not requested"))
+    for module in (services, selection):
+        monkeypatch.setattr(module, "identify", lambda d: {a: first, b: active}[d]["target"])
+        monkeypatch.setattr(module, "query", inventory)
+    return data
+
+
+@pytest.mark.parametrize("slurm", [True, False, None])
+def test_occupancy_uses_current_selection_and_full_process_list(
+    site, cards, monkeypatch, capsys, slurm
+):
+    def scheduler():
+        with (site.state / "prepare.lock").open("rb") as other:
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if slurm is None:
+            raise ValueError(SECRET)
+        return slurm
+
+    monkeypatch.setattr(monitor, "slurm_idle", scheduler)
+    site.health["gpu_evaluation"] = "unavailable"
+    assert monitor.main(["--state", str(site.state), "--gpu-occupancy", "--slurm"]) == 0
+    output = capsys.readouterr()
+    assert not output.err
+    for private in (SECRET, cards.a, cards.b, "537829", "private name", "synthetic-unused-device"):
+        assert private not in output.out
+    result = json.loads(output.out)
+    assert result["gpu_occupancy"] == {
+        "configured": True,
+        "slurm_idle": slurm,
+        "devices": [
+            {"index": 0, "selected": False, "occupied": False},
+            {"index": 1, "selected": True, "occupied": True},
+        ],
+    }
+    assert result["web"]["gpu_evaluation"] == "unavailable"
+    assert result["metrics"]["gpu_reserved"] == 1
+
+
+def test_bad_process_table_affects_only_one_card(site, cards):
+    cards.inventories[cards.a] = SECRET.encode()
+    result = monitor.status(site.state, gpu_occupancy=True)["gpu_occupancy"]
+    assert "slurm_idle" not in result
+    assert [d["occupied"] for d in result["devices"]] == [None, True]
+    cards.inventories[cards.a] = xml(
+        {"target": cards.active["target"] | {"uuid": cards.a}, "minor": 0}, row(18)
+    )
+    cards.inventories[cards.b] = xml(cards.active, row("bad"))
+    result = monitor.status(site.state, gpu_occupancy=True)["gpu_occupancy"]
+    assert [d["occupied"] for d in result["devices"]] == [True, None]
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        "",
+        "0, {a}",
+        "1, {b}\n1, {a}",
+        "1, {b}\n2, {b}",
+        "1, {a}\n0, {b}",
+        "１, {b}",
+        "1, {b}, extra",
+        "1, {b}\n0, invalid",
+    ],
+)
+def test_ambiguous_gpu_map_does_not_report_free_cards(site, cards, lines):
+    cards.lines = lines.format(a=cards.a, b=cards.b)
+    report = monitor.status(site.state, gpu_occupancy=True)
+    assert report["gpu_occupancy"]["devices"] is None
+    assert report["web"]["gpu_evaluation"] == "available"
+
+
+@pytest.mark.parametrize("second", ["removed", "timeout"])
+def test_recheck_gpu_map_after_sampling(site, cards, monkeypatch, second):
+    def recheck(*args):
+        if second == "timeout":
+            raise monitor.SandboxUnavailable(SECRET)
+        return f"1, {cards.b}"
+
+    def initial(*args):
+        monkeypatch.setattr(monitor, "query", recheck)
+        return cards.lines
+
+    monkeypatch.setattr(monitor, "query", initial)
+    monkeypatch.setattr(monitor, "slurm_idle", lambda: False)
+    report = monitor.status(site.state, gpu_occupancy=True, slurm=True)
+    assert report["gpu_occupancy"] == {"configured": True, "devices": None, "slurm_idle": False}
+
+
+@pytest.mark.parametrize(
+    "change", ["maintenance", "lock", "installation", "pointer", "generation", "binding", "restart"]
+)
+def test_gpu_query_discards_stale_status(site, cards, monkeypatch, capsys, change):
+    def during_query():
+        if change == "maintenance":
+            (site.state / "maintenance.json").write_text(SECRET)
+        elif change == "lock":
+            lock = site.state / "prepare.lock"
+            lock.rename(site.state / "old")
+            lock.touch(mode=0o600)
+        elif change == "installation":
+            monkeypatch.setattr(
+                monitor, "prepared_installation", lambda _: (None, None, {"installation": SECRET})
+            )
+        elif change == "pointer":
+            site.prepared.current_pointer = lambda: None
+        elif change == "generation":
+            monkeypatch.setattr(monitor, "current_generation", lambda *_: None)
+        elif change == "binding":
+            cards.active["target"]["index"] = 2
+        else:
+            site.members["gpu-worker"]["State"]["StartedAt"] = SECRET
+        return True
+
+    monkeypatch.setattr(monitor, "slurm_idle", during_query)
+    assert monitor.main(["--state", str(site.state), "--gpu-occupancy", "--slurm"]) == 1
+    output = capsys.readouterr()
+    assert not output.out and output.err and SECRET not in output.err
