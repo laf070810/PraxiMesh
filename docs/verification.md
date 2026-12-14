@@ -8,6 +8,7 @@
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
 - [在临时 GPU 站点复验做题、成绩和账号隔离](deployment/gpu.md#cuda-practice)
+- [经典存储与 containerd 的单卡启动时间、站点状态和镜像核对](acceptance-compose-postgres.md#logs-gpu)
 - [GPU 在线恢复、等待超时和就绪确认](acceptance-compose-postgres.md#recover-gpu-ready)
 - [常驻站点的加密备份、按日检查与断网恢复](acceptance-compose-postgres.md#backup-history)
 - [从备份恢复可做题的站点，跨引擎保留 CPU 和 CUDA 成绩](acceptance-compose-postgres.md#restored-site)

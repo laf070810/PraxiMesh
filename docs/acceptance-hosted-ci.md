@@ -13,6 +13,8 @@
 
 ## 容器日志配置和浏览器报错位置
 
+2026 年 12 月 14 日，选择新版发布包并修复代理构建的 `097d51f` 通过了[五项应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49222914825)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49222914924)。后者还实测了 HTTPS 做题、发布包导入、部署失败与中断恢复，完成依赖审计并上传了制品。
+
 12 月 14 日，`d91d88e` 的[五项应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49212714954)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49212714992)均通过。后者包括导入发布包、部署、迁移失败与中断恢复、依赖审计和制品上传。自部署主机另行核对了[容器日志轮换](acceptance-compose.md#log-rotation)。
 
 此前，`3556948` 的[浏览器任务](https://github.com/laf070810/PraxiMesh/actions/runs/49209130586/job/151384452041)在关闭评测的本地练习流程中退出，公开记录只有退出码 1。用该提交的干净副本重跑完整流程，又重复了 32 次手机窗口检查，均未复现。原始原因仍不确定。`d91d88e` 为这条流程和编辑器检查补上了[失败位置提示](deployment/ci.md)，原断言和超时不变。
