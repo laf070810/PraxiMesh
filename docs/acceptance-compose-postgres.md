@@ -69,6 +69,21 @@
 
 在独立引擎上解密常驻站点的备份，把副本从 `b79ca6c` 升级到 `d91d88e`，再用升级后的物理备份启动独立数据库。两次核对时，36 条迁移记录和原有数据条数都一致，角色权限检查通过。常驻站点沿用 `b79ca6c`，主机已为数据库和辅导配置相同的日志上限。
 
+<a id="batch-package"></a>
+
+## 逐批计时版的独立验收
+
+2026 年 12 月 14 日，应用 `04d37d9` 的四个候选包在对应的 Docker 存储上完成导入。每个包都通过了 140 项 WASI 启动检查、11 组浏览器流程和队列排空与恢复。两个四镜像包还各做了 10 项无设备检查。启动器默认选用的版本见[推荐包](#current-package)。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-14-batches-04d37d9-cpu` | `cc6bd40022a4e159cb5cda997a4680d3e0b242ab8a7c60d8ca30d805806f051b` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-14-batches-04d37d9-four-image` | `fa72522f981e636604061bfd2c5430dcb716762a9d27f5063be2c5852373d86c` |
+| containerd | CPU | `2026-12-14-batches-04d37d9-cpu-oci` | `a8a173a6eb93259e4cc6eedbb76f2fbc036aa2bfbc84aa42f418183ed6dc003b` |
+| containerd | CPU 和单卡 CUDA | `2026-12-14-batches-04d37d9-four-image-oci` | `c1ff8342c695ff0fc5e760e1c1fa65df1dba17ffcf0cd033056dcb2d67fd46d7` |
+
+其中，经典存储的四镜像包在独立的 PostgreSQL Compose 站点启用了单卡评测。CPU 和 GPU 分别通过 140 项和 24 项自检。使用 `28e6136` 的浏览器脚本运行了[两道 CUDA 题和矩阵优化实验](acceptance-editor.md#batch-times-device)。15 次评测都能在 worker 的任务记录中找到。测试站删除合成账号后，核对了空队列和设备预约，停站备份在隔离副本中成功打开。这次没有在 containerd 候选包上运行显卡评测。
+
 <a id="viewport-package"></a>
 
 ## b79ca6c 的编辑器和常驻站点升级

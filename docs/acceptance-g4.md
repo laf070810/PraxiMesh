@@ -20,7 +20,7 @@
 
 任务组每 100 毫秒可用 50 毫秒 CPU 时间。这 25 批的任务组限流次数都没有增加。前一轮中，第一批测得 14.104 ms，观察窗口内限流一次，累计限流时间增加了 5,000 微秒。其余四批在 8.867 至 8.965 ms 之间。
 
-这项检查用独立的 Podman 会话和固定测试程序。Compose 站点使用 Docker 任务容器和题库里的参考实现。独立会话没有复现[同一份代码从约 10 ms 变为 61 ms](acceptance-compose-postgres.md#logs-cuda-practice)的情况，原站点也没有保存逐批 CPU 计数，无法据此确认原因。
+这项检查使用独立的 Podman 会话和固定测试程序，未复现[同一份代码从约 10 ms 变为 61 ms](acceptance-compose-postgres.md#logs-cuda-practice)的情况。随后在使用 Docker 任务容器的 Compose 站点上提交题库里的参考实现，确实出现了[五批中有三批超过 60 ms](acceptance-editor.md#batch-times-device)的记录。两轮站点评测都保留了每批往返时间，但没有对应的 CPU 计数，原因仍未查明。
 
 ## 2026 年 10 月 30 日的开发记录
 
