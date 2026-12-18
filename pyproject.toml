@@ -15,7 +15,7 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest>=9.0.3,<10", "pytest-django>=4.11,<5", "ruff>=0.14,<1", "pip-audit>=2.9,<3"]
 browser = ["playwright>=1.56,<2"]
-judge = ["wasmtime==50.0.1"]
+judge = ["wasmtime==51.0.0"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "praximesh.settings"
