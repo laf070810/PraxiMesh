@@ -54,6 +54,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-074 让学员知道公开样例错在哪里](rfcs/074-public-answer-feedback.md)
 - [RFC-080 两处同时编辑一道题时怎样保留代码](rfcs/080-draft-conflicts.md)
 - [RFC-081 交卷后，时间花在了哪里](rfcs/081-submission-timing.md)
+- [RFC-082 提交时断网，再点一次会多交一份吗](rfcs/082-editor-submission-retry.md)
 
 - [ADR-021 站内渐进编辑器与本地静态分析](adr/021-browser-editor.md)
 - [ADR-034 CUDA 编辑、公开包与独立资源显示](adr/034-cuda-editor-and-public-tools.md)
@@ -65,6 +66,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-136 仅为判错的公开样例记录首处差异](adr/136-public-answer-feedback.md)
 - [ADR-142 保存和提交前核对私有草稿](adr/142-draft-conflicts.md)
 - [ADR-143 在本人结果页区分排队和处理时间](adr/143-submission-timing.md)
+- [ADR-145 网页重试返回原评测任务](adr/145-editor-submission-retry.md)
 
 <a id="topic-4"></a>
 
