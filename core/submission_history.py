@@ -1,5 +1,6 @@
 """Owner-only practice history and comparisons of verified CUDA timings."""
 
+from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -14,6 +15,26 @@ from core.models import Problem, Submission
 from judge.gpu_contract import EVALUATOR
 from localization.presentation import localized_problem
 from showcase.services import SharingError, batch_milliseconds, result_metrics
+
+
+def submission_timing(job):
+    """Server-side intervals for the owner's result page, independent of scoring."""
+    if job.status != Submission.Status.FINISHED:
+        return None
+    created, claimed, finished = job.created_at, job.started_at, job.finished_at
+    if None in (created, claimed, finished) or not created <= claimed <= finished:
+        return None
+    if job.execution_started_at and not claimed <= job.execution_started_at <= finished:
+        return None
+    # Round both timestamps relative to enqueue so the displayed parts add up.
+    millisecond = timedelta(milliseconds=1)
+    queue = round((claimed - created) / millisecond)
+    total = round((finished - created) / millisecond)
+    return {
+        "queue": f"{queue / 1000:.3f}",
+        "processing": f"{(total - queue) / 1000:.3f}",
+        "total": f"{total / 1000:.3f}",
+    }
 
 
 def batch_times(*jobs):

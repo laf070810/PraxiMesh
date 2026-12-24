@@ -4,6 +4,7 @@ import json
 import uuid
 from collections import Counter
 from contextlib import nullcontext
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -121,3 +122,29 @@ def test_load_form_sends_the_revision_only_when_selected():
     # The same client is used to check older frozen releases.
     client.submit("example")
     assert "draft_revision" not in client.request.call_args.args[1]
+
+
+def test_private_results_match_the_database_by_job_id_and_to_the_millisecond():
+    def client(queue, processing, total):
+        fields = "".join(f"<dd>{value} s</dd>" for value in (queue, processing, total))
+        body = f'<dl class="submission-timing">{fields}</dl>'.encode()
+        return SimpleNamespace(
+            request=Mock(return_value=(200, {"Cache-Control": "no-store"}, body))
+        )
+
+    times = {
+        "last": (Decimal("9.9996"), Decimal("0.0007"), Decimal("10.0003")),
+        "first": (Decimal("0.1250"), Decimal("3.0002"), Decimal("3.1252")),
+    }
+    first = client("0.125", "3.000", "3.125")
+    last = client("10.000", "0.000", "10.000")
+    check.check_wait_times([first, last], ["first", "last"], times)
+    assert first.request.call_args.args[0] == "/submissions/first/"
+    assert last.request.call_args.args[0] == "/submissions/last/"
+    for mismatch in (
+        first,
+        client("10.000", "0.001", "10.000"),
+        client("9.999", "0.001", "10.000"),
+    ):
+        with pytest.raises(AssertionError):
+            check.check_wait_times([mismatch], ["last"], times)

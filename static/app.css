@@ -1816,6 +1816,28 @@ body.editor-expanded {
 .sample-result .example pre {
   margin: 0;
 }
+.submission-timing {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  font-size: 0.875rem;
+}
+.submission-timing dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+@media (max-width: 380px) {
+  .submission-timing {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .submission-timing > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+}
 .gpu-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

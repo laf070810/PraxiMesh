@@ -7,6 +7,7 @@ actual code submission; run only after real sandbox release gates have passed.
 import base64
 import os
 import uuid
+from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -90,6 +91,31 @@ def wrong_sample(page, base, artifacts):
         page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
         page.set_viewport_size({"width": width, "height": 1050})
         page.goto(result)
+        if os.environ.get("BROWSER_SUBMISSION_TIMING") == "1":
+            timing = page.locator(".submission-timing")
+            expect(timing.locator("dt")).to_have_text(
+                ["In queue", "Processing", "Server total"]
+                if language == "en"
+                else ["排队", "评测处理", "入队到完成"]
+            )
+            values = timing.locator("dd").all_text_contents()
+            queued, processing, total = [Decimal(item.split()[0]) for item in values]
+            assert queued >= 0 and processing > 0 and queued + processing == total
+            expect(page.locator(".result-panel")).to_contain_text(
+                "across test cases" if language == "en" else "用例累计耗时"
+            )
+            assert timing.evaluate(
+                "el => [...el.querySelectorAll('dt,dd')].every(n => n.scrollWidth <= n.clientWidth + 1)"
+            )
+            if width == 320:
+                assert timing.evaluate("""el => {
+                    const labels = [...el.querySelectorAll('dt')].map(n => n.getBoundingClientRect());
+                    const values = [...el.querySelectorAll('dd')].map(n => n.getBoundingClientRect());
+                    return labels.every((label, i) => Math.abs(label.left - labels[0].left) < 1 &&
+                        Math.abs(values[i].right - values[0].right) < 1 &&
+                        Math.abs(label.top - values[i].top) < 1 && label.right < values[i].left);
+                }""")
+            page.screenshot(path=str(artifacts / f"wait-{language}-{width}.png"))
         panel = page.locator(".sample-result")
         expect(panel).to_have_count(1)
         expect(panel.locator("dt")).to_have_text(labels)

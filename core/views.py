@@ -35,7 +35,7 @@ from core.result_evidence import (
     is_formal_evidence,
     safe_result,
 )
-from core.submission_history import batch_times
+from core.submission_history import batch_times, submission_timing
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
@@ -566,6 +566,7 @@ def submission_detail(request, job_id):
             "problem": problem,
             "verdict_label": LABELS.get(job.verdict, ""),
             "pending": job.status != "finished",
+            "timing": submission_timing(job),
             "evaluation_image": result_environment_label(
                 job.environment, job.evaluation_fingerprint
             ),

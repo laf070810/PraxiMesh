@@ -44,6 +44,7 @@
 
 ### Fixed
 
+- [个人成绩页](docs/editor.md#submission-timing)分别显示排队、评测处理和入队到完成的时间。修正了 CPU 题把用例累计耗时标成总等待时间的错误。
 - 从旧标签页保存、运行或提交时，遇到另一处保存的新草稿会先[提示对照两份代码](docs/editor.md#draft-conflicts)。可以继续编辑并确认替换。冲突不会占用评测额度。
 - PostgreSQL Compose 查询和维护命令会分别提示 Docker 引擎或 socket 变化，方便在重启后[定位问题](docs/deployment/operations.md#compose-status)。
 - 窗口变窄或变矮时，刚打开的「更多」菜单会保持展开。按 Tab 可以进入第一个链接。

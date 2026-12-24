@@ -528,6 +528,22 @@ def wait_for_results(clients, jobs, begin, timeout):
     return round(time.monotonic() - begin, 3)
 
 
+def check_wait_times(clients, jobs, intervals):
+    """Compare the private page with the database, including the last job in the queue."""
+    for client, job in zip(clients, jobs, strict=True):
+        status, headers, body = client.request(
+            f"/submissions/{job}/", headers={"Accept-Language": "en"}
+        )
+        assert status == 200 and headers.get("Cache-Control") == "no-store"
+        panel = re.search(rb'<dl class="submission-timing">(.+?)</dl>', body, re.DOTALL)
+        assert panel
+        values = re.findall(rb"<dd>([0-9]+\.[0-9]{3}) s</dd>", panel[1])
+        queue, processing, total = (int(value.replace(b".", b"")) for value in values)
+        queued, _, elapsed = intervals[job]
+        assert queue == round(queued * 1000) and total == round(elapsed * 1000)
+        assert queue + processing == total
+
+
 def load_jobs(base, context, password, owner_url, cohort=STANDARD):
     # Browser journeys share 127.0.0.1. Use another real client address for the
     # load cohort so account setup does not exhaust that cohort's existing quota.
@@ -559,7 +575,7 @@ def load_jobs(base, context, password, owner_url, cohort=STANDARD):
         during_judge = reading.result()
     with psycopg.connect(owner_url) as connection:
         rows = connection.execute(
-            "SELECT EXTRACT(EPOCH FROM s.started_at-s.created_at), "
+            "SELECT s.id, EXTRACT(EPOCH FROM s.started_at-s.created_at), "
             "EXTRACT(EPOCH FROM s.finished_at-s.started_at), "
             "EXTRACT(EPOCH FROM s.finished_at-s.created_at) FROM core_submission s "
             "JOIN core_draft d ON d.user_id=s.user_id AND d.version_id=s.version_id "
@@ -568,7 +584,9 @@ def load_jobs(base, context, password, owner_url, cohort=STANDARD):
             "AND d.source=s.source AND s.source=%s",
             ([uuid.UUID(job) for job in jobs], source),
         ).fetchall()
-    assert len(rows) == cohort.accounts
+    intervals = {str(identifier): times for identifier, *times in rows}
+    assert len(rows) == len(intervals) == cohort.accounts
+    check_wait_times(clients, jobs, intervals)
     summary = {
         "submissions": len(jobs),
         "accounts": len(clients),
@@ -582,9 +600,10 @@ def load_jobs(base, context, password, owner_url, cohort=STANDARD):
             for problem in json.loads((ROOT / "content/starter.json").read_text())["problems"]
             if problem["id"] == "sum-positive"
         ),
-        "queue_seconds": percentiles([float(row[0]) for row in rows]),
-        "execution_seconds": percentiles([float(row[1]) for row in rows]),
-        "total_seconds": percentiles([float(row[2]) for row in rows]),
+        "private_timings_verified": len(intervals),
+        "queue_seconds": percentiles([float(row[0]) for row in intervals.values()]),
+        "execution_seconds": percentiles([float(row[1]) for row in intervals.values()]),
+        "total_seconds": percentiles([float(row[2]) for row in intervals.values()]),
         "cross_account_result_denied": True,
         "practice_records": browse_practice_records(clients, jobs),
     }
@@ -693,6 +712,7 @@ def main():
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",
                 "BROWSER_DRAFT_CONFLICTS": "1",
+                "BROWSER_SUBMISSION_TIMING": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,
                 "XDG_DATA_HOME": str(temporary / "data"),

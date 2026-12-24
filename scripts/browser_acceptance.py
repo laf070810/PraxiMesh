@@ -155,6 +155,7 @@ def main():
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",
                 "BROWSER_DRAFT_CONFLICTS": "1",
+                "BROWSER_SUBMISSION_TIMING": "1",
                 "BROWSER_ARTIFACTS": str(artifacts),
             }
         )

@@ -227,7 +227,7 @@ CUDA 矩阵优化实验的发布源码 `f663a89` 已完成五项应用 job 和�
 
 ## 同时交卷的人数翻倍，要多等多久
 
-2026 年 12 月 24 日，用 `498b117` 的应用和[两组容量检查](deployment/validation.md#capacity)在本机搭建临时 HTTPS 站点。Caddy 使用临时证书和 TLS 1.3，Gunicorn 有两个进程，每进程两个线程。PostgreSQL 17 限制为 512 MiB。一个 WASI 评测进程通过了 140 项启动检查。
+2026 年 12 月 24 日，用 `498b117` 的应用和 `cd5a281` 的[两组容量检查](deployment/validation.md#capacity)在本机搭建临时 HTTPS 站点。Caddy 使用临时证书和 TLS 1.3，Gunicorn 有两个进程，每进程两个线程。PostgreSQL 17 限制为 512 MiB。一个 WASI 评测进程通过了 140 项启动检查。
 
 同一站点先后接收了两组正式提交，各账号提交相同的「只累加正数」答案。18 份程序都通过了 6 个用例，草稿与代码一致，每笔预约都已结算。
 

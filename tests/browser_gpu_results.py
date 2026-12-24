@@ -234,7 +234,7 @@ def main():
                                 "without_scripts": width == 320,
                             }
                         )
-                    for width in (390, 768, 1440):
+                    for width in (320, 390, 768, 1440):
                         page.set_viewport_size({"width": width, "height": 900})
                         for kind, job in jobs.items():
                             response = page.goto(address + reverse("submission", args=[job.pk]))
@@ -258,6 +258,18 @@ def main():
                                 else "GPU device-slot seconds"
                             )
                             assert units in text
+                            unit = "秒" if language == "zh-hans" else "s"
+                            expect(page.locator(".submission-timing dd")).to_have_text(
+                                [f"0.500 {unit}", f"0.500 {unit}", f"1.000 {unit}"]
+                            )
+                            if width == 320 and kind == "accepted":
+                                timing = page.locator(".submission-timing")
+                                assert timing.evaluate("""el => {
+                                    const right = [...el.querySelectorAll('dd')].map(
+                                        dd => dd.getBoundingClientRect().right);
+                                    return Math.max(...right) - Math.min(...right) < 1;
+                                }""")
+                                timing.screenshot(path=str(out / f"{language}-320-timing.png"))
                             assert (label in text) == (kind == "accepted")
                             expect(page.locator(".batch-times")).to_have_count(
                                 int(kind == "accepted")
