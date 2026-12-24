@@ -44,6 +44,7 @@
 
 ### Fixed
 
+- 网页运行样例或提交评测后没收到响应，可以用原代码在原页面[重试同一次操作](docs/editor.md#submission-retry)，不会重复预留额度。等待期间继续输入时，可以在新标签页查看刚才的结果。
 - 修复 TLS 代理后短暂空闲再提交时可能出现的 [HTTP 502](docs/deployment/operations.md#post-reset)。更新后的 Web 服务在响应后关闭与代理的内部连接，浏览器仍可复用 HTTPS 连接。
 - [个人成绩页](docs/editor.md#submission-timing)分别显示排队、评测处理和入队到完成的时间。修正了 CPU 题把用例累计耗时标成总等待时间的错误。
 - 从旧标签页保存、运行或提交时，遇到另一处保存的新草稿会先[提示对照两份代码](docs/editor.md#draft-conflicts)。可以继续编辑并确认替换。冲突不会占用评测额度。

@@ -63,24 +63,43 @@ def authenticate(raw):
     return None
 
 
-@transaction.atomic
-def submit_once(user, key, slug, version_id, source, mode):
-    # Serialize with ordinary admission; an idempotent replay never creates or
-    # charges for a second job, even when the matching worker is now unavailable.
-    lock_queue()
-    payload = json.dumps(
-        [slug, version_id, source, mode], ensure_ascii=False, separators=(",", ":")
-    )
-    digest = hashlib.sha256(payload.encode()).hexdigest()
+class RequestMismatch(AdmissionError):
+    def __init__(self):
+        super().__init__("The idempotency key was already used with a different request.", 409)
+
+
+def request_digest(slug, version_id, source, mode, *, editor=False):
+    # Keep the original API representation byte-for-byte. Browser admission
+    # also writes a draft, so even identical code is a different operation.
+    parts = [slug, version_id, source, mode]
+    if editor:
+        parts.insert(0, "editor")
+    payload = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def previous_submission(user, key, digest):
+    """Look up a request while holding the queue lock, before new admission."""
     previous = (
         SubmissionRequest.objects.select_related("submission").filter(user=user, key=key).first()
     )
+    if not previous:
+        return None
+    if previous.submission.user_id != user.pk or not secrets.compare_digest(
+        previous.request_digest, digest
+    ):
+        raise RequestMismatch
+    return previous.submission
+
+
+@transaction.atomic
+def submit_once(user, key, slug, version_id, source, mode):
+    # A replay never charges for a second job, even if the worker went offline.
+    lock_queue()
+    digest = request_digest(slug, version_id, source, mode)
+    previous = previous_submission(user, key, digest)
     if previous:
-        if not secrets.compare_digest(previous.request_digest, digest):
-            raise AdmissionError(
-                "The idempotency key was already used with a different request.", 409
-            )
-        return previous.submission, False
+        return previous, False
     problem = Problem.objects.select_related("current").filter(pk=slug, published=True).first()
     if not problem or not problem.current_id:
         raise AdmissionError("Problem is not available.", 404)

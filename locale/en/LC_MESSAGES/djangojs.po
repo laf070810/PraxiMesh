@@ -130,8 +130,11 @@ msgstr "The previous draft was saved; you have further changes."
 msgid "草稿已私密保存"
 msgstr "Draft saved privately"
 
-msgid "已提交所选代码；编辑区的新修改尚未保存。请到我的学习查看结果。"
-msgstr "The selected code was submitted. Your newer edits are unsaved. View the result in My learning."
+msgid "上次代码已提交。刚才的修改尚未保存。"
+msgstr "Your earlier code was submitted. Your latest edits are unsaved."
+
+msgid "还没收到确认。请保留原代码，再点同一按钮重试，不会重复扣额度。"
+msgstr "No confirmation yet. Retry with the same code and button. This only uses your quota once."
 
 msgid "连接中断，请稍后重试。"
 msgstr "Connection interrupted. Please try again later."

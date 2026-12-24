@@ -24,6 +24,7 @@ def frozen_browser_features(files):
         "BROWSER_PRACTICE_REVIEW": "templates/coaching/subject_option.html",
         "BROWSER_ANSWER_FEEDBACK": "templates/answer_feedback.html",
         "BROWSER_DRAFT_CONFLICTS": "core/drafts.py",
+        "BROWSER_EDITOR_RETRY": "core/editor_submissions.py",
         "BROWSER_SUBMISSION_TIMING": "tests/test_submission_timing.py",
     }
     return {
@@ -172,6 +173,7 @@ def main():
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",
                 "BROWSER_DRAFT_CONFLICTS": "1",
+                "BROWSER_EDITOR_RETRY": "1",
                 "BROWSER_SUBMISSION_TIMING": "1",
                 "BROWSER_ARTIFACTS": str(artifacts),
             }

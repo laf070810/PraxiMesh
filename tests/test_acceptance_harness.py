@@ -44,26 +44,38 @@ def test_release_browser_environment_disables_inherited_model_and_tls_fixture():
     assert result["PLAYWRIGHT_BROWSERS_PATH"] == "/private/cache"
 
 
-@pytest.mark.parametrize("drafts,timing", [(False, False), (True, False), (True, True)])
-def test_packaged_browser_uses_only_the_verified_editor_features(drafts, timing):
+@pytest.mark.parametrize(
+    "drafts,timing,retry",
+    [(False, False, False), (True, False, False), (True, True, False), (True, True, True)],
+)
+def test_packaged_browser_uses_only_the_verified_editor_features(drafts, timing, retry):
     files = {"static/editor/manifest.json": "a" * 64, "templates/answer_feedback.html": "b" * 64}
     if drafts:
         files["core/drafts.py"] = "c" * 64
     if timing:
         files["tests/test_submission_timing.py"] = "d" * 64
+    if retry:
+        files["core/editor_submissions.py"] = "e" * 64
     inherited = {
         "BROWSER_EDITOR": "textarea",
         "BROWSER_DRAFT_CONFLICTS": "0" if drafts else "1",
         "BROWSER_SUBMISSION_TIMING": "0" if timing else "1",
+        "BROWSER_EDITOR_RETRY": "0" if retry else "1",
     }
     result = browser_environment(inherited, "http://127.0.0.1:1234", files)
     assert result["BROWSER_EDITOR"] == "codemirror"
     assert result["BROWSER_ANSWER_FEEDBACK"] == "1"
     assert result["BROWSER_DRAFT_CONFLICTS"] == ("1" if drafts else "0")
     assert result["BROWSER_SUBMISSION_TIMING"] == ("1" if timing else "0")
+    assert result["BROWSER_EDITOR_RETRY"] == ("1" if retry else "0")
     old = browser_environment(result, "http://127.0.0.1:1234", {})
     assert old["BROWSER_EDITOR"] == "textarea"
-    for key in ("BROWSER_ANSWER_FEEDBACK", "BROWSER_DRAFT_CONFLICTS", "BROWSER_SUBMISSION_TIMING"):
+    for key in (
+        "BROWSER_ANSWER_FEEDBACK",
+        "BROWSER_DRAFT_CONFLICTS",
+        "BROWSER_SUBMISSION_TIMING",
+        "BROWSER_EDITOR_RETRY",
+    ):
         assert old[key] == "0"
 
 

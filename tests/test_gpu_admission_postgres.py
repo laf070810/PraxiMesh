@@ -14,6 +14,7 @@ from core.models import Draft, GPUDevice, Submission
 from core.resources import GPU_BUDGET_POLICY, usage
 from judge.gpu_device_lock import DeviceLock
 from judge.gpu_execution_contract import canonical_digest
+from practice_api.models import SubmissionRequest
 from scripts.deploy_database import WEB_READ, WEB_WRITE, worker_privileges
 from tests.test_container_adapter import configured as configured
 from tests.test_container_driver import bundle as bundle
@@ -100,8 +101,12 @@ def test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants(
             with transaction.atomic(), connection.cursor() as cursor:
                 cursor.execute(f"SET LOCAL ROLE {web}")
                 path = f"/problems/{version.problem_id}/"
-                initial = logged_client.get(path).context["draft_revision"]
-                fields = {"version": version.pk, "draft_revision": initial}
+                editor = logged_client.get(path).context
+                fields = {
+                    "version": version.pk,
+                    "draft_revision": editor["draft_revision"],
+                    "submission_key": str(editor["submission_key"]),
+                }
                 saved = logged_client.post(
                     path + "draft/",
                     {**fields, "source": "// newer"},
@@ -111,10 +116,15 @@ def test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants(
                 submit = {**fields, "source": "private synthetic source", "mode": "submit"}
                 assert logged_client.post(path + "submit/", submit).status_code == 409
                 assert not Submission.objects.exists() and Draft.objects.get().source == "// newer"
+                assert not SubmissionRequest.objects.exists()
                 assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == 0
                 submit["draft_revision"] = saved.json()["draft_revision"]
-                assert logged_client.post(path + "submit/", submit).status_code == 302
+                first = logged_client.post(path + "submit/", submit)
+                retry = logged_client.post(path + "submit/", submit)
+                assert first.status_code == retry.status_code == 302
+                assert first["Location"] == retry["Location"]
                 job = Submission.objects.get()
+                assert SubmissionRequest.objects.get().submission == job
                 assert job.source == Draft.objects.get().source == submit["source"]
                 assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == job.budget_units == 180
                 assert queue.available(version)

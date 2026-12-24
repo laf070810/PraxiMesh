@@ -1,6 +1,101 @@
-"""Use two signed-in pages and the real editor endpoints on an isolated site."""
+"""Exercise the real editor endpoints with delayed or lost acknowledgements."""
+
+from contextlib import contextmanager
 
 from playwright.sync_api import expect
+
+
+@contextmanager
+def hold_response(page, url, *, drop=False):
+    """Keep the actual POST in Chromium, including its TLS checks and cookies."""
+    page.evaluate(
+        """url => {
+        const original = window.fetch;
+        const gate = new Promise(resolve => { window.releaseReply = resolve; });
+        window.fetch = async (input, init) => {
+            if (init?.method !== "POST" || new URL(input, location.href).href !== url)
+                return original(input, init);
+            window.fetch = original;
+            const response = await original(input, init);
+            // Chromium can leave a small keep-alive body unread until the app
+            // consumes it. Drain a copy before Playwright inspects the reply.
+            await response.clone().text();
+            if (await gate) throw new TypeError("Test dropped the response");
+            return response;
+        };
+    }""",
+        url,
+    )
+    try:
+        yield
+    finally:
+        page.evaluate("drop => { window.releaseReply(drop); delete window.releaseReply; }", drop)
+
+
+def retry_run(page, base, artifacts):
+    """Drop a successful response before the editor sees it, then click Run again."""
+    url = base + "/problems/sum-positive/submit/"
+    run = page.locator('button[name="mode"][value="run"]')
+    key = page.locator('[name="submission_key"]')
+    initial = key.input_value()
+    with hold_response(page, url, drop=True):
+        with page.expect_response(url) as first:
+            run.click()
+        assert first.value.status == 202
+        original = first.value.json()
+    expect(page.locator("#editor-status")).to_contain_text("不会重复扣额度")
+    expect(run).to_be_enabled()
+    assert key.input_value() == initial
+    page.screenshot(path=str(artifacts / "retry-run.png"))
+    with page.expect_response(url) as retry:
+        run.click()
+    assert retry.value.status == 200
+    expect(page).to_have_url(base + original["url"])
+    return initial, original["id"]
+
+
+def submit_while_typing(page, base, artifacts):
+    """Type during admission and follow the acknowledged job without losing the edit."""
+    url = base + "/problems/sum-positive/submit/"
+    source = page.locator("#source")
+    original = source.input_value()
+    key = page.locator('[name="submission_key"]')
+    initial = key.input_value()
+    budget = page.locator(".editor-budget")
+    before = budget.locator("summary").text_content()
+    code = page.locator(".cm-content")
+    with hold_response(page, url):
+        with page.expect_response(url) as result:
+            page.locator('button[name="mode"][value="submit"]').click()
+        assert result.value.status == 202
+        job = result.value.json()
+        code.press("Control+End")
+        page.keyboard.insert_text("\n# still typing")
+    expect(page.locator("#editor-status")).to_contain_text("刚才的修改尚未保存")
+    assert initial != key.input_value() == job["next_submission_key"]
+    assert before != job["editor_budget"]["summary"]
+    expect(budget.locator("summary")).to_have_text(job["editor_budget"]["summary"])
+    expect(budget.locator("[data-budget-details]")).to_have_text(job["editor_budget"]["details"])
+    link = page.locator("#last-submission")
+    expect(link).to_have_attribute("href", job["url"])
+    expect(link).to_have_attribute("rel", "noopener")
+    link.focus()
+    with page.expect_popup() as popup:
+        page.keyboard.press("Enter")
+    with popup.value as result_page:
+        expect(result_page).to_have_url(base + job["url"])
+        expect(result_page.get_by_role("heading", name="答案有误", exact=True)).to_be_visible(
+            timeout=180000
+        )
+        assert result_page.evaluate("window.opener === null")
+    expect(source).to_have_value(original + "\n# still typing")
+    page.screenshot(path=str(artifacts / "submitted-while-typing.png"))
+    code.press("Control+z")
+    expect(source).to_have_value(original)
+    code.press("Control+s")
+    expect(page.locator("#editor-status")).to_have_text("草稿已私密保存")
+    page.goto(base + job["url"])
+    return initial, job["id"]
 
 
 def check_conflicts(context, base, artifacts, fill, *, judging):
@@ -75,17 +170,13 @@ def check_conflicts(context, base, artifacts, fill, *, judging):
         expect(page.locator("#source")).to_have_value(merged)
 
         # Hold the real save response until more input has arrived.
-        def keep_typing(route):
-            response = route.fetch()
+        fill(page, local)
+        with hold_response(page, url + "draft/"):
+            with page.expect_response(url + "draft/") as delayed:
+                editor.press("Control+s")
+            assert delayed.value.status == 200
             editor.press("Control+End")
             page.keyboard.insert_text(newer)
-            route.fulfill(response=response)
-
-        fill(page, local)
-        page.route(url + "draft/", keep_typing, times=1)
-        with page.expect_response(url + "draft/") as delayed:
-            editor.press("Control+s")
-        assert delayed.value.status == 200
         button = page.locator('[data-action="draft"]')
         expect(button).to_be_enabled()
         expect(page.locator("#source")).to_have_value(local + newer)

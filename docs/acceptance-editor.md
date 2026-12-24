@@ -2,6 +2,40 @@
 
 浏览器编辑器最初于 2026-10-31 验收。使用和构建说明见[编辑器指南](editor.md)，设计见 [RFC-020](rfcs/020-browser-editor.md) 与 [ADR-021](adr/021-browser-editor.md)。
 
+<a id="submission-retry"></a>
+
+## 提交后没收到确认，重试会扣两次额度吗
+
+12 月 24 日，在临时 SQLite 站点登录并打开「只累加正数」，把同一份正式提交表单发送两次。测试只检查入队和额度，两个版本都用测试心跳，没有执行代码。
+
+| 提交表单 | 第一次响应 | 再次发送原表单 | 任务数 | 预留的 CPU 单位 |
+| --- | --- | --- | ---: | ---: |
+| 修复前 | 202 | 202，另一个任务 | 2 | 12 |
+| 带请求键 | 202 | 200，原任务 | 1 | 6 |
+
+12 月 25 日，在独立 PostgreSQL 中让两份请求同时到达。代码相同时，两份响应中的任务 ID 一致。代码不同时，一份请求入队，另一份收到 409，库里的草稿与实际入队的代码一致。写入请求记录失败时，任务、预约和草稿一起回滚。原请求送达后再从另一处保存草稿，重试能找回原任务，保留另一处保存的代码和时间。
+
+使用受限 Web 角色提交模拟 CUDA 题，再发送一次相同表单，两次都跳到同一个成绩页。数据库中只有一条任务和一条请求记录，预留 180 秒整卡时段。宿主与容器两组测试都使用模拟设备状态，没有执行 CUDA。真实评测记录另见[独占显卡验收](acceptance-compose-postgres.md#logs-cuda-practice)。
+
+### 浏览器没有收到第一次运行的确认
+
+在一套独立站点完成 140 项 WASI 自检后，用 Chromium 运行「只累加正数」。服务器已经返回 202，测试让浏览器在把响应交给编辑器前报告连接中断。再次点击「运行样例」得到 200，打开的成绩页与第一次响应中的任务 ID 一致，真实评测通过。
+
+随后提交返回 `-1` 的错解。等待响应期间继续输入，代码和撤销记录都保留了下来，剩余额度从 118 变为 112。用键盘在新标签页打开成绩，可以看到原错解的结果。改正后再次正式提交并通过。个人导出里只有 3 条任务和 3 个请求键，分别对应运行、错解和改正后的提交。
+
+浏览器验收期间遇到两次测试问题。第一次站点已经启动，模板和进程读到不同版本的额度字段。改用独立的源码副本。第二次延迟响应时，浏览器在等编辑器读正文，测试却在等浏览器返回正文。用 HTTP/1.1 长连接复现后，改为先读一份响应副本。完整流程在原时限内通过。启用和关闭评测时，分别复查了 [30 种编辑布局](#visible-code)，可见行数和操作栏位置均保持不变。
+
+以下命令分别检查请求与账号边界、数据库并发与权限，以及隔离站点上的真实 CPU 提交。最后一项需要[已配置的 WASI 运行包](deployment/wasi.md#numpy)。
+
+```sh
+python -m pytest -q tests/test_editor_retry.py tests/test_draft_conflicts.py tests/test_practice_api.py
+python scripts/postgres_tests.py -q tests/test_editor_retry.py tests/test_resources.py \
+  tests/test_draft_conflicts.py tests/test_gpu_admission_postgres.py
+python scripts/browser_acceptance.py --judge
+```
+
+[操作方法](editor.md#submission-retry) · [请求与草稿的一致性](adr/145-editor-submission-retry.md)
+
 <a id="submission-timing"></a>
 
 ## 等待时间和用例耗时为什么不一样

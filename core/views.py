@@ -1,5 +1,6 @@
 import json
 import secrets
+import uuid
 
 from django.conf import settings
 from django.contrib import messages
@@ -25,11 +26,12 @@ from core.discovery import (
     metadata,
 )
 from core.drafts import DraftConflict, draft_revision, write_draft
+from core.editor_submissions import editor_budget, form_key, submission_key, submit_editor
 from core.forms import ProfileForm, RecoveryForm, RegisterForm, SourceForm
 from core.limits import consume
 from core.models import AccountProfile, Draft, Enrollment, KnowledgeNode, Problem, Submission
-from core.queue import AdmissionError, available, enqueue, gpu_available, worker_available
-from core.resources import GPU_BUDGET_POLICY, reservation_data, reservation_units, usage
+from core.queue import AdmissionError, available, gpu_available, worker_available
+from core.resources import GPU_BUDGET_POLICY, reservation_data, usage
 from core.result_evidence import (
     evidence_jobs,
     is_formal_evidence,
@@ -52,6 +54,7 @@ from localization.presentation import (
 from localization.presentation import localized_problem as public_problem
 from organizations.export import export_user_data as export_organizations
 from practice_api.models import AccessToken
+from practice_api.services import RequestMismatch
 from practice_api.services import export_user_data as export_practice_api
 from projects.presentation import filter_practice_projects
 from showcase.services import SharingError, result_metrics
@@ -350,6 +353,7 @@ def render_problem(
     source_error="",
     http_status=200,
     conflict=None,
+    new_request=False,
 ):
     from localization.presentation import runtime_description
 
@@ -392,15 +396,13 @@ def render_problem(
             "source": source,
             "source_error": source_error,
             "draft_revision": revision,
+            "submission_key": uuid.uuid4() if new_request else form_key(request.POST),
             "draft_conflict": conflict,
             "cuda_source_bytes": CUDA_SOURCE_BYTES,
             "editing_submission": submission is not None,
-            "cpu_budget": usage(request.user) if request.user.is_authenticated else None,
-            "gpu_budget": usage(request.user, policy=GPU_BUDGET_POLICY)
-            if request.user.is_authenticated and data["evaluator"] == CUDA_EVALUATOR
+            "editor_budget": editor_budget(request.user, problem.current)
+            if request.user.is_authenticated
             else None,
-            "run_units": reservation_units(problem.current, "run"),
-            "submit_units": reservation_units(problem.current, "submit"),
             **knowledge,
             "tutorials": tutorials,
             "judge_available": status["available"],
@@ -514,31 +516,58 @@ def submit(request, slug):
         return editor_error(
             request, problem, source, gettext("请提供不超过 20000 字符的源代码及有效的提交方式。")
         )
-    if problem is None or request.POST.get("version") != str(problem.current_id):
+    try:
+        key = submission_key(request.POST)
+    except ValueError:
         return editor_error(
-            request, problem, source, gettext("题目版本已更新，请刷新后重试。"), 409
+            request, problem, source, gettext("提交标识无效，请保留代码并重新打开题目。")
         )
     if not consume("submit", str(request.user.pk), 12, 60):
         return editor_error(request, problem, source, gettext("提交过于频繁，请稍后再试。"), 429)
     expected = request.POST.get("draft_revision")
     source = form.cleaned_data["source"]
     try:
-        with transaction.atomic():
-            # Keep admission errors visible. A draft conflict rolls back the job
-            # and its reservation before a worker can see either.
-            job = enqueue(request.user, problem.current, source, form.cleaned_data["mode"])
-            revision = write_draft(request.user, problem.current, source, expected)
+        job, revision, created = submit_editor(
+            request.user,
+            slug,
+            problem,
+            request.POST.get("version"),
+            source,
+            form.cleaned_data["mode"],
+            expected,
+            key,
+        )
     except DraftConflict as conflict:
         return draft_conflict_response(request, problem, source, conflict)
+    except RequestMismatch:
+        message = gettext("上次请求已收到，但内容或操作不同。请先核对提交历史，确认后再提交。")
+        if request.get_preferred_type(["application/json", "text/html"]) == "text/html":
+            if problem is None or request.POST.get("version") != str(problem.current_id):
+                return editor_error(request, problem, source, message, 409)
+            return render_problem(
+                request,
+                problem,
+                submitted_source=source,
+                source_error=message,
+                http_status=409,
+                new_request=True,
+            )
+        return JsonResponse(
+            {"error": message, "next_submission_key": str(uuid.uuid4())}, status=409
+        )
     except AdmissionError as exc:
         return editor_error(request, problem, source, str(exc), exc.status)
     if request.headers.get("Accept") == "application/json":
         from django.urls import reverse
 
         data = {"id": str(job.id), "url": reverse("submission", args=[job.id])}
+        if key is not None:
+            data["next_submission_key"] = str(uuid.uuid4())
+            if problem and job.version_id == problem.current_id:
+                data["editor_budget"] = editor_budget(request.user, problem.current)
         if expected is not None:
             data["draft_revision"] = revision
-        return JsonResponse(data, status=202)
+        return JsonResponse(data, status=202 if created else 200)
     return redirect("submission", job_id=job.id)
 
 

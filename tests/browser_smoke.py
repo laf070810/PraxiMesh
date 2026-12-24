@@ -302,6 +302,7 @@ def main():
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765")
     results = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1"
+    check_retry = os.environ.get("BROWSER_EDITOR_RETRY") == "1"
     username = f"browser-{uuid.uuid4().hex[:12]}"
     password = "Browser-only-secret-9162"
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
@@ -367,7 +368,12 @@ def main():
         page.keyboard.press("Enter")
         expect(page.locator("#source")).to_have_value(source)
         if os.environ.get("BROWSER_JUDGE") == "1":
-            page.get_by_role("button", name="运行样例", exact=True).click()
+            if check_retry:
+                from browser_drafts import retry_run, submit_while_typing
+
+                run_request = retry_run(page, base, artifacts)
+            else:
+                page.get_by_role("button", name="运行样例", exact=True).click()
             expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                 timeout=180000
             )
@@ -380,7 +386,10 @@ def main():
             expect(page.get_by_text("已通过 0 道", exact=False)).to_be_visible()
             page.goto(base + "/problems/sum-positive/")
             editor(page, "def solve(values): return -1")
-            page.get_by_role("button", name="提交评测", exact=False).click()
+            if check_retry:
+                wrong_request = submit_while_typing(page, base, artifacts)
+            else:
+                page.get_by_role("button", name="提交评测", exact=False).click()
             expect(page.get_by_role("heading", name="答案有误", exact=True)).to_be_visible(
                 timeout=180000
             )
@@ -443,6 +452,17 @@ def main():
         if os.environ.get("BROWSER_JUDGE") == "1":
             expect(page.get_by_text("已通过 1 道", exact=False)).to_be_visible()
             expect(page.locator("tbody tr")).to_have_count(3)
+            if check_retry:
+                from browser_community import export_account
+
+                private = export_account(page, base)
+                rows = private["practice_api"]["submission_requests"]
+                assert len(private["submissions"]) == len(rows) == 3
+                assert {run_request, wrong_request} <= {
+                    (row["key"], row["submission"]) for row in rows
+                }
+                print("Recovered the original Run and kept edits during Submit", flush=True)
+                page.goto(base + "/me/")
         if os.environ.get("BROWSER_SUBJECT_PROGRESS") == "1":
             practice_records(page, base, artifacts, results)
         if os.environ.get("BROWSER_PRACTICE_REVIEW") == "1":

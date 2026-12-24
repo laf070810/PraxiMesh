@@ -269,6 +269,32 @@ def test_http_gpu_submission_and_idempotency_keep_private_budget(
     assert logged_client.get(f"/submissions/{first.json()['id']}/").status_code == 404
 
 
+def test_editor_retry_recovers_the_same_gpu_reservation(gpu_ready, version, user, logged_client):
+    url = f"/problems/{version.problem_id}/"
+    logged_client.cookies["django_language"] = "en"
+    fields = logged_client.get(url).context
+    payload = {
+        "version": version.pk,
+        "mode": "submit",
+        "source": "// synthetic",
+        "submission_key": str(fields["submission_key"]),
+        "draft_revision": fields["draft_revision"],
+    }
+    first = logged_client.post(url + "submit/", payload, HTTP_ACCEPT="application/json")
+    assert first.status_code == 202
+    gpu_ready.state = "quarantined"
+    gpu_ready.save()
+    retry = logged_client.post(url + "submit/", payload, HTTP_ACCEPT="application/json")
+    assert retry.status_code == 200 and retry.json()["id"] == first.json()["id"]
+    budget = usage(user, policy=GPU_BUDGET_POLICY)
+    assert budget["reserved"] == 180 and usage(user)["reserved"] == 0
+    labels = retry.json()["editor_budget"]
+    assert labels["gpu"] and "GPU device-slot budget" in labels["summary"]
+    assert f"{budget['remaining']} / {budget['limit']}" in labels["details"]
+    assert labels == logged_client.get(url).context["editor_budget"]
+    assert Submission.objects.count() == SubmissionRequest.objects.count() == 1
+
+
 def test_web_submission_uses_gpu_gate_and_requires_csrf(gpu_ready, version, user, logged_client):
     from django.test import Client
 

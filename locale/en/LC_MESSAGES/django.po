@@ -422,6 +422,15 @@ msgstr "The problem version changed. Refresh and try again."
 msgid "提交过于频繁，请稍后再试。"
 msgstr "Too many submissions. Please try again later."
 
+msgid "提交标识无效，请保留代码并重新打开题目。"
+msgstr "Invalid submission key. Keep a copy of your code and reopen the problem."
+
+msgid "上次请求已收到，但内容或操作不同。请先核对提交历史，确认后再提交。"
+msgstr "Your previous request used different code or a different action. Check your submission history before trying again."
+
+msgid "在新标签页查看上次结果"
+msgstr "Open the last result in a new tab"
+
 msgid "未保存的代码"
 msgstr "Unsaved code"
 

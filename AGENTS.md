@@ -75,6 +75,7 @@
 
 ### 源码长度、提交和历史记录
 
+- 网页提交在 `core/editor_submissions.py` 复用 `SubmissionRequest`。保留原 API 的请求摘要和旧表单行为。重试已送达的请求时不得重新入队、改写草稿或预留额度。用 `tests/test_editor_retry.py` 和 PostgreSQL 上的 `tests/test_gpu_admission_postgres.py` 检查并发、回滚与受限角色。用 `scripts/browser_acceptance.py --judge` 检查丢失响应后重试、继续输入、额度显示和私有导出。冻结包按清单中是否含 `core/editor_submissions.py` 选择检查。[重试规则](docs/adr/145-editor-submission-retry.md)
 - 本人成绩页的排队、处理和总用时由 `core/submission_history.py` 根据任务时间戳计算。保留用例耗时和 CUDA 分数的原含义。用 `tests/test_submission_timing.py` 检查旧数据、时钟倒退和权限，再用[HTTPS 验收](docs/deployment/validation.md#capacity)对照数据库和页面，用 `scripts/browser_acceptance.py --gpu-results` 核对合成成绩的手机布局。[计时规则](docs/adr/143-submission-timing.md)
 - 网页草稿在 `core/drafts.py` 核对。保留原生表单的初始标记，异步保存成功后更新标记并保留请求期间的新输入。评测准入、任务和草稿写入共用事务。用 `tests/test_draft_conflicts.py` 在 PostgreSQL 验证两个并发写入者，再用 `scripts/browser_acceptance.py --interface` 和 `--judge` 检查两处编辑、显式替换、暂停恢复及无脚本操作。[冲突规则](docs/adr/142-draft-conflicts.md)
 - 带 `source_line_endings=lf` 的网页表单先恢复文本框换行。编辑器、分析 worker、格式化结果和 Django 均按 20,000 个 Unicode 码点校验。原生表单使用 multipart。

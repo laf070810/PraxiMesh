@@ -41,6 +41,8 @@ if (editor) {
   let checking = false;
   let sending = false;
   const conflict = document.getElementById("draft-conflict");
+  const requestKey = editor.elements.namedItem("submission_key");
+  const lastSubmission = document.getElementById("last-submission");
   let dirty = Boolean(conflict && !conflict.hidden);
 
   const cudaSize = editor.querySelector("#cuda-source-size");
@@ -123,7 +125,7 @@ if (editor) {
   editor.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.submitter;
-    if (!button) return;
+    if (!button || sending) return;
     const replacing = button.name === "replace_draft";
     const draft = button.dataset.action === "draft" || replacing;
     const data = new FormData(editor);
@@ -138,6 +140,7 @@ if (editor) {
       b.disabled = true;
     });
     status.textContent = draft ? gettext("正在保存…") : gettext("正在提交…");
+    let unconfirmed = !draft && requestKey !== null;
     try {
       const response = await fetch(
         draft ? editor.dataset.draftUrl : editor.action,
@@ -150,16 +153,22 @@ if (editor) {
       );
       const isJson = response.headers.get("content-type")?.includes("application/json");
       const body = isJson ? await response.json().catch(() => null) : null;
-      if (!draft && response.status === 503 && notice) {
-        const reason = typeof body?.error === "string" && body.error;
-        showReadiness(reason || gettext("评测暂不可用。"), false, !reason);
+      if (response.redirected || response.status === 401 || response.status === 403) {
+        unconfirmed = false;
+        throw new Error(gettext("登录可能已过期。请先保留代码，再刷新并登录。"));
+      }
+      if (!body || (!draft && response.ok && !body.url)) {
+        throw new Error(gettext("操作失败，请稍后重试。"));
+      }
+      if (response.status < 500 || (response.status === 503 && body.error)) unconfirmed = false;
+      if (!draft && response.status === 503 && notice && typeof body.error === "string") {
+        showReadiness(body.error, false, false);
         status.textContent = dirty ? gettext("尚未保存") : "";
         return;
       }
-      if (response.redirected || response.status === 401 || response.status === 403) {
-        throw new Error(gettext("登录可能已过期。请先保留代码，再刷新并登录。"));
+      if (!draft && requestKey && response.status === 409 && body.next_submission_key) {
+        requestKey.value = body.next_submission_key;
       }
-      if (!body) throw new Error(gettext("操作失败，请稍后重试。"));
       if (response.status === 409 && body.draft_conflict && conflict) {
         dirty = true;
         status.textContent = "";
@@ -179,18 +188,29 @@ if (editor) {
         editor.elements.replace_draft.value = "";
       }
       dirty = source.value !== sentSource;
-      if (draft)
+      if (draft) {
         status.textContent = dirty
           ? gettext("上一份草稿已保存；当前还有修改。")
           : gettext("草稿已私密保存");
-      else {
-        if (dirty) {
-          status.textContent =
-            gettext("已提交所选代码；编辑区的新修改尚未保存。请到我的学习查看结果。");
-        } else window.location.assign(body.url);
+      } else if (dirty) {
+        if (requestKey && body.next_submission_key) requestKey.value = body.next_submission_key;
+        status.textContent = gettext("上次代码已提交。刚才的修改尚未保存。");
+        if (lastSubmission) {
+          lastSubmission.href = body.url;
+          lastSubmission.hidden = false;
+        }
+        const budget = editor.querySelector(".editor-budget");
+        if (budget && body.editor_budget) {
+          budget.querySelector("summary").textContent = body.editor_budget.summary;
+          budget.querySelector("[data-budget-details]").textContent = body.editor_budget.details;
+        }
+      } else {
+        window.location.assign(body.url);
       }
     } catch (error) {
-      status.textContent = error.message || gettext("连接中断，请稍后重试。");
+      status.textContent = unconfirmed
+        ? gettext("还没收到确认。请保留原代码，再点同一按钮重试，不会重复扣额度。")
+        : error.message || gettext("连接中断，请稍后重试。");
     } finally {
       buttons.forEach((b, i) => {
         b.disabled = previous[i];

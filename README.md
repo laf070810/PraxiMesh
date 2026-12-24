@@ -62,6 +62,8 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 你也可以[用自己的编辑器和命令行提交](docs/local-practice.md)，从成绩页打开当时的代码。网页和命令行都接受最多 20,000 个 Unicode 码点的源码，CUDA 运行和提交还限 20,000 个 UTF-8 字节。
 
+使用源码版时，如果点击运行或提交后网络中断，可以[在原页面用相同代码重试](docs/editor.md#submission-retry)。如果服务器已经收到请求，重试会打开原来的成绩。
+
 用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
 
 草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。用源码版或推荐的 CPU 版[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
