@@ -2,7 +2,7 @@
 
 基线执行于 2026-11-02，本页更新于 2026-12-24。对应 PRD R-09、AC-07。
 
-12 月 24 日复核，推荐 CPU 包的启动器 `a9e58e0` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49311212044)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49311211951)。两条工作流的提交号均与该版本一致。
+12 月 24 日复核，上一版 CPU 包的启动器 `a9e58e0` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/49311212044)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/49311211951)。两条工作流的提交号均与该版本一致。
 
 维护者授权后，`main` 的 111 个本地提交于 2026-11-02 推送到 `origin/main`。以下基线验收绑定提交 `2f2c9b0f95ead9f0c02646217c6af53d813a1f9c`。两项工作流均由该次 push 触发，并在首次运行中成功结束。后续结果在本页按各自提交分别记录。
 
@@ -166,6 +166,8 @@ PostgreSQL 回归中跳过的 20 项随后在各自所需的环境中通过。18
 12 月 24 日，`c325614` 的 [SQLite](https://github.com/laf070810/PraxiMesh/actions/runs/51584348353/job/159433921043) 和 [PostgreSQL](https://github.com/laf070810/PraxiMesh/actions/runs/51584348353/job/159433921045) 作业均在 `pip-audit` 步骤退出。用相同的锁文件新建开发环境，审计报告了 sqlparse 0.6.0 的 [CVE-2026-112307](https://github.com/andialbrecht/sqlparse/security/advisories/GHSA-xmww-55xg-h3vc)。评测镜像的依赖清单也包含这个版本。公告涉及 PHP 代码生成，在项目源码中未找到该用法。
 
 只更新 sqlparse 到 0.6.1，重新导出 Web 和评测镜像的锁文件。复查覆盖 Web 的 18 个依赖、评测镜像的 19 个依赖、默认开发环境的 50 个包，以及安装评测和浏览器工具后的 54 个包。四组都未报告已知漏洞。CPU 评测策略和 GPU 执行摘要随锁文件变化，发布时需要重新构建镜像并在目标环境完成自检。
+
+修复后的 `55c42be` 通过了 [GitHub 应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51588298738)，包括 SQLite 和 PostgreSQL 两组测试与审计、编辑器构建、浏览器和容器检查。[固定发布包的复验](acceptance-compose-postgres.md#editor-package)
 
 12 月 12 日，提交 `7ff6e1e` 的两个数据库作业均在 `pip-audit` 失败。按该提交的 `uv.lock` 重新创建开发环境，发现 Django 5.2.18 的 9 条公告。提交 `40a084b` 把 Django 更新到 5.2.20，同步生产和评测镜像清单。默认开发环境、包含评测和浏览器工具的环境均通过审计。补丁提交的应用工作流共 5 项作业，全部成功。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48974043834) · [修复后的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [发布包验收](acceptance-compose-postgres.md#django-5220-package)
 

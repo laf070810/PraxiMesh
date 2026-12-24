@@ -47,6 +47,8 @@
 
 复验命令为 `python scripts/browser_acceptance.py --interface` 和 `python scripts/browser_acceptance.py --judge`。两次各检查 30 种布局，结果在各自报告目录的 `editor/workspace.json` 中。后一项需要[配置 WASI](deployment/wasi.md#numpy)。[如何调宽和还原](editor.md#workspace)
 
+在[两套新装的 `55c42be` CPU 站点](acceptance-compose-postgres.md#editor-package)上登录复测，30 种布局的宽高、可见行数和操作栏位置都与启用评测的源码版相同。
+
 <a id="workspace"></a>
 
 ## 读题和写代码可以各占多少空间

@@ -6,16 +6,47 @@
 
 ## 当前推荐的四个发布包
 
-新建 CPU 站点使用 `d47db04`，包含[笔记本编辑布局](acceptance-editor.md#laptop)、[导航焦点修复](acceptance-editor.md#navigation-resize)和[公开样例的错解提示](acceptance-editor.md#answer-feedback)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)，该版有分栏编辑器，尚未包含上述三项改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
+新建 CPU 站点使用 `55c42be`，包含[加宽的编辑器](acceptance-editor.md#visible-code)、[公开样例的错解提示](acceptance-editor.md#answer-feedback)和 [WASI 空闲复查](#idle-recheck)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)。该版有分栏编辑器，尚未包含上述改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
-| 经典 | CPU | `2026-12-14-navigation-d47db04-cpu` | `6fecabdc2b0a672caa7aa6a5067f2d435115c694c5b68f05718046d5851a4804` |
+| 经典 | CPU | `2026-12-24-editor-55c42be-cpu` | `5e4b71826226ef27b67efa2b1505f7db4a7a2f046ab425006e16d3c57556750d` |
 | 经典 | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image` | `9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45` |
-| containerd | CPU | `2026-12-14-navigation-d47db04-cpu-oci` | `580ff7960eb7c5076d48edef0c0d2204482a1c2a34aca93beef334fa5c438c4c` |
+| containerd | CPU | `2026-12-24-editor-55c42be-cpu-oci` | `d0bf8685aec18cc71dc0ba863ee8a5c59e68a5bcaa91a88f262c5f5edc33aaa9` |
 | containerd | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image-oci` | `4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e` |
 
-启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#navigation-package) · [已有安装再次启动](#default-cpu-start)
+启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#editor-package) · [已有安装再次启动](#default-cpu-start)
+
+<a id="editor-package"></a>
+
+## 加宽编辑区的 `55c42be`
+
+2026 年 12 月 24 日，用同一份源码生成四个发布包，共 1,246 个文件。在同一种镜像存储上，CPU 包和四镜像包的 Web 与 CPU 评测镜像 ID 分别相同。下面两个四镜像包供升级演练使用，真实 CUDA 评测仍需独占显卡。
+
+| 镜像存储 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2026-12-24-editor-55c42be-four-image` | `fd9795289562341f17bad2e42b364159a6f8103bee100e584e0c24c0dc54a0f8` |
+| containerd | `2026-12-24-editor-55c42be-four-image-oci` | `7e50a78c2c6677baa9e3e2fa464acbef65f1b8fdcd3986523ede4fcb325807ff` |
+
+核对每个归档中的两份锁文件，`55c42be` 的四个包都含有 [sqlparse 0.6.1](acceptance-hosted-ci.md#sqlparse-audit)。已完成单卡实测的 `d91d88e` 和常驻站点的 `b79ca6c` 仍使用 0.6.0。此前的 `c325614` 通过了两个独立 CPU 站点的浏览器与评测检查，但依赖审计未通过，未列为推荐版本。
+
+### 从空卷一键启动 CPU 站点
+
+分别在经典存储和 containerd 上运行[一键启动命令](deployment/compose-postgres.md#full-site)。只指定新安装目录、测试引擎和回环地址，由宿主分配两个端口。两次都自动选中了上表对应的 CPU 包，启动时各通过 140 项 WASI 检查。再次执行同一命令，返回的站点地址和发布摘要不变。四个容器 ID、两个端口和数据库卷都保持不变，Web、PostgreSQL 和评测进程也没有重启。
+
+两站分别用新账号保存草稿、运行公开样例、提交错解、核对中英文提示，再改正代码并正式通过。每站测量 30 种[编辑布局](acceptance-editor.md#visible-code)，结果逐项相同。两站都使用 CPU 评测，未启用本地辅导。
+
+### 四镜像包能验证到哪一步
+
+新包的 CPU 评测策略摘要为 `5d5137b55119`，GPU 执行摘要为 `4ae1647bece3`。在经典存储的四镜像包上，以游客身份输入同一份 Python 代码。中英文各检查 1366、1024、390、320 像素四种宽度。1366 × 768 的窗口可以完整显示 88 列，各种宽度都能同时看到输入区和操作栏。[不同窗口的测量方法](acceptance-editor.md#visible-code)
+
+经典存储和 containerd 上的四镜像包各通过了 10 项[无设备检查](deployment/releases.md#gpu-release)，包括最小数据库权限、默认关闭和错误配置拒绝。两次都没有查询、映射或使用 GPU。随后在各自的独立 PostgreSQL 上验证 Web 和 CPU 评测，均通过 140 项 WASI 启动检查、11 组专项浏览器流程、暂停接单和队列排空与恢复。另用不匹配的运行库摘要启动，评测进程按预期退出。
+
+### 在两种存储上试升级同一份备份
+
+解密常驻站点 `b79ca6c` 的 12 月 24 日备份，核对辅导服务凭据和数据库副本，再用两套独立引擎分别[试升级](deployment/compose-postgres.md#portable-recovery)到上表的四镜像包。经典存储直接使用原发布包。更换为 containerd 时，除原包外还要提供同一版本的 OCI 包，供旧版应用读取升级前的数据库。只提供经典包时，检查会停在导入之前。
+
+两次演练都核对了数据库权限、36 条迁移记录和应用数据。逐表数据与序列的摘要在升级前后及两个副本之间一致。再用升级后的两份物理备份分别启动独立 PostgreSQL，集群标识和各表行数均与原记录相符。演练结束后清除了临时副本，常驻站点沿用原版本。
 
 <a id="logs-package"></a>
 
@@ -98,11 +129,13 @@
 
 ## 窗口缩小时保留菜单焦点的 `d47db04`
 
-2026 年 12 月 14 日，两个[推荐的 CPU 包](#current-package)和下面两个四镜像包都由同一份源码构建，共 1,243 个文件。[编辑器回归测试](acceptance-editor.md#navigation-resize)覆盖了窗口刚变矮时展开「更多」、按 Tab 进入菜单和恢复完整导航。
+2026 年 12 月 14 日，以下四个包都由同一份源码构建，共 1,243 个文件。[编辑器回归测试](acceptance-editor.md#navigation-resize)覆盖了窗口刚变矮时展开「更多」、按 Tab 进入菜单和恢复完整导航。
 
 | 镜像存储 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
 | --- | --- | --- |
+| 经典 | `2026-12-14-navigation-d47db04-cpu` | `6fecabdc2b0a672caa7aa6a5067f2d435115c694c5b68f05718046d5851a4804` |
 | 经典 | `2026-12-14-navigation-d47db04-four-image` | `691ea5105a6bcff2f4e49f3355923d3fbf41d16b4d23a955ba6badf24a140540` |
+| containerd | `2026-12-14-navigation-d47db04-cpu-oci` | `580ff7960eb7c5076d48edef0c0d2204482a1c2a34aca93beef334fa5c438c4c` |
 | containerd | `2026-12-14-navigation-d47db04-four-image-oci` | `9eb1fb1bdd04bd31e4c067960b5663271b165e812b64b810e1e07264268c011e` |
 
 四个包各通过 140 项 WASI 启动检查、公开运行、错解与正确提交、11 组浏览器流程以及队列排空与恢复。两个四镜像包还分别通过 10 项无设备检查。新包的真实 CUDA 评测仍需独占显卡，已验证单卡的版本见[单卡实测](#logs-gpu)。
@@ -719,7 +752,7 @@ containerd 站点第一次启动时，显卡在第 23 项检查后被其他进�
 
 2026 年 12 月 24 日，在独立测试库启动新版 `wasi_service`，使用含 NumPy 的 WASI 运行包。启动的 140 项检查全部通过，随后在同一进程中逐项复查。第一项结束后提交一次「只累加正数」，整轮 140 项复查通过后再提交一次。两次都取得了有效的正式通过记录，各自消耗对应额度。进程退出后，健康记录随即停止接单。
 
-测试只在本进程内把复查起点提前到启动后，使用实际时钟、原始自检记录和完整的隔离检查。正常配置要等 23 小时，常驻站点仍在运行旧版。对照 `d47db04` 的归档，CPU 策略摘要从 `d0259e960239` 变为 `92ec5ac45107`，GPU 执行摘要仍为 `4b36f546054f`。
+测试只在本进程内把复查起点提前到启动后，使用实际时钟、原始自检记录和完整的隔离检查。正常配置要等 23 小时，常驻站点仍在运行旧版。对照 `d47db04` 的归档，首次引入复查时 CPU 策略摘要从 `d0259e960239` 变为 `92ec5ac45107`，GPU 执行摘要仍为 `4b36f546054f`。更新依赖后，在 [`55c42be` 对应的新环境](#editor-package)重新执行了全部启动检查、空闲复查和两次正式提交，结果一致。
 
 重放时先按 [WASI 指南](deployment/wasi.md#numpy)配置运行包并执行 `sandbox_check`，再运行 `RUN_SANDBOX_TESTS=1 python -m pytest -q -m sandbox tests/test_wasi_recheck.py`。同一文件里还用可控时钟检查队列满载、记录过期、写入失败和时钟回拨。[运行日志](deployment/operations.md#cpu-recheck) · [复查规则](adr/141-wasi-idle-recheck.md)
 

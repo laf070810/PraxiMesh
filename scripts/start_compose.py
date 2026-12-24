@@ -29,12 +29,12 @@ from scripts.release_oci import uses_containerd  # noqa: E402
 # CPU and CUDA releases may finish acceptance at different times.
 PACKAGES = {
     "cpu": (
-        "2026-12-14-navigation-d47db04-cpu",
-        "6fecabdc2b0a672caa7aa6a5067f2d435115c694c5b68f05718046d5851a4804",
+        "2026-12-24-editor-55c42be-cpu",
+        "5e4b71826226ef27b67efa2b1505f7db4a7a2f046ab425006e16d3c57556750d",
     ),
     "cpu-oci": (
-        "2026-12-14-navigation-d47db04-cpu-oci",
-        "580ff7960eb7c5076d48edef0c0d2204482a1c2a34aca93beef334fa5c438c4c",
+        "2026-12-24-editor-55c42be-cpu-oci",
+        "d0bf8685aec18cc71dc0ba863ee8a5c59e68a5bcaa91a88f262c5f5edc33aaa9",
     ),
     "four-image": (
         "2026-12-14-logs-d91d88e-four-image",
