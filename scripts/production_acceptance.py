@@ -370,6 +370,33 @@ def transport_checks(base, http_port, backend_port, context):
         assert response.status == 301
         response.read()
     tls_port = urllib.parse.urlsplit(base).port
+    # A second POST on an upstream socket expiring in Gunicorn can get a 502.
+    # Check the two connections independently, without retrying writes.
+    with closing(http.client.HTTPConnection("127.0.0.1", backend_port, timeout=5)) as upstream:
+        upstream.request(
+            "GET",
+            "/health/",
+            headers={
+                "Host": urllib.parse.urlsplit(base).netloc,
+                "X-Forwarded-Proto": "https",
+                "Connection": "keep-alive",
+            },
+        )
+        response = upstream.getresponse()
+        assert response.status == 200 and response.will_close
+        assert response.getheader("Connection", "").lower() == "close"
+        response.read()
+    with closing(
+        http.client.HTTPSConnection("127.0.0.1", tls_port, timeout=5, context=context)
+    ) as downstream:
+        downstream.connect()
+        channel = downstream.sock
+        for path in ("/health/", "/practice/"):
+            downstream.request("GET", path)
+            response = downstream.getresponse()
+            assert response.status == 200
+            response.read()
+            assert downstream.sock is channel and channel is not None
     with socket.create_connection(("127.0.0.1", tls_port), timeout=5) as connection:
         with context.wrap_socket(connection, server_hostname="localhost") as secure:
             protocol = secure.version()
@@ -407,6 +434,8 @@ def transport_checks(base, http_port, backend_port, context):
         "negative_tls_errors": rejections,
         "invalid_tls_rejected": True,
         "http_redirect": True,
+        "upstream_connection_closed": True,
+        "client_tls_connection_reused": True,
         "forwarded_headers": True,
         "request_body_limit": True,
         "production_404": True,

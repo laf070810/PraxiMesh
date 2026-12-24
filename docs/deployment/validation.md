@@ -31,6 +31,7 @@ uv sync --frozen --group judge --group browser
 - `PRAXIMESH_MODE=production`、真实 `check --deploy --fail-level WARNING`、关闭 DEBUG。独立临时静态目录。
 - 临时私有 CA 签名的 HTTPS：Python 客户端验证证书链和主机名，拒绝错误 CA/主机名。HTTP 重定向、HSTS、CSP、请求体上限、404 页面和 Host 检查。
 - 实际代理覆盖伪造的协议/IP 头。来自非信任连接地址的 HTTPS 头不能绕过后端重定向。Gunicorn 不从其他代理头独立推断 HTTPS。
+- 检查两段连接。直连临时 Gunicorn 并请求保持连接时，它仍在响应后关闭连接。再通过同一条 TLS 连接连续访问 Caddy 的健康检查和题库，两次都要成功。报告中的 `tls.upstream_connection_closed` 和 `tls.client_tls_connection_reused` 应同时为真。
 - 评测进程先完成当前运行库的 WASI 自检。随后用浏览器经 HTTPS 注册、保存私有草稿、运行公开样例、提交错解和正确解，再核对学习路径、逐题记录、手机布局和账号删除。会话和 CSRF cookie 均须设置 Secure。
 - 8 个并发客户端在空闲时和评测期间各发出 160 次请求，访问首页、题库、学习路径和工程项目筛选结果。另用 6 个账号同时提交正确函数，分别统计排队、执行和总等待时间。
 - 6 个账号各自登录后，用中文和英文打开学习统计、编程领域和函数知识点的记录，共 36 次请求。检查结果链接是否指向本人的提交、页面中是否混入其他账号的提交编号、响应是否禁止缓存。各页耗时见报告的 `judge_burst.practice_records`。

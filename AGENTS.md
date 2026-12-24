@@ -102,6 +102,7 @@
 
 ### 协调器、Web 进程和证书
 
+- 通过 TLS 代理部署时，`gunicorn.conf.py` 只在 `TRUST_TLS_PROXY=1` 关闭后端连接复用。不要为此更改可信代理范围或重试 POST。用 `tests/test_gunicorn.py` 核对直接访问与代理配置，再按[HTTPS 验收](docs/deployment/validation.md#capacity)检查真实的前后端连接和同时提交。[连接决策](docs/adr/144-proxy-upstream-connections.md)
 - 协调器恢复时的无状态 Web 重建在 `scripts/deploy_web.py`。保留实际维护路由、原数据库及严格运行契约。先保存原 ID/配置摘要与意图，移除只用已核对的完整 ID，新容器保存 ID 后才启动。不能按同名认领替代，也不能将此流程套用于 worker。
   按[集中恢复检查](docs/deployment/production.md#web-recovery-check)验证真实端口和中断，再重放完整 CPU 发布矩阵。固定 HTTP 专项可使用已有自有 Compose Web 的不可变镜像 ID，仅从镜像派生测试命令。不改动运行中的容器，清理保留基镜像，结果不替代冻结发布包的完整应用验收。
 - 外部证书重载持原部署锁，先核对运行与重启路由、站点信任链及私钥，再重载同一路由。成功须由原监听端口的新 TLS 握手确认。变更后用完整 CPU 发布演练核对维护页、活动站点、错配私钥及持久状态。[证书续期与验收](docs/deployment/production.md#external-tls-renewal)

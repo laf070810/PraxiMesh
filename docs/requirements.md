@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-07 与 R-09 的本机 HTTPS 复验覆盖了[提交时偶发 502 的修复](acceptance-hosted-ci.md#proxy-keepalive)。新配置下，16 个客户端浏览期间的网页 p95 为 564 毫秒。12 人同时提交同一道 Python 题，48.802 秒后查到了最后一份通过结果。两组共 18 个[个人成绩页](acceptance-editor.md#submission-timing)的排队与处理时间均已逐份核对。此次使用源码版，现有固定镜像仍沿用各自的连接设置和结果页。
+
 R-09 与 AC-07 的[常驻站点浏览检查](acceptance-compose-postgres.md#gpu-offline-browsing)覆盖了显卡被占用的连续 15 分钟。中英文各 450 次页面读取全部成功，31 次健康检查均显示 CPU 评测可以接单。
 
 R-07 与 AC-03 的[笔记本编辑布局](acceptance-editor.md#laptop)已在启用和关闭评测时分别验证。`d47db04` 修复了[窗口缩小时的导航焦点](acceptance-editor.md#navigation-resize)，[四个发布包](acceptance-compose-postgres.md#navigation-package)都通过了 CPU 评测。两个四镜像包用常驻站点的同一份加密备份完成了试升级，尚待独占显卡复验。

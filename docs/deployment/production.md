@@ -194,6 +194,7 @@ GPU worker 就绪与题库发布是两件事。新版本的初始目录包含经
 - `DEBUG` 关闭、HTTPS 重定向、HSTS、Secure/HttpOnly 会话和 CSRF cookie。静态资源从容器内读取。
 - 手工配置 TLS 代理时，使用 `deploy/Caddyfile.example` 与其导入的 `deploy/proxy.caddy`，将两者放在同一目录。协调器生成并管理专用 Caddy 配置。只有代理可达后端。代理覆盖 X-Forwarded-Proto 后才能设 `TRUST_TLS_PROXY=1`，并将实际连接后端的代理 IP 加入 `TRUSTED_PROXY_IPS`。缺少可信地址时应用拒绝启动。协议值必须恰为 `http` 或 `https`，逗号列表不能授权 HTTPS。Gunicorn 的 `forwarded_allow_ips` 保持空，由应用执行这项校验。
 - 代理无条件重写 X-Real-IP，避免伪造或所有用户共享代理 IP 的额度。不受信来源的转发头始终忽略，额外的 CDN/多级代理需单独设计并验证信任链。IP 白名单不能替代后端网络访问控制。
+- 使用新版 `gunicorn.conf.py` 且 `TRUST_TLS_PROXY=1` 时，每次响应结束后 Gunicorn 关闭与代理的 HTTP 连接。浏览器和 Caddy 之间仍可复用 TLS 连接。若网站平时能打开，提交时偶发 502，参阅[排查步骤](operations.md#post-reset)。
 - 公共注册默认关。维护者确认运营策略和额度后才设 `REGISTRATION_OPEN=1`。
 - `JUDGE_ENABLED=0` 时关闭执行但继续提供内容、账号、草稿。
 - Web 镜像不安装 Docker 客户端，不挂载 Docker socket，不需要云基础设施凭证。
