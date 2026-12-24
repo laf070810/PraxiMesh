@@ -154,6 +154,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-008 维护窗口发布与保留数据的恢复](adr/008-deployment-generations.md)
 - [ADR-016 部署 runner 的状态入口与权限边界](adr/016-deployment-runner.md)
 - [ADR-139 只有读到部署记录才报告初始化成功](adr/139-deployment-status-journal.md)
+- [ADR-144 在 TLS 代理后逐次建立应用连接](adr/144-proxy-upstream-connections.md)
 - [ADR-060 在原数据库恢复中重建无状态 Web](adr/060-web-container-recovery.md)
 - [ADR-107 为 Docker containerd 存储生成按角色寻址的发布包](adr/107-containerd-release-identities.md)
 - [ADR-109 从 containerd 构建结果生成固定发布包](adr/109-native-containerd-release-build.md)
