@@ -24,6 +24,10 @@ class LeaseLost(Exception):
 class Command(BaseCommand):
     help = "Run the explicitly configured isolated backend with pinned artifacts and a fresh sandbox_check receipt."
 
+    def idle_recheck(self, sandbox, environment, receipt):
+        # Only a service that ran its own startup suite can renew that receipt.
+        return None
+
     def add_arguments(self, parser):
         parser.add_argument("--once", action="store_true")
         parser.add_argument("--worker-id", default=socket.gethostname())
@@ -53,15 +57,18 @@ class Command(BaseCommand):
         try:
             sandbox = configured_sandbox()
             environment = sandbox.preflight()
-            check_receipt(environment)
+            receipt = check_receipt(environment)
+            recheck = None if options["once"] else self.idle_recheck(sandbox, environment, receipt)
             from judge.numpy_wasi import EVALUATOR, PROFILE
 
             numpy_ready = environment.get("numpy") == PROFILE and EVALUATOR in environment.get(
                 "evaluators", []
             )
             while True:
-                # Receipts expire even during long-lived workers; admission then stops.
-                check_receipt(environment)
+                if recheck is None:
+                    check_receipt(environment)
+                else:
+                    recheck.check()
                 health(True)
                 job = claim(startup_fingerprint, numpy_ready=numpy_ready)
                 if job:
@@ -93,6 +100,8 @@ class Command(BaseCommand):
                             )
                         else:
                             logger.info("judge_result_discarded job=%s reason=lease_lost", job.id)
+                elif recheck is not None:
+                    recheck.run_if_due()
                 if options["once"]:
                     return
                 time.sleep(1)

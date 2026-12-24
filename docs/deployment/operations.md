@@ -187,9 +187,11 @@ SITE_URL=http://127.0.0.1:8000
 
 <a id="cpu-recheck"></a>
 
-### CPU 评测进程为何在运行一天后重启
+### CPU 评测运行一天后会重启吗
 
-WASI 自检记录从通过时起有效 24 小时。CPU 进程每次取任务前都会核对这份记录。到期后，进程撤下就绪状态并退出。默认的 SQLite 和 PostgreSQL Compose 都会重新启动这个容器。只有一个 CPU 进程时，重新自检期间无法运行或提交 CPU 题，仍可以读题、编辑和保存草稿。
+WASI 自检记录有效期为 24 小时。当前源码中的 `wasi_service` 运行满 23 小时后，会在队列空闲时逐项复查。日志里的 `wasi_recheck_started` 表示复查开始。每检查完一项，进程都会先看看有没有新提交。看到 `wasi_recheck_passed` 就说明这一轮已经通过，进程可以继续接单。新记录从第一项复查开始计时。
+
+已有固定版本如 `b79ca6c` 和 `d47db04` 会在记录到期后退出。新版如果一直有任务、来不及完成复查，或复查失败，也会停止接单。默认的 SQLite 和 PostgreSQL Compose 都会重新启动这个容器。只有一个 CPU 进程时，重新自检期间仍可读题、编辑和保存草稿。
 
 1. 查看 `worker` 的启动时间和日志。默认站点用 `docker compose logs --since 25h worker`，固定版 PostgreSQL 站点用 `sh "$SITE/compose.sh" logs --since 25h worker`。启用 AI 的默认站点要带上启动时的两个 `-f` 参数。
 2. 如果上一次通过后约 24 小时出现 `Sandbox receipt expired or does not match current runtime/policy`，随后又开始逐项输出 `PASS`，先等本轮检查结束。看到 `Real isolation probes passed` 后，再核对 `/health/` 的 `evaluation` 和[具体题目的状态](#problem-readiness)。

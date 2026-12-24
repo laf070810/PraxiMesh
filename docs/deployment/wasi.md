@@ -55,6 +55,8 @@ RUN_SANDBOX_TESTS=1 .venv/bin/pytest -m sandbox -q
 
 `sandbox_check` 必须真实通过，禁止生成假 receipt。记录有效期 24 小时，绑定主机、内核、运行时、制品与完整判题策略。依赖、引擎配置或制品更新后重新构建/测试，启动新的 worker。不要在运行中的 worker 所用虚拟环境里执行会增删依赖的 `uv sync`/`uv run`。使用固定 `.venv/bin/python`，或每次部署创建新环境。
 
+长期运行的 Compose 服务使用 `wasi_service`。它在启动时运行全部检查，此后利用空闲时间按原顺序复查。单独启动的 `judge_worker` 和 `--once` 不会更新记录。查看[复查日志与重启排查](operations.md#cpu-recheck)。
+
 ## 重放产品闭环
 
 ```sh

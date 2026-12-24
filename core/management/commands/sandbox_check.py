@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import tempfile
 import time
 from pathlib import Path
 
@@ -139,6 +140,9 @@ def suite_digest(identity):
     return hashlib.sha256(json.dumps(probes_for(identity)).encode()).hexdigest()
 
 
+RECEIPT_SECONDS = 24 * 60 * 60
+
+
 def check_receipt(identity):
     try:
         receipt = json.loads(Path(settings.JUDGE_RECEIPT).read_text())
@@ -147,14 +151,66 @@ def check_receipt(identity):
             "Run sandbox_check on this judge host before starting the worker."
         ) from exc
     if (
-        receipt.get("identity") != identity
+        not isinstance(receipt, dict)
+        or type(receipt.get("created")) not in (float, int)
+        or receipt.get("identity") != identity
         or receipt.get("suite") != suite_digest(identity)
-        or not 0 <= time.time() - receipt.get("created", 0) < 86400
+        or not 0 <= time.time() - receipt["created"] < RECEIPT_SECONDS
         or receipt.get("passed") != [p[0] for p in probes_for(identity)]
     ):
         raise SandboxUnavailable(
             "Sandbox receipt expired or does not match current runtime/policy."
         )
+    return receipt
+
+
+def run_probe(sandbox, probe):
+    name, source, verdict, expected, language = probe
+    if language == "specialist":
+        from judge.evaluator import evaluate
+        from judge.sandbox import Execution
+
+        graded = evaluate(source["problem"], source["source"], "submit", sandbox)
+        result = Execution(graded["verdict"])
+        if graded["verdict"] == "accepted" and graded.get("passed") != len(
+            source["problem"]["tests"]
+        ):
+            raise SandboxUnavailable(f"Probe failed: {name}; incomplete host grading")
+    elif language == "python-numpy":
+        result = sandbox.execute_numpy(source, "solve", [])
+    elif language == "python-stdio":
+        result = sandbox.execute_program(source["source"], source["stdin"])
+    else:
+        execute = sandbox.execute if language == "python" else sandbox.execute_javascript
+        result = execute(source, "solve", [])
+    if result.verdict != verdict or (
+        verdict == "ok" and (type(result.value) is not type(expected) or result.value != expected)
+    ):
+        raise SandboxUnavailable(f"Probe failed: {name}; result={result.verdict}")
+    return name
+
+
+def publish_receipt(identity, passed, created, *, before_replace=None):
+    if passed != [probe[0] for probe in probes_for(identity)]:
+        raise SandboxUnavailable("The isolation checks are incomplete.")
+    receipt = {
+        "created": created,
+        "identity": identity,
+        "suite": suite_digest(identity),
+        "passed": passed,
+    }
+    path = Path(settings.JUDGE_RECEIPT)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".sandbox-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(receipt, stream, indent=2)
+        if before_replace is not None:
+            before_replace()
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return receipt
 
 
 class Command(BaseCommand):
@@ -167,31 +223,8 @@ class Command(BaseCommand):
             sandbox = configured_sandbox()
             identity = sandbox.preflight()
             passed = []
-            for name, source, verdict, expected, language in probes_for(identity):
-                if language == "specialist":
-                    from judge.evaluator import evaluate
-                    from judge.sandbox import Execution
-
-                    graded = evaluate(source["problem"], source["source"], "submit", sandbox)
-                    result = Execution(graded["verdict"])
-                    if graded["verdict"] == "accepted" and graded.get("passed") != len(
-                        source["problem"]["tests"]
-                    ):
-                        raise SandboxUnavailable(f"Probe failed: {name}; incomplete host grading")
-                elif language == "python-numpy":
-                    result = sandbox.execute_numpy(source, "solve", [])
-                elif language == "python-stdio":
-                    result = sandbox.execute_program(source["source"], source["stdin"])
-                else:
-                    execute = (
-                        sandbox.execute if language == "python" else sandbox.execute_javascript
-                    )
-                    result = execute(source, "solve", [])
-                if result.verdict != verdict or (
-                    verdict == "ok"
-                    and (type(result.value) is not type(expected) or result.value != expected)
-                ):
-                    raise SandboxUnavailable(f"Probe failed: {name}; result={result.verdict}")
+            for probe in probes_for(identity):
+                name = run_probe(sandbox, probe)
                 passed.append(name)
                 self.stdout.write(f"PASS {name}")
             # Every probe must clean up its container. Do not remove unrelated containers.
@@ -202,21 +235,7 @@ class Command(BaseCommand):
                 raise SandboxUnavailable(
                     "Judge containers remain; run checks with workers stopped and investigate cleanup."
                 )
-            path.parent.mkdir(parents=True, exist_ok=True)
-            temp = path.with_suffix(".tmp")
-            temp.write_text(
-                json.dumps(
-                    {
-                        "created": time.time(),
-                        "identity": identity,
-                        "suite": suite_digest(identity),
-                        "passed": passed,
-                    },
-                    indent=2,
-                )
-            )
-            os.chmod(temp, 0o600)
-            temp.replace(path)
+            publish_receipt(identity, passed, time.time())
         except (SandboxUnavailable, ValueError, KeyError, OSError) as exc:
             raise CommandError(str(exc)) from exc
         self.stdout.write(

@@ -28,6 +28,7 @@
 
 ### Changed
 
+- 持续运行的 WASI 评测服务会在[空闲时逐项复查](docs/deployment/operations.md#cpu-recheck)。在记录到期前完成全部检查，站点就不用每天为自检暂停 CPU 评测。
 - **部署脚本兼容性变更**。协调器的 [`deploy.py status`](docs/deployment/production.md#deployment-status) 遇到缺失的状态目录、锁或部署记录时返回非零退出码，查询不会创建文件。原先用空目录检查 runner 的脚本，请改为查询已初始化的独立测试站。
 - SQLite Compose 的 Web、CPU 评测和本地辅导，以及使用新版模板初装的 PostgreSQL 与辅导服务，都有明确的[容器日志轮换上限](docs/deployment/operations.md#container-logs)。已有 PostgreSQL 站点升级应用时保留初装配置。
 - 打开 CUDA 矩阵乘法题时，同一个测试用例中相同的行列组合只计算一次。所有预期值仍会逐项核对。
