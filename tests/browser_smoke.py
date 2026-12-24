@@ -448,6 +448,19 @@ def main():
         if os.environ.get("BROWSER_PRACTICE_REVIEW") == "1":
             practice_review(page, base, artifacts, results)
         post_url = learning_and_community(page, base, judge=os.environ.get("BROWSER_JUDGE") == "1")
+        if os.environ.get("BROWSER_DRAFT_CONFLICTS") == "1":
+            from browser_drafts import check_conflicts
+
+            with browser.new_context(
+                storage_state=page.context.storage_state(), locale="zh-CN"
+            ) as signed_in:
+                check_conflicts(
+                    signed_in,
+                    base,
+                    artifacts,
+                    editor,
+                    judging=os.environ.get("BROWSER_JUDGE") == "1",
+                )
         page.goto(base + "/practice/")
         page.get_by_role("searchbox").fill("Softmax")
         page.get_by_role("button", name="筛选", exact=True).click()

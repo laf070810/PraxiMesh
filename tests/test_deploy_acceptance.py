@@ -34,45 +34,33 @@ def upgrade_arguments(*extra):
     )
 
 
-@pytest.mark.parametrize(
-    "enhanced,progress,subjects,review,feedback",
-    [
-        (False, False, False, False, False),
-        (True, False, False, False, False),
-        (True, True, False, False, False),
-        (True, True, True, False, False),
-        (True, True, True, True, False),
-        (True, True, True, True, True),
-    ],
-)
+@pytest.mark.parametrize("feature_count", range(9))
 def test_browser_contract_follows_verified_current_generation_not_inherited_override(
-    tmp_path,
-    monkeypatch,
-    enhanced,
-    progress,
-    subjects,
-    review,
-    feedback,
+    tmp_path, monkeypatch, feature_count
 ):
     options = parse_options(arguments("--artifacts", str(tmp_path / "artifacts")))
     options.artifacts.mkdir()
     rehearsal = Rehearsal(options, tmp_path)
     rehearsal.base, rehearsal.pin = "https://127.0.0.1:8443", "unused-test-pin"
-    files = {"static/editor/manifest.json": "a" * 64} if enhanced else {}
-    if progress:
-        files["templates/path_summary.html"] = "b" * 64
-    if subjects:
-        files["templates/learning/progress.html"] = "c" * 64
-    if review:
-        files["templates/coaching/subject_option.html"] = "d" * 64
-    if feedback:
-        files["templates/answer_feedback.html"] = "e" * 64
-    monkeypatch.setenv("BROWSER_ANSWER_FEEDBACK", "0" if feedback else "1")
-    monkeypatch.setenv("BROWSER_PRACTICE_REVIEW", "0" if review else "1")
-    monkeypatch.setenv("BROWSER_SUBJECT_PROGRESS", "0" if subjects else "1")
+    # Add one feature at a time. An older package can have sample feedback
+    # without draft checks, or draft checks without the newer timing display.
+    features = [
+        ("BROWSER_EDITOR", "static/editor/manifest.json"),
+        ("BROWSER_PINNED_STATEMENT", "templates/pinned_problem_statement.html"),
+        ("BROWSER_PATH_PROGRESS", "templates/path_summary.html"),
+        ("BROWSER_SUBJECT_PROGRESS", "templates/learning/progress.html"),
+        ("BROWSER_PRACTICE_REVIEW", "templates/coaching/subject_option.html"),
+        ("BROWSER_ANSWER_FEEDBACK", "templates/answer_feedback.html"),
+        ("BROWSER_DRAFT_CONFLICTS", "core/drafts.py"),
+        ("BROWSER_SUBMISSION_TIMING", "tests/test_submission_timing.py"),
+    ]
+    files = {path: "a" * 64 for _, path in features[:feature_count]}
+    expected = {}
+    for flag, path in features:
+        enabled, disabled = ("codemirror", "textarea") if flag == "BROWSER_EDITOR" else ("1", "0")
+        expected[flag] = enabled if path in files else disabled
+        monkeypatch.setenv(flag, disabled if path in files else enabled)
     rehearsal.journal = lambda: {"current": {"manifest": {"source_files": files}}}
-    monkeypatch.setenv("BROWSER_EDITOR", "textarea" if enhanced else "codemirror")
-    monkeypatch.setenv("BROWSER_PATH_PROGRESS", "0" if progress else "1")
     captured = {}
 
     def capture(*args, **kwargs):
@@ -82,11 +70,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
     monkeypatch.setattr(deploy_acceptance.subprocess, "run", capture)
     with pytest.raises(InterruptedError):
         rehearsal.browser()
-    assert captured["BROWSER_EDITOR"] == ("codemirror" if enhanced else "textarea")
-    assert captured["BROWSER_PATH_PROGRESS"] == ("1" if progress else "0")
-    assert captured["BROWSER_SUBJECT_PROGRESS"] == ("1" if subjects else "0")
-    assert captured["BROWSER_PRACTICE_REVIEW"] == ("1" if review else "0")
-    assert captured["BROWSER_ANSWER_FEEDBACK"] == ("1" if feedback else "0")
+    assert {key: captured[key] for key in expected} == expected
     assert captured["BROWSER_ARTIFACTS"] == str(options.artifacts / "browser")
 
 

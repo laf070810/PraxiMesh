@@ -33,6 +33,7 @@ from psycopg import sql
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from scripts.browser_acceptance import frozen_browser_features  # noqa: E402
 from scripts.deploy import CONTROL_DIAGNOSTIC_MAX_BYTES, Deployment  # noqa: E402
 from scripts.deploy_proxy import DeploymentProxy  # noqa: E402
 from scripts.production_acceptance import POSTGRES, Client, issue_test_certificate, pki, port  # noqa: E402
@@ -703,14 +704,8 @@ class Rehearsal:
             BROWSER_URL=self.base,
             BROWSER_TEST_SPKI=self.pin,
             BROWSER_JUDGE="1",
-            BROWSER_EDITOR="codemirror" if "static/editor/manifest.json" in files else "textarea",
-            BROWSER_PATH_PROGRESS="1" if "templates/path_summary.html" in files else "0",
-            BROWSER_SUBJECT_PROGRESS="1" if "templates/learning/progress.html" in files else "0",
-            BROWSER_ANSWER_FEEDBACK="1" if "templates/answer_feedback.html" in files else "0",
-            BROWSER_PRACTICE_REVIEW="1"
-            if "templates/coaching/subject_option.html" in files
-            else "0",
             BROWSER_ARTIFACTS=str(self.options.artifacts / "browser"),
+            **frozen_browser_features(files),
         )
         with (self.options.artifacts / "browser.log").open("wb") as stream:
             subprocess.run(

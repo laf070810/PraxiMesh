@@ -117,6 +117,16 @@ uv sync --frozen --group judge --group browser
 
 多次复验时使用 `--output-directory test-results/本次新目录`，目录必须尚不存在。默认输出目录中的旧成功摘要在预检开始前清除，原诊断日志不据此删除。失败的预检不能留下看似属于本次运行的旧通过记录。
 
+当前验收脚本根据发布清单选择浏览器检查项。核对含有草稿冲突提示和个人计时的版本时，在本轮目录中查看以下文件。
+
+| 文件 | 需要核对的内容 |
+| --- | --- |
+| `release-browser.log` | 从旧页面保存、运行和提交都有冲突提示。确认替换只保存代码。 |
+| `draft-conflict-en-320.png`、`draft-conflict-native-zh.png` | 320 像素宽的英文页面和关闭 JavaScript 的中文页面均能对照已保存的草稿。 |
+| `wait-en-320.png`、`wait-zh-hans-1440.png` | 同一份错解的排队、处理和总用时相符。用例耗时单列。 |
+
+早期版本只检查当时已有的功能。若在同一台机器上轮流检查多个版本，无需手工设置浏览器开关。部署协调器按当前已激活版本的清单选择检查项。
+
 ## 激活与恢复
 
 发布包通过核验后，单机 PostgreSQL Compose 新站使用一键启动入口，已有 Compose 站点在维护窗口切换版本。两种操作都核对相应发布包。[首次启动](compose-postgres.md#full-site) · [在原地址升级与恢复](compose-postgres.md#apply-release)

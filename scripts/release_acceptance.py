@@ -23,6 +23,7 @@ import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from scripts.browser_acceptance import frozen_browser_features  # noqa: E402
 from scripts.production_acceptance import POSTGRES, Client, database_roles, port  # noqa: E402
 from scripts.release import (  # noqa: E402
     cpu_startup_seconds,
@@ -68,8 +69,10 @@ def env_flags(environment):
     return [part for name in environment for part in ["--env", name]]
 
 
-def browser_environment(environment, base):
-    result = dict(environment, BROWSER_URL=base, BROWSER_JUDGE="1")
+def browser_environment(environment, base, files):
+    result = dict(
+        environment, BROWSER_URL=base, BROWSER_JUDGE="1", **frozen_browser_features(files)
+    )
     for key in list(result):
         if key in {"BROWSER_TEST_SPKI", "BROWSER_CA_FILE"} or key.startswith("BROWSER_COACHING"):
             del result[key]
@@ -392,22 +395,7 @@ def main():
                 capture_output=True,
             ).stdout
         )
-        browser_env = browser_environment(os.environ, base)
-        browser_env["BROWSER_PINNED_STATEMENT"] = (
-            "1" if "templates/pinned_problem_statement.html" in manifest["source_files"] else "0"
-        )
-        browser_env["BROWSER_SUBJECT_PROGRESS"] = (
-            "1" if "templates/learning/progress.html" in manifest["source_files"] else "0"
-        )
-        browser_env["BROWSER_PRACTICE_REVIEW"] = (
-            "1" if "templates/coaching/subject_option.html" in manifest["source_files"] else "0"
-        )
-        browser_env["BROWSER_ANSWER_FEEDBACK"] = (
-            "1" if "templates/answer_feedback.html" in manifest["source_files"] else "0"
-        )
-        browser_env["BROWSER_PATH_PROGRESS"] = (
-            "1" if "templates/path_summary.html" in manifest["source_files"] else "0"
-        )
+        browser_env = browser_environment(os.environ, base, manifest["source_files"])
         if options.output_directory is not None:
             browser_env["BROWSER_ARTIFACTS"] = str(artifacts.resolve())
         with (artifacts / "release-browser.log").open("wb") as log:
