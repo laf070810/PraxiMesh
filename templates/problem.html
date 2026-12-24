@@ -99,6 +99,7 @@
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ version_id }}">
       <input type="hidden" name="source_line_endings" value="lf">
+      {% if user.is_authenticated %}<input type="hidden" name="draft_revision" value="{{ draft_revision }}">{% endif %}
       <div id="code-editor" data-language="{{ problem.language }}" data-nonce="{{ request.editor_csp_nonce }}" data-worker="{% static 'editor/worker.js' %}" data-wasm="{% static 'editor/ruff.wasm' %}" data-clang-wasm="{% static 'editor/clang-format.wasm' %}" hidden></div>
       <label class="sr-only" for="source">{% translate "源代码" %}</label>
       <textarea id="source" name="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help">
@@ -157,6 +158,17 @@
           {% endif %}
         </div>
       </div>
+      {% if user.is_authenticated %}
+        <div class="notice warning" id="draft-conflict"{% if not draft_conflict %} hidden{% endif %}>
+          <p role="alert">{% translate "草稿已在别处更新。本页的改动尚未保存，也没有发起评测。" %}</p>
+          <details>
+            <summary{% if draft_conflict %} autofocus{% endif %}>{% translate "对照已保存的草稿" %}</summary>
+            <pre tabindex="0"><code>{{ draft_conflict.source }}</code></pre>
+            <p>{% translate "可以把需要的部分复制到编辑器。点击下方按钮会用编辑器里的代码替换上面这份草稿。" %}</p>
+            <button type="submit" name="replace_draft" value="{{ draft_conflict.revision }}" formaction="{% url 'draft' problem.id %}" class="secondary">{% translate "用本页代码替换已保存的草稿" %}</button>
+          </details>
+        </div>
+      {% endif %}
     </form>
   </section>
 </div>

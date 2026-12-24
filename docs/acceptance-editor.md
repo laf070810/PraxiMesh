@@ -2,6 +2,27 @@
 
 浏览器编辑器最初于 2026-10-31 验收。使用和构建说明见[编辑器指南](editor.md)，设计见 [RFC-020](rfcs/020-browser-editor.md) 与 [ADR-021](adr/021-browser-editor.md)。
 
+<a id="draft-conflicts"></a>
+
+## 两个页面同时编辑一道题
+
+2026 年 12 月 24 日，用同一账号打开两次「只累加正数」。修复前，在新页面保存后，再回到旧页面保存，两次都显示成功。重新打开题目时，只剩旧页面的代码。
+
+在源码版上复测，旧页面会保留当前输入，并让用户[展开查看另一处保存的草稿](editor.md#draft-conflicts)。在 320 像素宽的英文页面里，按 Enter 打开对照，合并后能撤销、重做。如果对照期间中文页面又保存了一次，第一次确认不会覆盖它。关闭 JavaScript 后也能查看两份代码并确认替换。
+
+用 `python scripts/browser_acceptance.py --interface` 复验关闭评测的站点。另在[配好 WASI](deployment/wasi.md#numpy) 后运行 `python scripts/browser_acceptance.py --judge`。140 项启动检查通过后，从旧页面分别保存、运行样例和正式提交，三次都收到了冲突提示。NumPy 评测暂停时，页面先提示服务不可用。恢复后再次保存时仍能看到另一页写入的草稿。确认替换后，运行样例和正式提交都成功了。
+
+在独立的 PostgreSQL 数据库上，让两个页面同时保存不同的代码，分别检查首次保存和已有草稿两种情况。每次只有一个请求成功，另一个收到 HTTP 409。两页同时提交评测，也只留下一个任务和一笔预约。用受限 Web 角色提交 CUDA 题时，遇到冲突后，GPU 预约仍为 0 秒。这些测试用合成的就绪记录检查事务和数据库权限，没有调用显卡。
+
+复验并发写入和权限需要 Docker。运行下面的命令会启动临时 PostgreSQL，结束后清理测试容器和卷。
+
+```sh
+python scripts/postgres_tests.py -q tests/test_draft_conflicts.py \
+  tests/test_gpu_admission_postgres.py::test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants
+```
+
+这项改动需要更新应用并重新打开题目。早期表单没有草稿标记，仍按原方式保存。固定 CPU 包 `55c42be` 和单卡包 `d91d88e` 均不包含这项改动。[冲突处理规则](adr/142-draft-conflicts.md)
+
 <a id="answer-feedback"></a>
 
 ## 公开样例答错后，能看到哪些信息

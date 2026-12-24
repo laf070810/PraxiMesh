@@ -97,7 +97,20 @@ def check_readiness(page, base, path, directory, source):
     expect(page.locator("#judge-message")).to_have_text("评测已就绪。")
     expect(page.locator("#source")).to_have_value(source)
     expect(page.locator("#editor-status")).to_have_text("尚未保存")
-    page.get_by_role("button", name="保存草稿", exact=True).click()
+    save = page.get_by_role("button", name="保存草稿", exact=True)
+    if os.environ.get("BROWSER_DRAFT_CONFLICTS") == "1":
+        # The native page saved while the original tab was waiting for the worker.
+        with page.expect_response(base + path + "draft/") as changed:
+            save.click()
+        assert changed.value.status == 409
+        conflict = page.locator("#draft-conflict")
+        conflict.locator("summary").press("Enter")
+        assert conflict.locator("code").text_content() == native_source
+        expect(page.locator("#source")).to_have_value(source)
+        conflict.locator('[name="replace_draft"]').click()
+        expect(conflict).to_be_hidden()
+    else:
+        save.click()
     expect(page.locator("#editor-status")).to_have_text("草稿已私密保存")
 
 

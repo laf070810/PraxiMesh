@@ -40,7 +40,8 @@ if (editor) {
   let ready = grading.some((button) => !button.disabled);
   let checking = false;
   let sending = false;
-  let dirty = false;
+  const conflict = document.getElementById("draft-conflict");
+  let dirty = Boolean(conflict && !conflict.hidden);
 
   const cudaSize = editor.querySelector("#cuda-source-size");
   if (cudaSize && typeof TextEncoder === "function") {
@@ -123,8 +124,10 @@ if (editor) {
     event.preventDefault();
     const button = event.submitter;
     if (!button) return;
-    const draft = button.dataset.action === "draft";
+    const replacing = button.name === "replace_draft";
+    const draft = button.dataset.action === "draft" || replacing;
     const data = new FormData(editor);
+    if (replacing) data.set(button.name, button.value);
     const sentSource = source.value;
     if (!draft) data.set("mode", button.value);
     const buttons = [...editor.querySelectorAll("button")];
@@ -157,7 +160,24 @@ if (editor) {
         throw new Error(gettext("登录可能已过期。请先保留代码，再刷新并登录。"));
       }
       if (!body) throw new Error(gettext("操作失败，请稍后重试。"));
+      if (response.status === 409 && body.draft_conflict && conflict) {
+        dirty = true;
+        status.textContent = "";
+        conflict.querySelector("code").textContent = body.draft_conflict.source;
+        editor.elements.replace_draft.value = body.draft_conflict.revision;
+        conflict.querySelector("details").open = false;
+        conflict.hidden = false;
+        conflict.querySelector("summary").focus();
+        return;
+      }
       if (!response.ok) throw new Error(body.error || gettext("操作失败，请稍后重试。"));
+      if (body.draft_revision && conflict) {
+        // The response describes the text we sent, including when typing continued.
+        editor.elements.draft_revision.value = body.draft_revision;
+        conflict.hidden = true;
+        conflict.querySelector("code").textContent = "";
+        editor.elements.replace_draft.value = "";
+      }
       dirty = source.value !== sentSource;
       if (draft)
         status.textContent = dirty

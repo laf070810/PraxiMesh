@@ -1587,6 +1587,23 @@ form.card > p,
 #editor-status {
   color: var(--ink);
 }
+#draft-conflict {
+  padding: 8px 12px;
+}
+#draft-conflict p {
+  margin: 0 0 6px;
+}
+#draft-conflict details {
+  padding: 0;
+  border: 0;
+}
+#draft-conflict pre {
+  max-height: 12em;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
 @media (min-width: 900px) and (max-width: 1199px) {
   .editor-toolbar,
   .editor-panel > .notice {

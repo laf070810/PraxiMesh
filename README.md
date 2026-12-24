@@ -63,7 +63,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
 
-草稿、成绩和笔记默认只有本人可见，可随学习记录导出或删除账号。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
+草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。源码版在[两处同时编辑一道题](docs/editor.md#draft-conflicts)时，会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
 
 ## 开发与检查
 

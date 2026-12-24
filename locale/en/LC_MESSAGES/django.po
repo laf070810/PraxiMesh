@@ -2853,6 +2853,18 @@ msgstr "Submit for judging ↗"
 msgid "登录后保存与提交"
 msgstr "Log in to save and submit"
 
+msgid "草稿已在别处更新。本页的改动尚未保存，也没有发起评测。"
+msgstr "Your draft changed elsewhere. Your edits here are unsaved. Nothing was sent for judging."
+
+msgid "对照已保存的草稿"
+msgstr "Compare with the saved draft"
+
+msgid "可以把需要的部分复制到编辑器。点击下方按钮会用编辑器里的代码替换上面这份草稿。"
+msgstr "Copy anything you want to keep into the editor. The button below replaces the draft above with the code in the editor."
+
+msgid "用本页代码替换已保存的草稿"
+msgstr "Replace saved draft with my edits"
+
 msgid "先运行样例，再提交全部测试。"
 msgstr "Run the public examples before submitting against all tests."
 

@@ -109,7 +109,7 @@ R-07 与 R-15 共用 20,000 个 Unicode 码点的源码上限。JavaScript 评�
 
 R-03、R-07 和 R-16 的推荐版本支持题目与相关教程双向访问、查看本题历次运行与提交，以及比较自己在同版本、同评测环境下的正确 CUDA 成绩。结果页可从本人的原代码继续编辑，另存的草稿会保留到主动保存或发起新评测。双语「CUDA 矩阵乘法优化实验」引导学习者在原矩阵题上提交直接累加和共享内存分块两种实现。[使用说明](editor.md#practice-history)
 
-R-07 的题目页可以就地复查该版本的评测状态。NumPy 和 CUDA 题分别检查对应的评测进程。当前源码还会在[关闭 JavaScript 后保留被拒绝的表单输入](acceptance-editor.md#native-rejections)。结果页能在短暂断线后继续读取原任务，也支持手动刷新。[编辑器与评测状态验收](acceptance-editor.md#readiness) · [提交状态与刷新](acceptance-editor.md#submission-polling)
+R-07 的题目页可以就地复查该版本的评测状态。NumPy 和 CUDA 题分别检查对应的评测进程。当前源码支持[跨页面核对草稿](acceptance-editor.md#draft-conflicts)，也会在[关闭 JavaScript 后保留被拒绝的表单输入](acceptance-editor.md#native-rejections)。结果页能在短暂断线后继续读取原任务，也支持手动刷新。[编辑器与评测状态验收](acceptance-editor.md#readiness) · [提交状态与刷新](acceptance-editor.md#submission-polling)
 
 ### 队列与故障诊断
 

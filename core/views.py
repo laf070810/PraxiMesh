@@ -24,6 +24,7 @@ from core.discovery import (
     filter_resources,
     metadata,
 )
+from core.drafts import DraftConflict, draft_revision, write_draft
 from core.forms import ProfileForm, RecoveryForm, RegisterForm, SourceForm
 from core.limits import consume
 from core.models import AccountProfile, Draft, Enrollment, KnowledgeNode, Problem, Submission
@@ -341,21 +342,35 @@ def edit_submission(request, job_id):
 
 
 def render_problem(
-    request, problem, *, submission=None, submitted_source=None, source_error="", http_status=200
+    request,
+    problem,
+    *,
+    submission=None,
+    submitted_source=None,
+    source_error="",
+    http_status=200,
+    conflict=None,
 ):
     from localization.presentation import runtime_description
 
     request.code_editor = True
     data = public_problem(problem.current)
     source = data["starter"]
+    revision = request.POST.get("draft_revision")
+    if request.user.is_authenticated and revision is None:
+        saved = (
+            Draft.objects.filter(user=request.user, version=problem.current)
+            .values_list("source", flat=True)
+            .first()
+        )
+        revision = draft_revision(request.user, problem.current, saved)
+        if saved is not None:
+            source = saved
+    # When redisplaying a rejected form, keep its original comparison point.
     if submitted_source is not None:
         source = submitted_source
     elif submission is not None:
         source = submission.source
-    elif request.user.is_authenticated:
-        draft = Draft.objects.filter(user=request.user, version=problem.current).first()
-        if draft:
-            source = draft.source
     nodes = graph()
     knowledge = problem_knowledge(data["concepts"], nodes=nodes)
     concepts = {node["id"] for node in knowledge["concepts"]}
@@ -376,6 +391,8 @@ def render_problem(
             "version_id": problem.current_id,
             "source": source,
             "source_error": source_error,
+            "draft_revision": revision,
+            "draft_conflict": conflict,
             "cuda_source_bytes": CUDA_SOURCE_BYTES,
             "editing_submission": submission is not None,
             "cpu_budget": usage(request.user) if request.user.is_authenticated else None,
@@ -426,6 +443,20 @@ def editor_error(request, problem, source, message, status=400):
     return JsonResponse({"error": message}, status=status)
 
 
+def draft_conflict_response(request, problem, source, conflict):
+    if request.get_preferred_type(["application/json", "text/html"]) == "text/html":
+        return render_problem(
+            request, problem, submitted_source=source, conflict=conflict, http_status=409
+        )
+    return JsonResponse(
+        {
+            "error": gettext("草稿已在别处更新。本页的改动尚未保存，也没有发起评测。"),
+            "draft_conflict": {"revision": conflict.revision, "source": conflict.source},
+        },
+        status=409,
+    )
+
+
 @require_POST
 @login_required
 def save_draft(request, slug):
@@ -439,11 +470,17 @@ def save_draft(request, slug):
         return editor_error(request, problem, source, gettext("代码不能超过 20000 字符。"))
     if not consume("draft", str(request.user.pk), 60, 60):
         return editor_error(request, problem, source, gettext("保存过于频繁，请稍后重试。"), 429)
-    Draft.objects.update_or_create(
-        user=request.user, version=problem.current, defaults={"source": source}
-    )
+    expected = request.POST.get("replace_draft", request.POST.get("draft_revision"))
+    try:
+        with transaction.atomic():
+            revision = write_draft(request.user, problem.current, source, expected)
+    except DraftConflict as conflict:
+        return draft_conflict_response(request, problem, source, conflict)
     if request.headers.get("Accept") == "application/json":
-        return JsonResponse({"saved": True})
+        data = {"saved": True}
+        if expected is not None:
+            data["draft_revision"] = revision
+        return JsonResponse(data)
     messages.success(request, gettext("草稿已私密保存。"))
     return redirect("problem", slug=slug)
 
@@ -483,21 +520,25 @@ def submit(request, slug):
         )
     if not consume("submit", str(request.user.pk), 12, 60):
         return editor_error(request, problem, source, gettext("提交过于频繁，请稍后再试。"), 429)
+    expected = request.POST.get("draft_revision")
+    source = form.cleaned_data["source"]
     try:
-        job = enqueue(
-            request.user, problem.current, form.cleaned_data["source"], form.cleaned_data["mode"]
-        )
+        with transaction.atomic():
+            # Keep admission errors visible. A draft conflict rolls back the job
+            # and its reservation before a worker can see either.
+            job = enqueue(request.user, problem.current, source, form.cleaned_data["mode"])
+            revision = write_draft(request.user, problem.current, source, expected)
+    except DraftConflict as conflict:
+        return draft_conflict_response(request, problem, source, conflict)
     except AdmissionError as exc:
         return editor_error(request, problem, source, str(exc), exc.status)
-    Draft.objects.update_or_create(
-        user=request.user, version=problem.current, defaults={"source": form.cleaned_data["source"]}
-    )
     if request.headers.get("Accept") == "application/json":
         from django.urls import reverse
 
-        return JsonResponse(
-            {"id": str(job.id), "url": reverse("submission", args=[job.id])}, status=202
-        )
+        data = {"id": str(job.id), "url": reverse("submission", args=[job.id])}
+        if expected is not None:
+            data["draft_revision"] = revision
+        return JsonResponse(data, status=202)
     return redirect("submission", job_id=job.id)
 
 

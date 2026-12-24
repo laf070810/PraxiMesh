@@ -10,7 +10,7 @@ from django.db.migrations.executor import MigrationExecutor
 from django.utils import timezone
 
 from core import gpu_admission, gpu_resources, queue
-from core.models import GPUDevice, Submission
+from core.models import Draft, GPUDevice, Submission
 from core.resources import GPU_BUDGET_POLICY, usage
 from judge.gpu_device_lock import DeviceLock
 from judge.gpu_execution_contract import canonical_digest
@@ -72,6 +72,7 @@ def test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants(
     gpu_ready,
     version,
     user,
+    logged_client,
     tmp_path,
 ):
     require_postgres()
@@ -98,7 +99,24 @@ def test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants(
             GPUDevice.objects.filter(pk=gpu_ready.pk).update(owner_token=guard.owner_token)
             with transaction.atomic(), connection.cursor() as cursor:
                 cursor.execute(f"SET LOCAL ROLE {web}")
-                job = queue.enqueue(user, version, "private synthetic source", "submit")
+                path = f"/problems/{version.problem_id}/"
+                initial = logged_client.get(path).context["draft_revision"]
+                fields = {"version": version.pk, "draft_revision": initial}
+                saved = logged_client.post(
+                    path + "draft/",
+                    {**fields, "source": "// newer"},
+                    HTTP_ACCEPT="application/json",
+                )
+                assert saved.status_code == 200
+                submit = {**fields, "source": "private synthetic source", "mode": "submit"}
+                assert logged_client.post(path + "submit/", submit).status_code == 409
+                assert not Submission.objects.exists() and Draft.objects.get().source == "// newer"
+                assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == 0
+                submit["draft_revision"] = saved.json()["draft_revision"]
+                assert logged_client.post(path + "submit/", submit).status_code == 302
+                job = Submission.objects.get()
+                assert job.source == Draft.objects.get().source == submit["source"]
+                assert usage(user, policy=GPU_BUDGET_POLICY)["reserved"] == job.budget_units == 180
                 assert queue.available(version)
             with pytest.raises(DatabaseError), transaction.atomic(), connection.cursor() as cursor:
                 cursor.execute(f"SET LOCAL ROLE {web}")

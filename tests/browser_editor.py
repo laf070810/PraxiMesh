@@ -503,14 +503,14 @@ def main(*, reviewed_catalog=False):
             page.get_by_role("button", name="保存草稿", exact=True).click()
             expect(page.locator("#editor-status")).to_have_text("草稿已私密保存")
 
-            # Delay delivery to the real formatter to exercise a user typing
-            # while a request is pending. Formatting results are not mocked.
+            # Release the request to the real formatter only after the second
+            # edit. A fixed delay can expire while the browser is busy.
             page.add_init_script("""(() => {
                 const NativeWorker = window.Worker;
                 window.Worker = class extends NativeWorker {
                     postMessage(message, ...args) {
                         if (message.operation === 'format') {
-                            setTimeout(() => super.postMessage(message, ...args), 300);
+                            window.sendPendingFormat = () => super.postMessage(message, ...args);
                         } else super.postMessage(message, ...args);
                     }
                 };
@@ -520,6 +520,7 @@ def main(*, reviewed_catalog=False):
             page.get_by_role("button", name="格式化", exact=True).click()
             changed = "def solve(values):\n    return 123  # newer edit\n"
             fill(page, changed)
+            page.evaluate("window.sendPendingFormat()")
             expect(page.locator("#editor-analysis")).to_have_text(
                 "格式化期间代码已修改，请重新格式化。"
             )
@@ -626,6 +627,10 @@ def main(*, reviewed_catalog=False):
             failed_page.get_by_role("button", name="保存草稿", exact=True).click()
             expect(failed_page.locator("#editor-status")).to_have_text("草稿已私密保存")
             failed_tools.close()
+            if os.environ.get("BROWSER_DRAFT_CONFLICTS") == "1":
+                from browser_drafts import check_conflicts
+
+                check_conflicts(context, base, artifacts, fill, judging=judging)
             layouts(page, base, artifacts, reviewed_catalog=reviewed_catalog)
             assert not errors, errors
             assert not violations, violations

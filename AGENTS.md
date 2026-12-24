@@ -75,6 +75,7 @@
 
 ### 源码长度、提交和历史记录
 
+- 网页草稿在 `core/drafts.py` 核对。保留原生表单的初始标记，异步保存成功后更新标记并保留请求期间的新输入。评测准入、任务和草稿写入共用事务。用 `tests/test_draft_conflicts.py` 在 PostgreSQL 验证两个并发写入者，再用 `scripts/browser_acceptance.py --interface` 和 `--judge` 检查两处编辑、显式替换、暂停恢复及无脚本操作。[冲突规则](docs/adr/142-draft-conflicts.md)
 - 带 `source_line_endings=lf` 的网页表单先恢复文本框换行。编辑器、分析 worker、格式化结果和 Django 均按 20,000 个 Unicode 码点校验。原生表单使用 multipart。
   用含非 BMP 字符的 CLI 提交核对成绩页编辑、普通表单、超限后修正及私有导出，保留旧客户端的原始字节。[跨端编辑检查](docs/acceptance-editor.md#unicode-source) 浏览器验收使用 `scripts/browser_acceptance.py --judge --interface`。CUDA 编译、准入与本地工具共用 `judge.gpu_contract.valid_source()` 的 20,000 个 UTF-8 字节上限。核对多字节文本、历史请求键、拒绝后的私人草稿和额度，并在单卡上验证合法边界的正式成绩。[行尾与长度](docs/acceptance-editor.md#multiline-limit) · [CUDA 字节限制](docs/acceptance-editor.md#cuda-source-bytes)
 - 本地工具的提交请求使用 UTF-8 JSON。修改 `scripts/practice.py` 的传输时，用 `tests/test_practice_cli.py` 核对达到字符上限的实际请求字节，再用 `tests/browser_practice.py` 核对本地公开样例、正式成绩、幂等重试与私有导出的原文。[本地练习指南](docs/local-practice.md)
