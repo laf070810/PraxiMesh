@@ -70,11 +70,13 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-010 让三类 CPU 专业练习共用评测环境](rfcs/010-specialist-evaluation.md)
 - [RFC-013 有状态 Python 库/API 实践](rfcs/013-object-api-practice.md)
 - [RFC-044 用 NumPy 完成 Attention 练习](rfcs/044-numpy-attention.md)
+- [RFC-079 怎样减少单个 CPU 评测进程的每日停顿](rfcs/079-wasi-idle-recheck.md)
 
 - [ADR-002 可信控制器与 gVisor 执行边界](adr/002-evaluation.md)
 - [ADR-004 基础 Python 函数采用能力受限的 WASI 后端](adr/004-wasi.md)
 - [ADR-013 在 WASI 内验证类实例与 API 行为](adr/013-object-api-practice.md)
 - [ADR-103 数值函数的 WASI 运行环境](adr/103-numpy-wasi-functions.md)
+- [ADR-141 长期运行的 WASI 服务在空闲时复查](adr/141-wasi-idle-recheck.md)
 
 <a id="topic-5"></a>
 
