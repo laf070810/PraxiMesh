@@ -6,25 +6,62 @@
 
 ## 当前推荐的四个发布包
 
-新建 CPU 站点使用 `55c42be`，包含[加宽的编辑器](acceptance-editor.md#visible-code)、[公开样例的错解提示](acceptance-editor.md#answer-feedback)和 [WASI 空闲复查](#idle-recheck)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)。该版有分栏编辑器，尚未包含上述改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
+新建 CPU 站点使用 `5e01b75`。在[加宽编辑区](acceptance-editor.md#visible-code)的基础上，新增[跨页面草稿保护](acceptance-editor.md#draft-conflicts)和[个人成绩计时](acceptance-editor.md#submission-timing)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)。该版有分栏编辑器，尚未包含上述改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
-| 经典 | CPU | `2026-12-24-editor-55c42be-cpu` | `5e4b71826226ef27b67efa2b1505f7db4a7a2f046ab425006e16d3c57556750d` |
+| 经典 | CPU | `2026-12-24-results-5e01b75-cpu` | `4fffb9bc505b0d49f1f8473a2620e2463100d7f8c6d65ae33aa306ab0b957c38` |
 | 经典 | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image` | `9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45` |
-| containerd | CPU | `2026-12-24-editor-55c42be-cpu-oci` | `d0bf8685aec18cc71dc0ba863ee8a5c59e68a5bcaa91a88f262c5f5edc33aaa9` |
+| containerd | CPU | `2026-12-24-results-5e01b75-cpu-oci` | `3b2190ca6140db4e883f1d5d2d9c3d5e27606e4c2e26fd3e12dc425a8d97386e` |
 | containerd | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image-oci` | `4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e` |
 
-启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#editor-package) · [已有安装再次启动](#default-cpu-start)
+启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#results-package) · [已有安装再次启动](#default-cpu-start)
+
+<a id="results-package"></a>
+
+## 草稿保护和成绩计时版 `5e01b75`
+
+2026 年 12 月 24 日，从 Git 提交 `5e01b75` 构建 CPU 和四镜像包，再分别转换到 containerd。四份源码归档逐字节相同，1,257 个文件都与该提交一致。Web 和评测端的依赖都锁定在 Django 5.2.20 和 [sqlparse 0.6.1](acceptance-hosted-ci.md#sqlparse-audit)。同一存储上的两种包使用相同的 Web 和 CPU worker 镜像。
+
+### 新建 CPU 站点并再次执行启动命令
+
+在经典 Docker 和 containerd 上各新建一个独立站点。运行[一键启动命令](deployment/compose-postgres.md#full-site)时指定新的安装目录、对应的 Docker socket 和 `--bind 127.0.0.1 --port 0`，省略发布包路径和摘要。启动器按存储方式分别选中上表中的两个 CPU 包。每站通过 140 项 WASI 检查后开始接收 CPU 提交，未启用 GPU 和本地辅导。
+
+再次执行原命令，站点地址和发布摘要不变。四个容器的 ID、Web 与 PostgreSQL 端口、数据库卷都与首次启动时一致。初始化容器重新检查了安装，Web、数据库和 CPU 评测进程一直在运行。
+
+登录后，两站的 [30 种编辑布局](acceptance-editor.md#visible-code)逐项相同。模拟手机上点「写代码」后，320 × 640 的窗口能看到约 15 行，390 × 844 时约 24 行。两个标签页同时编辑同一道题时，旧页面会提示草稿已更改。
+
+两站都实际运行了公开样例，提交错解并核对中英文成绩页的[用例差异](acceptance-editor.md#answer-feedback)和[等待时间](acceptance-editor.md#submission-timing)，改正后正式通过。删除测试账号后，用户、草稿和提交记录均为零。
+
+### 发布镜像如何处理连续请求
+
+在两种存储上，分别用发布包的 Web 镜像启动 Gunicorn。容器只开回环接口，客户端连续两次请求 `/static/app.css`，核对响应正文与发布清单中的摘要。直连时两次请求共用同一条连接。设置 `TRUST_TLS_PROXY=1`、信任回环地址并带上代理协议头后，每次响应都关闭了后端连接。
+
+这里只检查了容器内的 HTTP 连接。实际通过 TLS 代理反复提交的结果见[提交时偶发 502 的复现与修复](acceptance-hosted-ci.md#proxy-keepalive)。
+
+### 两个四镜像候选包
+
+| 镜像存储 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2026-12-24-results-5e01b75-four-image` | `36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78` |
+| containerd | `2026-12-24-results-5e01b75-four-image-oci` | `f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e` |
+
+经典存储和 containerd 各完成 10 项[无设备检查](deployment/releases.md#gpu-release)，覆盖数据库最小权限、配置错误和默认拒绝启动。两套包各通过 140 项 WASI 自检和 11 组专项浏览器检查。测试账号提交错解、改正后正式通过，还在两个页面同时编辑草稿，关闭 JavaScript 后替换草稿，并核对了成绩页的等待时间。命令行提交、暂停接单、排空与恢复也都通过。两套站点均未启用本地辅导，也没有执行 CUDA。单卡版仍需用独占显卡检查这两份包。
+
+本次使用 `8140f85` 的验收脚本，按发布清单选择浏览器检查。另用 `55c42be`、`d91d88e` 和 `b79ca6c` 的归档核对了选择结果。三个旧版都会跳过草稿冲突和等待时间检查，未重新启动这些旧站点。
+
+用 12 月 24 日凌晨的同一份加密备份在两套独立引擎[试升级](deployment/compose-postgres.md#unchanged-data)。原站为 `b79ca6c`。恢复时核对了数据库集群、发布版本和辅导凭据。升级前后的 36 条迁移记录相同，逐表数据和序列摘要相符。两个目标数据库都按原角色验证了权限，分别制作新备份，在隔离环境再次启动并核对行数。原站和原卷未切换。
 
 <a id="editor-package"></a>
 
 ## 加宽编辑区的 `55c42be`
 
-2026 年 12 月 24 日，用同一份源码生成四个发布包，共 1,246 个文件。在同一种镜像存储上，CPU 包和四镜像包的 Web 与 CPU 评测镜像 ID 分别相同。下面两个四镜像包供升级演练使用，真实 CUDA 评测仍需独占显卡。
+2026 年 12 月 24 日，用同一份源码生成四个发布包，共 1,246 个文件。在同一种镜像存储上，CPU 包和四镜像包的 Web 与 CPU 评测镜像 ID 分别相同。下表保留原 CPU 包和当时供升级演练使用的四镜像包。该版四镜像包没有完成真实 CUDA 验收。
 
-| 镜像存储 | `var/releases/` 下的候选包目录 | `release.json` SHA-256 |
+| 镜像存储 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- |
+| 经典 | `2026-12-24-editor-55c42be-cpu` | `5e4b71826226ef27b67efa2b1505f7db4a7a2f046ab425006e16d3c57556750d` |
+| containerd | `2026-12-24-editor-55c42be-cpu-oci` | `d0bf8685aec18cc71dc0ba863ee8a5c59e68a5bcaa91a88f262c5f5edc33aaa9` |
 | 经典 | `2026-12-24-editor-55c42be-four-image` | `fd9795289562341f17bad2e42b364159a6f8103bee100e584e0c24c0dc54a0f8` |
 | containerd | `2026-12-24-editor-55c42be-four-image-oci` | `7e50a78c2c6677baa9e3e2fa464acbef65f1b8fdcd3986523ede4fcb325807ff` |
 

@@ -7,6 +7,7 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [跨页面草稿保护、成绩计时与两种存储的升级演练](acceptance-compose-postgres.md#results-package)
 - [新版编辑区的固定发布包与升级演练](acceptance-compose-postgres.md#editor-package)
 - [WASI 空闲复查期间和完成后的两次正式提交](acceptance-compose-postgres.md#idle-recheck)
 - [Docker 重启后的状态查询、连续 13 天的备份和独立恢复](acceptance-compose-postgres.md#reboot-socket)

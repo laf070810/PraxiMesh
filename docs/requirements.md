@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-24。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `55c42be`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-24。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `5e01b75`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 [常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。这版已验证 CPU、CUDA、本地辅导及原会话、草稿和成绩的保留。12 月 24 日复查时，网页和 CPU 正常，GPU 评测离线。主机重启后 Docker socket 已变化，原安装拒绝维护。最新备份在独立引擎[恢复并试升级](acceptance-compose-postgres.md#reboot-socket)成功，切换仍需独占显卡和停机前的最终备份。
 
@@ -52,7 +52,7 @@
 
 ### 常驻站点与临时站点
 
-R-07 与 R-09 的本机 HTTPS 复验覆盖了[提交时偶发 502 的修复](acceptance-hosted-ci.md#proxy-keepalive)。新配置下，16 个客户端浏览期间的网页 p95 为 564 毫秒。12 人同时提交同一道 Python 题，48.802 秒后查到了最后一份通过结果。两组共 18 个[个人成绩页](acceptance-editor.md#submission-timing)的排队与处理时间均已逐份核对。此次使用源码版，现有固定镜像仍沿用各自的连接设置和结果页。
+R-07 与 R-09 的本机 HTTPS 复验覆盖了[提交时偶发 502 的修复](acceptance-hosted-ci.md#proxy-keepalive)。新配置下，16 个客户端浏览期间的网页 p95 为 564 毫秒。12 人同时提交同一道 Python 题，48.802 秒后查到了最后一份通过结果。两组共 18 个[个人成绩页](acceptance-editor.md#submission-timing)的排队与处理时间均已逐份核对。这次 HTTPS 检查使用源码版。相同的连接设置与结果页已随[新版 CPU 包](acceptance-compose-postgres.md#results-package)交付。已有安装需要升级才能使用。
 
 R-09 与 AC-07 的[常驻站点浏览检查](acceptance-compose-postgres.md#gpu-offline-browsing)覆盖了显卡被占用的连续 15 分钟。中英文各 450 次页面读取全部成功，31 次健康检查均显示 CPU 评测可以接单。
 

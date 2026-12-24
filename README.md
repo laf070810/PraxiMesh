@@ -52,7 +52,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
-- 在源码版或推荐的 CPU 版试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。源码版还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
+- 在源码版或推荐的 CPU 版试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
 - 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。点[回顾各版本成绩](docs/coaching.md#practice-review)，可以找出通过后又答错的题，对照两次提交的代码。
 - 想用 NumPy 练习深度学习，可以找「注意力机制」，用二维数组实现缩放点积注意力。运行公开样例后，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。源码版还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
@@ -64,7 +64,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
 
-草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。源码版在[两处同时编辑一道题](docs/editor.md#draft-conflicts)时，会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
+草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。用源码版或推荐的 CPU 版[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
 
 ## 开发与检查
 

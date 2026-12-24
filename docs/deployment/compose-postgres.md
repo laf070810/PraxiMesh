@@ -23,7 +23,7 @@
 
 取得维护者提供的推荐包后，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下对应目录。启动工具根据所选 Docker 的存储及是否启用 GPU 选包，并校验内置摘要。新站提供 63 个双语知识节点和 29 道双语题，包括 CUDA 矩阵分块优化实验。[推荐包目录与摘要](../acceptance-compose-postgres.md#current-package)
 
-CPU 版和单卡版分别选用通过相应验收的版本。当前推荐的 CPU 包包含[加宽的编辑区](../editor.md#workspace)、[公开样例的错解提示](../editor.md#answer-feedback)和 [WASI 空闲复查](operations.md#cpu-recheck)。单卡版继续使用已在独占显卡上验证的 `d91d88e`。该版仍使用 sqlparse 0.6.0。需要 0.6.1 时，请查看[依赖审计](../acceptance-hosted-ci.md#sqlparse-audit)和[新版单卡包的验收范围](../acceptance-compose-postgres.md#editor-package)。
+新装 CPU 版默认使用 `5e01b75`，可在[加宽的编辑区](../editor.md#workspace)处理[草稿冲突](../editor.md#draft-conflicts)，在成绩页查看[用例差异](../editor.md#answer-feedback)和[等待时间](../editor.md#submission-timing)。单卡版继续使用已在独占显卡上验证的 `d91d88e`。该版仍使用 sqlparse 0.6.0。需要 0.6.1 时，请查看[依赖审计](../acceptance-hosted-ci.md#sqlparse-audit)和[新版单卡包的验收范围](../acceptance-compose-postgres.md#results-package)。
 
 只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。首次安装要使用自建包或其他已核对的版本，同时传入 `--release` 和独立确认的 `--sha256`。启动器找不到推荐包时会提示缺少的目录和摘要，不会自动改用其他版本。[从仓库源码构建](releases.md#self-build)
 

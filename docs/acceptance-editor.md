@@ -35,7 +35,7 @@ python scripts/postgres_tests.py -q tests/test_draft_conflicts.py \
   tests/test_gpu_admission_postgres.py::test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants
 ```
 
-这项改动需要更新应用并重新打开题目。早期表单没有草稿标记，仍按原方式保存。固定 CPU 包 `55c42be` 和单卡包 `d91d88e` 均不包含这项改动。[冲突处理规则](adr/142-draft-conflicts.md)
+这项改动需要更新应用并重新打开题目。早期表单没有草稿标记，仍按原方式保存。[固定 CPU 包 `5e01b75`](acceptance-compose-postgres.md#results-package)已包含这项改动。旧 CPU 包 `55c42be` 和单卡包 `d91d88e` 仍沿用原来的保存方式。[冲突处理规则](adr/142-draft-conflicts.md)
 
 <a id="answer-feedback"></a>
 
@@ -82,7 +82,7 @@ python scripts/postgres_tests.py -q tests/test_draft_conflicts.py \
 
 复验命令为 `python scripts/browser_acceptance.py --interface` 和 `python scripts/browser_acceptance.py --judge`。两次各检查 30 种布局，结果在各自报告目录的 `editor/workspace.json` 中。后一项需要[配置 WASI](deployment/wasi.md#numpy)。[如何调宽和还原](editor.md#workspace)
 
-在[两套新装的 `55c42be` CPU 站点](acceptance-compose-postgres.md#editor-package)上登录复测，30 种布局的宽高、可见行数和操作栏位置都与启用评测的源码版相同。
+在经典 Docker 和 containerd 上，先后用 [`55c42be`](acceptance-compose-postgres.md#editor-package) 和 [`5e01b75`](acceptance-compose-postgres.md#results-package) 各新建了一个 CPU 站点。登录后复测 30 种布局，四个站点的代码区宽高、可见行数和操作栏位置都与启用评测的源码版相同。
 
 <a id="workspace"></a>
 
