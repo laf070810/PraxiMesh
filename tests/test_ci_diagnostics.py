@@ -1,5 +1,6 @@
 """CI annotations expose committed test identities, not runtime report payloads."""
 
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -162,6 +163,46 @@ def test_incomplete_child_location_keeps_the_original_failure(tmp_path, contents
     error = subprocess.CalledProcessError(1, ["browser"])
     ci_diagnostics.attach_browser_failure_line(error, marker)
     assert not hasattr(error, "browser_check_line")
+
+
+@pytest.mark.parametrize("script", ["browser_numpy", "browser_smoke"])
+def test_https_journey_uses_a_private_marker_per_script(monkeypatch, tmp_path, script):
+    from scripts import production_acceptance
+
+    def fail(*cmd, env, timeout):
+        assert env["PRAXIMESH_BROWSER_FAILURE_LINE"] == str(tmp_path / f"{script}.line")
+        (tmp_path / f"{script}.line").write_text("17\n")
+        raise subprocess.CalledProcessError(9, cmd, stderr=b"private data")
+
+    monkeypatch.setattr(production_acceptance, "run", fail)
+    with pytest.raises(subprocess.CalledProcessError) as failure:
+        production_acceptance.browser_journey(f"tests/{script}.py", tmp_path, env={})
+    assert failure.value.returncode == 9 and failure.value.browser_check_line == 17
+
+
+def test_https_smoke_script_reports_its_own_location_without_response_text(tmp_path, monkeypatch):
+    pytest.importorskip("playwright.sync_api")
+    from scripts import production_acceptance
+
+    # Fail before launching a browser. Use a separate output directory for the
+    # expected command failure, as production acceptance does for each site.
+    script = ci_diagnostics.ROOT / "tests/browser_smoke.py"
+    monkeypatch.setattr(production_acceptance, "ROOT", tmp_path)
+    inherited = tmp_path / "inherited"
+    env = dict(
+        os.environ,
+        BROWSER_ARTIFACTS=str(tmp_path),
+        BROWSER_URL="http://127.0.0.1:1",
+        BROWSER_TEST_SPKI="invalid-pin",
+        PRAXIMESH_BROWSER_FAILURE_LINE=str(inherited),
+    )
+    with pytest.raises(subprocess.CalledProcessError) as failure:
+        production_acceptance.browser_journey(str(script), tmp_path, env=env)
+    assert failure.value.returncode == 1
+    line = failure.value.browser_check_line
+    assert "pins are permitted only for loopback HTTPS" in script.read_text().splitlines()[line - 1]
+    assert (tmp_path / "browser_smoke.line").read_text() == f"{line}\n"
+    assert not inherited.exists()
 
 
 def test_local_browser_runner_reports_failed_module_without_command_arguments(

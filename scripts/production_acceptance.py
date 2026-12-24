@@ -83,6 +83,23 @@ def run(*command, env=None, timeout=120, **kwargs):
         raise
 
 
+def browser_journey(script, temporary, *, env, timeout=120):
+    """Preserve a failed child's source location without copying its output into CI."""
+    from scripts.ci_diagnostics import attach_browser_failure_line
+
+    marker = temporary / (Path(script).stem + ".line")
+    try:
+        return run(
+            sys.executable,
+            script,
+            env=dict(env, PRAXIMESH_BROWSER_FAILURE_LINE=str(marker)),
+            timeout=timeout,
+        )
+    except subprocess.CalledProcessError as error:
+        attach_browser_failure_line(error, marker)
+        raise
+
+
 def stop(process):
     if process.poll() is None:
         os.killpg(process.pid, signal.SIGTERM)
@@ -258,11 +275,15 @@ class Client:
         self.version = re.search(rb'name="version" value="([0-9]+)"', body).group(1).decode()
         revision = re.search(rb'name="draft_revision" value="([0-9a-f]+)"', body)
         self.draft_revision = revision.group(1).decode() if revision else None
+        key = re.search(rb'name="submission_key" value="([0-9a-f-]+)"', body)
+        self.submission_key = key.group(1).decode() if key else None
 
-    def submit(self, source, *, draft_revision=None):
+    def submit(self, source, *, draft_revision=None, submission_key=None):
         fields = {"source": source, "version": self.version, "mode": "submit"}
         if draft_revision is not None:
             fields["draft_revision"] = draft_revision
+        if submission_key is not None:
+            fields["submission_key"] = submission_key
         status, headers, body = self.request(
             "/problems/sum-positive/submit/",
             fields,
@@ -275,6 +296,12 @@ class Client:
                 status, headers.get("Content-Type", ""), bool(body.strip())
             ) from None
         return status, payload
+
+    def submit_form(self, source):
+        assert self.draft_revision and self.submission_key
+        return self.submit(
+            source, draft_revision=self.draft_revision, submission_key=self.submission_key
+        )
 
 
 def percentiles(values):
@@ -573,19 +600,54 @@ def check_wait_times(clients, jobs, intervals):
         assert queue + processing == total
 
 
+def check_retries(clients, jobs, source, owner_url):
+    """Retry after timing the burst and compare all jobs of the participating accounts."""
+    ids = [uuid.UUID(job) for job in jobs]
+
+    def records():
+        with psycopg.connect(owner_url) as connection:
+            return connection.execute(
+                "SELECT s.id, r.key, s.budget_policy, s.budget_day, s.budget_state, "
+                "s.budget_units, d.updated_at, d.source = s.source AND s.source = %s "
+                "FROM core_submission s "
+                "LEFT JOIN practice_api_submissionrequest r ON r.submission_id=s.id "
+                "AND r.user_id=s.user_id "
+                "LEFT JOIN core_draft d ON d.user_id=s.user_id AND d.version_id=s.version_id "
+                "WHERE s.user_id IN (SELECT user_id FROM core_submission WHERE id=ANY(%s)) "
+                "ORDER BY s.id",
+                (source, ids),
+            ).fetchall()
+
+    before = records()
+    assert len(before) == len(ids)
+    assert all(
+        matches and state == "consumed" and units > 0
+        for _, _, _, _, state, units, _, matches in before
+    )
+    assert {(job_id, key) for job_id, key, *_ in before} == {
+        (identifier, uuid.UUID(client.submission_key))
+        for identifier, client in zip(ids, clients, strict=True)
+    }
+    for client, job in zip(clients, jobs, strict=True):
+        status, body = client.submit_form(source)
+        assert status == 200 and body["id"] == job
+    assert records() == before
+    return len(before)
+
+
 def load_jobs(base, context, password, owner_url, cohort=STANDARD):
     # Browser journeys share 127.0.0.1. Use another real client address for the
     # load cohort so account setup does not exhaust that cohort's existing quota.
     clients = [Client(base, context, source_address="127.0.0.2") for _ in range(cohort.accounts)]
     for index, client in enumerate(clients, start=cohort.first_account):
         client.login(f"acceptance-load-{index}", password)
-        assert client.draft_revision
+        assert client.draft_revision and client.submission_key
     source = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
     ready = Barrier(cohort.accounts, timeout=15)
 
     def submit(client):
         ready.wait()
-        return client.submit(source, draft_revision=client.draft_revision)
+        return client.submit_form(source)
 
     begin = time.monotonic()
     with ThreadPoolExecutor(max_workers=cohort.accounts) as pool:
@@ -630,13 +692,14 @@ def load_jobs(base, context, password, owner_url, cohort=STANDARD):
             if problem["id"] == "sum-positive"
         ),
         "private_timings_verified": len(intervals),
+        "editor_retries_verified": check_retries(clients, jobs, source, owner_url),
         "queue_seconds": percentiles([float(row[0]) for row in intervals.values()]),
         "execution_seconds": percentiles([float(row[1]) for row in intervals.values()]),
         "total_seconds": percentiles([float(row[2]) for row in intervals.values()]),
         "cross_account_result_denied": True,
         "practice_records": browse_practice_records(clients, jobs),
     }
-    return summary, during_judge, clients[0], source
+    return summary, during_judge, clients[0], source, jobs[0]
 
 
 def main():
@@ -741,6 +804,7 @@ def main():
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",
                 "BROWSER_DRAFT_CONFLICTS": "1",
+                "BROWSER_EDITOR_RETRY": "1",
                 "BROWSER_SUBMISSION_TIMING": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,
@@ -903,26 +967,18 @@ def main():
         transport = transport_checks(base, http_port, backend_port, context)
         startup = json.loads((temporary / "receipt.json").read_text())
         if startup["identity"].get("numpy"):
-            from scripts.ci_diagnostics import attach_browser_failure_line
-
-            failure_line = temporary / "numpy-browser.line"
-            try:
-                output = run(
-                    sys.executable,
-                    "tests/browser_numpy.py",
-                    env=dict(
-                        web_env,
-                        BROWSER_ARTIFACTS=str(artifacts),
-                        BROWSER_CA_FILE=str(temporary / "ca.pem"),
-                        PRAXIMESH_BROWSER_FAILURE_LINE=str(failure_line),
-                    ),
-                    timeout=300,
-                )
-            except subprocess.CalledProcessError as error:
-                attach_browser_failure_line(error, failure_line)
-                raise
+            output = browser_journey(
+                "tests/browser_numpy.py",
+                temporary,
+                env=dict(
+                    web_env,
+                    BROWSER_ARTIFACTS=str(artifacts),
+                    BROWSER_CA_FILE=str(temporary / "ca.pem"),
+                ),
+                timeout=300,
+            )
             (artifacts / "production-numpy-browser.log").write_bytes(output)
-        output = run(sys.executable, "tests/browser_smoke.py", env=web_env)
+        output = browser_journey("tests/browser_smoke.py", temporary, env=web_env)
         (artifacts / "production-browser.log").write_bytes(output)
         begin_browser_cohort(owner_run, web_env)
         output = run(
@@ -962,12 +1018,14 @@ def main():
         )
         print("Measuring eight-client browsing and a six-account real submission burst", flush=True)
         baseline = browse(base, context)
-        jobs, during_judge, signed_in, source = load_jobs(base, context, password, owner_url)
+        jobs, during_judge, signed_in, source, original = load_jobs(
+            base, context, password, owner_url
+        )
         capacity = {}
         if options.capacity:
             print("Comparing 16 readers and 12 new accounts on the same deployment", flush=True)
             idle = browse(base, context, CAPACITY)
-            extra, busy, _, _ = load_jobs(base, context, password, owner_url, CAPACITY)
+            extra, busy, _, _, _ = load_jobs(base, context, password, owner_url, CAPACITY)
             capacity = {"browse_idle": idle, "browse_during_judge": busy, "judge_burst": extra}
         print(
             "Stopping the owned worker and checking fail-closed admission after heartbeat expiry",
@@ -982,6 +1040,16 @@ def main():
             time.sleep(0.5)
         else:
             raise AssertionError("Dead worker was still advertised as available")
+        status, replay = signed_in.submit_form(source)
+        assert status == 200 and replay["id"] == original
+        assert (
+            signed_in.submit(
+                source,
+                draft_revision=replay["draft_revision"],
+                submission_key=replay["next_submission_key"],
+            )[0]
+            == 503
+        )
         assert signed_in.submit(source)[0] == 503
         with psycopg.connect(owner_url) as connection:
             assert (
@@ -1057,6 +1125,7 @@ def main():
             "judge_burst": jobs,
             "worker_outage": {
                 "submission_status": 503,
+                "editor_replay_status": 200,
                 "no_new_job": True,
                 "reading_and_drafts_available": True,
                 "practice_records_available": True,

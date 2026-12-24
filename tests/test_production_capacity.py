@@ -113,15 +113,44 @@ def test_a_late_pass_or_an_incorrect_result_cannot_count_as_success(monkeypatch,
         check.wait_for_results([client], ["one"], 0, 60)
 
 
-def test_load_form_sends_the_revision_only_when_selected():
+def test_load_form_uses_page_keys_only_when_selected():
     client = check.Client("https://127.0.0.1", None)
     client.version = "1"
+    client.draft_revision = "abc"
+    client.submission_key = str(uuid.uuid4())
     client.request = Mock(return_value=(202, {}, b'{"id":"job"}'))
-    client.submit("example", draft_revision="abc")
+    client.submit_form("example")
     assert client.request.call_args.args[1]["draft_revision"] == "abc"
+    assert client.request.call_args.args[1]["submission_key"] == client.submission_key
     # The same client is used to check older frozen releases.
     client.submit("example")
     assert "draft_revision" not in client.request.call_args.args[1]
+    assert "submission_key" not in client.request.call_args.args[1]
+
+
+@pytest.mark.parametrize("fault", [None, "extra", "draft", "budget", "missing_key", "new_job"])
+def test_retry_check_requires_the_same_job_quota_and_draft(monkeypatch, fault):
+    job, key = uuid.uuid4(), uuid.uuid4()
+    client = Mock(submission_key=str(key))
+    client.submit_form.return_value = (
+        200,
+        {"id": str(uuid.uuid4() if fault == "new_job" else job)},
+    )
+    row = (job, None if fault == "missing_key" else key, "cpu", "day", "consumed", 6, 1, True)
+    after = {
+        "extra": [row, row],
+        "draft": [(*row[:6], 2, True)],
+        "budget": [(*row[:5], 12, 1, True)],
+    }.get(fault, [row])
+    db = Mock()
+    db.execute.return_value.fetchall.side_effect = [[row], after]
+    monkeypatch.setattr(check.psycopg, "connect", lambda url: nullcontext(db))
+    if fault:
+        with pytest.raises(AssertionError):
+            check.check_retries([client], [str(job)], "example", "owned")
+    else:
+        assert check.check_retries([client], [str(job)], "example", "owned") == 1
+        client.submit_form.assert_called_once_with("example")
 
 
 def test_private_results_match_the_database_by_job_id_and_to_the_millisecond():

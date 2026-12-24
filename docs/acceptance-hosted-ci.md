@@ -2,7 +2,9 @@
 
 基线执行于 2026-11-02，本页更新于 2026-12-25。对应 PRD R-09、AC-07。
 
-12 月 25 日复核，当前 [CPU 发布包的源码](acceptance-compose-postgres.md#results-package) `5e01b75` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51609932739)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51609932728)。两项结果均按该提交的完整 Git ID 核对。选用这份包的启动器随后在 `595e585` 更新，也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51618159845)。
+12 月 25 日，[提交重试](acceptance-editor.md#submission-retry)所在的 `4232ef3` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51625233646)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51625233597)。两项结果都已核对完整提交号。此前出错的 [HTTPS 做题流程](#draft-https)也已通过。
+
+[当前推荐包的源码](acceptance-compose-postgres.md#results-package) `5e01b75` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51609932739)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51609932728)。`595e585` 将新建 CPU 站点的默认版本改为这份包，也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51618159845)。
 
 12 月 24 日，新站默认选择 `55c42be` CPU 包的启动器 `420b43d` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51596653003)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51596652817)。已按提交号核对 HTTPS、构建与导入、迁移失败与恢复、依赖审计和制品留存步骤。
 
@@ -16,6 +18,40 @@
 | [WASI 实测](https://github.com/laf070810/PraxiMesh/actions/runs/41413486898) | `success` | 固定解释器构建、启动探针与评测测试、HTTPS/浏览器/数据库权限和容量、发布包构建与导入、迁移失败及中断恢复、依赖审计、制品上传 |
 
 应用工作流于 2026-11-02 08:42 UTC 完成，WASI 工作流于 09:29 UTC 完成。2026-11-11 的 GitHub API 复核确认，两项工作流的 `head_sha`、`run_attempt=1`、终态及 WASI 全部步骤仍与原记录一致。工作流成功不将其内部按条件跳过的用例自动计作通过。本记录不借用其他版本或本地运行的用例数量。
+
+<a id="draft-https"></a>
+
+## 草稿检查在 HTTPS 下遇到的证书问题
+
+启动器 `595e585` 的 [WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/51618159876/job/159547020160)在 HTTPS 站点的浏览器检查中退出。公开注释指向 `scripts/production_acceptance.py` 第 925 行和 `tests/browser_smoke.py` 文件开头。能确认失败的步骤，单凭注释无法确定是哪条断言。
+
+这一版在浏览器流程中新增了[两个页面同时编辑草稿](acceptance-editor.md#draft-conflicts)的检查。为了在保存期间继续输入，旧脚本用 Playwright 的 `route.fetch()` 代发请求。临时站点的证书只在这次启动的 Chromium 中按公钥核验，代发请求没有使用这份配置。
+
+12 月 25 日，在回环地址上使用固定 JSON 响应，分别检查 HTTP 和带临时证书的 HTTPS。下表统计服务端收到的 POST 次数。这个实验单独验证了本机能复现的证书问题。
+
+| 等待保存响应的方式 | HTTP | HTTPS |
+| --- | ---: | ---: |
+| Playwright 代发请求 | 1 | 0，证书校验失败 |
+| Chromium 发出请求，延迟交给编辑器 | 1 | 1 |
+
+`4232ef3` 的测试让 Chromium 沿用原会话和证书配置，读取一份响应副本后再延迟或丢弃对编辑器的确认。测试结束后不保留证书。后续的 HTTPS 检查还会为做题和 NumPy 两个脚本分别记录失败行号。注释只显示经当前提交核对的源码位置。
+
+<a id="retry-bursts"></a>
+
+## 多人同时提交后再发一次原表单
+
+12 月 25 日，在本机回环 HTTPS 站点运行 `scripts/production_acceptance.py --capacity`。应用含 `4232ef3` 的重试改动，使用 Caddy 2.11.7、两个 Gunicorn 进程（各两个线程）、PostgreSQL 和一个通过 140 项启动检查的 WASI 评测进程。
+
+每组学员同时提交「只累加正数」。计时从这一组发出请求开始，到客户端读到最后一份通过结果为止。计时结束后，每人重发一次原表单，保留原来的请求键和草稿版本。评测期间，两组浏览者分别发出 160 和 320 次请求，均未出错。
+
+| 同时浏览人数 | 提交人数 | 正式通过 | 查到最后一份成绩 | 重试取回原任务 |
+| ---: | ---: | ---: | ---: | ---: |
+| 8 | 6 | 6 | 23.976 秒 | 6 |
+| 16 | 12 | 12 | 48.071 秒 | 12 |
+
+逐份核对了成绩页的排队时间和处理时间。两组重试前后，数据库中的任务、请求键、额度记录、草稿内容和保存时间均相同。关停评测进程并等心跳过期后，再发原表单仍返回 HTTP 200 和原任务。改用新请求键或旧版无键表单提交均返回 503，没有新增任务。此时仍能看成绩和保存草稿。
+
+以上是本机源码版的复验。固定发布包 `5e01b75` 尚无这项重试保护。[浏览器断线检查](acceptance-editor.md#submission-retry) · [复验步骤](deployment/validation.md)
 
 <a id="deployment-status"></a>
 

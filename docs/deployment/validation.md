@@ -61,6 +61,7 @@ uv sync --frozen --group judge --group browser
 - **打开题库变慢**。对照 `browse_idle` 和 `browse_during_judge` 里的 `latency_seconds.p95`。每组都有四分之一的访问带工程项目筛选，可以单看 `project_filter`。如果没有评测时也慢，先查 Web 和数据库。
 - **提交后很久才出成绩**。打开 `judge_burst`。如果 `execution_seconds` 相近、`queue_seconds` 增长，主要是等待评测进程空闲。前者从进程领取任务算起，后者从任务入队算到领取。`total_seconds` 逐份计算入队到完成的耗时，再统计分位数。
 - **成绩页上的时间是否准确**。`private_timings_verified` 是已逐份对照 PostgreSQL 时间戳的[个人成绩页](../editor.md#submission-timing)数量。默认组应为 6，追加组应为 12。任一页面上的毫秒数不符，验收会失败。
+- **重试会不会重复扣额度**。计时结束后，每个账号再发一次原表单。`editor_retries_verified` 统计返回原任务、额度和草稿均保持不变的请求数。默认组应为 6，追加组应为 12。评测进程离线后，重试仍应返回 200，新提交应返回 503。
 - **最后一人等了多久**。`last_result_seconds` 记录从发起整批提交到客户端查到最后一个通过结果的时间，包括网络往返和轮询间隔。它可能比数据库里最长的任务耗时多几秒。
 - **网页计时与评测有没有重叠**。`browse_during_judge.unfinished_before` 和 `unfinished_after` 只统计本组排队或执行中的任务。如果开始前队列就已清空，检查会失败。结束时还有任务，说明整段浏览都处在评测负载下。
 

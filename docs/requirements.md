@@ -52,7 +52,7 @@
 
 ### 常驻站点与临时站点
 
-R-07、AC-04 和 AC-05 的[网页重试检查](acceptance-editor.md#submission-retry)覆盖了同一次提交的响应丢失、重复预约、另一处保存的草稿和跨账号访问。在 PostgreSQL 中，两份相同请求同时到达也只创建一个任务。此项改动在源码版，现有推荐包仍需先查提交历史。
+R-07、AC-04 和 AC-05 的[网页重试检查](acceptance-editor.md#submission-retry)覆盖了同一次提交的响应丢失、重复预约、另一处保存的草稿和跨账号访问。在 PostgreSQL 中，两份相同请求同时到达也只创建一个任务。[本机 HTTPS 实测](acceptance-hosted-ci.md#retry-bursts)中，18 个账号重试都取回了各自的原任务，额度和草稿保持不变。此项改动在源码版，现有推荐包仍需先查提交历史。
 
 R-07 与 R-09 的本机 HTTPS 复验覆盖了[提交时偶发 502 的修复](acceptance-hosted-ci.md#proxy-keepalive)。新配置下，16 个客户端浏览期间的网页 p95 为 564 毫秒。12 人同时提交同一道 Python 题，48.802 秒后查到了最后一份通过结果。两组共 18 个[个人成绩页](acceptance-editor.md#submission-timing)的排队与处理时间均已逐份核对。这次 HTTPS 检查使用源码版。相同的连接设置与结果页已随[新版 CPU 和单卡包](acceptance-compose-postgres.md#results-package)交付。已有安装需要升级才能使用。
 
