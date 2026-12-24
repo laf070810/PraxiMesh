@@ -52,6 +52,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-067 给题目和代码分配可调整的空间](rfcs/067-practice-workspace.md)
 - [RFC-073 看懂两次 CUDA 提交之间的时间差](rfcs/073-cuda-batch-times.md)
 - [RFC-074 让学员知道公开样例错在哪里](rfcs/074-public-answer-feedback.md)
+- [RFC-080 两处同时编辑一道题时怎样保留代码](rfcs/080-draft-conflicts.md)
 
 - [ADR-021 站内渐进编辑器与本地静态分析](adr/021-browser-editor.md)
 - [ADR-034 CUDA 编辑、公开包与独立资源显示](adr/034-cuda-editor-and-public-tools.md)
@@ -61,6 +62,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-129 做题时在原页面调整编辑区](adr/129-practice-workspace.md)
 - [ADR-135 在本人成绩中保留批次顺序](adr/135-cuda-batch-times.md)
 - [ADR-136 仅为判错的公开样例记录首处差异](adr/136-public-answer-feedback.md)
+- [ADR-142 保存和提交前核对私有草稿](adr/142-draft-conflicts.md)
 
 <a id="topic-4"></a>
 
