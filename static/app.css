@@ -1099,9 +1099,9 @@ form.card > p,
 }
 /* Keep the task and the submission form in the same document at every size. */
 .practice-workspace {
-  --code-min: clamp(400px, 64vh, 850px);
-  --code-min: clamp(400px, 64svh, 850px);
+  --code-min: 180px;
   --code-font-size: 16px;
+  --jump-space: 52px;
   padding: 0 12px 28px;
 }
 .workspace-jump {
@@ -1124,7 +1124,7 @@ form.card > p,
 .statement-pane,
 .editor-panel {
   min-width: 0;
-  scroll-margin-top: 52px;
+  scroll-margin-top: var(--jump-space);
 }
 .statement-pane {
   padding: 18px 10px 24px;
@@ -1162,14 +1162,17 @@ form.card > p,
     flex-direction: column;
   }
   body:has(.practice-workspace) > .site-header {
-    min-height: 60px;
+    min-height: 54px;
     max-width: none;
     width: 100%;
     margin: 0;
-    padding: 8px 20px;
+    padding: 5px 18px;
     flex-shrink: 0;
     gap: 8px 24px;
     align-items: center;
+  }
+  body:has(.practice-workspace) .site-header .brand {
+    line-height: 1.2;
   }
   body:has(.practice-workspace) .site-header nav {
     font-size: 13px;
@@ -1196,12 +1199,12 @@ form.card > p,
     display: flex;
     flex-direction: column;
     min-height: 520px;
-    padding: 12px 16px 16px;
+    padding: 8px 10px 10px;
   }
   .workspace {
     display: grid;
     flex: 1;
-    grid-template-columns: var(--statement-width, 40%) 18px minmax(0, 1fr);
+    grid-template-columns: var(--statement-width, max(320px, 33%)) 18px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
@@ -1326,6 +1329,7 @@ form.card > p,
   font-size: 13px;
 }
 .editor-panel {
+  container: editor / inline-size;
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -1338,7 +1342,7 @@ form.card > p,
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  padding: 8px 14px;
+  padding: 6px 12px;
   background: #edf1e7;
 }
 .editor-toolbar h2 {
@@ -1365,7 +1369,7 @@ form.card > p,
 }
 .editor-panel > .notice {
   margin: 0;
-  padding: 8px 14px;
+  padding: 4px 12px;
   font-size: 13px;
   border-radius: 0;
 }
@@ -1486,7 +1490,6 @@ form.card > p,
 #code-editor .cm-lint-marker-error {
   background: #ff9292;
 }
-.editor-tools,
 .editor-extras,
 .editor-feedback,
 .editor-actions {
@@ -1497,7 +1500,11 @@ form.card > p,
   padding: 6px 14px;
 }
 .editor-tools {
-  background: #f4f6f0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
 }
 .editor-tools button {
   font-size: 12px;
@@ -1565,7 +1572,7 @@ form.card > p,
   gap: 0 12px;
 }
 .editor-actions {
-  padding: 9px 14px;
+  padding: 6px 12px;
   margin-left: auto;
   justify-content: flex-end;
 }
@@ -1585,7 +1592,6 @@ form.card > p,
   .editor-panel > .notice {
     padding-block: 4px;
   }
-  .editor-tools,
   .editor-extras {
     gap: 4px 6px;
     padding-inline: 10px;
@@ -1598,7 +1604,7 @@ form.card > p,
     padding: 6px 10px;
   }
 }
-@media (max-width: 440px) {
+@media (max-width: 440px), (max-width: 899px) and (max-height: 520px) {
   .editor-actions:lang(en) .full-label {
     display: none;
   }
@@ -1606,17 +1612,25 @@ form.card > p,
     display: inline;
   }
 }
-@media (max-width: 600px), (min-width: 900px) and (max-height: 660px) {
-  .editor-toolbar,
-  .editor-actions,
-  .editor-tools,
-  .editor-extras,
-  .editor-feedback {
-    padding-inline: 10px;
+@media (max-width: 899px) {
+  .editor-panel {
+    min-height: calc(100vh - var(--jump-space));
+    min-height: calc(min(100dvh, var(--visible-height, 100dvh)) - var(--jump-space));
   }
-  .editor-toolbar {
-    gap: 4px 8px;
+}
+@media (max-width: 600px) {
+  .practice-workspace {
+    padding-inline: 0;
   }
+  .statement-pane {
+    padding-inline: 18px;
+  }
+  .editor-panel {
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+@container editor (max-width: 900px) {
   .editor-toolbar h2 {
     position: absolute;
     clip-path: inset(50%);
@@ -1625,13 +1639,27 @@ form.card > p,
     overflow: hidden;
   }
 }
+@container editor (max-width: 800px) {
+  .editor-tools {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+@media (max-width: 600px), (min-width: 900px) and (max-height: 660px) {
+  .editor-toolbar,
+  .editor-actions,
+  .editor-extras,
+  .editor-feedback {
+    padding-inline: 10px;
+  }
+  .editor-toolbar {
+    gap: 4px 8px;
+  }
+}
 @media (min-width: 900px) and (max-height: 660px) {
   body:has(.practice-workspace) > .site-header {
     min-height: 48px;
     padding-block: 3px;
-  }
-  body:has(.practice-workspace) .site-header .brand {
-    line-height: 1.2;
   }
   .practice-workspace {
     min-height: 410px;
@@ -1652,6 +1680,7 @@ form.card > p,
     #editor-tools,
     #editor-keyboard-help,
     #editor-fallback-help,
+    #judge-notice:has(.judge-check-action:not([hidden])) #judge-draft-hint,
     #kernel-instructions,
     #editor-help:not(:has(#cuda-source-size))
   ) {

@@ -33,7 +33,7 @@
 | --- | --- |
 | AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
 | AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。四个推荐发布包的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
-| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。英文 CUDA 题在小窗口中能同时显示题面、代码和提交按钮。放大编辑器后，[窗口变矮时也能看见光标](acceptance-editor.md#short-viewport)。[NumPy 做题验收](acceptance-numpy-attention.md) · [编辑区与手机按钮](acceptance-editor.md#compact-cuda) |
+| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。源码版在 1366 × 768 的窗口里可以并排读题和写 88 列代码。320 像素宽的手机上，[点「写代码」就能看到输入区和提交按钮](acceptance-editor.md#visible-code)。放大后，[窗口变矮时也能看见光标](acceptance-editor.md#short-viewport)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
 | AC-04 真实判题 | 使用 `d91d88e` 的两个站点均在[真实单卡上验证](acceptance-compose-postgres.md#logs-cuda-practice)向量加法和矩阵乘法的参考解、错解与再次提交。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |

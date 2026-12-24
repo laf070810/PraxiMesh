@@ -11,7 +11,7 @@
   const shortDesktop = window.matchMedia("(min-width: 900px) and (max-height: 660px)");
   const smallWindow = window.matchMedia("(max-width: 600px), (max-height: 520px)");
   const storageKey = "praximesh.statementWidthPercent";
-  const defaultWidth = 40;
+  const defaultWidth = 33;
   let preferred = defaultWidth;
   let pointer = null;
   let savedY = 0;
@@ -47,7 +47,7 @@
     const expanded = document.body.classList.contains("editor-expanded");
     divider.hidden = !wide.matches || expanded;
     setWidth(preferred);
-    const compact = shortDesktop.matches || (expanded && smallWindow.matches);
+    const compact = shortDesktop.matches || smallWindow.matches;
     // Keep the current keyboard target reachable when the toolbar changes shape.
     if (compact && document.activeElement?.closest("#editor-tools, #editor-keyboard-help")) {
       tools.setAttribute("aria-expanded", "true");

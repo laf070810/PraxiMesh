@@ -12,11 +12,16 @@ def measure(page):
             for (let i = 0; i < 3; ++i) await new Promise(requestAnimationFrame);
             const rect = s => document.querySelector(s).getBoundingClientRect();
             const area = rect(".cm-scroller"), actions = rect(".editor-actions");
-            const row = parseFloat(getComputedStyle(document.querySelector(".cm-scroller")).lineHeight);
+            const styles = getComputedStyle(document.querySelector(".cm-scroller"));
+            const row = parseFloat(styles.lineHeight);
+            const top = Math.max(0, area.top, rect(".workspace-jump").bottom);
+            const bottom = Math.min(area.bottom, innerHeight, visualViewport.height);
+            const visible = Math.max(0, Math.floor(bottom - top));
             return {
                 viewport: [innerWidth, innerHeight],
                 width: Math.floor(area.width), height: Math.floor(area.height),
-                lines: Math.floor((area.height - 24) / row),
+                visible, lines: Math.floor((visible - 24) / row),
+                font: parseFloat(styles.fontSize),
                 start: area.top, actionsBottom: actions.bottom,
                 overflow: document.documentElement.scrollWidth - innerWidth,
                 left: rect("#statement-pane").width,
@@ -101,8 +106,18 @@ def touch_editor(context, problem, artifacts, results):
         tab = phone.new_page()
         tab.goto(problem)
         tab.locator('.workspace-jump a[href="#editor-panel"]').tap()
-        tab.get_by_role("button", name="Expand editor", exact=True).tap()
+        expect(tab.locator(".cm-content")).to_be_visible()
+        expect(tab.locator("#editor-analysis")).not_to_be_empty(timeout=30000)
+        inline = capture(tab, artifacts, results, "touch-inline-en")
+        assert inline["actionsBottom"] <= 844 and inline["lines"] >= 20, inline
         editor = tab.locator(".cm-content")
+        editor.tap()
+        tab.set_viewport_size({"width": 390, "height": 455})
+        expect(editor).to_be_focused()
+        keyboard = measure(tab)
+        assert keyboard["actionsBottom"] <= 455 and keyboard["lines"] >= 7, keyboard
+        tab.set_viewport_size({"width": 390, "height": 844})
+        tab.get_by_role("button", name="Expand editor", exact=True).tap()
         editor.tap()
         tab.keyboard.press("Control+a")
         source = "def solve(values):\n    return sum(v for v in values if v > 0)\n"
@@ -241,6 +256,10 @@ def compact_cuda(context, base, artifacts, results):
         for width, height in ((320, 640), (360, 740), (390, 844)):
             page.set_viewport_size({"width": width, "height": height})
             page.locator('.workspace-jump a[href="#editor-panel"]').click()
+            inline = capture(page, artifacts, results, f"cuda-en-inline-{width}")
+            assert inline["actionsBottom"] <= height and inline["width"] >= width - 2, inline
+            expect(page.locator("#cuda-source-size")).to_be_in_viewport()
+            expect(page.locator(".editor-budget summary")).to_be_in_viewport()
             page.locator("#editor-expand").click()
             expect(page.locator("#cuda-source-size")).to_contain_text("UTF-8 bytes")
             expect(page.locator("#kernel-instructions")).to_be_hidden()
@@ -292,16 +311,29 @@ def check_workspace(context, base, artifacts, fill):
         wrap = page.locator('[data-command="wrap"]')
         task = page.locator("#statement-pane")
         expect(cm).to_be_visible()
-        expect(divider).to_have_attribute("aria-valuenow", "40")
+        expect(divider).to_have_attribute("aria-valuenow", "33")
         expect(wrap).to_have_attribute("aria-pressed", "false")
         simple = capture(page, artifacts, results, "desktop")
-        assert simple["width"] >= 810 and simple["height"] >= 540, simple
+        assert simple["width"] >= 920 and simple["height"] >= 740, simple
         for width, height in ((1366, 768), (1024, 768), (1920, 1080)):
             page.set_viewport_size({"width": width, "height": height})
             measured = capture(page, artifacts, results, str(width))
             assert measured["actionsBottom"] <= height and measured["width"] >= 0.54 * width, (
                 measured
             )
+            assert measured["font"] >= 15 and measured["left"] >= 320
+            if width >= 1366:
+                assert measured["width"] >= 0.63 * width and measured["lines"] >= 20, measured
+                assert page.locator("#editor-tools").evaluate(
+                    """el => el.getBoundingClientRect().bottom <=
+                        document.querySelector("#editor-expand").getBoundingClientRect().bottom + 3"""
+                )
+        # Leave room for line numbers and an 88-column line without wrapping.
+        page.set_viewport_size({"width": 1366, "height": 768})
+        fill(page, ("# " + "x" * 86 + "\n") * 120)
+        cm.press("Control+Home")
+        measure(page)
+        assert page.locator(".cm-scroller").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
         page.set_viewport_size({"width": 1440, "height": 1000})
         code = (
             "def solve(values):\n    total = 0\n    for value in values:\n"
@@ -319,13 +351,13 @@ def check_workspace(context, base, artifacts, fill):
         assert task.evaluate("el => el.scrollTop > 0")
         assert abs(measure(page)["start"] - simple["start"]) < 2
         divider.press("ArrowLeft")
-        expect(divider).to_have_attribute("aria-valuenow", "38")
+        expect(divider).to_have_attribute("aria-valuenow", "31")
         divider.press("End")
         assert measure(page)["width"] < simple["width"]
         divider.press("Home")
         assert measure(page)["left"] >= 320
         divider.press("Enter")
-        expect(divider).to_have_attribute("aria-valuenow", "40")
+        expect(divider).to_have_attribute("aria-valuenow", "33")
         handle = divider.bounding_box()
         x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
         page.mouse.move(x, y)
@@ -333,7 +365,9 @@ def check_workspace(context, base, artifacts, fill):
         page.mouse.move(x - 150, y, steps=6)
         page.mouse.up()
         wider = measure(page)
-        assert wider["width"] > simple["width"] + 120, wider
+        # The 33% default leaves seven percentage points before the 26% stop.
+        expect(divider).to_have_attribute("aria-valuenow", "26")
+        assert wider["width"] > simple["width"] + 85, wider
         share = divider.get_attribute("aria-valuenow")
         expand.click()
         expect(task).to_be_hidden()
@@ -362,7 +396,7 @@ def check_workspace(context, base, artifacts, fill):
             expect(sibling.locator("#workspace-split")).to_have_attribute("aria-valuenow", share)
             expect(sibling.locator("#source")).not_to_have_value(original)
         divider.dblclick()
-        expect(divider).to_have_attribute("aria-valuenow", "40")
+        expect(divider).to_have_attribute("aria-valuenow", "33")
         laptop(page, artifacts, results, "python-zh")
         for width, height in ((390, 844), (320, 640), (768, 1024)):
             page.set_viewport_size({"width": width, "height": height})
@@ -370,8 +404,13 @@ def check_workspace(context, base, artifacts, fill):
             page.locator('.workspace-jump a[href="#editor-panel"]').press("Enter")
             expect(panel).to_be_focused()
             mobile = capture(page, artifacts, results, f"mobile-{width}")
-            assert mobile["start"] < height * 0.65 and mobile["width"] >= width - 28, mobile
-            assert mobile["height"] >= height * 0.60, mobile
+            assert mobile["actionsBottom"] <= height and mobile["start"] < height * 0.35, mobile
+            assert mobile["visible"] >= height * 0.59 and mobile["font"] >= 16, mobile
+            assert mobile["width"] >= width - 28, mobile
+            if width <= 600:
+                assert mobile["width"] >= width - 2, mobile
+                expect(page.locator("#editor-compact-tools")).to_be_visible()
+                expect(wrap).to_be_hidden()
             expect(wrap).to_have_attribute("aria-pressed", "true" if width <= 700 else "false")
             expand.click()
             expanded = capture(page, artifacts, results, f"focus-{width}")
@@ -396,6 +435,8 @@ def check_workspace(context, base, artifacts, fill):
         fill(page, sample)
         cm.press("Control+Home")
         expect(wrap).to_have_attribute("aria-pressed", "true")
+        page.locator("#editor-compact-tools").click()
+        expect(wrap).to_be_visible()
         page.wait_for_function(
             "document.querySelector('.cm-scroller').scrollWidth <= document.querySelector('.cm-scroller').clientWidth + 2"
         )

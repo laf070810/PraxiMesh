@@ -70,6 +70,13 @@
       <h2 id="editor-title">{% translate "编写解法" %}</h2>
       <span>{{ problem.language|language_text }} · {% if problem.evaluator == "python-stdio-v1" %}{% translate "完整程序" %}{% elif problem.evaluator == "python-object-api-v1" %}{% translate "库/API 类" %}{% elif problem.evaluator == "cuda-kernel-v1" %}{% translate "设备内核" %}{% else %}{% translate "函数" %}{% endif %}</span>
       <button type="button" class="secondary" id="editor-compact-tools" aria-controls="editor-tools editor-help editor-keyboard-help" aria-expanded="false">{% translate "工具" %}</button>
+      <div id="editor-tools" class="editor-tools" hidden>
+        <button type="button" class="secondary" data-command="check">{% translate "检查代码" %}</button>
+        <button type="button" class="secondary" data-command="format">{% translate "格式化" %}</button>
+        <button type="button" class="secondary" data-command="search">{% translate "查找 / 替换" %}</button>
+        <button type="button" class="secondary" data-command="wrap" aria-pressed="false">{% translate "自动换行" %}</button>
+        <span id="editor-position"></span>
+      </div>
       <button type="button" class="secondary" id="editor-expand" hidden>
         <span>{% translate "放大编辑器" %}</span>
         <span hidden>{% translate "还原布局" %}</span>
@@ -92,13 +99,6 @@
       {% csrf_token %}
       <input type="hidden" name="version" value="{{ version_id }}">
       <input type="hidden" name="source_line_endings" value="lf">
-      <div id="editor-tools" class="editor-tools" hidden>
-        <button type="button" class="secondary" data-command="check">{% translate "检查代码" %}</button>
-        <button type="button" class="secondary" data-command="format">{% translate "格式化" %}</button>
-        <button type="button" class="secondary" data-command="search">{% translate "查找 / 替换" %}</button>
-        <button type="button" class="secondary" data-command="wrap" aria-pressed="false">{% translate "自动换行" %}</button>
-        <span id="editor-position"></span>
-      </div>
       <div id="code-editor" data-language="{{ problem.language }}" data-nonce="{{ request.editor_csp_nonce }}" data-worker="{% static 'editor/worker.js' %}" data-wasm="{% static 'editor/ruff.wasm' %}" data-clang-wasm="{% static 'editor/clang-format.wasm' %}" hidden></div>
       <label class="sr-only" for="source">{% translate "源代码" %}</label>
       <textarea id="source" name="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help">

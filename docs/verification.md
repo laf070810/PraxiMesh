@@ -32,6 +32,7 @@
 ## 做题体验和早期版本
 
 - [编辑器、手机排版、键盘操作和知识导航](acceptance-editor.md)
+- [默认分栏和手机编辑区能看见多少行代码](acceptance-editor.md#visible-code)
 - [公开样例答错后的反馈和隐藏用例检查](acceptance-editor.md#answer-feedback)
 - [NumPy 注意力机制练习](acceptance-numpy-attention.md)
 - [A 从教程到第一次正式提交](acceptance.md)
