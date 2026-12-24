@@ -41,6 +41,7 @@
 
 ### Fixed
 
+- PostgreSQL Compose 查询和维护命令会分别提示 Docker 引擎或 socket 变化，方便在重启后[定位问题](docs/deployment/operations.md#compose-status)。
 - 窗口变窄或变矮时，刚打开的「更多」菜单会保持展开。按 Tab 可以进入第一个链接。
 - 修复笔记本上浏览器可用高度较小时，做题页底部按钮落到窗口外的问题。[在较矮的窗口中](docs/acceptance-editor.md#laptop)，可以从「工具」展开编辑命令，看到更多代码。
 - 成绩页只显示一次最终评测结论，保留排队超时的说明。手机上 CUDA 计时的数值和单位会显示在同一行。

@@ -1,8 +1,8 @@
 # 需求进度
 
-更新于 2026-12-14。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `d47db04`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-24。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `d47db04`，单卡 CUDA 版使用 `d91d88e`。两个版本都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-[常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。升级后原会话仍有效，私有草稿和旧成绩均能读回。CPU 和 CUDA 正式提交、本地辅导与加密备份均已实测。原卡被占用后已[切换到 GPU 0](acceptance-compose-postgres.md#busy-card-switch)，并验证了新卷的加密备份。
+[常驻站点使用 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)。这版已验证 CPU、CUDA、本地辅导及原会话、草稿和成绩的保留。12 月 24 日复查时，网页和 CPU 正常，GPU 评测离线。主机重启后 Docker socket 已变化，原安装拒绝维护。最新备份在独立引擎[恢复并试升级](acceptance-compose-postgres.md#reboot-socket)成功，切换仍需独占显卡和停机前的最终备份。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -47,7 +47,7 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。[本地部署任务](acceptance-f-current.md#runner-upgrade)已在独立站点执行 `status`、`apply`、`recover`。新版[状态查询](acceptance-hosted-ci.md#deployment-status)遇到空路径会报错，已在初始化、实际发布和恢复后核对。 | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | 主机重启后网页和 CPU 自动恢复，GPU 经[原地址切换](acceptance-compose-postgres.md#host-handover)恢复。[重新登记 NFS 备份来源](acceptance-compose-postgres.md#nfs-source)并[升级至 `b79ca6c`](acceptance-compose-postgres.md#viewport-upgrade)后，两份新备份均已在独立引擎恢复。已核对六个容器的日志配置，在临时容器中[写满日志并核对轮换](acceptance-compose.md#log-rotation)。另在独立站点完成了[15 分钟的并发浏览和 6 人提交检查](acceptance-compose-postgres.md#catalog-capacity)。 | 用户服务已启用 Linger，检查时仍有正在关闭的会话和残留进程。还需观察全部注销后的服务状态、目标站点在更高负载下的容量、日常使用中的日志轮换和备份保留。若公开运营，还需在实际域名验证证书续期。 |
+| 长期目标站点（§8.2、AC-07） | 12 月 14 日用[新卷接替原站](acceptance-compose-postgres.md#host-handover)后验证了 GPU。20 日重启后网页和 CPU 自动恢复。已核对[连续 13 天的备份](acceptance-compose-postgres.md#reboot-socket)，在独立引擎恢复了最近两天的密文。另在独立站点完成了[15 分钟的并发浏览和 6 人提交检查](acceptance-compose-postgres.md#catalog-capacity)。 | 还需在独占显卡上恢复 GPU 并切换站点。已启用 Linger，复查时仍有登录会话。需继续观察全部注销后的状态、更高负载下的容量、实际日志轮换与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点

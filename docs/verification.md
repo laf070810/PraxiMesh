@@ -7,6 +7,7 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [Docker 重启后的状态查询、连续 13 天的备份和独立恢复](acceptance-compose-postgres.md#reboot-socket)
 - [修复导航焦点后，两个 CPU 站点的安装和编辑器复测](acceptance-compose-postgres.md#navigation-package)
 - [一键安装 CPU 站点、再次启动和保留原版本](acceptance-compose-postgres.md#default-cpu-start)
 - [笔记本编辑布局和错解提示的发布包](acceptance-compose-postgres.md#laptop-package)

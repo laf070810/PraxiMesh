@@ -20,7 +20,7 @@ from scripts.compose_gpu_availability import slurm_idle  # noqa: E402
 from scripts.compose_gpu_selection import GPUOccupied, idle_observer  # noqa: E402
 from scripts.compose_postgres_backup import prepared_installation  # noqa: E402
 from scripts.compose_readiness import public_health  # noqa: E402
-from scripts.compose_site_maintenance import SiteMaintenance  # noqa: E402
+from scripts.compose_site_maintenance import DockerBindingError, SiteMaintenance  # noqa: E402
 from scripts.compose_site_services import command  # noqa: E402
 from scripts.compose_upgrade_resources import UpgradeError, locked_directory  # noqa: E402
 
@@ -241,6 +241,9 @@ def main(argv=None):
         report = status(args.state, gpu_occupancy=args.gpu_occupancy, slurm=args.slurm)
     except BlockingIOError:
         print("Site busy. Retry after the current Compose operation.", file=sys.stderr)
+        return 1
+    except DockerBindingError as error:
+        print(error, file=sys.stderr)
         return 1
     except Exception:
         # Docker output and configuration errors may include private site data.

@@ -7,6 +7,7 @@ from types import MethodType, SimpleNamespace
 import pytest
 
 from scripts import compose_gpu_selection as selection
+from scripts import compose_site_maintenance as maintenance
 from scripts import compose_site_services as services
 from scripts import compose_status as monitor
 from tests.test_deploy_gpu import synthetic_observer
@@ -204,6 +205,39 @@ def test_maintenance_and_missing_lock_never_create_or_query_services(site, monke
     assert monitor.main(args) == 1 and not lock.exists()
     output = capsys.readouterr()
     assert not output.out and SECRET not in output.err
+
+
+@pytest.mark.parametrize(
+    "engine_id,socket_identity,reason",
+    [
+        ("different", (10, 11), "Docker engine changed"),
+        ("different", (10, 12), "Docker engine changed"),
+        ("original", (10, 12), "Docker socket changed"),
+        ("original", (12, 11), "Docker socket changed"),
+    ],
+)
+def test_restart_diagnosis_stops_before_inspecting_services(
+    tmp_path, monkeypatch, capsys, engine_id, socket_identity, reason
+):
+    tmp_path.chmod(0o700)
+    (tmp_path / "prepare.lock").touch(mode=0o600)
+    saved = {"socket": SECRET, "engine_id": "original", "socket_identity": [10, 11]}
+    monkeypatch.setattr(maintenance, "prepared_installation", lambda path: (saved, b"test", {}))
+    engine = SimpleNamespace(identity=socket_identity, verify=lambda: {"ID": engine_id})
+    monkeypatch.setattr(maintenance, "LocalEngine", lambda path: engine)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("The original Docker binding was lost")
+
+    monkeypatch.setattr(maintenance, "Bootstrap", unexpected)
+    monkeypatch.setattr(monitor, "occupancy", unexpected)
+    for extra in ([], ["--gpu-occupancy", "--slurm"]):
+        assert monitor.main(["--state", str(tmp_path), *extra]) == 1
+        output = capsys.readouterr()
+        assert not output.out
+        assert reason in output.err and "#compose-status" in output.err
+        assert SECRET not in output.err and str(tmp_path) not in output.err
+    assert [entry.name for entry in tmp_path.iterdir()] == ["prepare.lock"]
 
 
 def test_default_and_cpu_only_reports_never_probe_hardware_or_slurm(site, monkeypatch, capsys):

@@ -60,6 +60,15 @@ SITE="$HOME/praximesh-site"
 
 站点正在启动或维护时，安装锁可能被占用，稍后重试即可。若持续无法核验，确认原 Docker 服务和安装目录，查看是否有待恢复的维护操作。早期使用代理构建辅导镜像的站点还需[核对容器记录的配置来源](compose-postgres.md#proxy-source)。
 
+如果状态命令或维护命令报告 Docker 身份变化，先保留安装目录、卷和服务。两种提示对应不同的排查步骤。
+
+| 提示 | 先查什么 |
+| --- | --- |
+| `Docker engine changed` | 当前 socket 连接的引擎 ID 和安装时不同。检查用户级服务是否启动了原来的 daemon，数据目录是否挂载到原位置。 |
+| `Docker socket changed` | 引擎 ID 一致，但 socket 所在设备或文件编号变了。重启后可能出现这种情况。先从原地址查 `/health/`。有[事先登记的备份来源](compose-postgres.md#backup-source)时，核对最新密文并[在独立引擎恢复](compose-postgres.md#site-from-backup)。 |
+
+这两种情况都返回退出码 1，标准输出为空。网站、CPU 评测和定时备份可能仍在运行。不要把新的 socket 编号填回安装记录。备份来源只用于备份，不能用它接管 GPU 评测进程。[重启后的实测](../acceptance-compose-postgres.md#reboot-socket)
+
 <a id="gpu-occupancy"></a>
 
 ### 共享主机上哪张卡正在使用

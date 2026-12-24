@@ -46,17 +46,28 @@ SOURCE_PHASES = {
 }
 
 
+class DockerBindingError(UpgradeError):
+    """Only report which identity changed, never Docker output or installation data."""
+
+    def __init__(self, *, engine_changed):
+        reason = (
+            "Docker engine changed. Check the original daemon and data directory."
+            if engine_changed
+            else "Docker socket changed. Verify your backups before restoring the site."
+        )
+        super().__init__(f"{reason} See docs/deployment/operations.md#compose-status.")
+
+
 class SiteMaintenance:
     def __init__(self, state, locked, *, release_operation=False):
         self.state, self.locked = state, locked
         self.saved, raw, _ = prepared_installation(state)
         self.digest = hashlib.sha256(raw).hexdigest()
         self.engine = LocalEngine(self.saved["socket"])
-        if (
-            self.engine.verify()["ID"] != self.saved["engine_id"]
-            or list(self.engine.identity) != self.saved["socket_identity"]
-        ):
-            raise UpgradeError("Maintenance requires the original installation daemon and socket.")
+        if self.engine.verify()["ID"] != self.saved["engine_id"]:
+            raise DockerBindingError(engine_changed=True)
+        if list(self.engine.identity) != self.saved["socket_identity"]:
+            raise DockerBindingError(engine_changed=False)
         self.site = Bootstrap(self.saved["bootstrap"], state_directory=state / "bootstrap")
         self.path = state / "maintenance.json"
         self.record = None
