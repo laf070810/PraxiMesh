@@ -6,14 +6,14 @@
 
 ## 当前推荐的四个发布包
 
-新建 CPU 站点使用 `5e01b75`。在[加宽编辑区](acceptance-editor.md#visible-code)的基础上，新增[跨页面草稿保护](acceptance-editor.md#draft-conflicts)和[个人成绩计时](acceptance-editor.md#submission-timing)。启用单卡 CUDA 的新站继续使用[已实测的 `d91d88e`](#logs-gpu)。该版有分栏编辑器，尚未包含上述改进。两版都为 PostgreSQL 和本地辅导设置了[日志轮换上限](deployment/operations.md#container-logs)。
+CPU 版和单卡 CUDA 版均使用 `5e01b75`。两版都有[加宽的编辑区](acceptance-editor.md#visible-code)、[跨页面草稿保护](acceptance-editor.md#draft-conflicts)和[个人成绩计时](acceptance-editor.md#submission-timing)。单卡版另在两种 Docker 存储上[实测了两道 CUDA 题和矩阵优化实验](#results-cuda)。[断线后重试提交](editor.md#submission-retry)需要更新的源码版。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
 | 经典 | CPU | `2026-12-24-results-5e01b75-cpu` | `4fffb9bc505b0d49f1f8473a2620e2463100d7f8c6d65ae33aa306ab0b957c38` |
-| 经典 | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image` | `9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image` | `36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78` |
 | containerd | CPU | `2026-12-24-results-5e01b75-cpu-oci` | `3b2190ca6140db4e883f1d5d2d9c3d5e27606e4c2e26fd3e12dc425a8d97386e` |
-| containerd | CPU 和单卡 CUDA | `2026-12-14-logs-d91d88e-four-image-oci` | `4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e` |
+| containerd | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image-oci` | `f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e` |
 
 启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#results-package) · [已有安装再次启动](#default-cpu-start)
 
@@ -22,6 +22,8 @@
 ## 草稿保护和成绩计时版 `5e01b75`
 
 2026 年 12 月 24 日，从 Git 提交 `5e01b75` 构建 CPU 和四镜像包，再分别转换到 containerd。四份源码归档逐字节相同，1,257 个文件都与该提交一致。Web 和评测端的依赖都锁定在 Django 5.2.20 和 [sqlparse 0.6.1](acceptance-hosted-ci.md#sqlparse-audit)。同一存储上的两种包使用相同的 Web 和 CPU worker 镜像。
+
+12 月 25 日，在两套 Docker 引擎上单独检查启动器的选包结果。给出新的安装路径，分别指定 CPU 和单卡评测，四次选中的目录和清单摘要都与上表一致。改用已有安装目录后，原先的 `b79ca6c` 和 `5e01b75` 站点各自保留了已安装的包。这一步没有启动服务。
 
 ### 新建 CPU 站点并再次执行启动命令
 
@@ -39,12 +41,7 @@
 
 这里只检查了容器内的 HTTP 连接。实际通过 TLS 代理反复提交的结果见[提交时偶发 502 的复现与修复](acceptance-hosted-ci.md#proxy-keepalive)。
 
-### 两个四镜像候选包
-
-| 镜像存储 | `var/releases/` 下的目录 | `release.json` SHA-256 |
-| --- | --- | --- |
-| 经典 | `2026-12-24-results-5e01b75-four-image` | `36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78` |
-| containerd | `2026-12-24-results-5e01b75-four-image-oci` | `f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e` |
+### 四镜像包的 CPU 评测和试升级
 
 经典存储和 containerd 各完成 10 项[无设备检查](deployment/releases.md#gpu-release)，覆盖数据库最小权限、配置错误和默认拒绝启动。两套包各通过 140 项 WASI 自检和 11 组专项浏览器检查。测试账号提交错解、改正后正式通过，还在两个页面同时编辑草稿，关闭 JavaScript 后替换草稿，并核对了成绩页的等待时间。命令行提交、暂停接单、排空与恢复也都通过。这一轮没有启用本地辅导或执行 CUDA。独占显卡上的结果另列在[单卡实测](#results-cuda)。
 
@@ -56,17 +53,20 @@
 
 ### 在独立站点验证 CUDA 做题和矩阵乘法优化
 
-2026 年 12 月 25 日，用经典 Docker 的四镜像包在 GPU 3 上新建独立站点。启动前核对了调度器分配、显卡 UUID 和进程清单。CPU 和 GPU 分别通过 140 项和 24 项启动检查。从 GPU 进程启动到首次观察到网页可以接收 CUDA 提交约 14 分 3 秒。另核对了数据库心跳、运行环境与实际容器。
+2026 年 12 月 25 日，用经典 Docker 和 containerd 的四镜像包在 GPU 3 上先后安装了两个独立站点。两次都指定了发布包和显卡 UUID，核对了调度分配和卡上的进程。每站通过 140 项 CPU 和 24 项 GPU 启动检查后，再核对网页接单状态、数据库心跳、评测环境和容器身份。
 
-两个测试账号分别练习向量加法和矩阵乘法。每题的公开样例通过 2/2，两次正确提交都通过 6/6，三份针对性错解都判错。两位学员只能查看自己的提交，中英文学习记录及私有导出一致。向量加法的原生表单拒绝了 20,001 字节的代码，改成 20,000 字节后正式提交通过 6/6。
+经典存储站点从 GPU 进程启动到首次观察到可以接单，约用 14 分 3 秒。containerd 站点首次启动时通过了 17 项检查，随后创建测试容器超过 4 秒时限，GPU 进程退出。当时没有学员提交或显卡预约。确认原任务已清理、显卡连续空闲 45 秒后，重启原 GPU 容器，按相同时限从头检查。重启后约 14 分 5 秒观察到可以接单。
+
+每个站点用两个测试账号分别练习向量加法和矩阵乘法。每题的公开样例通过 2/2，两次正确提交都通过 6/6，三份针对性错解都判错。两位学员只能查看自己的提交，中英文学习记录及私有导出一致。向量加法的原生表单拒绝了 20,001 字节的代码，改成 20,000 字节后正式提交通过 6/6。
 
 在[矩阵优化实验](deployment/gpu.md#matrix-optimization-lab)中，两种实现都通过了全部用例。核对五批计时后，从第一份成绩重新打开代码，回到题目时仍能看到第二份草稿。下表记录每次提交的批次往返时间中位数，单次比较不能说明哪种写法通常更快。
 
 | Docker 存储 | 直接累加 | 共享内存分块 |
 | --- | ---: | ---: |
 | 经典 | 9.471 ms | 9.644 ms |
+| containerd | 9.694 ms | 9.845 ms |
 
-上述 15 个任务使用同一个评测环境，每个任务都能找到已完成清理的容器记录。测试结束后，账号、草稿、提交和显卡预约均为空。站点按维护流程排空并停止，在断网环境重新打开物理备份，核对了原集群身份和冻结期间的数据摘要。
+每站的 15 个任务都在本站同一评测环境内完成，每个任务都能找到已完成清理的容器记录。测试结束后，账号、草稿、提交和显卡预约均为空。两个站点都按维护流程排空并停止，在断网环境重新打开各自的物理备份，核对了原集群身份和冻结期间的数据摘要。
 
 <a id="editor-package"></a>
 

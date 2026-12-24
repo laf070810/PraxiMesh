@@ -37,12 +37,12 @@ PACKAGES = {
         "3b2190ca6140db4e883f1d5d2d9c3d5e27606e4c2e26fd3e12dc425a8d97386e",
     ),
     "four-image": (
-        "2026-12-14-logs-d91d88e-four-image",
-        "9bafee277c801e87e8bdfde74ab75fa28abde231405ad4c7bcba15e35ee55c45",
+        "2026-12-24-results-5e01b75-four-image",
+        "36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78",
     ),
     "four-image-oci": (
-        "2026-12-14-logs-d91d88e-four-image-oci",
-        "4b652c30683477bf0360307416e54c734ea5680fc87b8ff9fc5f20a52697089e",
+        "2026-12-24-results-5e01b75-four-image-oci",
+        "f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e",
     ),
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")

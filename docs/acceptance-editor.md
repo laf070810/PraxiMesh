@@ -69,7 +69,7 @@ python scripts/postgres_tests.py -q tests/test_draft_conflicts.py \
   tests/test_gpu_admission_postgres.py::test_web_admits_with_read_only_gpu_table_and_worker_keeps_its_grants
 ```
 
-这项改动需要更新应用并重新打开题目。早期表单没有草稿标记，仍按原方式保存。[固定 CPU 包 `5e01b75`](acceptance-compose-postgres.md#results-package)已包含这项改动。旧 CPU 包 `55c42be` 和单卡包 `d91d88e` 仍沿用原来的保存方式。[冲突处理规则](adr/142-draft-conflicts.md)
+这项改动需要更新应用并重新打开题目。早期表单没有草稿标记，仍按原方式保存。[CPU 版和单卡版 `5e01b75`](acceptance-compose-postgres.md#results-package)已包含这项改动。旧 CPU 包 `55c42be` 和单卡包 `d91d88e` 仍沿用原来的保存方式。[冲突处理规则](adr/142-draft-conflicts.md)
 
 <a id="answer-feedback"></a>
 
@@ -313,6 +313,8 @@ SQLite 上 171 项、PostgreSQL 上 180 项相关回归通过。浏览器实际�
 <a id="cuda-source-bytes"></a>
 
 ## CUDA 的 UTF-8 字节数与私有草稿
+
+12 月 25 日，在 [`5e01b75` 的两个单卡站点](acceptance-compose-postgres.md#results-cuda)上复测。模拟 390 × 844 的触屏手机，放大向量加法的编辑器后，两站都有 390 × 641 像素的可见代码区，约 24 行。操作栏完整可见。两站在 GPU 3 上都通过了 20,000 字节的正式提交。
 
 2026 年 12 月 14 日，在 `d91d88e` 的[两套单卡站点](acceptance-compose-postgres.md#logs-cuda-practice)运行[双账号检查](deployment/gpu.md#cuda-practice)。浏览器模拟 390 × 844 的触屏手机，在向量加法题里放大编辑器。两站的代码区都是 390 × 641 像素，约能显示 24 行，操作按钮仍在屏幕内。
 

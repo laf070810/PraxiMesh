@@ -29,7 +29,7 @@
 
 ### Changed
 
-- 新建 PostgreSQL Compose 站点时，启动器按 Docker 存储方式和评测类型选择[推荐发布包](docs/acceptance-compose-postgres.md#current-package)。CPU 版更新至 [`5e01b75`](docs/acceptance-compose-postgres.md#results-package)，支持跨页面草稿保护和成绩计时。单卡 CUDA 版仍为 `d91d88e`。已有站点保留当前版本。
+- 新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版都默认使用 [`5e01b75`](docs/acceptance-compose-postgres.md#current-package)。两版均支持跨页面草稿保护和成绩计时。单卡版还可以[逐批比较两份 CUDA 代码的用时](docs/editor.md#practice-history)。已有站点保留当前版本。
 - [做题页](docs/editor.md#workspace)默认给代码留出约三分之二的宽度。手机上点「写代码」就能使用整屏宽度，检查和格式化收进「工具」。已有的分栏偏好会保留，双击分隔条即可使用新比例。
 - 持续运行的 WASI 评测服务会在[空闲时逐项复查](docs/deployment/operations.md#cpu-recheck)。在记录到期前完成全部检查，站点就不用每天为自检暂停 CPU 评测。
 - **部署脚本兼容性变更**。协调器的 [`deploy.py status`](docs/deployment/production.md#deployment-status) 遇到缺失的状态目录、锁或部署记录时返回非零退出码，查询不会创建文件。原先用空目录检查 runner 的脚本，请改为查询已初始化的独立测试站。

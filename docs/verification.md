@@ -7,6 +7,7 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [两种 Docker 存储上的 CUDA 评测、启动重试与矩阵优化](acceptance-compose-postgres.md#results-cuda)
 - [跨页面草稿保护、成绩计时与两种存储的升级演练](acceptance-compose-postgres.md#results-package)
 - [新版编辑区的固定发布包与升级演练](acceptance-compose-postgres.md#editor-package)
 - [WASI 空闲复查期间和完成后的两次正式提交](acceptance-compose-postgres.md#idle-recheck)

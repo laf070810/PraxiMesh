@@ -28,7 +28,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 想用 CUDA 或 PostgreSQL
 
-按[完整站点启动指南](docs/deployment/compose-postgres.md#full-site)准备发布包。CPU 版和单卡版的[推荐版本](docs/acceptance-compose-postgres.md#current-package)可能不同。`scripts/start_compose.py` 会根据评测类型和 Docker 存储为新站选包。指定 `--gpu` 和显卡的完整 UUID 可启用 CUDA，加入 `--ai` 可同时运行本地辅导。评测时需要独占一张卡。
+按[完整站点启动指南](docs/deployment/compose-postgres.md#full-site)准备发布包。`scripts/start_compose.py` 会根据评测类型和 Docker 存储为新站选择[对应的发布包](docs/acceptance-compose-postgres.md#current-package)。指定 `--gpu` 和显卡的完整 UUID 可启用 CUDA，加入 `--ai` 可同时运行本地辅导。评测时需要独占一张卡。
 
 已有站点重新启动时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再按[维护步骤](docs/deployment/compose-postgres.md#apply-release)切换。需要域名、HTTPS 和受控发布时，参阅[发布协调器](docs/deployment/production.md)。
 
@@ -52,10 +52,10 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
-- 在源码版或推荐的 CPU 版试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
+- 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
 - 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。点[回顾各版本成绩](docs/coaching.md#practice-review)，可以找出通过后又答错的题，对照两次提交的代码。
 - 想用 NumPy 练习深度学习，可以找「注意力机制」，用二维数组实现缩放点积注意力。运行公开样例后，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
-- 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。源码版还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
+- 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
 - 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
 
 网页编辑器支持 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。桌面上左边读题，右边约三分之二的空间用来写代码。[拖动分隔条](docs/editor.md#workspace)可以调宽，双击还原。手机上点「写代码」就能跳到通栏编辑区，点「工具」可以检查或格式化代码。想暂时收起题面和导航，点「放大编辑器」。
@@ -66,7 +66,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
 
-草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。用源码版或推荐的 CPU 版[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
+草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
 
 ## 开发与检查
 
