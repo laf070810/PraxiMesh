@@ -37,6 +37,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | 选方案，确认主机要求、数据位置和备份方法 | [部署方案对照](docs/deployment/README.md) |
 | 查看 PostgreSQL 站点的评测启动进度和排队情况 | [站点状态](docs/deployment/operations.md#compose-status) |
 | 排查服务异常，查看日志保留多少份 | [容器日志与轮换设置](docs/deployment/operations.md#container-logs) |
+| 估算多人同时交作业时要等多久 | [在临时 HTTPS 站点比较浏览、排队和评测耗时](docs/deployment/validation.md#capacity) |
 | 定时备份 PostgreSQL，确认备份可以恢复 | [每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups) · [检查缺失日期和演练恢复](docs/deployment/compose-postgres.md#backup-history) |
 | 换机器后保留账号、草稿和成绩 | [从加密备份恢复 PostgreSQL Compose 站点](docs/deployment/compose-postgres.md#site-from-backup) |
 | 在共享主机运行 CUDA 评测 | [等待空闲](docs/deployment/compose-postgres.md#wait-for-gpu) · [恢复评测并确认可用](docs/deployment/compose-postgres.md#idle-worker-restart) · [更换显卡](docs/deployment/compose-postgres.md#switch-gpu) |

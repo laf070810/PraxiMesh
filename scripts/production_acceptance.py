@@ -32,6 +32,8 @@ from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
+from threading import Barrier
+from typing import NamedTuple
 
 import psycopg
 from psycopg import sql
@@ -54,9 +56,17 @@ from scripts.release import NUMERICAL_CPU_STARTUP_SECONDS  # noqa: E402
 POSTGRES = (
     "postgres:17-alpine@sha256:e4cb93687b062cd25a0e8f672d85a7708235009d70d31f8a7698d9370092a9c4"
 )
-READ_SAMPLES = 160
-READ_CONCURRENCY = 8
-JOB_SAMPLES = 6
+
+
+class Cohort(NamedTuple):
+    readers: int
+    accounts: int
+    first_account: int
+    timeout_seconds: int
+
+
+STANDARD = Cohort(readers=8, accounts=6, first_account=0, timeout_seconds=60)
+CAPACITY = Cohort(readers=16, accounts=12, first_account=STANDARD.accounts, timeout_seconds=120)
 
 
 def run(*command, env=None, timeout=120, **kwargs):
@@ -246,11 +256,16 @@ class Client:
         status, _, body = self.request("/problems/sum-positive/")
         assert status == 200
         self.version = re.search(rb'name="version" value="([0-9]+)"', body).group(1).decode()
+        revision = re.search(rb'name="draft_revision" value="([0-9a-f]+)"', body)
+        self.draft_revision = revision.group(1).decode() if revision else None
 
-    def submit(self, source):
+    def submit(self, source, *, draft_revision=None):
+        fields = {"source": source, "version": self.version, "mode": "submit"}
+        if draft_revision is not None:
+            fields["draft_revision"] = draft_revision
         status, headers, body = self.request(
             "/problems/sum-positive/submit/",
-            {"source": source, "version": self.version, "mode": "submit"},
+            fields,
             {"Accept": "application/json"},
         )
         try:
@@ -398,38 +413,43 @@ def transport_checks(base, http_port, backend_port, context):
     }
 
 
-def browse(base, context):
+def browse(base, context, cohort=STANDARD):
     project = "/practice/?project=sensor-analysis&evaluator=python-stdio-v1"
     paths = ["/", "/practice/", "/learn/python-to-numerical/", project]
+    requests = cohort.readers * 20
+    ready = Barrier(cohort.readers, timeout=15)
 
     def one(index):
         path = paths[index % len(paths)]
+        if index < cohort.readers:
+            ready.wait()
         begin = time.monotonic()
         status, _, body = Client(base, context).request(path)
-        assert status == 200
+        assert status == 200 and b'<main id="main"' in body
         if path == project:
             assert body.count(b'class="problem-row"') == 1
             assert b'href="/problems/sensor-analysis-report/"' in body
         return time.monotonic() - begin
 
     begin = time.monotonic()
-    with ThreadPoolExecutor(max_workers=READ_CONCURRENCY) as pool:
-        timings = list(pool.map(one, range(READ_SAMPLES)))
+    with ThreadPoolExecutor(max_workers=cohort.readers) as pool:
+        timings = list(pool.map(one, range(requests)))
     duration = time.monotonic() - begin
     project_timings = timings[paths.index(project) :: len(paths)]
     summary = {
-        "requests": READ_SAMPLES,
-        "clients": READ_CONCURRENCY,
+        "requests": requests,
+        "clients": cohort.readers,
         "errors": 0,
         "seconds": round(duration, 3),
-        "requests_per_second": round(READ_SAMPLES / duration, 2),
+        "requests_per_second": round(requests / duration, 2),
         "latency_seconds": percentiles(timings),
         "project_filter": {
             "requests": len(project_timings),
             "latency_seconds": percentiles(project_timings),
         },
     }
-    assert summary["latency_seconds"]["p95"] < 1, summary
+    if cohort == STANDARD:
+        assert summary["latency_seconds"]["p95"] < 1, summary
     return summary
 
 
@@ -440,7 +460,7 @@ def browse_practice_records(clients, jobs):
         "domain": "/learning/progress/programming/?state=completed",
         "concept": "/learning/progress/functions/?state=completed",
     }
-    assert len(clients) == len(set(jobs)) == JOB_SAMPLES
+    assert len(clients) == len(jobs) == len(set(jobs))
 
     def check(account):
         client, own_id = account
@@ -460,7 +480,7 @@ def browse_practice_records(clients, jobs):
                 assert all(other.encode() not in body for other in jobs if other != own_id)
         return samples
 
-    with ThreadPoolExecutor(max_workers=JOB_SAMPLES) as pool:
+    with ThreadPoolExecutor(max_workers=len(clients)) as pool:
         samples = list(pool.map(check, zip(clients, jobs, strict=True)))
     return {
         "clients": len(clients),
@@ -472,46 +492,90 @@ def browse_practice_records(clients, jobs):
     }
 
 
-def load_jobs(base, context, password, owner_url):
-    # Browser journeys share 127.0.0.1. Use another real client address for the
-    # load cohort so account setup does not exhaust that cohort's existing quota.
-    clients = [Client(base, context, source_address="127.0.0.2") for _ in range(JOB_SAMPLES)]
-    for index, client in enumerate(clients):
-        client.login(f"acceptance-load-{index}", password)
-    source = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
-    begin = time.monotonic()
-    with ThreadPoolExecutor(max_workers=JOB_SAMPLES) as pool:
-        submitted = list(pool.map(lambda client: client.submit(source), clients))
-    assert all(status == 202 for status, _ in submitted), [status for status, _ in submitted]
-    jobs = [body["id"] for _, body in submitted]
-    assert clients[0].request(f"/api/submissions/{jobs[1]}/")[0] == 404
-    # Browse while the independent worker executes the real queue.
-    during_judge = browse(base, context)
-    pending = set(range(JOB_SAMPLES))
-    deadline = begin + 60
-    while pending and time.monotonic() < deadline:
-        for index in list(pending):
+def browse_during_jobs(base, context, cohort, owner_url, jobs):
+    with psycopg.connect(owner_url, autocommit=True) as connection:
+
+        def unfinished():
+            return connection.execute(
+                "SELECT count(*) FROM core_submission WHERE id = ANY(%s) "
+                "AND status IN ('queued', 'running')",
+                ([uuid.UUID(job) for job in jobs],),
+            ).fetchone()[0]
+
+        before = unfinished()
+        assert before > 0, "The queue had emptied before the browsing measurement"
+        summary = browse(base, context, cohort)
+        summary["unfinished_before"] = before
+        summary["unfinished_after"] = unfinished()
+        return summary
+
+
+def wait_for_results(clients, jobs, begin, timeout):
+    pending = set(range(len(clients)))
+    deadline = begin + timeout
+    while pending:
+        for index in tuple(pending):
             status, _, body = clients[index].request(f"/api/submissions/{jobs[index]}/")
-            result = json.loads(body)
             assert status == 200
+            result = json.loads(body)
+            if time.monotonic() > deadline:
+                raise AssertionError(f"Submission results exceeded {timeout} seconds")
             if result["status"] == "finished":
-                assert result["verdict"] == "accepted", result
+                assert result["verdict"] == "accepted"
                 pending.remove(index)
         if pending:
             time.sleep(0.5)
-    assert not pending, "Six real submissions exceeded the local 60-second regression target"
+    return round(time.monotonic() - begin, 3)
+
+
+def load_jobs(base, context, password, owner_url, cohort=STANDARD):
+    # Browser journeys share 127.0.0.1. Use another real client address for the
+    # load cohort so account setup does not exhaust that cohort's existing quota.
+    clients = [Client(base, context, source_address="127.0.0.2") for _ in range(cohort.accounts)]
+    for index, client in enumerate(clients, start=cohort.first_account):
+        client.login(f"acceptance-load-{index}", password)
+        assert client.draft_revision
+    source = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
+    ready = Barrier(cohort.accounts, timeout=15)
+
+    def submit(client):
+        ready.wait()
+        return client.submit(source, draft_revision=client.draft_revision)
+
+    begin = time.monotonic()
+    with ThreadPoolExecutor(max_workers=cohort.accounts) as pool:
+        submitted = list(pool.map(submit, clients))
+        assert all(status == 202 for status, _ in submitted), [status for status, _ in submitted]
+        jobs = [body["id"] for _, body in submitted]
+        assert len(set(jobs)) == cohort.accounts
+        assert all(
+            body["draft_revision"] and body["draft_revision"] != client.draft_revision
+            for client, (_, body) in zip(clients, submitted, strict=True)
+        )
+        assert clients[0].request(f"/api/submissions/{jobs[1]}/")[0] == 404
+        # Keep observing results while independent readers exercise the catalog.
+        reading = pool.submit(browse_during_jobs, base, context, cohort, owner_url, jobs)
+        elapsed = wait_for_results(clients, jobs, begin, cohort.timeout_seconds)
+        during_judge = reading.result()
     with psycopg.connect(owner_url) as connection:
         rows = connection.execute(
-            "SELECT EXTRACT(EPOCH FROM started_at-created_at), EXTRACT(EPOCH FROM finished_at-started_at), "
-            "EXTRACT(EPOCH FROM finished_at-created_at) FROM core_submission WHERE id = ANY(%s)",
-            ([uuid.UUID(job) for job in jobs],),
+            "SELECT EXTRACT(EPOCH FROM s.started_at-s.created_at), "
+            "EXTRACT(EPOCH FROM s.finished_at-s.started_at), "
+            "EXTRACT(EPOCH FROM s.finished_at-s.created_at) FROM core_submission s "
+            "JOIN core_draft d ON d.user_id=s.user_id AND d.version_id=s.version_id "
+            "WHERE s.id = ANY(%s) AND s.mode='submit' AND s.status='finished' "
+            "AND s.verdict='accepted' AND s.budget_state='consumed' "
+            "AND d.source=s.source AND s.source=%s",
+            ([uuid.UUID(job) for job in jobs], source),
         ).fetchall()
-    assert len(rows) == JOB_SAMPLES
+    assert len(rows) == cohort.accounts
     summary = {
-        "submissions": JOB_SAMPLES,
-        "accounts": JOB_SAMPLES,
-        "concurrent_burst": JOB_SAMPLES,
-        "accepted": JOB_SAMPLES,
+        "submissions": len(jobs),
+        "accounts": len(clients),
+        "concurrent_burst": cohort.accounts,
+        "accepted": len(rows),
+        "last_result_seconds": elapsed,
+        "timeout_seconds": cohort.timeout_seconds,
         "workers": 1,
         "case_count_each": next(
             len(problem["tests"])
@@ -530,7 +594,13 @@ def load_jobs(base, context, password, owner_url):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--caddy", type=Path, required=True)
+    parser.add_argument(
+        "--capacity",
+        action="store_true",
+        help="Also compare 16 readers and 12 simultaneous submissions on this temporary site",
+    )
     options = parser.parse_args()
+    account_count = STANDARD.accounts + (CAPACITY.accounts if options.capacity else 0)
     if os.environ.get("JUDGE_BACKEND") != "wasi" or not os.environ.get("JUDGE_WASI_SHA256"):
         parser.error(
             "Set JUDGE_BACKEND=wasi and explicit JUDGE_WASI_BUNDLE / JUDGE_WASI_SHA256 first"
@@ -622,6 +692,7 @@ def main():
                 "BROWSER_SUBJECT_PROGRESS": "1",
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",
+                "BROWSER_DRAFT_CONFLICTS": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,
                 "XDG_DATA_HOME": str(temporary / "data"),
@@ -646,7 +717,7 @@ def main():
             "import os; from django.contrib.auth import get_user_model; "
             "from django.contrib.auth.hashers import make_password; "
             "password = make_password(os.environ['ACCEPTANCE_PASSWORD']); "
-            f"get_user_model().objects.bulk_create([get_user_model()(username=f'acceptance-load-{{i}}', password=password) for i in range({JOB_SAMPLES})])",
+            f"get_user_model().objects.bulk_create([get_user_model()(username=f'acceptance-load-{{i}}', password=password) for i in range({account_count})])",
             env=env,
         )
         del env["ACCEPTANCE_PASSWORD"]
@@ -843,6 +914,12 @@ def main():
         print("Measuring eight-client browsing and a six-account real submission burst", flush=True)
         baseline = browse(base, context)
         jobs, during_judge, signed_in, source = load_jobs(base, context, password, owner_url)
+        capacity = {}
+        if options.capacity:
+            print("Comparing 16 readers and 12 new accounts on the same deployment", flush=True)
+            idle = browse(base, context, CAPACITY)
+            extra, busy, _, _ = load_jobs(base, context, password, owner_url, CAPACITY)
+            capacity = {"browse_idle": idle, "browse_during_judge": busy, "judge_burst": extra}
         print(
             "Stopping the owned worker and checking fail-closed admission after heartbeat expiry",
             flush=True,
@@ -860,7 +937,7 @@ def main():
         with psycopg.connect(owner_url) as connection:
             assert (
                 connection.execute("SELECT count(*) FROM core_submission").fetchone()[0]
-                == JOB_SAMPLES
+                == account_count
             )
         assert client.request("/practice/")[0] == 200
         status, headers, records = signed_in.request(
@@ -939,9 +1016,11 @@ def main():
             "percentile_method": "nearest rank",
             "local_regression_targets": {
                 "browse_p95_seconds": 1,
-                "six_submission_burst_seconds": 60,
+                "six_submission_burst_seconds": STANDARD.timeout_seconds,
             },
         }
+        if options.capacity:
+            result["capacity"] = capacity
     result["cleanup_passed"] = True
     result_path.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2), flush=True)

@@ -225,6 +225,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 
 ### 浏览器、托管 CI 和部署任务
 
+- HTTPS 容量检查在 `scripts/production_acceptance.py`。保留默认 8 个浏览客户端和 6 个提交账号的回归目标。`--capacity` 使用另一组 12 个账号和 16 个浏览客户端。用 `tests/test_production_capacity.py` 核对采样、队列重叠和超时，再按[实测步骤](docs/deployment/validation.md#capacity)检查受限数据库角色、真实 WASI 结果和停机后的拒绝接单。容量检查只操作本次临时站点。
 - 浏览器、HTTPS、发布包和升级用现有 `scripts/*acceptance.py` 入口。使用一次性数据库、合成账号和明确属于本次测试的容器/卷。默认使用回环地址，按用户明确要求验证直接 IP 访问时使用独立测试端口。完成后核对清理，不删除未知资源。源码浏览器通过 `BROWSER_ARTIFACTS` 分开保存每轮日志、截图和报告。旧发布包的编辑器契约由已验证的当前代清单决定，新版仍须验证 CodeMirror，不能用自动 textarea 回退掩盖加载失败。
 - 无头 Chromium 统一通过 `tests/browser_runtime.py` 启动，只对浏览器子进程移除显示连接与 D-Bus 会话环境，保留调用者环境、缓存路径及原 TLS 参数。访客打开私有页面时，使用 `expect_login_redirect` 在同一浏览器核对原请求的 302、登录页与返回路径。临时 HTTPS 站点的证书公钥固定只对该 Chromium 有效。长时验收前运行 `python -m tests.browser_runtime`，实际截图成功才算渲染就绪。
   不能仅凭浏览器启动成功、延长超时或跳过截图宣称通过。发布验收的预检失败须在 Docker 操作前结束，并清除本轮入口的旧成功摘要。

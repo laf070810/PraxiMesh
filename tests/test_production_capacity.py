@@ -1,0 +1,123 @@
+"""Exercise the HTTPS measurement logic without creating any jobs or services."""
+
+import json
+import uuid
+from collections import Counter
+from contextlib import nullcontext
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from scripts import production_acceptance as check
+
+
+@pytest.mark.parametrize(
+    "cohort,readers,requests,accounts,first,timeout",
+    [(check.STANDARD, 8, 160, 6, 0, 60), (check.CAPACITY, 16, 320, 12, 6, 120)],
+)
+def test_each_load_uses_the_same_page_mix(
+    monkeypatch, cohort, readers, requests, accounts, first, timeout
+):
+    visits = []
+
+    def read(self, path):
+        visits.append(path)
+        body = b'<main id="main">'
+        if "project=" in path:
+            body += b'<a class="problem-row" href="/problems/sensor-analysis-report/">'
+        return 200, {}, body
+
+    monkeypatch.setattr(check.Client, "request", read)
+    report = check.browse("https://127.0.0.1", None, cohort)
+    assert report["clients"] == readers
+    assert report["requests"] == len(visits) == requests
+    assert len(set(visits)) == 4
+    assert set(Counter(visits).values()) == {requests // 4}
+    assert report["project_filter"]["requests"] == requests // 4
+    assert (cohort.accounts, cohort.first_account, cohort.timeout_seconds) == (
+        accounts,
+        first,
+        timeout,
+    )
+
+
+def test_standard_latency_target_still_fails_at_one_second(monkeypatch):
+    page = b'<main id="main"><a class="problem-row" href="/problems/sensor-analysis-report/">'
+    monkeypatch.setattr(check.Client, "request", lambda self, path: (200, {}, page))
+    monkeypatch.setattr(check, "percentiles", lambda values: {"p95": 1.0})
+    with pytest.raises(AssertionError):
+        check.browse("https://127.0.0.1", None)
+    assert check.browse("https://127.0.0.1", None, check.CAPACITY)["latency_seconds"]["p95"] == 1
+
+
+@pytest.mark.parametrize("before,after", [(12, 11), (1, 0), (0, 0)])
+def test_busy_browse_checks_only_this_batch(monkeypatch, before, after):
+    ids = [uuid.uuid4() for _ in range(12)]
+    connection = Mock()
+    connection.execute.return_value.fetchone.side_effect = [(before,), (after,)]
+    monkeypatch.setattr(check.psycopg, "connect", lambda *a, **kw: nullcontext(connection))
+    browse = Mock(return_value={})
+    monkeypatch.setattr(check, "browse", browse)
+
+    def run():
+        return check.browse_during_jobs(None, None, check.CAPACITY, "fixture", list(map(str, ids)))
+
+    if not before:
+        with pytest.raises(AssertionError, match="emptied"):
+            run()
+        browse.assert_not_called()
+    else:
+        assert run() == {"unfinished_before": before, "unfinished_after": after}
+        assert connection.execute.call_count == 2
+        for call in connection.execute.call_args_list:
+            assert call.args[1] == (ids,)
+
+
+def response(status, verdict=""):
+    return 200, {}, json.dumps({"status": status, "verdict": verdict}).encode()
+
+
+def test_results_are_timed_until_the_last_client_receives_a_pass(monkeypatch):
+    now = 10.0
+
+    def advance(seconds):
+        nonlocal now
+        now += seconds
+
+    monkeypatch.setattr(check, "time", SimpleNamespace(monotonic=lambda: now, sleep=advance))
+    first, second = Mock(), Mock()
+    first.request.return_value = response("finished", "accepted")
+    second.request.side_effect = [
+        response("queued"),
+        response("running"),
+        response("finished", "accepted"),
+    ]
+    assert check.wait_for_results([first, second], ["one", "two"], 9.0, 60) == 2.0
+    first.request.assert_called_once_with("/api/submissions/one/")
+    assert second.request.call_count == 3
+
+
+@pytest.mark.parametrize("delay,verdict", [(60.01, "accepted"), (2, "wrong_answer")])
+def test_a_late_pass_or_an_incorrect_result_cannot_count_as_success(monkeypatch, delay, verdict):
+    clock = SimpleNamespace(monotonic=lambda: 0)
+    monkeypatch.setattr(check, "time", clock)
+
+    def slow_result(path):
+        clock.monotonic = lambda: delay
+        return response("finished", verdict)
+
+    client = SimpleNamespace(request=slow_result)
+    with pytest.raises(AssertionError):
+        check.wait_for_results([client], ["one"], 0, 60)
+
+
+def test_load_form_sends_the_revision_only_when_selected():
+    client = check.Client("https://127.0.0.1", None)
+    client.version = "1"
+    client.request = Mock(return_value=(202, {}, b'{"id":"job"}'))
+    client.submit("example", draft_revision="abc")
+    assert client.request.call_args.args[1]["draft_revision"] == "abc"
+    # The same client is used to check older frozen releases.
+    client.submit("example")
+    assert "draft_revision" not in client.request.call_args.args[1]

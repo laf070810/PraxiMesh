@@ -6,6 +6,7 @@
 
 ### Added
 
+- 维护者可以在临时 HTTPS 站点[对比 6 人和 12 人同时交作业](docs/deployment/validation.md#capacity)时的网页响应、排队时间和最后一份成绩的等待时间。
 - PostgreSQL Compose 升级演练可以用 [`stage --require-unchanged-data`](docs/deployment/compose-postgres.md#unchanged-data) 核对每一行数据、列定义和序列，适用于预计数据库内容不变的版本。
 - 公开样例答错时，可以在[成绩页对照预期和实际结果](docs/editor.md#answer-feedback)。Python 和 JavaScript 函数、Python 完整程序能标出首处差异，类练习能定位到具体调用。本人查询成绩或导出数据时也能读到这些提示。
 - 正确的 CUDA 正式提交可以[逐批查看用时](docs/editor.md#practice-history)。比较两次成绩时，两列使用同一刻度，代码完全相同会有提示。各批用时只有本人能查看。
