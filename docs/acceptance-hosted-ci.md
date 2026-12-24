@@ -1,6 +1,8 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-24。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-25。对应 PRD R-09、AC-07。
+
+12 月 25 日复核，当前 [CPU 发布包的源码](acceptance-compose-postgres.md#results-package) `5e01b75` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51609932739)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51609932728)。两项结果均按该提交的完整 Git ID 核对。选用这份包的启动器随后在 `595e585` 更新，也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51618159845)。
 
 12 月 24 日，新站默认选择 `55c42be` CPU 包的启动器 `420b43d` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51596653003)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51596652817)。已按提交号核对 HTTPS、构建与导入、迁移失败与恢复、依赖审计和制品留存步骤。
 
