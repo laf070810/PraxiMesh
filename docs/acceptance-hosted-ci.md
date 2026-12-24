@@ -167,7 +167,7 @@ PostgreSQL 回归中跳过的 20 项随后在各自所需的环境中通过。18
 
 只更新 sqlparse 到 0.6.1，重新导出 Web 和评测镜像的锁文件。复查覆盖 Web 的 18 个依赖、评测镜像的 19 个依赖、默认开发环境的 50 个包，以及安装评测和浏览器工具后的 54 个包。四组都未报告已知漏洞。CPU 评测策略和 GPU 执行摘要随锁文件变化，发布时需要重新构建镜像并在目标环境完成自检。
 
-修复后的 `55c42be` 通过了 [GitHub 应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51588298738)，包括 SQLite 和 PostgreSQL 两组测试与审计、编辑器构建、浏览器和容器检查。[固定发布包的复验](acceptance-compose-postgres.md#editor-package)
+修复后的 `55c42be` 通过了 [GitHub 应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51588298738)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51588298587)。应用检查涵盖 SQLite 和 PostgreSQL 两组测试与审计、编辑器构建、浏览器和容器检查。[固定发布包的复验](acceptance-compose-postgres.md#editor-package)
 
 12 月 12 日，提交 `7ff6e1e` 的两个数据库作业均在 `pip-audit` 失败。按该提交的 `uv.lock` 重新创建开发环境，发现 Django 5.2.18 的 9 条公告。提交 `40a084b` 把 Django 更新到 5.2.20，同步生产和评测镜像清单。默认开发环境、包含评测和浏览器工具的环境均通过审计。补丁提交的应用工作流共 5 项作业，全部成功。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48974043834) · [修复后的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [发布包验收](acceptance-compose-postgres.md#django-5220-package)
 
