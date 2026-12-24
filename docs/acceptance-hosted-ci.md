@@ -158,7 +158,14 @@ PostgreSQL 回归中跳过的 20 项随后在各自所需的环境中通过。18
 
 维护脚本提交 `35f81ba` 在同一验收机上用一次 pytest 运行完成 PostgreSQL 与 WASI 回归，耗时 39 分 30 秒，通过 4,878 项，跳过 20 项。将整套测试时限设为 1 秒时，脚本返回 124，专用数据库容器与卷均已清理。[整套测试的时限](deployment/production.md#database-validation)
 
-## 开发依赖审计
+<a id="开发依赖审计"></a>
+<a id="sqlparse-audit"></a>
+
+## 依赖审计
+
+12 月 24 日，`c325614` 的 [SQLite](https://github.com/laf070810/PraxiMesh/actions/runs/51584348353/job/159433921043) 和 [PostgreSQL](https://github.com/laf070810/PraxiMesh/actions/runs/51584348353/job/159433921045) 作业均在 `pip-audit` 步骤退出。用相同的锁文件新建开发环境，审计报告了 sqlparse 0.6.0 的 [CVE-2026-112307](https://github.com/andialbrecht/sqlparse/security/advisories/GHSA-xmww-55xg-h3vc)。评测镜像的依赖清单也包含这个版本。公告涉及 PHP 代码生成，在项目源码中未找到该用法。
+
+只更新 sqlparse 到 0.6.1，重新导出 Web 和评测镜像的锁文件。复查覆盖 Web 的 18 个依赖、评测镜像的 19 个依赖、默认开发环境的 50 个包，以及安装评测和浏览器工具后的 54 个包。四组都未报告已知漏洞。CPU 评测策略和 GPU 执行摘要随锁文件变化，发布时需要重新构建镜像并在目标环境完成自检。
 
 12 月 12 日，提交 `7ff6e1e` 的两个数据库作业均在 `pip-audit` 失败。按该提交的 `uv.lock` 重新创建开发环境，发现 Django 5.2.18 的 9 条公告。提交 `40a084b` 把 Django 更新到 5.2.20，同步生产和评测镜像清单。默认开发环境、包含评测和浏览器工具的环境均通过审计。补丁提交的应用工作流共 5 项作业，全部成功。[原应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48974043834) · [修复后的应用检查](https://github.com/laf070810/PraxiMesh/actions/runs/48976432824) · [发布包验收](acceptance-compose-postgres.md#django-5220-package)
 

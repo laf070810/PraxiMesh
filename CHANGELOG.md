@@ -60,6 +60,7 @@
 
 ### Security
 
+- 将 Django 使用的 sqlparse 从 0.6.0 更新到 0.6.1。[上游公告](https://github.com/andialbrecht/sqlparse/security/advisories/GHSA-xmww-55xg-h3vc)涉及 PHP 代码生成。PraxiMesh 源码中未发现对该功能的调用。已有安装随[应用升级](docs/deployment/compose-postgres.md#apply-release)更新依赖。
 - Django 升级至 5.2.20。使用旧发布包的站点需要[安排升级](docs/deployment/compose-postgres.md#apply-release)。详见[依赖审计和升级记录](docs/acceptance-compose-postgres.md#django-5220-package)。
 
 [Unreleased]: https://github.com/laf070810/PraxiMesh/commits/main/
