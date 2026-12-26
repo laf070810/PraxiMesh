@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-26。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `9121be6`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-27。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `9121be6`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 [常驻站点](acceptance-compose-postgres.md#writing-upgrade)已于 12 月 26 日升级到经典 Docker 单卡包 `9121be6`。原会话、成绩、草稿和已删除账号的状态都已复核。升级后新提交的 Python 和 CUDA 题均通过。[五种窗口的对照](acceptance-editor.md#writing-live)显示，每种窗口都多容纳了约 4 行代码。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
@@ -47,12 +47,12 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。[本地部署任务](acceptance-f-current.md#runner-upgrade)已在独立站点执行 `status`、`apply`、`recover`。新版[状态查询](acceptance-hosted-ci.md#deployment-status)遇到空路径会报错，已在初始化、实际发布和恢复后核对。 | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | [在新卷恢复原站](acceptance-compose-postgres.md#december-recovery)后，复核了连续 15 天的备份。14 份定时备份中，6 份有单独保存的摘要，均在[独立引擎中恢复](acceptance-compose-postgres.md#saved-checksums)。升级到 `9121be6` 后，CUDA 暂停接单期间的 [900 次中英文页面读取](acceptance-compose-postgres.md#writing-browsing)全部成功。站点引擎上的[三组日志轮换测试](acceptance-compose-postgres.md#site-log-rotation)均通过。另在回环 HTTPS 站点检查了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
+| 长期目标站点（§8.2、AC-07） | 连续 16 天共 44 份备份的密文和配对记录一致。在独立引擎上恢复了[六个历史日期的定时备份](acceptance-compose-postgres.md#saved-checksums)和[启用单独校验目录后的三份备份](acceptance-compose-postgres.md#scheduled-checksum-restore)。[三组日志轮换测试](acceptance-compose-postgres.md#site-log-rotation)均通过。另在回环 HTTPS 站点检查了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点
 
-R-09 与 AC-07 的[历史备份复验](acceptance-compose-postgres.md#saved-checksums)发现，服务日志轮换后，一些较早的备份只能和同目录下的记录对照。12 月 26 日晚，常驻站点启用了[单独保存校验值](deployment/compose-postgres.md#backup-checksums)。试备份和手动触发原服务生成的备份均在独立引擎中恢复成功。两处目录仍共用网络存储。
+R-09 与 AC-07 的[历史备份复验](acceptance-compose-postgres.md#saved-checksums)发现，服务日志轮换后，一些较早的备份只能和同目录下的记录对照。12 月 26 日晚，常驻站点启用了[单独保存校验值](deployment/compose-postgres.md#backup-checksums)。次日 03:15，CUDA 暂停接单期间的自动备份仍能在独立引擎中恢复。两处目录仍共用网络存储。
 
 R-07、AC-04 和 AC-05 的[网页重试检查](acceptance-editor.md#submission-retry)覆盖了同一次提交的响应丢失、重复预约、另一处保存的草稿和跨账号访问。在 PostgreSQL 中，两份相同请求同时到达也只创建一个任务。[本机 HTTPS 实测](acceptance-hosted-ci.md#retry-bursts)中，18 个账号重试都取回了各自的原任务，额度和草稿保持不变。[新版 CPU 与单卡包](acceptance-compose-postgres.md#writing-package)均包含重试保护。`5e01b75` 站点断线后仍需先查提交历史。
 

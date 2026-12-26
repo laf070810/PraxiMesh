@@ -1,6 +1,14 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-26。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-27。对应 PRD R-09、AC-07。
+
+12 月 26 日，以下三次推送的两项检查均已通过。[日志轮换](acceptance-compose-postgres.md#site-log-rotation)和[定时备份恢复](acceptance-compose-postgres.md#scheduled-checksum-restore)在自部署主机另行验证。
+
+| 提交 | 应用与内容 | 真实 WASI |
+| --- | --- | --- |
+| `ff6da87` 另存备份校验值及恢复结果 | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/51959270959) | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/51959270939) |
+| `af10b22` 检查已部署站点的日志轮换 | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/51955736666) | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/51955736676) |
+| `a5c7b0b` 新建单卡站点使用新版编辑器 | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/51945623073) | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/51945622950) |
 
 12 月 26 日，编辑器与提交重试版 `9121be6` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51917773697)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51917773559)。[桌面和手机对照](acceptance-editor.md#writing-space)与[单卡 CUDA 评测](acceptance-compose-postgres.md#writing-cuda)在自部署环境中另外复查。
 
