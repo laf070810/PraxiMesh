@@ -12,6 +12,7 @@
 - [新版编辑区的固定发布包与升级演练](acceptance-compose-postgres.md#editor-package)
 - [WASI 空闲复查期间和完成后的两次正式提交](acceptance-compose-postgres.md#idle-recheck)
 - [Docker 重启后的状态查询、连续 13 天的备份和独立恢复](acceptance-compose-postgres.md#reboot-socket)
+- [在原地址恢复服务、检查连续 15 天的备份并复验两个定时恢复点](acceptance-compose-postgres.md#december-recovery)
 - [修复导航焦点后，两个 CPU 站点的安装和编辑器复测](acceptance-compose-postgres.md#navigation-package)
 - [一键安装 CPU 站点、再次启动和保留原版本](acceptance-compose-postgres.md#default-cpu-start)
 - [笔记本编辑布局和错解提示的发布包](acceptance-compose-postgres.md#laptop-package)
