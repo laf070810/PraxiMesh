@@ -127,7 +127,7 @@ PostgreSQL 发布及 Compose 重建还会核对 CPU 容器正在运行、启动�
 
 ### 容器日志能保留多少
 
-从仓库的新版模板创建容器时，Compose 使用 Docker 的 `local` 日志驱动。每个容器分别轮换，数量包括正在写入的文件。
+从仓库的新版模板创建容器时，Compose 使用 Docker 的 [`local` 日志驱动](https://docs.docker.com/engine/logging/drivers/local/)。每个容器分别轮换，数量包括正在写入的文件。用 Docker 命令查看日志，内部文件由引擎管理。
 
 | 服务 | 每个文件的轮换大小 | 保留文件数 |
 | --- | ---: | ---: |
@@ -143,19 +143,39 @@ ids=$(docker compose ps --all --quiet)
 docker inspect --type container --format '{{.Name}} {{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' $ids
 ```
 
-**在 PostgreSQL 站点上**，`SITE` 指向原安装目录，`SOCKET` 填安装时使用的 Docker socket 绝对路径。查看正在使用的这一代服务。
+**在 PostgreSQL 站点上**，`SITE` 指向原安装目录。用项目的维护环境检查当前容器，升级或换卡后仍用这个目录。
 
 ```sh
+.venv/bin/python scripts/compose_logs.py --state "$SITE"
 sh "$SITE/compose.sh" logs --tail 50 worker
-ids=$(sh "$SITE/compose.sh" ps --all --quiet)
-docker --host "unix://$SOCKET" inspect --type container --format '{{.Name}} {{.HostConfig.LogConfig.Type}} {{index .HostConfig.LogConfig.Config "max-size"}} {{index .HostConfig.LogConfig.Config "max-file"}}' $ids
 ```
 
-例如，Web 行的 `local 10m 2` 表示使用表中的 Web 设置。大小或文件数为空时，需要核对该主机和驱动的默认值。不要把完整的 `docker inspect` 输出贴到公开讨论中，里面可能有数据库密码和模型凭据。
+第一条命令只查设置。看返回的 `services.web`，如果 `driver` 是 `local`、`max_size` 为 `10m`、`max_files` 为 `2`，Web 就按上表的大小和文件数轮换。`source` 为 `compose` 表示模板指定了配置，`daemon` 表示继承了主机设置。上限为 `null` 时要另查驱动和主机默认值。第二条命令会显示 CPU 评测进程的最近 50 行日志。分享前请去掉私人信息。
 
 SQLite 容器在按新模板重建时采用新设置。PostgreSQL Compose 保留初装时的日志配置。用 `b79ca6c` 或更早的包安装时，数据库和辅导的日志由 Docker 主机决定，更新应用不会替换这两个服务的日志策略。不要编辑安装目录里的 `compose.json`。
 
-日志的保留时长取决于写入量。排查故障时先保存必要的日志片段，再重建或移除容器。需要长期归档时，单独安排收集、脱敏和访问权限。数据库备份不含容器日志。[轮换检查](../acceptance-compose.md#log-rotation)
+<a id="probe-log-rotation"></a>
+
+#### 怎样验证引擎确实在轮换
+
+在 PostgreSQL 站点上，所有服务的 `matches_profile` 都为 `true` 时，可以运行下面的检查。若有 `false`，先查看对应服务。驱动不同、多出自定义选项或上限不一致都会使测试在创建容器前退出。
+
+```sh
+.venv/bin/python scripts/compose_logs.py --state "$SITE" --probe-rotation
+```
+
+每组设置用一个临时容器，最多依次启动三个，写入的编号文本合计不超过 61.5 MiB。容器使用本站 Web 镜像，不联网、不挂载站点卷，也不需要显卡。写入和读回都在临时容器的日志上进行。线上服务照常运行。
+
+退出码为 0 时，`probes` 列出每组服务、写入行数 `written`、保留行数 `retained` 和保留下来的首尾编号 `first`、`last`。编号从 0 开始。比如写入 384 行，读回连续的 243 至 383，说明前 243 行已经淘汰，最近 141 行都在。检查期间发生升级或服务重启时，等站点稳定后重试。[常驻站点的实测结果](../acceptance-compose-postgres.md#site-log-rotation)
+
+命令会清理自己创建并核实过的容器。如果主机突然断电或命令被强行终止，在原引擎上用下面的命令查找遗留对象。`SOCKET` 为本站 Docker socket 的绝对路径。标签只用来筛选，清理前还要核对完整容器 ID、镜像和创建时间。
+
+```sh
+docker --host "unix://$SOCKET" ps --all --no-trunc --filter label=org.praximesh.log-probe \
+  --format '{{.ID}} {{.Image}} {{.CreatedAt}} {{.Status}}'
+```
+
+日志的保留时长取决于写入量。排查故障时先保存必要的日志片段，再重建或移除容器。需要长期归档时，单独安排收集、脱敏和访问权限。数据库备份不含容器日志。[SQLite 站点的轮换检查](../acceptance-compose.md#log-rotation)
 
 <a id="catalog-timing"></a>
 

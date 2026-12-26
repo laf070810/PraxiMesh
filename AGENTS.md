@@ -112,6 +112,7 @@
 
 ### 独立 Compose 的安装与备份
 
+- `scripts/compose_logs.py` 默认从原安装、当前代和实际容器核对日志上限。只有显式 `--probe-rotation` 才按相同设置分组调用 `scripts/compose_log_probe.py`。用 `tests/test_compose_logs.py`、`tests/test_compose_log_probe.py` 核对未知选项、维护冲突、重启和清理身份。在真实引擎上[验证轮换](docs/deployment/operations.md#probe-log-rotation)时只写断网临时容器，不能改动站点日志或输出驱动凭据。
 - `scripts/compose_status.py` 核对原安装和当前代，默认输出服务状态、启动检查计数、健康接口和队列汇总。只在 GPU 站点显式请求时查询[进程和 Slurm 分配](docs/deployment/operations.md#gpu-occupancy)。采样时释放安装锁，返回前重查当前代、选卡和服务身份。日志条数和显卡空闲都不能证明站点已经接单。用 `tests/test_compose_status.py` 检查缺失数据、并发替换和输出隐私，再对照启动中、正常运行和换过卡的真实站点。
 - 对照 `scripts/prepare_compose.py` 中的 `REVIEWED_TEMPLATES` 核对 PostgreSQL 和辅导模板的配对。初装读取归档原文，应用升级保留原日志去向。用 `tests/test_compose_preparation.py` 检查旧包和混搭拒绝，`scripts/compose_acceptance.py` 在独立容器中写入固定日志验证实际轮换。不要用站点日志做写满测试。[日志配置](docs/adr/131-compose-log-rotation.md)
 - 独立 Compose 的 Gunicorn worker 在 `core/compose_web.py`，后台线程仅复用 `expire_jobs()`，每轮关闭自己的数据库连接。修改时核对 SQLite 和受限 PostgreSQL Web 角色、任务自然超时、额度及 GPU 物理预约，另外验证协调器的原定时器。[离线队列](docs/adr/111-compose-queue-expiry.md)

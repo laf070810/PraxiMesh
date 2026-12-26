@@ -6,6 +6,7 @@
 
 ### Added
 
+- 在已部署的 PostgreSQL Compose 站点上，可以查看各服务的[日志设置来源和实际容量上限](docs/deployment/operations.md#container-logs)，也可以用断网临时容器验证旧记录会按预期淘汰。
 - 维护者可以在临时 HTTPS 站点[对比 6 人和 12 人同时交作业](docs/deployment/validation.md#capacity)时的网页响应、排队时间和最后一份成绩的等待时间。
 - PostgreSQL Compose 升级演练可以用 [`stage --require-unchanged-data`](docs/deployment/compose-postgres.md#unchanged-data) 核对每一行数据、列定义和序列，适用于预计数据库内容不变的版本。
 - 公开样例答错时，可以在[成绩页对照预期和实际结果](docs/editor.md#answer-feedback)。Python 和 JavaScript 函数、Python 完整程序能标出首处差异，类练习能定位到具体调用。本人查询成绩或导出数据时也能读到这些提示。

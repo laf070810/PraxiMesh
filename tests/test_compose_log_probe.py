@@ -39,7 +39,9 @@ def test_cannot_probe_a_mutable_image_or_unknown_role():
     run.assert_not_called()
 
 
-@pytest.mark.parametrize("failure", ["replacement", "limits", "timeout"])
+@pytest.mark.parametrize(
+    "failure", ["replacement", "limits", "timeout", "changed", "gpu", "option"]
+)
 def test_cleanup_only_after_confirming_the_exact_probe(failure):
     commands = []
     cid = "0" * 64
@@ -50,17 +52,22 @@ def test_cleanup_only_after_confirming_the_exact_probe(failure):
         commands.append((op, args))
         if op == "create":
             assert "--network=none" in args and "--read-only" in args
+            assert "--no-healthcheck" in args
             return cid
         assert args[-1] == cid
         if op == "inspect":
+            assert args[0] == "--type=container"
             label = next(s for s in commands[0][1] if s.startswith("--label="))
             _, key, token = label.split("=")
+            if failure == "changed" and commands[-2][0] == "wait":
+                token = "replaced"
             info = {
                 "Id": cid,
                 "Image": image,
                 "Config": {"Labels": {key: token if failure != "replacement" else "other"}},
                 "HostConfig": {
                     "NetworkMode": "none",
+                    "DeviceRequests": [{"Capabilities": [["gpu"]]}] if failure == "gpu" else [],
                     "LogConfig": {
                         "Type": "local",
                         "Config": {} if failure == "limits" else logs.settings("web"),
@@ -68,16 +75,20 @@ def test_cleanup_only_after_confirming_the_exact_probe(failure):
                 },
                 "Mounts": [],
             }
+            if failure == "option":
+                info["HostConfig"]["LogConfig"]["Config"]["tag"] = "unexpected"
             return json.dumps([info])
         if op == "wait":
             assert timeout
             raise TimeoutError
 
     with pytest.raises(TimeoutError if failure == "timeout" else ValueError):
-        logs.probe_rotation(run, image, "web")
+        logs.probe_rotation(run, image, "web", exact_options=True)
     expected = ["create", "inspect"]
-    if failure == "timeout":
+    if failure in {"timeout", "changed"}:
         expected += ["start", "wait"]
     if failure != "replacement":
+        expected.append("inspect")
+    if failure not in {"replacement", "changed"}:
         expected.append("rm")
     assert [op for op, _ in commands] == expected

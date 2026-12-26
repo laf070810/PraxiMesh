@@ -44,7 +44,7 @@ def check_records(output, written, lines_per_file, files):
     return {"written": written, "retained": count, "first": first, "last": written - 1}
 
 
-def probe_rotation(run, web_image, role):
+def probe_rotation(run, web_image, role, *, exact_options=False):
     """Run only a fixed writer, with no project volumes, site credentials or GPU."""
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", web_image):
         raise ValueError("Expected the immutable Web image ID")
@@ -58,6 +58,7 @@ def probe_rotation(run, web_image, role):
         "create",
         "--pull=never",
         "--network=none",
+        "--no-healthcheck",
         "--read-only",
         "--user=65532:65532",
         "--cap-drop=ALL",
@@ -78,20 +79,34 @@ def probe_rotation(run, web_image, role):
     )
     if not re.fullmatch(r"[0-9a-f]{64}", cid):
         raise ValueError("Unconfirmed log probe container")
-    info = json.loads(run("inspect", cid, private=True))[0]
-    if (
-        info["Id"] != cid
-        or info["Image"] != web_image
-        or info["Config"]["Labels"].get(label) != token
-    ):
-        raise ValueError("Log probe container identity changed")
+
+    def original():
+        (info,) = json.loads(run("inspect", "--type=container", cid, private=True))
+        if (
+            info["Id"] != cid
+            or info["Image"] != web_image
+            or info["Config"]["Labels"].get(label) != token
+        ):
+            raise ValueError("Log probe container identity changed")
+        return info
+
+    info = original()
     try:
         check_limits(role, info)
-        if info["Mounts"] or info["HostConfig"]["NetworkMode"] != "none":
+        host = info["HostConfig"]
+        if exact_options and host["LogConfig"]["Config"] != options:
+            raise ValueError("Unexpected log options on the temporary container")
+        if (
+            info["Mounts"]
+            or host["NetworkMode"] != "none"
+            or host.get("Devices")
+            or host.get("DeviceRequests")
+        ):
             raise ValueError("Log probe needs an empty, disconnected container")
         run("start", cid, private=True)
         if run("wait", cid, private=True, timeout=90) != "0":
             raise ValueError("Log writer did not exit successfully")
         return check_records(run("logs", cid, private=True, timeout=90), total, lines, files)
     finally:
+        original()
         run("rm", "--force", cid, private=True)

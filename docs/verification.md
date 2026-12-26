@@ -7,6 +7,8 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [在常驻站点的 Docker 引擎上验证三组日志轮换设置](acceptance-compose-postgres.md#site-log-rotation)
+- [编辑区加宽后的升级、评测和浏览检查](acceptance-compose-postgres.md#writing-upgrade) · [同一站点的五种窗口对照](acceptance-editor.md#writing-live)
 - [两种 Docker 存储上的 CUDA 评测、启动重试与矩阵优化](acceptance-compose-postgres.md#results-cuda)
 - [跨页面草稿保护、成绩计时与两种存储的升级演练](acceptance-compose-postgres.md#results-package)
 - [常驻站点升级后保留原会话和成绩](acceptance-compose-postgres.md#results-upgrade) · [五种尺寸的代码区对比](acceptance-editor.md#live-workspace)
