@@ -2,7 +2,7 @@
 
 更新于 2026-12-26。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版默认使用 `9121be6`，单卡 CUDA 版使用 `5e01b75`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-[常驻站点](acceptance-compose-postgres.md#results-upgrade)已于 12 月 26 日升级到 `5e01b75`。升级时 CPU 和 CUDA 评测均通过验证。共享显卡被占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。原会话能读回成绩和草稿，已删除的测试账号不能登录。[升级前后对比](acceptance-editor.md#live-workspace)覆盖了五种窗口尺寸。
+[常驻站点](acceptance-compose-postgres.md#writing-upgrade)已于 12 月 26 日升级到经典 Docker 单卡包 `9121be6`。原会话、成绩、草稿和已删除账号的状态都已复核。升级后新提交的 Python 和 CUDA 题均通过。[五种窗口的对照](acceptance-editor.md#writing-live)显示，每种窗口都多容纳了约 4 行代码。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
