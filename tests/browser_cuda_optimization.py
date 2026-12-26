@@ -50,13 +50,19 @@ def retry_after_timeout(page, endpoint, row, report, output):
         atomic_json(output, report)
         expect(page.locator("#editor-status")).to_contain_text("还没收到确认", timeout=20000)
         expect(submit).to_be_enabled()
-    assert key.input_value() == row["request_key"]
+    confirm_replay(page, endpoint, row, report, output)
+
+
+def confirm_replay(page, endpoint, row, report, output):
+    """Read the replay before the result page replaces the editor's network context."""
+    assert page.locator('[name="submission_key"]').input_value() == row["request_key"]
     row["retry"] = "replaying"
     atomic_json(output, report)
-    with page.expect_response(endpoint) as replay:
-        submit.click()
-    assert replay.value.status == 200
-    assert replay.value.json()["id"] == first["id"]
+    with hold_response(page, endpoint):
+        with page.expect_response(endpoint) as replay:
+            page.locator('button[name="mode"][value="submit"]').click()
+        assert replay.value.status == 200
+        assert replay.value.json()["id"] == row["submission_id"]
     row["retry"] = "same-task"
     atomic_json(output, report)
 
