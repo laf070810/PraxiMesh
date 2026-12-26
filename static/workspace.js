@@ -11,7 +11,7 @@
   const shortDesktop = window.matchMedia("(min-width: 900px) and (max-height: 660px)");
   const smallWindow = window.matchMedia("(max-width: 600px), (max-height: 520px)");
   const storageKey = "praximesh.statementWidthPercent";
-  const defaultWidth = 33;
+  const defaultWidth = 30;
   let preferred = defaultWidth;
   let pointer = null;
   let savedY = 0;

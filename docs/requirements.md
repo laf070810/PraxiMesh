@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。共享知识点撤回后，其他题库的教程和练习仍可独立访问。按原类型重新发布后恢复双向链接。[检索用法](challenges.md#按实际环境选题) · [跨包引用与撤回](content.md#组织投稿的题库) |
 | R-05 账号与隐私 | 登录、恢复、私有数据、导出与删除 | 通过了跨账号权限、导出和删除检查。在 HTTPS 站点和数据库升级前后也核对了可见范围。 |
-| R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | 推荐版已包含[公开样例的错解提示](editor.md#answer-feedback)。WASI 测试覆盖 Python、JavaScript、完整程序和类练习，另有 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)。拖动分隔条、放大或还原编辑区时，未保存的代码和撤销记录都保留。[桌面与手机实测](acceptance-editor.md#workspace) |
+| R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | 推荐版已包含[公开样例的错解提示](editor.md#answer-feedback)。WASI 测试覆盖 Python、JavaScript、完整程序和类练习，另有 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)。拖动分隔条、放大或还原编辑区时，未保存的代码和撤销记录都保留。[桌面与手机实测](acceptance-editor.md#writing-space) |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。[新版反馈的 WASI 复验](acceptance-editor.md#answer-feedback)覆盖 27 份 CPU 参考解、194 个用例和 73 份针对性错解。另两道 CUDA 题及其 6 份错解在两套单卡站点上均按预期判分。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#results-cuda) |
 | R-09 交付与运维 | 容器、锁定制品、CI/CD、TLS、健康监控、备份恢复、目标环境验收 | 已在两种 Docker 存储上验证 CPU、单卡 CUDA、本地辅导、[启动进度与排队查询](acceptance-compose-postgres.md#logs-status)。从 PostgreSQL 和 SQLite 备份恢复后，原账号都能继续做题。源码版已在[提前触发 WASI 复查](acceptance-compose-postgres.md#idle-recheck)时验证正式提交。常驻站点已完成[单卡恢复和原地址升级](acceptance-compose-postgres.md#results-upgrade)。远程部署 runner 仍待验收。[当前版本](acceptance-compose-postgres.md#current-package) · [恢复后重新判题](acceptance-compose-postgres.md#restored-site) · [托管 CI](acceptance-hosted-ci.md) |
 | R-10 文档与设计 | 说明用法、设计理由和维护流程 | [文档首页](README.md)按任务导航。[部署指南](deployment/README.md)集中说明安装与维护。已验证空环境初始化、页面访问和旧发布包兼容性。 |
@@ -33,7 +33,7 @@
 | --- | --- |
 | AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
 | AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。四个推荐发布包的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
-| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。推荐版在 1366 × 768 的窗口里可以并排读题和写 88 列代码。320 像素宽的手机上，[点「写代码」就能看到输入区和提交按钮](acceptance-editor.md#live-workspace)。放大后，[窗口变矮时也能看见光标](acceptance-editor.md#short-viewport)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
+| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。源码版在 1366 × 768 的窗口里能并排读题和写 94 列代码。手机点「写代码」可跳到通栏编辑区，普通和放大模式都能在[模拟软键盘弹出后看到当前行和操作按钮](acceptance-editor.md#writing-space)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
 | AC-04 真实判题 | 使用 `5e01b75` 的两个站点均在[真实单卡上验证](acceptance-compose-postgres.md#results-cuda)向量加法和矩阵乘法的参考解、错解与再次提交。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |

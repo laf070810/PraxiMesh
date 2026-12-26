@@ -8,11 +8,11 @@
 {% endblock %}
 {% block content %}
 <div class="workspace">
-  <nav class="workspace-jump" aria-label="{% translate '在题目和代码之间跳转' %}">
-    <a href="#statement-pane">{% translate "查看题目" %}</a>
-    <a href="#editor-panel">{% translate "写代码" %}</a>
-  </nav>
   <section id="statement-pane" class="statement-pane" aria-labelledby="problem-title" tabindex="0">
+    <nav class="workspace-jump" aria-label="{% translate '在题目和代码之间跳转' %}">
+      <a href="#statement-pane">{% translate "查看题目" %}</a>
+      <a href="#editor-panel">{% translate "写代码" %}</a>
+    </nav>
     <div class="problem-heading">
       <div class="problem-meta">
         <a href="{% url 'practice' %}" class="crumb">{% translate "← 练习题库" %}</a>
@@ -68,7 +68,8 @@
   <section class="editor-panel" id="editor-panel" aria-labelledby="editor-title" tabindex="-1">
     <div class="editor-toolbar">
       <h2 id="editor-title">{% translate "编写解法" %}</h2>
-      <span>{{ problem.language|language_text }} · {% if problem.evaluator == "python-stdio-v1" %}{% translate "完整程序" %}{% elif problem.evaluator == "python-object-api-v1" %}{% translate "库/API 类" %}{% elif problem.evaluator == "cuda-kernel-v1" %}{% translate "设备内核" %}{% else %}{% translate "函数" %}{% endif %}</span>
+      <a class="editor-back" href="#statement-pane"><span aria-hidden="true">↑</span> {% translate "查看题目" %}</a>
+      <span>{{ problem.language|language_text }}<span class="editor-kind"> · {% if problem.evaluator == "python-stdio-v1" %}{% translate "完整程序" %}{% elif problem.evaluator == "python-object-api-v1" %}{% translate "库/API 类" %}{% elif problem.evaluator == "cuda-kernel-v1" %}{% translate "设备内核" %}{% else %}{% translate "函数" %}{% endif %}</span></span>
       <button type="button" class="secondary" id="editor-compact-tools" aria-controls="editor-tools editor-help editor-keyboard-help" aria-expanded="false">{% translate "工具" %}</button>
       <div id="editor-tools" class="editor-tools" hidden>
         <button type="button" class="secondary" data-command="check">{% translate "检查代码" %}</button>
@@ -78,7 +79,12 @@
         <span id="editor-position"></span>
       </div>
       <button type="button" class="secondary" id="editor-expand" hidden>
-        <span>{% translate "放大编辑器" %}</span>
+        <span title="{% translate '放大编辑器' %}">
+          <span class="expand-label">{% translate "放大编辑器" %}</span>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>
+          </svg>
+        </span>
         <span hidden>{% translate "还原布局" %}</span>
       </button>
     </div>
@@ -107,37 +113,37 @@
       <label class="sr-only" for="source">{% translate "源代码" %}</label>
       <textarea id="source" name="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help">
 {{ source }}</textarea>
-      <div class="editor-extras">
-        <p id="editor-help" class="editor-help">
-          {% if problem.evaluator == "python-stdio-v1" %}
-            {% translate "读取标准输入并输出 JSON · 草稿仅自己可见" %}
-          {% elif problem.evaluator == "python-object-api-v1" %}
-            {% blocktranslate with class_name=problem.interface.class_name %}定义 {{ class_name }} 类及声明的方法 · 草稿仅自己可见{% endblocktranslate %}
-          {% elif problem.evaluator == "cuda-kernel-v1" %}
-            <span id="kernel-instructions">{% blocktranslate with value1=problem.entrypoint %}定义 {{ value1 }} 设备内核 · 草稿仅自己可见{% endblocktranslate %}</span>
-            <span id="cuda-source-size" data-limit="{{ cuda_source_bytes|stringformat:'d' }}">{% blocktranslate with limit=cuda_source_bytes %}CUDA 运行与提交上限为 {{ limit }} 个 UTF-8 字节。{% endblocktranslate %}</span>
-          {% else %}
-            {% blocktranslate with value1=problem.function %}定义 {{ value1 }} 函数 · 草稿仅自己可见{% endblocktranslate %}
-          {% endif %}
-        </p>
-        <p id="editor-fallback-help" class="editor-help">{% translate "Tab 可离开编辑区。" %}</p>
-        <details id="editor-keyboard-help" class="editor-keyboard-help" hidden>
-          <summary>{% translate "快捷键与编辑帮助" %}</summary>
-          <p>{% translate "Ctrl/Cmd+S 保存草稿；Ctrl/Cmd+Enter 运行样例；Shift+Alt+F 格式化；Ctrl+Space 补全；Ctrl/Cmd+F 查找替换；Ctrl/Cmd+/ 切换注释；Ctrl/Cmd+Z 撤销；Alt+↑/↓ 移动行。" %}</p>
-          <p>{% translate "Tab 缩进，Shift+Tab 反向缩进；先按 Esc，再按 Tab 可离开编辑区。检查和格式化只在本浏览器中进行，不执行代码。" %}</p>
-        </details>
-        {% if editor_budget %}
-          <details class="editor-budget">
-            <summary>{{ editor_budget.summary }}</summary>
-            <p>{% translate "样例通过只表示公开用例通过，不计为题目完成。" %}</p>
-            <p><span data-budget-details>{{ editor_budget.details }}</span>
-              {% if editor_budget.gpu %}{% translate "预约秒数是整卡时段上限，不是实测 GPU 时间或费用。" %}
-              {% else %}{% translate "按最大沙箱调用次数预约；开始调用后保守计入完整预约，不代表实测 CPU 或费用。" %}{% endif %}
-            </p>
-          </details>
-        {% endif %}
-      </div>
       <div class="editor-footer">
+        <div class="editor-extras">
+          <p id="editor-help" class="editor-help">
+            {% if problem.evaluator == "python-stdio-v1" %}
+              {% translate "读取标准输入并输出 JSON · 草稿仅自己可见" %}
+            {% elif problem.evaluator == "python-object-api-v1" %}
+              {% blocktranslate with class_name=problem.interface.class_name %}定义 {{ class_name }} 类及声明的方法 · 草稿仅自己可见{% endblocktranslate %}
+            {% elif problem.evaluator == "cuda-kernel-v1" %}
+              <span id="kernel-instructions">{% blocktranslate with value1=problem.entrypoint %}定义 {{ value1 }} 设备内核 · 草稿仅自己可见{% endblocktranslate %}</span>
+              <span id="cuda-source-size" data-limit="{{ cuda_source_bytes|stringformat:'d' }}">{% blocktranslate with limit=cuda_source_bytes %}CUDA 运行与提交上限为 {{ limit }} 个 UTF-8 字节。{% endblocktranslate %}</span>
+            {% else %}
+              {% blocktranslate with value1=problem.function %}定义 {{ value1 }} 函数 · 草稿仅自己可见{% endblocktranslate %}
+            {% endif %}
+          </p>
+          <p id="editor-fallback-help" class="editor-help">{% translate "Tab 可离开编辑区。" %}</p>
+          <details id="editor-keyboard-help" class="editor-keyboard-help" hidden>
+            <summary>{% translate "快捷键与编辑帮助" %}</summary>
+            <p>{% translate "Ctrl/Cmd+S 保存草稿；Ctrl/Cmd+Enter 运行样例；Shift+Alt+F 格式化；Ctrl+Space 补全；Ctrl/Cmd+F 查找替换；Ctrl/Cmd+/ 切换注释；Ctrl/Cmd+Z 撤销；Alt+↑/↓ 移动行。" %}</p>
+            <p>{% translate "Tab 缩进，Shift+Tab 反向缩进；先按 Esc，再按 Tab 可离开编辑区。检查和格式化只在本浏览器中进行，不执行代码。" %}</p>
+          </details>
+          {% if editor_budget %}
+            <details class="editor-budget">
+              <summary>{{ editor_budget.summary }}</summary>
+              <p>{% translate "样例通过只表示公开用例通过，不计为题目完成。" %}</p>
+              <p><span data-budget-details>{{ editor_budget.details }}</span>
+                {% if editor_budget.gpu %}{% translate "预约秒数是整卡时段上限，不是实测 GPU 时间或费用。" %}
+                {% else %}{% translate "按最大沙箱调用次数预约；开始调用后保守计入完整预约，不代表实测 CPU 或费用。" %}{% endif %}
+              </p>
+            </details>
+          {% endif %}
+        </div>
         <div class="editor-feedback">
           <p id="editor-analysis" class="editor-analysis" role="status" aria-live="polite"></p>
           <p id="editor-status" role="status" aria-live="polite">{{ source_error }}</p>

@@ -1101,15 +1101,17 @@ form.card > p,
 .practice-workspace {
   --code-min: 180px;
   --code-font-size: 16px;
-  --jump-space: 52px;
+  --code-line-height: 1.45;
   padding: 0 12px 28px;
 }
+/* The sticky links stop at the end of the statement. The editor has its own way back. */
 .workspace-jump {
   z-index: 5;
   position: sticky;
   top: 0;
   display: flex;
   justify-content: space-evenly;
+  margin: 0 calc(-1 * var(--reading-inset)) 18px;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
@@ -1124,10 +1126,10 @@ form.card > p,
 .statement-pane,
 .editor-panel {
   min-width: 0;
-  scroll-margin-top: var(--jump-space);
 }
 .statement-pane {
-  padding: 18px 10px 24px;
+  --reading-inset: 10px;
+  padding: 0 var(--reading-inset) 24px;
   overflow-wrap: anywhere;
 }
 .problem-meta {
@@ -1199,12 +1201,12 @@ form.card > p,
     display: flex;
     flex-direction: column;
     min-height: 520px;
-    padding: 8px 10px 10px;
+    padding: 6px 8px 8px;
   }
   .workspace {
     display: grid;
     flex: 1;
-    grid-template-columns: var(--statement-width, max(320px, 33%)) 18px minmax(0, 1fr);
+    grid-template-columns: var(--statement-width, max(320px, 30%)) 18px minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
   }
@@ -1223,10 +1225,6 @@ form.card > p,
   .workspace > .editor-panel {
     grid-column: 3;
     min-height: 0;
-  }
-  .statement-pane,
-  .editor-panel {
-    scroll-margin-top: 0;
   }
   #workspace-split:not([hidden]) {
     display: flex;
@@ -1353,6 +1351,10 @@ form.card > p,
   font: 12px var(--mono);
   color: var(--muted);
 }
+.editor-back,
+#editor-expand svg {
+  display: none;
+}
 #editor-compact-tools,
 #editor-expand {
   font-size: 13px;
@@ -1400,7 +1402,7 @@ form.card > p,
   border-radius: 0;
   padding: 16px;
   min-height: 380px;
-  font: var(--code-font-size, 15px)/1.6 var(--mono);
+  font: var(--code-font-size, 15px)/var(--code-line-height, 1.6) var(--mono);
   tab-size: 4;
   display: block;
 }
@@ -1428,6 +1430,13 @@ form.card > p,
 }
 #code-editor .cm-scroller {
   min-height: 0;
+  line-height: var(--code-line-height);
+}
+#code-editor .cm-gutter-lint {
+  width: 12px;
+}
+#code-editor .cm-gutter-lint .cm-gutterElement {
+  padding: 0 2px;
 }
 #code-editor .cm-search {
   display: flex;
@@ -1533,6 +1542,7 @@ form.card > p,
   padding-block: 4px;
 }
 .editor-extras {
+  flex-basis: 100%;
   justify-content: space-between;
   background: #f4f6f0;
   column-gap: 16px;
@@ -1631,8 +1641,24 @@ form.card > p,
 }
 @media (max-width: 899px) {
   .editor-panel {
-    min-height: calc(100vh - var(--jump-space));
-    min-height: calc(min(100dvh, var(--visible-height, 100dvh)) - var(--jump-space));
+    --editor-height: min(100dvh, var(--visible-height, 100dvh));
+    --code-min: clamp(96px, calc(var(--editor-height) - 250px), 180px);
+    min-height: 100vh;
+    min-height: var(--editor-height);
+  }
+  body:not(.editor-expanded) .editor-panel {
+    /* A keyboard can cover the bottom of the page without shrinking the layout
+       viewport. Keep the scroll range so the editor can still align to the top. */
+    margin-bottom: calc(100dvh - var(--editor-height));
+  }
+  body:not(.editor-expanded) .editor-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--green);
   }
 }
 @media (max-width: 600px) {
@@ -1640,11 +1666,61 @@ form.card > p,
     padding-inline: 0;
   }
   .statement-pane {
-    padding-inline: 18px;
+    --reading-inset: 18px;
   }
   .editor-panel {
     border-inline: 0;
     border-radius: 0;
+  }
+  #code-editor .cm-lineNumbers .cm-gutterElement {
+    padding-inline: 2px;
+  }
+  #editor-expand,
+  #editor-compact-tools {
+    min-height: 36px;
+    align-items: center;
+  }
+  .compact-tools:has(#editor-compact-tools[aria-expanded="false"]) .editor-kind,
+  #editor-expand .expand-label {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #editor-expand svg {
+    display: block;
+  }
+}
+@media (max-width: 360px) {
+  .compact-tools .editor-toolbar {
+    column-gap: 6px;
+    padding-inline: 8px;
+  }
+  .editor-back span {
+    display: none;
+  }
+  #editor-compact-tools,
+  #editor-expand {
+    padding-inline: 8px;
+  }
+}
+/* Keep the information and submit buttons side by side when both fit. */
+@container editor (min-width: 880px) {
+  .editor-footer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    background: #f4f6f0;
+  }
+  .editor-footer .editor-extras {
+    padding-bottom: 0;
+  }
+  .editor-footer .editor-feedback {
+    padding-top: 0;
+  }
+  .editor-actions {
+    grid-column: 2;
+    grid-row: 1 / 3;
   }
 }
 @container editor (max-width: 900px) {
@@ -1656,8 +1732,14 @@ form.card > p,
     overflow: hidden;
   }
 }
-@container editor (max-width: 800px) {
+@container editor (max-width: 640px) {
   .editor-tools {
+    flex-basis: 100%;
+    order: 1;
+  }
+}
+@container editor (max-width: 800px) {
+  .editor-tools:lang(en) {
     flex-basis: 100%;
     order: 1;
   }
@@ -1704,7 +1786,7 @@ form.card > p,
   display: none;
 }
 .compact-tools .editor-toolbar > span {
-  flex: 1 1 84px;
+  flex: 1 1 auto;
 }
 .compact-tools .editor-toolbar,
 .compact-tools .editor-actions,
@@ -1751,7 +1833,6 @@ body.editor-expanded {
 .editor-expanded .practice-workspace {
   padding: 0;
   min-height: 0;
-  --code-min: 220px;
 }
 .editor-expanded .workspace {
   display: block;
