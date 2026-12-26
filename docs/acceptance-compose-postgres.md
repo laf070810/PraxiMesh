@@ -6,20 +6,7 @@
 
 ## 当前推荐的四个发布包
 
-新装 CPU 版使用 `9121be6`，支持[更大的编辑区](acceptance-editor.md#writing-space)和[提交断线重试](editor.md#submission-retry)。单卡 CUDA 版仍选用 `5e01b75`，两个存储版本都已在[真卡上完成两道 CUDA 题和矩阵优化实验](#results-cuda)。已有安装保留当前版本。[在原地址升级](deployment/compose-postgres.md#apply-release)
-
-| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
-| --- | --- | --- | --- |
-| 经典 | CPU | `2026-12-26-writing-9121be6-cpu` | `86b192a4db29cf3f7d83dc2bffe1b36a93e516b3af567e7f5b2c804777b9b9a4` |
-| 经典 | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image` | `36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78` |
-| containerd | CPU | `2026-12-26-writing-9121be6-cpu-oci` | `a582afa4e917f45ff4dd48a65b88e41596189e43ce6dbcd07ad25082bdaeeb66` |
-| containerd | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image-oci` | `f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e` |
-
-<a id="writing-package"></a>
-
-## 编辑区与断线重试版 `9121be6`
-
-2026 年 12 月 26 日，从提交 `9121be6` 构建 CPU 和四镜像包，再转换到 containerd。四份归档里的 1,262 个源码文件都与提交一致。经典 Docker 版已完成[单卡验收](#writing-cuda)，containerd 的单卡检查仍在进行。表格中的路径供复验使用，新装站点请按[推荐包](#current-package)选择。
+新装 CPU 版和单卡 CUDA 版都使用 `9121be6`，支持[更大的编辑区](acceptance-editor.md#writing-space)和[断线后重试](editor.md#submission-retry)。请按 Docker 镜像存储和评测类型选包。已有安装保留当前版本。[在原地址升级](deployment/compose-postgres.md#apply-release)
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -27,6 +14,14 @@
 | 经典 | CPU 和单卡 CUDA | `2026-12-26-writing-9121be6-four-image` | `a16ca8e675da286b808f2b7e0b2fa3b2de3970470ea49108b20fa0710ccdbaee` |
 | containerd | CPU | `2026-12-26-writing-9121be6-cpu-oci` | `a582afa4e917f45ff4dd48a65b88e41596189e43ce6dbcd07ad25082bdaeeb66` |
 | containerd | CPU 和单卡 CUDA | `2026-12-26-writing-9121be6-four-image-oci` | `cc77d13175a633e137b1ec326831279abe3fbbd19878d26452a018002a4da8d5` |
+
+<a id="writing-package"></a>
+
+## 编辑区与断线重试版 `9121be6`
+
+2026 年 12 月 26 日，从提交 `9121be6` 构建 CPU 和四镜像包，再转换到 containerd。四份归档里的 1,262 个源码文件都与提交一致。[两套单卡站点的评测结果](#writing-cuda)
+
+在两种 Docker 存储上各检查了新装 CPU 版和单卡版的选包结果。启动器选中的四个目录和清单摘要都与上表一致。再指定已有站点的安装目录，启动器分别读到了升级后的当前版本和初装时的版本。选包检查没有启动或重启服务。
 
 在经典 Docker 和 containerd 上分别从空卷安装 CPU 版，都使用启动器默认选包。两站各完成 140 项 WASI 自检。再次启动时，Web、数据库和评测进程保留原容器与启动时间，端口和数据库卷也都没变。
 
@@ -45,6 +40,12 @@
 最后两次是[矩阵乘法优化实验](deployment/gpu.md#matrix-optimization-lab)。直接累加和共享内存分块的中位用时分别为 11.203 和 9.891 毫秒。直接累加的首次确认延迟到编辑器已允许重试。服务器收到相同请求键，返回 200。浏览器随即打开成绩页，旧测试脚本来不及读取回复正文。
 
 保留原账号和任务，先在个人导出中核对唯一的提交、原代码和扣额，再用原请求键取回同一任务。只为分块实现新建了一个任务。最终两份成绩各有五批计时，各消耗 180 整卡秒。测试账号已删除。设备日志中共 15 个不同任务，全部已结算。浏览器核对结束约 24 秒后，显卡上出现其他计算进程，评测服务退出。此时队列和设备预约都已清空。
+
+containerd 版在 GPU 1 上完成了向量加法的前五次评测。随后两次提交都遇到其他进程占用显卡，结果均为平台错误。第一次尚未开始执行，预留的 180 整卡秒已退回。第二次已开始执行，按规则消耗 180 整卡秒。原评测进程恢复后释放了设备预约。两个账号的个人导出与数据库中的七条记录相符。这七次另行记录。
+
+随后在 GPU 2 上另建了一个 containerd 站点。通过 24 项启动检查后，从头完成了与经典 Docker 版相同的 15 次评测。优化实验使用修正后的脚本。重试取回了原任务，两份正确提交共消耗 360 整卡秒。
+
+直接累加和分块实现的中位用时分别为 62.440 和 9.741 毫秒。直接累加的五批计时从 10.413 到 66.199 毫秒，波动很大。这次实验核对了成绩页的计时和用量，不能据此推算分块实现通常能快多少。
 
 复验请使用 `f043d75` 或更新的测试脚本。脚本读完服务器回复，核对任务编号后再让编辑器跳到成绩页。此次修改只涉及测试和说明，镜像保留 `9121be6` 版本。
 
@@ -75,6 +76,8 @@
 | Python「只累加正数」 | 100 | 60.5 ms | 74.1 ms | 82.4 ms |
 | CUDA 矩阵乘法 | 100 | 154.2 ms | 171.6 ms | 213.8 ms |
 | 全部 9 个页面 | 900 | 113.5 ms | 171.6 ms | 213.8 ms |
+
+19:54，原评测进程通过自检。[恢复命令](deployment/compose-postgres.md#idle-worker-restart)返回 `ready`，从局域网访问健康接口也确认 CPU 和 CUDA 都已恢复接单。
 
 <a id="results-package"></a>
 

@@ -65,7 +65,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 你也可以[用自己的编辑器和命令行提交](docs/local-practice.md)，从成绩页打开当时的代码。网页和命令行都接受最多 20,000 个 Unicode 码点的源码，CUDA 运行和提交还限 20,000 个 UTF-8 字节。
 
-使用源码版或 `9121be6` 的 CPU 发布包时，如果点击运行或提交后网络中断，可以[在原页面用相同代码重试](docs/editor.md#submission-retry)。如果服务器已经收到请求，重试会打开原来的成绩。
+点击运行或提交后网络中断，等按钮恢复，就可以[在原页面用相同代码重试](docs/editor.md#submission-retry)。服务器已经收到请求时，重试会打开原任务。旧版页面没有重试提示时，请先查「我的本题提交」。
 
 用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
 
