@@ -11,7 +11,14 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import django
-from browser_community import delete_account, expect_login_redirect, launch_arguments, register
+from browser_community import (
+    delete_account,
+    expect_login_redirect,
+    export_account,
+    launch_arguments,
+    register,
+)
+from browser_drafts import hold_response
 from browser_editor import fill
 from browser_practice_history import check_history, check_recorded_batches, check_submission_editor
 from browser_runtime import launch_chromium
@@ -21,12 +28,37 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.deploy import atomic_json  # noqa: E402
-from scripts.gpu_content_acceptance import verify_result  # noqa: E402
+from scripts.gpu_content_acceptance import verify_editor_charges, verify_result  # noqa: E402
 from scripts.practice import TOKEN, Client, validate_package  # noqa: E402
 
 PROBLEM = "cuda-matrix-product"
 LESSON = "/learn/tutorial-cuda-matrix-tiling/"
 PATH = "/learn/cuda-matrix-optimization-path/"
+
+
+def retry_after_timeout(page, endpoint, row, report, output):
+    """Withhold the first accepted response. Retry only a confirmed delivery."""
+    submit = page.locator('button[name="mode"][value="submit"]')
+    key = page.locator('[name="submission_key"]')
+    assert key.input_value() == row["request_key"]
+    with hold_response(page, endpoint, body=True):
+        with page.expect_response(endpoint) as sent:
+            submit.click()
+        assert sent.value.status == 202
+        first = sent.value.json()
+        row.update(submission_id=str(uuid.UUID(first["id"])), retry="waiting")
+        atomic_json(output, report)
+        expect(page.locator("#editor-status")).to_contain_text("还没收到确认", timeout=20000)
+        expect(submit).to_be_enabled()
+    assert key.input_value() == row["request_key"]
+    row["retry"] = "replaying"
+    atomic_json(output, report)
+    with page.expect_response(endpoint) as replay:
+        submit.click()
+    assert replay.value.status == 200
+    assert replay.value.json()["id"] == first["id"]
+    row["retry"] = "same-task"
+    atomic_json(output, report)
 
 
 def run_lab(
@@ -40,6 +72,7 @@ def run_lab(
     *,
     check_editor=False,
     check_batches=False,
+    check_retry=False,
 ):
     from core.content import digest
 
@@ -72,6 +105,7 @@ def run_lab(
         fingerprint = None
         scores = []
         performances = []
+        requests = {}
         for method, source in sources.items():
             fill(page, source)
             row = {
@@ -80,14 +114,28 @@ def run_lab(
                 "mode": "submit",
                 "expected_verdict": "accepted",
             }
+            if check_retry:
+                key = str(uuid.UUID(page.locator('[name="submission_key"]').input_value()))
+                assert key not in requests
+                row["request_key"] = key
             report["jobs"].append(row)
             atomic_json(out / "result.json", report)
-            page.locator('button[name="mode"][value="submit"]').click()
+            if check_retry and method == "direct":
+                retry_after_timeout(
+                    page, base + exercise_url + "submit/", row, report, out / "result.json"
+                )
+            else:
+                page.locator('button[name="mode"][value="submit"]').click()
             page.wait_for_url("**/submissions/*/")
-            row["submission_id"] = str(uuid.UUID(page.url.rstrip("/").split("/")[-1]))
+            uid = str(uuid.UUID(page.url.rstrip("/").split("/")[-1]))
+            if "submission_id" in row:
+                assert row["submission_id"] == uid
+            row["submission_id"] = uid
             atomic_json(out / "result.json", report)
             result = wait_finished(api, row["submission_id"], token)
             fingerprint = verify_result(result, exercise, public["version_id"], row, fingerprint)
+            if check_retry:
+                requests[row["request_key"]] = result
             perf = result["result"]["performance"]
             value = Decimal(str(perf["median_batch_ms"])).quantize(Decimal("0.001"), ROUND_HALF_UP)
             row.update(
@@ -112,6 +160,15 @@ def run_lab(
 
         first, second = report["jobs"]
         assert first["submitted_source_sha256"] != second["submitted_source_sha256"]
+        if check_retry:
+            with ctx.new_page() as profile:
+                exported = export_account(profile, base)
+            verify_editor_charges(exported, requests)
+            assert (
+                len(exported["drafts"]) == 1 and exported["drafts"][0]["source"] == sources["tiled"]
+            )
+            report["editor_retry_verified"] = True
+            atomic_json(out / "result.json", report)
         comparison = check_history(
             page,
             base,
@@ -162,6 +219,11 @@ def main():
     parser.add_argument("--allow-local-http", action="store_true")
     parser.add_argument("--ca-file")
     parser.add_argument(
+        "--check-editor-retry",
+        action="store_true",
+        help="Delay the first confirmation, retry it, and verify both GPU charges.",
+    )
+    parser.add_argument(
         "--check-batch-times",
         action="store_true",
         help="Compare every measured batch on a site with private batch tables.",
@@ -202,6 +264,7 @@ def main():
                 report=report,
                 check_editor=args.check_submission_editor,
                 check_batches=args.check_batch_times,
+                check_retry=args.check_editor_retry,
             )
         finally:
             browser.close()

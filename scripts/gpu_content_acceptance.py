@@ -118,6 +118,31 @@ def verify_result(response, problem, version_id, item, fingerprint):
     return actual_fingerprint
 
 
+def verify_editor_charges(exported, requests):
+    """Match both graded kernels to the editor keys and the learner's GPU budget."""
+    from core.resources import GPU_BUDGET_POLICY, GPU_SLOT_SECONDS
+
+    expected = {key: result["id"] for key, result in requests.items()}
+    records = exported["practice_api"]["submission_requests"]
+    jobs = exported["submissions"]
+    require(len(set(expected.values())) == len(expected) == len(jobs) == len(records) == 2)
+    require({item["key"]: item["submission"] for item in records} == expected)
+    charges = {row["id"]: row["resource_reservation"] for row in jobs}
+    require(set(charges) == set(expected.values()))
+    budget = exported["gpu_budget"]
+    require(budget["policy"] == GPU_BUDGET_POLICY and budget["reserved"] == 0)
+    spent = 0
+    for result in requests.values():
+        charge = charges[result["id"]]
+        require(charge == result["resource_reservation"])
+        require(charge["policy"] == GPU_BUDGET_POLICY and charge["state"] == "consumed")
+        require(charge["units"] == GPU_SLOT_SECONDS["submit"])
+        # The two measurements can straddle the daily UTC quota reset.
+        if charge["day"] == budget["day"]:
+            spent += charge["units"]
+    require(budget["consumed"] == spent and budget["remaining"] == budget["limit"] - spent)
+
+
 def replay(client, token, problems, mistakes, report, save, *, timeout=600):
     """Journal before each POST. Never retry uncertain writes or bypass admission."""
     from core.content import digest

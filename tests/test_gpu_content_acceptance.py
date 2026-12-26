@@ -19,6 +19,68 @@ from scripts import gpu_content_acceptance as acceptance
 from scripts.practice import PracticeError
 
 
+@pytest.fixture
+def matrix_charges():
+    charge = {
+        "policy": "gpu-slot-seconds-v1",
+        "day": "2026-12-26",
+        "state": "consumed",
+        "units": 180,
+    }
+    requests = {
+        key: {"id": identifier, "resource_reservation": dict(charge)}
+        for key, identifier in [("first", "direct"), ("second", "tiled")]
+    }
+    exported = {
+        "practice_api": {
+            "submission_requests": [
+                {"key": key, "submission": item["id"]} for key, item in requests.items()
+            ]
+        },
+        "submissions": copy.deepcopy(list(requests.values())),
+        "gpu_budget": {
+            "policy": charge["policy"],
+            "day": charge["day"],
+            "limit": 1200,
+            "consumed": 360,
+            "reserved": 0,
+            "remaining": 840,
+        },
+    }
+    return exported, requests
+
+
+def test_editor_retry_matches_two_charges_even_across_midnight(matrix_charges):
+    exported, requests = matrix_charges
+    exported["submissions"].reverse()
+    acceptance.verify_editor_charges(exported, requests)
+    requests["first"]["resource_reservation"]["day"] = "2026-12-25"
+    exported["submissions"][1]["resource_reservation"]["day"] = "2026-12-25"
+    exported["gpu_budget"].update(consumed=180, remaining=1020)
+    acceptance.verify_editor_charges(exported, requests)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["extra_job", "duplicate_key", "wrong_task", "charge", "consumed", "reserved", "remaining"],
+)
+def test_editor_retry_rejects_mismatched_export(matrix_charges, fault):
+    exported, requests = matrix_charges
+    keys = exported["practice_api"]["submission_requests"]
+    if fault == "extra_job":
+        exported["submissions"].append(copy.deepcopy(exported["submissions"][0]))
+    elif fault == "duplicate_key":
+        keys.append(dict(keys[0]))
+    elif fault == "wrong_task":
+        keys[0]["submission"] = keys[1]["submission"]
+    elif fault == "charge":
+        exported["submissions"][0]["resource_reservation"]["units"] = 360
+    else:
+        exported["gpu_budget"][fault] += 180
+    with pytest.raises(PracticeError):
+        acceptance.verify_editor_charges(exported, requests)
+
+
 class ProtocolFixture:
     origin = "https://gpu.example.test"
 
