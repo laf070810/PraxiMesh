@@ -348,7 +348,7 @@ TOOL=scripts/compose_encrypted_backup.py
   --key-file "$KEY" --work-dir "$WORK"
 ```
 
-成功后会得到 `praximesh-日期T时间Z.tar.gpg` 和同名的 `.json` 校验文件。文件名使用 UTC。记下输出的 `file` 和 `sha256`，把摘要另存到可信位置。将密文和对应的发布包复制到另一处存储，密钥分开保管。
+成功后会得到 `praximesh-日期T时间Z.tar.gpg` 和同名的 `.json` 校验文件。文件名使用 UTC。记下输出的 `file` 和 `sha256`，或[自动另存摘要](#backup-checksums)。将密文和对应的发布包复制到另一处存储，密钥分开保管。
 
 归档包含物理备份和 `recovery.json`。启用本地 AI 时还包含 `preview-secret.key`，此时原 Web 容器要能读取凭据卷。未启用 AI 时，只要原数据库可用，Web 和评测进程都可以离线。工具通过[标准输入向 GnuPG 传入密钥](https://www.gnupg.org/documentation/manuals/gnupg/GPG-Esoteric-Options.html)，解密后核对文件摘要，再从中启动断网数据库副本。只有副本通过清单、WAL 和站点身份检查后才发布密文。
 
@@ -442,7 +442,7 @@ cp -n deploy/praximesh-compose-backup.timer.example "$UNIT_DIR/praximesh-compose
 hostname
 ```
 
-如果已经登记来源，在服务的 `ExecStart` 最后一行追加 `--source-record /绝对路径/backup-source.json --source-sha256 登记时的摘要`，换成实际路径和摘要。这里不填备份密钥的内容。修改完两个文件后，先手动运行服务并确认有新备份，再启用定时器。
+如果已经登记来源，在服务的 `ExecStart` 最后一行追加 `--source-record /绝对路径/backup-source.json --source-sha256 登记时的摘要`，换成实际路径和摘要。要自动另存校验值，再追加 [`--checksum-dir` 和目录的绝对路径](#backup-checksums)。这里不填备份密钥的内容。修改完两个文件后，先手动运行服务并确认有新备份，再启用定时器。
 
 ```sh
 systemd-analyze --user verify "$UNIT_DIR/praximesh-compose-backup.service" \
@@ -455,6 +455,23 @@ systemctl --user list-timers praximesh-compose-backup.timer
 ```
 
 样例按主机本地时间每天 03:15 运行。用户级服务管理器重新启动时，[Persistent](https://www.freedesktop.org/software/systemd/man/latest/systemd.timer.html) 会为错过的计划补跑一次。长期无人登录的主机还要确认用户服务与 Docker 引擎在注销和重启后仍然可用。
+
+<a id="backup-checksums"></a>
+
+### 服务日志轮换后怎样找到原来的校验值
+
+创建时加上 `--checksum-dir`，工具会把本次核验过的 SHA-256 和密文文件名写入单独的目录。每站使用一个私有目录，权限为 `0700`，放在密文、密钥、站点和明文工作目录之外。例如，首次配置时运行下面的命令。已登记备份来源的站点保留原来的 `--source-record` 等参数。
+
+```sh
+CHECKSUMS="$HOME/.local/state/praximesh/backup-checksums"
+install -d -m 700 "$CHECKSUMS"
+.venv/bin/python "$TOOL" create --state "$SITE" --directory "$BACKUPS" \
+  --key-file "$KEY" --work-dir "$WORK" --checksum-dir "$CHECKSUMS"
+```
+
+例如，备份 `praximesh-20261212T191504Z.tar.gpg` 对应 `$CHECKSUMS/praximesh-20261212T191504Z.tar.gpg.sha256`。文件第一列是恢复时需要的摘要，第二列是密文文件名。另存一份到可信位置。两处目录如果在同一块磁盘上，磁盘损坏可能同时丢失两份记录。
+
+如果看到 `Separate checksum not confirmed`，本次密文和配对的 JSON 已经保存，但命令会返回失败。先把本次输出的摘要和文件名另存到可信位置，再检查目录权限、空间及同名文件。工具不会覆盖旧记录。不要用事后重算的值补作原始记录。
 
 <a id="检查备份和演练恢复"></a>
 <a id="backup-history"></a>
@@ -484,7 +501,17 @@ systemctl --user list-timers praximesh-compose-backup.timer
 | `issues` | 逐一列出缺少密文或配对记录、权限或格式异常、摘要不匹配的文件。即使当天还有一份好备份，也会报告坏文件。 |
 | `complete` | 每天都有备份且所有文件校验通过时为 `true`，退出码为 0。发现缺口或坏文件时为 `false`，退出码为 1。 |
 
-`audit` 会读取所选时段的全部密文，大量备份适合错峰检查。若检查期间文件变动，等备份写完再运行。日期来自文件名，手动备份也算在内。要确认定时任务是否成功，查看服务日志。要确认数据能恢复，继续做下面的演练。
+使用了[独立校验目录](#backup-checksums)时，给 `check` 或 `audit` 加上同一个 `--checksum-dir`。这样能发现密文和 JSON 同时被替换或删除的情况。下面第一条检查最新备份，第二条适用于已连续另存满七个日历日的站点。
+
+```sh
+.venv/bin/python "$TOOL" check --directory "$BACKUPS" --max-age-hours 36 --checksum-dir "$CHECKSUMS"
+.venv/bin/python "$TOOL" audit --directory "$BACKUPS" --days 7 --timezone Asia/Shanghai \
+  --checksum-dir "$CHECKSUMS"
+```
+
+检查时段内的每份备份都要有对应的 `.sha256`，手动备份也算在内。缺失、格式或权限不符、内容不匹配时分别报告 `missing_checksum`、`invalid_checksum` 或 `separate_checksum_mismatch`。启用前的历史区间仍按原命令核对。
+
+`audit` 会读取所选时段的全部密文，大量备份适合错峰检查。若检查期间文件变动，等备份写完再运行。日期来自文件名。要确认定时任务是否成功，查看服务日志。要确认数据能恢复，继续做下面的演练。
 
 安装锁被占用时，等维护操作结束后再执行 `create`。强制关机后，检查 `WORK` 中残留的私有临时目录，确认对应任务已经结束再处理。
 

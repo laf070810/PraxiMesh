@@ -28,7 +28,13 @@ from scripts.compose_backup_archive import (  # noqa: E402
     require_digest,
     write_snapshot,
 )
-from scripts.compose_backup_history import NAME, audit_history, check_latest  # noqa: E402
+from scripts.compose_backup_history import (  # noqa: E402
+    NAME,
+    audit_history,
+    check_latest,
+    checksum_directory,
+    checksum_line,
+)
 from scripts.compose_backup_nfs import NfsBackup  # noqa: E402
 from scripts.compose_backup_source import load_source, pin_source  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
@@ -181,6 +187,23 @@ def copy_private(source, target):
         write_private_backup(target, lambda out: shutil.copyfileobj(stream, out, 1024 * 1024))
 
 
+def save_checksum(args, name, digest):
+    directory = args.checksum_dir
+    original = checksum_directory(args.directory, directory)
+    if args.key_file.is_relative_to(directory) or any(
+        other.is_relative_to(directory) or directory.is_relative_to(other)
+        for other in (args.work_dir, args.state)
+    ):
+        raise BackupError("Keep checksums separate from the site, plaintext work and key.")
+    path = directory / (name + ".sha256")
+    line = checksum_line(name, digest)
+    write_private_backup(path, lambda f: f.write(line))
+    if not os.path.samestat(original, checksum_directory(args.directory, directory)) or (
+        read_private(path) != line
+    ):
+        raise BackupError("Could not confirm the separate checksum.")
+
+
 def create(args, now):
     private_directory(args.directory)
     private_directory(args.work_dir)
@@ -238,6 +261,16 @@ def create(args, now):
             raise BackupError("The published ciphertext differs from the verified backup.")
         summary = {"file": name, "sha256": digest, "verified": True}
         write_private_backup(receipt, lambda f: f.write((json.dumps(summary) + "\n").encode()))
+    if getattr(args, "checksum_dir", None) is not None:
+        # A full or missing second destination must not prevent the primary backup.
+        # Use only the digest from this invocation, never one read from a later copy.
+        try:
+            save_checksum(args, name, digest)
+        except Exception:
+            raise BackupError(
+                f"Verified backup and JSON receipt saved. Separate checksum not confirmed. "
+                f"Keep this record: {digest}  {name}"
+            ) from None
     return summary
 
 
@@ -309,6 +342,9 @@ def main(argv=None):
         command.add_argument("--timeout", type=int, default=900, help="Per-operation seconds")
     for command in (save, check, audit):
         command.add_argument("--directory", type=Path, required=True)
+        command.add_argument(
+            "--checksum-dir", type=Path, help="Separate private directory for SHA-256 records"
+        )
     save.add_argument("--state", type=Path, required=True)
     save.add_argument(
         "--source-record", type=Path, help="Verify a previously registered backup source"
@@ -342,10 +378,17 @@ def main(argv=None):
             result = verify(args)
         elif args.action == "audit":
             result = audit_history(
-                args.directory, args.days, now, timezone=args.timezone, through=args.through
+                args.directory,
+                args.days,
+                now,
+                timezone=args.timezone,
+                through=args.through,
+                checksums=args.checksum_dir,
             )
         else:
-            result = check_latest(args.directory, args.max_age_hours, now)
+            result = check_latest(
+                args.directory, args.max_age_hours, now, checksums=args.checksum_dir
+            )
     except BlockingIOError:
         print("The installation is busy. Retry after maintenance.", file=sys.stderr)
         return 1

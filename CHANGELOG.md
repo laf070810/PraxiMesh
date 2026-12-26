@@ -6,6 +6,7 @@
 
 ### Added
 
+- PostgreSQL Compose 的加密备份支持[把 SHA-256 另存到单独的目录](docs/deployment/compose-postgres.md#backup-checksums)。服务日志轮换后，仍能用原来的记录核对最新备份或指定日期的历史备份。
 - 在已部署的 PostgreSQL Compose 站点上，可以查看各服务的[日志设置来源和实际容量上限](docs/deployment/operations.md#container-logs)，也可以用断网临时容器验证旧记录会按预期淘汰。
 - 维护者可以在临时 HTTPS 站点[对比 6 人和 12 人同时交作业](docs/deployment/validation.md#capacity)时的网页响应、排队时间和最后一份成绩的等待时间。
 - PostgreSQL Compose 升级演练可以用 [`stage --require-unchanged-data`](docs/deployment/compose-postgres.md#unchanged-data) 核对每一行数据、列定义和序列，适用于预计数据库内容不变的版本。

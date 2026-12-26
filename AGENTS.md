@@ -128,6 +128,7 @@
   验证使用独立断网副本，保留 SHA-256、原生清单/WAL 校验及真实启动。原库接替、GPU 锁和 AI 卷恢复须独立验证。操作见[物理备份](docs/deployment/compose-postgres.md#database-backup)。
 - 定时加密备份使用 `scripts/compose_encrypted_backup.py` 和 `scripts/compose_backup_archive.py`。保留明文备份入口、原安装与本地 Docker 身份校验。密钥和数据库凭据不得写进日志。用 `tests/test_compose_encrypted_backup.py` 核对归档、过期与故障，再用合成站点实际验证定时触发、未启用 AI 时的数据库单独备份和另一引擎上的解密恢复。操作见[每日备份](docs/deployment/compose-postgres.md#scheduled-backups)。
 - `scripts/compose_backup_history.py` 只读密文和配对记录。`check` 检查最新文件，`audit` 按定时器时区统计指定日期的完整备份。修改时用 `tests/test_compose_backup_history.py` 核对跨日、夏令时、同日多份、历史损坏及并发替换。另用可信摘要和 `verify` 实测断网恢复。[按日核对规则](docs/adr/124-compose-backup-history.md)
+- `--checksum-dir` 只在创建时另存本次已验证的摘要。检查时合并两处文件名，同时删除密文和 JSON 也应能发现。用 `tests/test_compose_encrypted_backup.py` 核对额外写入失败时原备份仍可恢复，保留非零退出码。用独立定时器试跑，再在另一引擎上按创建时另存的值恢复。[独立校验记录](docs/adr/147-compose-backup-checksums.md)
 - 重启前的备份来源登记在 `scripts/compose_backup_source.py`。只有加密备份可以使用原记录和可信摘要。未登记时保留原 socket 检查。不要把三个空 DNS 列表的处理扩展到部署、GPU 或其他字段。修改后用 `tests/test_compose_backup_source.py` 检查替换与中断，再按[重启演练](docs/acceptance-compose-postgres.md#backup-docker-restart)核对实际临时引擎。
 - [NFS 重新挂载后的加密备份](docs/deployment/compose-postgres.md#nfs-backup)在 `scripts/compose_backup_nfs.py` 核对本次挂载。来源记录版本 2 在原站运行时登记共享、目录和锁。版本 1 仍需额外核对可信的维护记录，两种方式不能混用。安装、升级和 GPU 仍须检查原设备号。修改时用 `tests/test_compose_backup_nfs.py` 和 `tests/test_compose_backup_source.py` 核对换卷、换锁、再次挂载和原 socket，再验证实际备份和断网恢复。
 

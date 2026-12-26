@@ -93,6 +93,88 @@ gpg = pytest.mark.skipif(not shutil.which("gpg"), reason="needs GnuPG")
 
 
 @gpg
+def test_separate_checksum_comes_from_verified_ciphertext_and_survives_lost_receipt(site):
+    args, _, verified = site
+    args.checksum_dir = args.state.parent / "checksums"
+    args.checksum_dir.mkdir(mode=0o700)
+    summary = backups.create(args, NOW)
+    checksum = args.checksum_dir / (NAME + ".sha256")
+    assert stat.S_IMODE(checksum.stat().st_mode) == 0o600
+    archive = args.directory / NAME
+    assert checksum.read_bytes() == f"{sha256(archive)}  {NAME}\n".encode()
+    assert summary == json.loads((args.directory / (NAME + ".json")).read_bytes())
+    assert backups.check_latest(args.directory, 36, NOW, checksums=args.checksum_dir)["checksum_ok"]
+    (args.directory / (NAME + ".json")).unlink()
+    args.archive = archive
+    args.sha256, filename = checksum.read_text().split()
+    assert filename == archive.name
+    assert backups.verify(args)["verified"] and len(verified) == 2
+    assert not list(args.work_dir.iterdir())
+
+
+@gpg
+@pytest.mark.parametrize("failure", ["missing", "occupied", "unsafe", "full", "readback"])
+def test_separate_failure_keeps_a_recoverable_primary_backup(site, monkeypatch, failure):
+    args, saved, _ = site
+    args.checksum_dir = args.state.parent / "checksums"
+    path = args.checksum_dir / (NAME + ".sha256")
+    if failure != "missing":
+        args.checksum_dir.mkdir(mode=0o700)
+    if failure == "occupied":
+        path.write_bytes(b"old")
+    if failure == "unsafe":
+        args.checksum_dir.chmod(0o755)
+    if failure in ("full", "readback"):
+        publish = backups.write_private_backup
+
+        def interrupted(target, writer):
+            if target != path:
+                return publish(target, writer)
+            if failure == "full":
+                raise OSError(saved["web_secret"])
+            return publish(target, lambda f: f.write(b"truncated"))
+
+        monkeypatch.setattr(backups, "write_private_backup", interrupted)
+
+    with pytest.raises(BackupError, match="Separate checksum not confirmed") as exc:
+        backups.create(args, NOW)
+    archive = args.directory / NAME
+    receipt = json.loads((args.directory / (NAME + ".json")).read_bytes())
+    assert receipt["sha256"] == sha256(archive) and receipt["verified"]
+    assert receipt["sha256"] in str(exc.value) and saved["web_secret"] not in str(exc.value)
+    assert backups.check_latest(args.directory, 36, NOW)["checksum_ok"]
+    if failure == "occupied":
+        assert path.read_bytes() == b"old"
+    elif failure != "readback":
+        assert not path.exists()
+    args.archive, args.sha256 = archive, receipt["sha256"]
+    assert backups.verify(args)["verified"]
+    assert not list(args.work_dir.iterdir())
+
+
+@pytest.mark.parametrize(
+    "overlap", ["directory", "state", "work_dir", "keys", "nested", "parent", "link"]
+)
+def test_checksum_directory_must_be_separate(site, overlap):
+    args, _, _ = site
+    if overlap == "keys":
+        args.checksum_dir = args.key_file.parent
+    elif overlap == "parent":
+        args.checksum_dir = args.directory.parent
+    elif overlap == "nested":
+        args.checksum_dir = args.directory / "inside"
+        args.checksum_dir.mkdir(mode=0o700)
+    elif overlap == "link":
+        args.checksum_dir = args.directory.parent / "link"
+        args.checksum_dir.symlink_to(args.directory)
+    else:
+        args.checksum_dir = getattr(args, overlap)
+    with pytest.raises(BackupError):
+        backups.save_checksum(args, NAME, "0" * 64)
+    assert not (args.checksum_dir / (NAME + ".sha256")).exists()
+
+
+@gpg
 @pytest.mark.parametrize("ai", [False, True])
 def test_roundtrip_includes_the_matching_settings_and_optional_tutor(site, monkeypatch, ai):
     args, saved, verified = site

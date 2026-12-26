@@ -38,6 +38,127 @@ def write_pair(directory, timestamp):
     return archive, receipt
 
 
+@pytest.fixture
+def separate(tmp_path):
+    data = tmp_path / "data"
+    sums = tmp_path / "sums"
+    for part in (data, sums):
+        part.mkdir(mode=0o700)
+    archive, local = write_pair(data, "20261212T191500")
+    extra = sums / (archive.name + ".sha256")
+    extra.write_bytes(history.checksum_line(archive.name, json.loads(local.read_bytes())["sha256"]))
+    extra.chmod(0o600)
+    return archive, local, extra
+
+
+def test_mismatched_separate_record_detects_joint_replacement(separate):
+    archive, local, extra = separate
+    assert backups.audit_history(archive.parent, 1, NOW, checksums=extra.parent)["complete"]
+    archive.write_bytes(b"replaced archive")
+    summary = json.loads(local.read_bytes())
+    summary["sha256"] = hashlib.sha256(archive.read_bytes()).hexdigest()
+    local.write_text(json.dumps(summary))
+    assert backups.audit_history(archive.parent, 1, NOW)["complete"]
+    with pytest.raises(BackupError, match="separate checksum"):
+        backups.check_latest(archive.parent, 36, NOW, checksums=extra.parent)
+    result = backups.audit_history(archive.parent, 1, NOW, checksums=extra.parent)
+    assert result["issues"] == [{"file": archive.name, "issue": "separate_checksum_mismatch"}]
+    assert result["missing_days"] == ["2026-12-12"]
+
+
+@pytest.mark.parametrize("change", ["missing", "permission", "renamed", "link", "directory"])
+def test_invalid_separate_records_do_not_count_as_coverage(separate, change):
+    archive, _, extra = separate
+    if change == "missing":
+        extra.unlink()
+    elif change == "permission":
+        extra.chmod(0o644)
+    elif change == "renamed":
+        extra.write_bytes(extra.read_bytes().replace(b"T191500", b"T191501"))
+    elif change == "link":
+        original = extra.rename(extra.with_name("original"))
+        extra.symlink_to(original)
+    else:
+        extra.unlink()
+        extra.mkdir()
+    result = backups.audit_history(archive.parent, 1, NOW, checksums=extra.parent)
+    assert not result["complete"] and result["missing_days"] == ["2026-12-12"]
+    assert len(result["issues"]) == 1
+    assert result["issues"][0]["issue"] == {
+        "missing": "missing_checksum",
+        "renamed": "separate_checksum_mismatch",
+    }.get(change, "invalid_checksum")
+
+
+def test_latest_cannot_fall_back_if_both_primary_files_disappear(separate):
+    archive, local, extra = separate
+    older, receipt = write_pair(archive.parent, "20261212T030000")
+    previous = extra.parent / (older.name + ".sha256")
+    previous.write_bytes(
+        history.checksum_line(older.name, json.loads(receipt.read_bytes())["sha256"])
+    )
+    previous.chmod(0o600)
+    archive.unlink()
+    local.unlink()
+    assert backups.check_latest(archive.parent, 36, NOW)["file"] == older.name
+    with pytest.raises(BackupError, match="missing"):
+        backups.check_latest(archive.parent, 36, NOW, checksums=extra.parent)
+    report = backups.audit_history(archive.parent, 1, NOW, checksums=extra.parent)
+    assert not report["complete"] and report["covered_days"] == 1
+    assert report["issues"] == [{"file": archive.name, "issue": "missing_receipt"}]
+
+
+@pytest.mark.parametrize("daily", [False, True])
+def test_checksum_replacement_during_scan_is_rejected(separate, monkeypatch, daily):
+    archive, _, extra = separate
+    copy = history.copy_or_hash
+
+    def replace(path):
+        previous = extra.rename(extra.with_name("previous"))
+        extra.write_bytes(previous.read_bytes())
+        extra.chmod(0o600)
+        return copy(path)
+
+    monkeypatch.setattr(history, "copy_or_hash", replace)
+    with pytest.raises(BackupError, match="inventory changed"):
+        if daily:
+            backups.audit_history(archive.parent, 1, NOW, checksums=extra.parent)
+        else:
+            backups.check_latest(archive.parent, 36, NOW, checksums=extra.parent)
+
+
+def test_cli_checks_separate_files_only_when_requested(separate, monkeypatch, capsys):
+    class Clock:
+        @staticmethod
+        def now(zone):
+            return NOW.astimezone(zone)
+
+    monkeypatch.setattr(backups, "datetime", Clock)
+    archive, _, extra = separate
+    arguments = [
+        "audit",
+        "--days",
+        "1",
+        "--through",
+        "2026-12-12",
+        "--directory",
+        str(archive.parent),
+    ]
+    extra.unlink()
+    assert backups.main(arguments) == 0
+    assert json.loads(capsys.readouterr().out)["complete"]
+    assert backups.main([*arguments, "--checksum-dir", str(extra.parent)]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report["issues"] == [{"file": archive.name, "issue": "missing_checksum"}]
+    assert (
+        backups.main(
+            ["check", "--directory", str(archive.parent), "--checksum-dir", str(extra.parent)]
+        )
+        == 1
+    )
+    assert "separate checksum" in capsys.readouterr().err
+
+
 def test_fresh_latest_backup_can_hide_a_missing_day(directory):
     for at in ("20261210T191500", "20261212T191500", "20261213T070000"):
         write_pair(directory, at)
