@@ -2,6 +2,8 @@
 
 基线执行于 2026-11-02，本页更新于 2026-12-26。对应 PRD R-09、AC-07。
 
+12 月 26 日，编辑器与提交重试版 `9121be6` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51917773697)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51917773559)。[桌面和手机对照](acceptance-editor.md#writing-space)与[单卡 CUDA 评测](acceptance-compose-postgres.md#writing-cuda)在自部署环境中另外复查。
+
 12 月 26 日复核，`c76e26f` 的[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51637579206)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51637579153)均已通过。这次提交把[重发原表单与评测进程离线](#retry-bursts)加入 HTTPS 验收。下文的并发数据来自本机测试。GitHub 的两个工作流都不向常驻站点发布应用。
 
 12 月 25 日，[提交重试](acceptance-editor.md#submission-retry)所在的 `4232ef3` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51625233646)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51625233597)。两项结果都已核对完整提交号。此前出错的 [HTTPS 做题流程](#draft-https)也已通过。
