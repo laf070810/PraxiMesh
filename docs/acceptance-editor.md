@@ -27,6 +27,8 @@
 
 用 `python scripts/browser_acceptance.py --interface` 和 `python scripts/browser_acceptance.py --judge` 分别复查 32 种布局。结果在各自报告目录的 `editor/workspace.json`。后者需要[配置 WASI](deployment/wasi.md#numpy)。
 
+在经典 Docker 和 containerd 各安装一次 [`9121be6` CPU 版](acceptance-compose-postgres.md#writing-package)。两站的 32 种窗口和操作状态都与启用 CPU 评测的源码版逐项对照，代码区宽度、屏幕内可见高度、整行数、字号和操作栏底边均相同。
+
 [如何调整编辑区](editor.md#workspace) · [旧版同站升级记录](#live-workspace)
 
 <a id="submission-retry"></a>

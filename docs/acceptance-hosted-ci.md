@@ -6,7 +6,7 @@
 
 12 月 25 日，[提交重试](acceptance-editor.md#submission-retry)所在的 `4232ef3` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51625233646)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51625233597)。两项结果都已核对完整提交号。此前出错的 [HTTPS 做题流程](#draft-https)也已通过。
 
-[当前推荐包的源码](acceptance-compose-postgres.md#results-package) `5e01b75` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51609932739)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51609932728)。`595e585` 将新建 CPU 站点的默认版本改为这份包，也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51618159845)。
+[单卡推荐包的源码](acceptance-compose-postgres.md#results-package) `5e01b75` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51609932739)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51609932728)。`595e585` 将新建 CPU 站点的默认版本改为这份包，也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51618159845)。
 
 12 月 24 日，新站默认选择 `55c42be` CPU 包的启动器 `420b43d` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/51596653003)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/51596652817)。已按提交号核对 HTTPS、构建与导入、迁移失败与恢复、依赖审计和制品留存步骤。
 

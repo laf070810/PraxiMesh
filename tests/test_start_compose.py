@@ -52,7 +52,7 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     published = published_packages()
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    series = "2026-12-24-results-5e01b75"
+    series = "2026-12-24-results-5e01b75" if gpu else "2026-12-26-writing-9121be6"
     package = tmp_path / "var/releases" / f"{series}-{variant}"
     assert package.name in published
     digest = published[package.name]
@@ -73,10 +73,11 @@ def test_no_substitution_when_only_a_different_release_is_present(tmp_path, monk
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     releases = tmp_path / "var/releases"
     suffix = "-oci" if oci else ""
-    for name in ("2026-12-24-editor-55c42be-cpu", "2026-12-14-logs-d91d88e-four-image"):
+    for name in ("2026-12-24-results-5e01b75-cpu", "2026-12-26-writing-9121be6-four-image"):
         (releases / (name + suffix)).mkdir(parents=True)
     kind = "four-image" if gpu else "cpu"
-    selected = f"2026-12-24-results-5e01b75-{kind}"
+    series = "2026-12-24-results-5e01b75" if gpu else "2026-12-26-writing-9121be6"
+    selected = f"{series}-{kind}"
     with pytest.raises(start_compose.StartupInputError) as failure:
         start_compose.select_release(options, None)
     assert str(releases / (selected + suffix)) + " " in str(failure.value)

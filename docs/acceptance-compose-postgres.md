@@ -6,7 +6,53 @@
 
 ## 当前推荐的四个发布包
 
-CPU 版和单卡 CUDA 版均使用 `5e01b75`。两版都有[加宽的编辑区](acceptance-editor.md#visible-code)、[跨页面草稿保护](acceptance-editor.md#draft-conflicts)和[个人成绩计时](acceptance-editor.md#submission-timing)。单卡版另在两种 Docker 存储上[实测了两道 CUDA 题和矩阵优化实验](#results-cuda)。[断线后重试提交](editor.md#submission-retry)需要更新的源码版。
+新装 CPU 版使用 `9121be6`，支持[更大的编辑区](acceptance-editor.md#writing-space)和[提交断线重试](editor.md#submission-retry)。单卡 CUDA 版仍选用 `5e01b75`，两个存储版本都已在[真卡上完成两道 CUDA 题和矩阵优化实验](#results-cuda)。已有安装保留当前版本。[在原地址升级](deployment/compose-postgres.md#apply-release)
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-26-writing-9121be6-cpu` | `86b192a4db29cf3f7d83dc2bffe1b36a93e516b3af567e7f5b2c804777b9b9a4` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image` | `36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78` |
+| containerd | CPU | `2026-12-26-writing-9121be6-cpu-oci` | `a582afa4e917f45ff4dd48a65b88e41596189e43ce6dbcd07ad25082bdaeeb66` |
+| containerd | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image-oci` | `f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e` |
+
+<a id="writing-package"></a>
+
+## 编辑区与断线重试版 `9121be6`
+
+2026 年 12 月 26 日，从提交 `9121be6` 构建 CPU 和四镜像包，再转换到 containerd。四份归档里的 1,262 个源码文件都与提交一致。经典 Docker 版已完成[单卡验收](#writing-cuda)，containerd 的单卡检查仍在进行。表格中的路径供复验使用，新装站点请按[推荐包](#current-package)选择。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-26-writing-9121be6-cpu` | `86b192a4db29cf3f7d83dc2bffe1b36a93e516b3af567e7f5b2c804777b9b9a4` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-26-writing-9121be6-four-image` | `a16ca8e675da286b808f2b7e0b2fa3b2de3970470ea49108b20fa0710ccdbaee` |
+| containerd | CPU | `2026-12-26-writing-9121be6-cpu-oci` | `a582afa4e917f45ff4dd48a65b88e41596189e43ce6dbcd07ad25082bdaeeb66` |
+| containerd | CPU 和单卡 CUDA | `2026-12-26-writing-9121be6-four-image-oci` | `cc77d13175a633e137b1ec326831279abe3fbbd19878d26452a018002a4da8d5` |
+
+在经典 Docker 和 containerd 上分别从空卷安装 CPU 版，都使用启动器默认选包。两站各完成 140 项 WASI 自检。再次启动时，Web、数据库和评测进程保留原容器与启动时间，端口和数据库卷也都没变。
+
+两站都复查了[32 种编辑布局](acceptance-editor.md#writing-space)，可见行数和操作按钮位置与启用评测的源码版一致。浏览器运行了公开样例、提交错解并改正后通过，还分别检查了保存草稿超时和提交确认丢失。删除合成账号后，两个站点的账号、草稿和提交记录都为零。
+
+两种存储上的四镜像包各通过 10 项无设备启动检查、140 项 WASI 自检和 11 组专项浏览器检查。浏览器运行公开样例时，第一次请求已经入队但响应丢失。用原代码重试会取回同一任务。等待期间继续输入、撤销、保存草稿和正式提交都已核对。
+
+分别在两个空引擎上恢复同一份 `5e01b75` 加密备份。两个副本升级后都保留了 36 条迁移记录，应用数据和序列摘要与原库一致。
+
+<a id="writing-cuda"></a>
+
+### CUDA 提交没有收到确认，会再运行一次吗
+
+经典 Docker 上的独立站点在 GPU 1 通过 24 项自检后完成了 15 次评测。向量加法和矩阵乘法各测了公开样例、两次正确提交和三份错解。手机浏览器可以保存 20,001 字节的草稿，用原生表单提交时会被拒绝。改到 20,000 字节后通过了全部 6 个用例。
+
+最后两次是[矩阵乘法优化实验](deployment/gpu.md#matrix-optimization-lab)。直接累加和共享内存分块的中位用时分别为 11.203 和 9.891 毫秒。直接累加的首次确认延迟到编辑器已允许重试。服务器收到相同请求键，返回 200。浏览器随即打开成绩页，旧测试脚本来不及读取回复正文。
+
+保留原账号和任务，先在个人导出中核对唯一的提交、原代码和扣额，再用原请求键取回同一任务。只为分块实现新建了一个任务。最终两份成绩各有五批计时，各消耗 180 整卡秒。测试账号已删除。设备日志中共 15 个不同任务，全部已结算。浏览器核对结束约 24 秒后，显卡上出现其他计算进程，评测服务退出。此时队列和设备预约都已清空。
+
+复验请使用 `f043d75` 或更新的测试脚本。脚本读完服务器回复，核对任务编号后再让编辑器跳到成绩页。此次修改只涉及测试和说明，镜像保留 `9121be6` 版本。
+
+<a id="results-package"></a>
+
+## 草稿保护和成绩计时版 `5e01b75`
+
+2026 年 12 月 24 日，从 Git 提交 `5e01b75` 构建 CPU 和四镜像包，再分别转换到 containerd。四份源码归档逐字节相同，1,257 个文件都与该提交一致。Web 和评测端的依赖都锁定在 Django 5.2.20 和 [sqlparse 0.6.1](acceptance-hosted-ci.md#sqlparse-audit)。同一存储上的两种包使用相同的 Web 和 CPU worker 镜像。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -14,14 +60,6 @@ CPU 版和单卡 CUDA 版均使用 `5e01b75`。两版都有[加宽的编辑区](
 | 经典 | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image` | `36860a8c4f6d4b6b6aac26f29be45551894ee42953867689a09264e8eb5c2f78` |
 | containerd | CPU | `2026-12-24-results-5e01b75-cpu-oci` | `3b2190ca6140db4e883f1d5d2d9c3d5e27606e4c2e26fd3e12dc425a8d97386e` |
 | containerd | CPU 和单卡 CUDA | `2026-12-24-results-5e01b75-four-image-oci` | `f750f970766e447e262887653bf4a6eac7776f54e6f070485a5669d5913fad9e` |
-
-启动器只在新建站点时按上表选包。已有站点沿用当前版本，升级请按[切换步骤](deployment/compose-postgres.md#apply-release)安排维护。[推荐版实测](#results-package) · [已有安装再次启动](#default-cpu-start)
-
-<a id="results-package"></a>
-
-## 草稿保护和成绩计时版 `5e01b75`
-
-2026 年 12 月 24 日，从 Git 提交 `5e01b75` 构建 CPU 和四镜像包，再分别转换到 containerd。四份源码归档逐字节相同，1,257 个文件都与该提交一致。Web 和评测端的依赖都锁定在 Django 5.2.20 和 [sqlparse 0.6.1](acceptance-hosted-ci.md#sqlparse-audit)。同一存储上的两种包使用相同的 Web 和 CPU worker 镜像。
 
 12 月 25 日，在两套 Docker 引擎上单独检查启动器的选包结果。给出新的安装路径，分别指定 CPU 和单卡评测，四次选中的目录和清单摘要都与上表一致。改用已有安装目录后，原先的 `b79ca6c` 和 `5e01b75` 站点各自保留了已安装的包。这一步没有启动服务。
 
