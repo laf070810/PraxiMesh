@@ -805,6 +805,7 @@ def main():
                 "BROWSER_ANSWER_FEEDBACK": "1",
                 "BROWSER_DRAFT_CONFLICTS": "1",
                 "BROWSER_EDITOR_RETRY": "1",
+                "BROWSER_EDITOR_TIMEOUT": "1",
                 "BROWSER_SUBMISSION_TIMING": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,

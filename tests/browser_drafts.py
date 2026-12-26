@@ -6,10 +6,10 @@ from playwright.sync_api import expect
 
 
 @contextmanager
-def hold_response(page, url, *, drop=False):
+def hold_response(page, url, *, drop=False, body=False):
     """Keep the actual POST in Chromium, including its TLS checks and cookies."""
     page.evaluate(
-        """url => {
+        """({url, body}) => {
         const original = window.fetch;
         const gate = new Promise(resolve => { window.releaseReply = resolve; });
         window.fetch = async (input, init) => {
@@ -20,11 +20,19 @@ def hold_response(page, url, *, drop=False):
             // Chromium can leave a small keep-alive body unread until the app
             // consumes it. Drain a copy before Playwright inspects the reply.
             await response.clone().text();
+            if (body) {
+                const parsed = await response.json();
+                response.json = async () => {
+                    await gate;
+                    return parsed;
+                };
+                return response;
+            }
             if (await gate) throw new TypeError("Test dropped the response");
             return response;
         };
     }""",
-        url,
+        {"url": url, "body": body},
     )
     try:
         yield
@@ -32,7 +40,7 @@ def hold_response(page, url, *, drop=False):
         page.evaluate("drop => { window.releaseReply(drop); delete window.releaseReply; }", drop)
 
 
-def retry_run(page, base, artifacts):
+def retry_run(page, base, artifacts, *, check_timeout=False):
     """Drop a successful response before the editor sees it, then click Run again."""
     url = base + "/problems/sum-positive/submit/"
     run = page.locator('button[name="mode"][value="run"]')
@@ -47,6 +55,10 @@ def retry_run(page, base, artifacts):
     expect(run).to_be_enabled()
     assert key.input_value() == initial
     page.screenshot(path=str(artifacts / "retry-run.png"))
+    if check_timeout:
+        from browser_editor_timeout import stalled_run
+
+        stalled_run(page, url, original["id"], artifacts)
     with page.expect_response(url) as retry:
         run.click()
     assert retry.value.status == 200

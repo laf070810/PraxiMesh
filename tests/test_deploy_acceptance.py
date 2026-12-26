@@ -34,7 +34,7 @@ def upgrade_arguments(*extra):
     )
 
 
-@pytest.mark.parametrize("feature_count", range(10))
+@pytest.mark.parametrize("feature_count", range(11))
 def test_browser_contract_follows_verified_current_generation_not_inherited_override(
     tmp_path, monkeypatch, feature_count
 ):
@@ -54,6 +54,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
         ("BROWSER_DRAFT_CONFLICTS", "core/drafts.py"),
         ("BROWSER_EDITOR_RETRY", "core/editor_submissions.py"),
         ("BROWSER_SUBMISSION_TIMING", "tests/test_submission_timing.py"),
+        ("BROWSER_EDITOR_TIMEOUT", "tests/browser_editor_timeout.py"),
     ]
     files = {path: "a" * 64 for _, path in features[:feature_count]}
     expected = {}

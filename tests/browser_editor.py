@@ -631,6 +631,10 @@ def main(*, reviewed_catalog=False):
                 from browser_drafts import check_conflicts
 
                 check_conflicts(context, base, artifacts, fill, judging=judging)
+            if not judging and os.environ.get("BROWSER_EDITOR_TIMEOUT") == "1":
+                from browser_editor_timeout import stalled_save
+
+                stalled_save(browser, context.storage_state(), base, fill, artifacts)
             layouts(page, base, artifacts, reviewed_catalog=reviewed_catalog)
             assert not errors, errors
             assert not violations, violations

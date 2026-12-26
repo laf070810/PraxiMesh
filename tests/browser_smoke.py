@@ -304,6 +304,7 @@ def main():
     results = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1"
     check_retry = os.environ.get("BROWSER_EDITOR_RETRY") == "1"
+    check_timeout = os.environ.get("BROWSER_EDITOR_TIMEOUT") == "1"
     username = f"browser-{uuid.uuid4().hex[:12]}"
     password = "Browser-only-secret-9162"
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
@@ -372,7 +373,7 @@ def main():
             if check_retry:
                 from browser_drafts import retry_run, submit_while_typing
 
-                run_request = retry_run(page, base, artifacts)
+                run_request = retry_run(page, base, artifacts, check_timeout=check_timeout)
             else:
                 page.get_by_role("button", name="运行样例", exact=True).click()
             expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
@@ -482,6 +483,10 @@ def main():
                     editor,
                     judging=os.environ.get("BROWSER_JUDGE") == "1",
                 )
+        if check_timeout:
+            from browser_editor_timeout import stalled_save
+
+            stalled_save(browser, page.context.storage_state(), base, editor, artifacts)
         page.goto(base + "/practice/")
         page.get_by_role("searchbox").fill("Softmax")
         page.get_by_role("button", name="筛选", exact=True).click()

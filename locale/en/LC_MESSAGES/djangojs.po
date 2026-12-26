@@ -118,6 +118,15 @@ msgstr "Saving…"
 msgid "正在提交…"
 msgstr "Submitting…"
 
+msgid "还没收到保存确认。请保留本页代码，稍后再保存一次。"
+msgstr "Your save hasn't been confirmed. Keep your code on this page and try saving again."
+
+msgid "还没收到提交确认。请先查看「我的本题提交」。"
+msgstr "No confirmation yet. Check My submissions for this problem first."
+
+msgid "还没收到提交确认。代码已有修改，请先查看「我的本题提交」。"
+msgstr "No confirmation yet. Your code has changed. Check My submissions for this problem first."
+
 msgid "登录可能已过期。请先保留代码，再刷新并登录。"
 msgstr "Your session may have expired. Save a copy of your code, then refresh and log in."
 

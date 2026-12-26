@@ -122,6 +122,39 @@ if (editor) {
       event.returnValue = "";
     }
   });
+
+  async function postEditor(data, draft) {
+    const controller = globalThis.AbortController ? new AbortController() : null;
+    let timer;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(draft
+          ? gettext("还没收到保存确认。请保留本页代码，稍后再保存一次。")
+          : gettext("还没收到提交确认。请先查看「我的本题提交」。")));
+        controller?.abort();
+      }, 15000);
+    });
+    // A response can stall after its headers arrive. Only the winning
+    // promise may update the draft version, rotate the key or navigate.
+    async function readReply() {
+      const response = await fetch(draft ? editor.dataset.draftUrl : editor.action, {
+        method: "POST",
+        body: data,
+        headers: { Accept: "application/json" },
+        credentials: "same-origin",
+        signal: controller?.signal,
+      });
+      const isJson = response.headers.get("content-type")?.includes("application/json");
+      const body = isJson ? await response.json().catch(() => null) : null;
+      return { response, body };
+    }
+    try {
+      return await Promise.race([readReply(), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   editor.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = event.submitter;
@@ -142,17 +175,7 @@ if (editor) {
     status.textContent = draft ? gettext("正在保存…") : gettext("正在提交…");
     let unconfirmed = !draft && requestKey !== null;
     try {
-      const response = await fetch(
-        draft ? editor.dataset.draftUrl : editor.action,
-        {
-          method: "POST",
-          body: data,
-          headers: { Accept: "application/json" },
-          credentials: "same-origin",
-        },
-      );
-      const isJson = response.headers.get("content-type")?.includes("application/json");
-      const body = isJson ? await response.json().catch(() => null) : null;
+      const { response, body } = await postEditor(data, draft);
       if (response.redirected || response.status === 401 || response.status === 403) {
         unconfirmed = false;
         throw new Error(gettext("登录可能已过期。请先保留代码，再刷新并登录。"));
@@ -208,9 +231,13 @@ if (editor) {
         window.location.assign(body.url);
       }
     } catch (error) {
-      status.textContent = unconfirmed
-        ? gettext("还没收到确认。请保留原代码，再点同一按钮重试，不会重复扣额度。")
-        : error.message || gettext("连接中断，请稍后重试。");
+      if (unconfirmed) {
+        status.textContent = source.value === sentSource
+          ? gettext("还没收到确认。请保留原代码，再点同一按钮重试，不会重复扣额度。")
+          : gettext("还没收到提交确认。代码已有修改，请先查看「我的本题提交」。");
+      } else {
+        status.textContent = error.message || gettext("连接中断，请稍后重试。");
+      }
     } finally {
       buttons.forEach((b, i) => {
         b.disabled = previous[i];
