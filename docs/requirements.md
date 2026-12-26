@@ -47,7 +47,7 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。[本地部署任务](acceptance-f-current.md#runner-upgrade)已在独立站点执行 `status`、`apply`、`recover`。新版[状态查询](acceptance-hosted-ci.md#deployment-status)遇到空路径会报错，已在初始化、实际发布和恢复后核对。 | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | [在新卷恢复原站](acceptance-compose-postgres.md#december-recovery)后，复核了连续 15 天的备份，最近两天的定时备份都能在独立引擎中恢复。[切换到新版](acceptance-compose-postgres.md#results-upgrade)后完成了 [15 分钟的中英文浏览检查](acceptance-compose-postgres.md#results-browsing)。另在回环 HTTPS 站点检查了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、实际日志轮换与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
+| 长期目标站点（§8.2、AC-07） | [在新卷恢复原站](acceptance-compose-postgres.md#december-recovery)后，复核了连续 15 天的备份，最近两天的定时备份都能在独立引擎中恢复。升级到 `9121be6` 后，CUDA 暂停接单期间的 [900 次中英文页面读取](acceptance-compose-postgres.md#writing-browsing)全部成功。另在回环 HTTPS 站点检查了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、实际日志轮换与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点
