@@ -1,0 +1,21 @@
+{% load i18n %}
+{% url 'guest_draft' problem.id as guest_url %}
+<dialog id="guest-draft" aria-labelledby="guest-title" aria-describedby="guest-message" data-url="{{ guest_url }}">
+  <h2 id="guest-title">{% translate "保留本页代码" %}</h2>
+  <p id="guest-message" role="status"></p>
+  <div id="guest-auth">
+    <a class="button" href="{% url 'login' %}?next={{ guest_url|urlencode }}" rel="noopener" target="_blank">{% translate "在新标签页登录" %}</a>
+    <a href="{% url 'register' %}?from=editor" rel="noopener" target="_blank">{% translate "创建账号" %} ↗</a>
+  </div>
+  <p id="guest-owner" hidden>{% translate "保存到账号" %} <bdi></bdi></p>
+  <section id="guest-conflict" hidden>
+    <h3>{% translate "已保存的草稿" %}</h3>
+    <pre tabindex="0"><code></code></pre>
+  </section>
+  <div class="guest-actions">
+    <button type="button" id="guest-check" class="secondary">{% translate "检查登录状态" %}</button>
+    <button type="button" id="guest-save" class="button" aria-describedby="guest-owner" hidden>{% translate "保存私人草稿并继续" %}</button>
+    <button type="button" id="guest-replace" class="button" aria-describedby="guest-owner" hidden>{% translate "用本页代码替换已保存的草稿" %}</button>
+    <button type="button" class="secondary" id="guest-cancel">{% translate "返回编辑" %}</button>
+  </div>
+</dialog>

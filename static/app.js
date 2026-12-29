@@ -123,23 +123,23 @@ if (editor) {
     }
   });
 
-  async function postEditor(data, draft) {
+  async function editorRequest(url, data, timeoutMessage) {
     const controller = globalThis.AbortController ? new AbortController() : null;
     let timer;
     const timeout = new Promise((_, reject) => {
       timer = setTimeout(() => {
-        reject(new Error(draft
-          ? gettext("还没收到保存确认。请保留本页代码，稍后再保存一次。")
-          : gettext("还没收到提交确认。请先查看「我的本题提交」。")));
+        reject(new Error(timeoutMessage));
         controller?.abort();
       }, 15000);
     });
     // A response can stall after its headers arrive. Only the winning
     // promise may update the draft version, rotate the key or navigate.
     async function readReply() {
-      const response = await fetch(draft ? editor.dataset.draftUrl : editor.action, {
-        method: "POST",
+      const response = await fetch(url, {
+        method: data ? "POST" : "GET",
         body: data,
+        cache: "no-store",
+        mode: "same-origin",
         headers: { Accept: "application/json" },
         credentials: "same-origin",
         signal: controller?.signal,
@@ -153,6 +153,19 @@ if (editor) {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  const guest = document.getElementById("guest-draft");
+  if (guest?.showModal && typeof gettext === "function" && window.fetch) {
+    setupGuestDraft(guest, editor, source, editorRequest, (saved) => {
+      dirty = source.value !== saved;
+      if (dirty) {
+        status.textContent = gettext("上一份草稿已保存；当前还有修改。");
+      } else {
+        // A fragment-only navigation would keep the guest form and its old CSRF token.
+        window.location.reload();
+      }
+    });
   }
 
   editor.addEventListener("submit", async (event) => {
@@ -175,7 +188,11 @@ if (editor) {
     status.textContent = draft ? gettext("正在保存…") : gettext("正在提交…");
     let unconfirmed = !draft && requestKey !== null;
     try {
-      const { response, body } = await postEditor(data, draft);
+      const { response, body } = await editorRequest(
+        draft ? editor.dataset.draftUrl : editor.action, data,
+        draft ? gettext("还没收到保存确认。请保留本页代码，稍后再保存一次。")
+              : gettext("还没收到提交确认。请先查看「我的本题提交」。"),
+      );
       if (response.redirected || response.status === 401 || response.status === 403) {
         unconfirmed = false;
         throw new Error(gettext("登录可能已过期。请先保留代码，再刷新并登录。"));
@@ -246,6 +263,137 @@ if (editor) {
       updateButtons();
     }
   });
+}
+
+function setupGuestDraft(dialog, editor, source, request, saved) {
+  const message = dialog.querySelector("#guest-message");
+  const auth = dialog.querySelector("#guest-auth");
+  const owner = dialog.querySelector("#guest-owner");
+  const conflict = dialog.querySelector("#guest-conflict");
+  const check = dialog.querySelector("#guest-check");
+  const save = dialog.querySelector("#guest-save");
+  const replace = dialog.querySelector("#guest-replace");
+  const cancel = dialog.querySelector("#guest-cancel");
+  let account, replacement;
+  let sequence = 0;
+  let saving = false;
+  let returning = false;
+
+  function reset() {
+    account = replacement = null;
+    owner.querySelector("bdi").textContent = "";
+    conflict.querySelector("code").textContent = "";
+    owner.hidden = conflict.hidden = save.hidden = replace.hidden = true;
+    auth.hidden = check.hidden = false;
+  }
+
+  function dismiss() {
+    sequence++;
+    returning = false;
+    reset();
+    message.textContent = "";
+    dialog.close();
+  }
+
+  async function checkLogin() {
+    const attempt = ++sequence;
+    returning = false;
+    reset();
+    check.disabled = true;
+    const failed = gettext("暂时无法确认账号。代码仍在本页，请重试。");
+    message.textContent = gettext("正在确认登录状态…");
+    try {
+      const { response, body } = await request(dialog.dataset.url, null, failed);
+      if (attempt !== sequence || !dialog.open) return;
+      if (response.status === 401) {
+        message.textContent = gettext("请在新标签页登录或注册，再回到这里确认账号。登录不会自动保存代码。");
+        return;
+      }
+      if (response.status === 404 || (response.ok && body &&
+          String(body.version_id) !== editor.elements.version.value)) {
+        message.textContent = gettext("这道题已更新或下线。请先复制当前代码，再打开题库。");
+        auth.hidden = check.hidden = true;
+        return;
+      }
+      if (!response.ok || response.redirected || !body?.username ||
+          !body.csrf_token || !body.draft_revision) throw new Error();
+      account = body;
+      owner.querySelector("bdi").textContent = account.username;
+      auth.hidden = check.hidden = true;
+      owner.hidden = save.hidden = false;
+      message.textContent = gettext("请确认账号。已有不同的草稿时，可以先对照再决定是否替换。");
+      save.focus();
+    } catch {
+      if (attempt === sequence) message.textContent = failed;
+    } finally {
+      if (attempt === sequence) check.disabled = false;
+    }
+  }
+
+  async function saveToAccount(event) {
+    if (!account || saving) return;
+    const data = new FormData(editor);
+    const sent = source.value;
+    data.set("csrfmiddlewaretoken", account.csrf_token);
+    data.set("draft_revision", account.draft_revision);
+    if (event.currentTarget === replace) data.set("replace_draft", replacement);
+    saving = save.disabled = replace.disabled = cancel.disabled = true;
+    const timeout = gettext("还没收到保存确认。请保留本页代码，稍后再保存一次。");
+    message.textContent = gettext("正在保存…");
+    try {
+      const { response, body } = await request(dialog.dataset.url, data, timeout);
+      if (response.status === 401 || response.status === 403 || response.redirected) {
+        reset();
+        message.textContent = gettext("登录状态已变。请重新确认账号后再保存。");
+      } else if (response.status === 409 && body?.draft_conflict) {
+        replacement = body.draft_conflict.revision;
+        conflict.querySelector("code").textContent = body.draft_conflict.source;
+        conflict.hidden = replace.hidden = false;
+        save.hidden = true;
+        message.textContent = gettext("这份草稿与你的代码不同。可以先复制需要的部分，或返回编辑。");
+        conflict.querySelector("pre").focus();
+      } else if (response.status === 404 || response.status === 409) {
+        reset();
+        auth.hidden = check.hidden = true;
+        message.textContent = gettext("这道题已更新或下线。请先复制当前代码，再打开题库。");
+      } else if (response.ok && body?.saved === true && body.draft_revision) {
+        dismiss();
+        saved(sent);
+      } else {
+        message.textContent = body?.error || timeout;
+      }
+    } catch {
+      message.textContent = timeout;
+    } finally {
+      saving = save.disabled = replace.disabled = cancel.disabled = false;
+    }
+  }
+
+  for (const link of document.querySelectorAll("[data-editor-auth]")) {
+    link.removeAttribute("target");
+    link.addEventListener("click", (event) => {
+      if (source.value === source.defaultValue || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      dialog.showModal();
+      checkLogin();
+      auth.querySelector(link.dataset.editorAuth === "register" ? "a:last-child" : "a").focus();
+    });
+  }
+  auth.addEventListener("click", () => { returning = true; });
+  function returnedToEditor() {
+    if (dialog.open && returning && !saving && !document.hidden) checkLogin();
+  }
+  window.addEventListener("focus", returnedToEditor);
+  document.addEventListener("visibilitychange", returnedToEditor);
+  check.addEventListener("click", checkLogin);
+  save.addEventListener("click", saveToAccount);
+  replace.addEventListener("click", saveToAccount);
+  cancel.addEventListener("click", dismiss);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (!saving) dismiss();
+  });
+  window.addEventListener("pagehide", dismiss);
 }
 
 const resultPanel = document.querySelector("[data-poll-url]");

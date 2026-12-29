@@ -413,6 +413,7 @@ def main():
             "projects/migrations/0001_initial.py": "browser_projects_i18n",
             "practice_api/migrations/0001_initial.py": "browser_practice",
             "templates/learn_results.html": "browser_discovery",
+            "templates/guest_draft.html": "browser_guest_draft",
         }
         checked_feature_browsers = []
         for capability, script in feature_browsers.items():

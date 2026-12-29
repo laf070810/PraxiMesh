@@ -26,6 +26,7 @@ urlpatterns = [
         "problems/<slug:slug>/history/", submission_history.problem_history, name="problem_history"
     ),
     path("problems/<slug:slug>/draft/", views.save_draft, name="draft"),
+    path("problems/<slug:slug>/guest-draft/", views.guest_draft, name="guest_draft"),
     path("problems/<slug:slug>/submit/", views.submit, name="submit"),
     path("drafts/<int:draft_id>/", views.draft_detail, name="draft_detail"),
     path("submissions/<uuid:job_id>/", views.submission_detail, name="submission"),

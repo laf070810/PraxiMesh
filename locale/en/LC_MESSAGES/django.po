@@ -3738,3 +3738,42 @@ msgstr "Expected value"
 
 msgid "实际值"
 msgstr "Returned value"
+
+msgid "回到编辑器"
+msgstr "Back to the editor"
+
+msgid "登录成功"
+msgstr "You're signed in"
+
+msgid "请切回刚才写代码的标签页，确认账号后保存草稿。此页可以关闭。"
+msgstr "Return to the tab where you were coding. Check the account name there before saving your draft. You can close this tab."
+
+msgid "在此页重新打开题目"
+msgstr "Open the problem in this tab"
+
+msgid "登录会另开标签页。请保留本页，登录后手动复制代码。"
+msgstr "Sign-in opens in a new tab. Keep this tab open so you can copy your code over after signing in."
+
+msgid "保留本页代码"
+msgstr "Keep your code"
+
+msgid "在新标签页登录"
+msgstr "Sign in (new tab)"
+
+msgid "保存到账号"
+msgstr "Save to"
+
+msgid "已保存的草稿"
+msgstr "Saved draft"
+
+msgid "检查登录状态"
+msgstr "Check sign-in"
+
+msgid "保存私人草稿并继续"
+msgstr "Save private draft and continue"
+
+msgid "返回编辑"
+msgstr "Back to editing"
+
+msgid "收好恢复码后，请切回刚才写代码的标签页，确认账号并保存草稿。"
+msgstr "After storing your recovery code, return to the tab where you were coding. Check the account name and save your draft there."

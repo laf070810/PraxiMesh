@@ -61,7 +61,12 @@ function enhance() {
 
   function action(selector) {
     const button = form.querySelector(selector);
-    if (button && !button.disabled) form.requestSubmit(button);
+    if (!button) {
+      // Guests see the same sign-in prompt as a click. Never replay a run after login.
+      form.querySelector("[data-editor-auth]")?.click();
+    } else if (!button.disabled) {
+      form.requestSubmit(button);
+    }
     return true;
   }
   function cursor(view) {

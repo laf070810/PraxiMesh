@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% translate "回到编辑器" %} · PraxiMesh{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>{% translate "登录成功" %}</h1>
+  <p>{% translate "请切回刚才写代码的标签页，确认账号后保存草稿。此页可以关闭。" %}</p>
+  <a href="{% url 'problem' slug %}">{% translate "在此页重新打开题目" %}</a>
+</section>
+{% endblock %}

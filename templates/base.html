@@ -19,7 +19,7 @@
     {% if user.is_authenticated %}
       <a href="{% url 'dashboard' %}">{% translate "我的学习" %}</a>
     {% else %}
-      <a href="{% url 'login' %}">{% translate "登录" %}</a>
+      <a href="{% url 'login' %}"{% if request.code_editor %} data-editor-auth="login" target="_blank" rel="noopener"{% endif %}>{% translate "登录" %}</a>
     {% endif %}
     <details class="nav-disclosure">
       <summary class="nav-toggle" aria-controls="more-links">{% translate "更多" %}</summary>
@@ -37,7 +37,7 @@
           {% csrf_token %}<button class="text-button">{% translate "退出" %}</button>
         </form>
       {% else %}
-        <a href="{% url 'register' %}" class="button small">{% translate "开始学习 ↗" %}</a>
+        <a href="{% url 'register' %}" class="button small"{% if request.code_editor %} data-editor-auth="register" target="_blank" rel="noopener"{% endif %}>{% translate "开始学习 ↗" %}</a>
       {% endif %}
     </div>
   </nav>

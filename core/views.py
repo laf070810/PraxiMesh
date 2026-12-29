@@ -10,8 +10,11 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
+from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.crypto import constant_time_compare
 from django.utils.translation import gettext
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from coaching.export import export_user_data as export_coaching
@@ -463,6 +466,42 @@ def draft_conflict_response(request, problem, source, conflict):
 @login_required
 def save_draft(request, slug):
     problem = current_problem(slug, required=False)
+    return _save_draft(request, slug, problem)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def guest_draft(request, slug):
+    """Let the original guest tab confirm the account after login in another tab."""
+    if not request.user.is_authenticated:
+        return HttpResponse(status=401)
+    problem = current_problem(slug)
+    if request.method == "GET" and request.headers.get("Accept") != "application/json":
+        return render(request, "editor_signed_in.html", {"slug": slug})
+    # The guest has never seen a saved draft. Bind the confirmation to this
+    # account and version even on the first write, when no draft row exists.
+    initial = draft_revision(request.user, problem.current, None)
+    if request.method == "GET":
+        return JsonResponse(
+            {
+                "username": request.user.get_username(),
+                "version_id": problem.current_id,
+                "draft_revision": initial,
+                "csrf_token": get_token(request),
+            }
+        )
+    if request.POST.get("version") != str(problem.current_id):
+        return HttpResponse(status=409)
+    if (
+        request.headers.get("Accept") != "application/json"
+        or "source" not in request.POST
+        or not constant_time_compare(request.POST.get("draft_revision", ""), initial)
+    ):
+        return HttpResponse(status=403)
+    return _save_draft(request, slug, problem)
+
+
+def _save_draft(request, slug, problem):
     source = editor_source(request.POST)
     if problem is None or request.POST.get("version") != str(problem.current_id):
         return editor_error(
@@ -666,7 +705,11 @@ def register(request):
             user = form.save()
             AccountProfile.objects.create(user=user, recovery_hash=make_password(code))
         login(request, user)
-        return render(request, "recovery_code.html", {"code": code})
+        return render(
+            request,
+            "recovery_code.html",
+            {"code": code, "from_editor": request.GET.get("from") == "editor"},
+        )
     return render(
         request,
         "account_form.html",

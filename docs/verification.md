@@ -49,6 +49,7 @@
 ## 做题体验和早期版本
 
 - [编辑器、手机排版、键盘操作和知识导航](acceptance-editor.md)
+- [游客写代码后登录、确认账号和处理草稿冲突](acceptance-editor.md#guest-draft)
 - [两个页面同时保存，或从旧页面发起评测](acceptance-editor.md#draft-conflicts)
 - [网页交卷断线后的重试、额度和继续编辑](acceptance-editor.md#submission-retry)
 - [个人成绩页的排队与处理时间](acceptance-editor.md#submission-timing)

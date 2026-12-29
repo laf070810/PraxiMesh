@@ -1,6 +1,6 @@
 # 自部署版本威胁模型
 
-更新于 2026-12-14。独立站点已验证 CPU/WASI、PostgreSQL 最小权限、HTTPS，以及使用 gVisor 隔离的单卡 CUDA 评测和故障恢复。可选的 CPU Python gVisor 后端有独立的目标节点验收流程。长期站点的网络、服务监管和数据保留策略待目标环境确定。[推荐版本实测](acceptance-compose-postgres.md#current-package) · [CPU Python gVisor 后端](deployment/gvisor.md) · [长期站点范围](requirements.md#remaining-gates)
+更新于 2026-12-30。独立站点已验证 CPU/WASI、PostgreSQL 最小权限、HTTPS，以及使用 gVisor 隔离的单卡 CUDA 评测和故障恢复。可选的 CPU Python gVisor 后端有独立的目标节点验收流程。长期站点的网络、服务监管和数据保留策略待目标环境确定。[推荐版本实测](acceptance-compose-postgres.md#current-package) · [CPU Python gVisor 后端](deployment/gvisor.md) · [长期站点范围](requirements.md#remaining-gates)
 
 | 资产/威胁 | 控制与边界 | 验证 |
 | --- | --- | --- |
@@ -9,6 +9,7 @@
 | 伪造评测通过 | 预期值只在控制器；沙箱返回普通 JSON 值；控制器比较全部选定测试 | 比较器、错误变体与真实正确解测试 |
 | 私有测试泄露 | 沙箱只能看到正在执行的用例输入。隐藏用例的名称、输入、预期、输出和异常文本都不回传给学员。本人页面、API 和导出按原题版本核对已执行的公开样例。公开分享不含错解提示。 | [公开样例的差异提示](adr/136-public-answer-feedback.md)及跨账号、隐藏用例检查 |
 | 用户越权、XSS、CSRF | 每个草稿/提交/导出均按会话 user 过滤；模板默认转义；严格 CSP；CSRF；POST-only 修改 | 两账号越权、恶意源代码、CSRF 与方法测试 |
+| 游客登录时丢失代码或存到另一账号 | 登录页与原编辑器分离。只读确认账号和题目版本，显式保存时校验登录后的 CSRF 和绑定标记。已有不同的草稿须另行确认替换 | [跨账号、超时和草稿冲突检查](acceptance-editor.md#guest-draft) |
 | 密码、恢复码和会话 | Django Argon2、一次性恢复码哈希、密码验证与轮换、生产 Secure/HttpOnly cookie、无第三方脚本 | 恢复码重复使用/旧会话失效测试 |
 | 登录/注册/提交滥用 | 共享数据库的时间窗口限流；主体 HMAC；每用户 2 个活跃任务，全局 100；注册生产默认关 | 限流/队列测试；上线需反向代理全局连接和请求速率控制 |
 | worker 崩溃、迟到结果 | 原子领取、租约 token、过期转 internal_error、条件写终态；不自动重复执行 | 租约抢占、终态不能被旧 worker 覆写；WASI 驱动 OS alarm 和父进程死亡 SIGKILL 已实测 |

@@ -175,3 +175,21 @@ msgstr "Could not check evaluation status. Try again in a moment."
 #, python-format
 msgid "CUDA 运行与提交已用 %(used)s / %(limit)s 个 UTF-8 字节。"
 msgstr "Run and Submit · %(used)s / %(limit)s UTF-8 bytes"
+
+msgid "暂时无法确认账号。代码仍在本页，请重试。"
+msgstr "Could not check your account. Your code is still here. Try again."
+
+msgid "正在确认登录状态…"
+msgstr "Checking sign-in…"
+
+msgid "请在新标签页登录或注册，再回到这里确认账号。登录不会自动保存代码。"
+msgstr "Sign in or create an account in a new tab, then come back here. Your code stays here until you choose to save it."
+
+msgid "请确认账号。已有不同的草稿时，可以先对照再决定是否替换。"
+msgstr "Check the account below. If a different draft is already saved, you can review it before replacing it."
+
+msgid "登录状态已变。请重新确认账号后再保存。"
+msgstr "Your sign-in has changed. Check the account again before saving."
+
+msgid "这份草稿与你的代码不同。可以先复制需要的部分，或返回编辑。"
+msgstr "Your saved draft is different. You can copy what you need and return to editing."
