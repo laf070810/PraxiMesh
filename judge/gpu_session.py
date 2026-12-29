@@ -170,12 +170,28 @@ class GPUSession:
         self.compiled = True
         return (time.monotonic() - self.started) * 1000
 
+    def _wait_for_batch(self):
+        """Keep the pause inside the task budget and outside the timed exchange."""
+        until = time.monotonic() + PROFILE["batch_pause_ms"] / 1000
+        while True:
+            if self.closed:
+                raise SandboxUnavailable("GPU session is already closed")
+            self._check_time(self.deadline)
+            now = time.monotonic()
+            if now >= until:
+                return
+            delay = min(until, self.deadline, self.next_tick) - now
+            if delay > 0:
+                time.sleep(delay)
+
     def execute(self, case, *, batch=False):
         if not self.compiled:
             raise SandboxUnavailable("GPU source has not compiled")
         if type(batch) is not bool:
             raise ValueError("GPU batch selection must be explicit")
         request = (batch_request if batch else case_request)(self.operation, case)
+        if batch:
+            self._wait_for_batch()
         frame, elapsed_ms = self.exchange(request, seconds=PROFILE["request_seconds"])
         if set(frame) != {"values"} or type(frame["values"]) is not list:
             raise SandboxUnavailable("GPU execution returned an unexpected frame")

@@ -9,9 +9,11 @@ import subprocess
 import sys
 import time
 from contextlib import contextmanager
+from types import SimpleNamespace
 
 import pytest
 
+from judge import gpu_session
 from judge.gpu import evaluate_kernel
 from judge.gpu_policy import PROFILE
 from judge.gpu_session import GPUExecutionError, GPUSession
@@ -239,6 +241,79 @@ def test_compilation_deadline_and_heartbeat_cancellation_cleanup_owned_process(
     with pytest.raises(Cancelled), harness("hang", tick=tick) as (session, _captured):
         evaluate_kernel(problem(), "transport marker", "submit", session)
     assert len(calls) == 2
+
+
+def batch_clock(session, monkeypatch, *, deadline=1.0):
+    """Control the clock after a real pipe handshake. No GPU or kernel is involved."""
+    state = SimpleNamespace(now=0.0, sent=[], ticks=[])
+
+    def sleep(seconds):
+        assert seconds > 0
+        state.now += seconds
+
+    def exchange(request, *, seconds):
+        assert seconds == PROFILE["request_seconds"]
+        state.sent.append((state.now, request.get("repetitions")))
+        return {"values": [4, 6]}, 2.125
+
+    clock = SimpleNamespace(monotonic=lambda: state.now, sleep=sleep)
+    monkeypatch.setattr(gpu_session, "time", clock)
+    monkeypatch.setattr(session, "exchange", exchange)
+    session.on_tick = lambda: state.ticks.append(state.now)
+    session.deadline = deadline
+    session.next_tick = 0.04
+    return state
+
+
+def test_closed_session_does_not_renew_a_heartbeat_before_a_batch(harness):
+    with harness() as (session, _):
+        session.compile("transport marker", problem()["operation"])
+        session.close()
+        session.next_tick = 0
+        session.on_tick = lambda: pytest.fail("A closed session cannot renew a heartbeat")
+        with pytest.raises(SandboxUnavailable, match="already closed"):
+            session.execute(problem()["tests"][0], batch=True)
+
+
+def test_only_batches_wait_and_the_pause_is_outside_the_exchange(harness, monkeypatch):
+    with harness() as (session, _):
+        session.compile("transport marker", problem()["operation"])
+        state = batch_clock(session, monkeypatch)
+        case = problem()["tests"][0]
+        session.execute(case)
+        for _ in range(7):
+            assert session.execute(case, batch=True)[1] == 2.125
+        assert state.sent[0] == (0, None)
+        assert [stamp for stamp, _ in state.sent[1:]] == pytest.approx(
+            [n / 10 for n in range(1, 8)]
+        )
+        assert all(count == 16 for _, count in state.sent[1:])
+        assert state.ticks == pytest.approx([0.04, 0.29, 0.54])
+
+
+@pytest.mark.parametrize("reason", ["time_limit", "cancel", "slow_heartbeat"])
+def test_pause_cannot_renew_the_budget_or_submit_after_cancellation(harness, monkeypatch, reason):
+    with harness() as (session, _):
+        session.compile("transport marker", problem()["operation"])
+        state = batch_clock(session, monkeypatch, deadline=0.075)
+
+        def tick():
+            if reason == "cancel":
+                raise InterruptedError("cancelled")
+            if reason == "slow_heartbeat":
+                state.now += 0.1
+
+        session.on_tick = tick
+        if reason == "cancel":
+            with pytest.raises(InterruptedError, match="cancelled"):
+                session.execute(problem()["tests"][0], batch=True)
+            assert state.now == pytest.approx(0.04)
+        else:
+            with pytest.raises(GPUExecutionError) as error:
+                session.execute(problem()["tests"][0], batch=True)
+            assert error.value.verdict == "time_limit"
+            assert state.now == pytest.approx(0.075 if reason == "time_limit" else 0.14)
+        assert state.sent == []
 
 
 def test_heartbeat_wait_cannot_overrun_deadline_then_send_more_work(harness):

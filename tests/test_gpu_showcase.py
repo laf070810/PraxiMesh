@@ -14,7 +14,7 @@ from core.models import ProblemVersion
 from showcase import services
 from showcase.forms import ShareForm
 from showcase.models import PublicProfile, SharedResult
-from tests.gpu_evidence_fixtures import job_fixture, rebind, version_fixture
+from tests.gpu_evidence_fixtures import job_fixture, rebind, version_fixture, with_v1_timing
 
 pytestmark = pytest.mark.django_db
 
@@ -219,6 +219,27 @@ def test_best_public_timing_only_equal_ranks_and_withdrawal(
         (third.username, "3.000", 2),
         (user.username, "4.000", 3),
     ]
+
+
+def test_same_device_and_problem_keep_different_batch_schedules_on_separate_boards(
+    logged_client, user, version
+):
+    enable(logged_client, user)
+    old = with_v1_timing(measured(user, version, 8))
+    old.save()
+    current = measured(user, version, 7)
+    assert old.evaluation_fingerprint != current.evaluation_fingerprint
+    for job in (old, current):
+        shared(logged_client, job)
+    guest = Client()
+    for job, hint in ((old, "没有固定的等待时间"), (current, "100 毫秒")):
+        board = guest.get(url("board", version.pk, job.evaluation_fingerprint))
+        assert hint in board.content.decode()
+        assert [row["policy"] for row in board.context["page"]] == [
+            job.environment["session_profile"]["id"]
+        ]
+        assert b"samples_ms" not in board.content
+    assert len(list(guest.get(url("boards")).context["page"])) == 2
 
 
 def test_gpu_version_device_and_cpu_groups_stay_separate(catalog, logged_client, user, version):

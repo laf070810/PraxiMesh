@@ -773,7 +773,7 @@ GODEBUG=http2client=0 GOMAXPROCS=2 skopeo \
 
 1. 确认命令正常退出，`outer.json` 中的 `temporary_cgroup_removed` 和 `result.json` 中的 `passed` 都为真。逐项核对 `session_cleanup` 里的容器退出和设备空闲记录。
 2. 在 `session_probes` 里找到 `maximum-matrix` 到 `maximum-matrix-5`。五次会话使用相同代码和输入，各自重新编译和预热。`result.performance.samples_ms` 依次列出五批测量值。
-3. 对照每项检查的 `batch_cpu`。其中的 `roundtrip_ms` 与同一批的成绩一致。其余三项取自本次私有工作负载组的 `cpu.stat`，分别是消耗的 CPU 时间 `usage_usec`、限流次数 `nr_throttled` 和累计限流时间 `throttled_usec` 的增量。两个时间计数器都用微秒。读数间隔还包括请求编码和响应解码，不能把限流时间直接从成绩里减掉。[实测示例](../acceptance-g4.md#batch-cpu)
+3. 对照每项检查的 `batch_cpu`。其中的 `roundtrip_ms` 与同一批的成绩一致。其余三项取自本次私有工作负载组的 `cpu.stat`，分别是消耗的 CPU 时间 `usage_usec`、限流次数 `nr_throttled` 和累计限流时间 `throttled_usec` 的增量。两个时间计数器都用微秒。读数间隔还包括请求编码和响应解码。使用 `cuda-session-v2` 时，它也涵盖每批计时前的 100 毫秒等待。不能把限流时间直接从成绩里减掉。[实测示例](../acceptance-g4.md#batch-cpu) · [Docker 站点的同卡对照](../acceptance-g4.md#docker-batch-cpu)
 
 采样条件固定为同一输入、每批 16 次、2 批预热和 5 批测量。取控制器发送请求到收到结果的批次墙钟中位数，包含通信、分配及同步成本。若要测量单个 CUDA 内核的执行时间，需要单独计时。此命令只检查会话组件。站点仍需完成启动、核对本次凭证并通过正常队列提交。参阅[公开计时榜](../sharing.md)和[单卡计时结果](../acceptance-gpu-site.md)。
 

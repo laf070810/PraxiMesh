@@ -7,7 +7,7 @@ from django.utils import translation
 from core.content import digest
 from core.models import Draft, KnowledgeNode, Problem, ProblemVersion, Submission
 from showcase.models import PublicProfile, SharedResult
-from tests.gpu_evidence_fixtures import job_fixture, rebind, version_fixture
+from tests.gpu_evidence_fixtures import job_fixture, rebind, version_fixture, with_v1_timing
 
 
 def history(version):
@@ -23,6 +23,25 @@ def measured(user, version, milliseconds):
     job.result["performance"].update(samples_ms=[milliseconds] * 5, median_batch_ms=milliseconds)
     job.save(update_fields=["result"])
     return job
+
+
+def test_batch_schedule_is_bound_to_saved_timing_not_live_settings(logged_client, user):
+    version = version_fixture()
+    old = [with_v1_timing(job_fixture(user, version)) for _ in range(2)]
+    for job in old:
+        job.save()
+    current = job_fixture(user, version)
+    for job, hint in ((old[0], "no fixed pause"), (current, "100 ms pause")):
+        page = logged_client.get(f"/submissions/{job.pk}/", HTTP_ACCEPT_LANGUAGE="en")
+        assert hint in page.content.decode()
+    previous = logged_client.get(compare(*old))
+    assert previous.status_code == 200 and "没有固定的等待时间" in previous.content.decode()
+    assert "100 毫秒" not in previous.content.decode()
+    assert logged_client.get(compare(old[0], current)).status_code == 400
+    old[0].result["performance"] = current.result["performance"]
+    old[0].save(update_fields=["result"])
+    assert b"batch-schedule" not in logged_client.get(f"/submissions/{old[0].pk}/").content
+    assert logged_client.get(compare(*old)).status_code == 400
 
 
 def test_private_batch_times_preserve_order_and_use_one_scale(logged_client, user, other_user):
@@ -41,6 +60,7 @@ def test_private_batch_times_preserve_order_and_use_one_scale(logged_client, use
     assert b"61.8215" not in detail.content
     pair = logged_client.get(compare(first, second), HTTP_ACCEPT_LANGUAGE="en")
     assert b"identical code" in pair.content
+    assert b"100 ms pause" in pair.content
     assert pair.content.count(b'max="61.822"') == 10
     assert pair.context["batches"]["rows"][1] == ["61.822", "10.250"]
     assert b"0.255 ms" in pair.content

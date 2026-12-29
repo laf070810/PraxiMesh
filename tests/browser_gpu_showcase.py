@@ -64,6 +64,18 @@ def check_gpu_showcase(browser, address, user, other, password, version, fixture
 
     def checked_layout(page, language, width, kind):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        if kind == "consent-preview":
+            preview = page.locator(".share-preview")
+            expect(preview.locator(".batch-schedule")).to_contain_text(
+                "100 ms pause" if language == "en" else "100 毫秒"
+            )
+            assert preview.evaluate("""card => {
+                const [score, config, pause] = ["strong", ".batch-config", ".batch-schedule"]
+                    .map(selector => card.querySelector(selector).getBoundingClientRect());
+                return config.top >= score.bottom + 5 && pause.top >= config.bottom + 5
+                    && card.nextElementSibling.getBoundingClientRect().top >=
+                        card.getBoundingClientRect().bottom + 16;
+            }""")
         for choice in page.locator('input[type="checkbox"]:visible').all():
             offsets = choice.evaluate("""element => {
                 const input = element.getBoundingClientRect();
@@ -127,6 +139,8 @@ def check_gpu_showcase(browser, address, user, other, password, version, fixture
                     assert response.status == 200
                     checked_layout(guest, language, width, kind)
                     body = guest.locator("body").inner_text()
+                    if kind in ("result", "profile", "board"):
+                        assert ("100 ms pause" if language == "en" else "100 毫秒") in body
                     for forbidden in (
                         "PRIVATE_LEARNER_SOURCE_SENTINEL",
                         "PRIVATE_REFERENCE_SENTINEL",

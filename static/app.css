@@ -1928,6 +1928,17 @@ body.editor-expanded {
     gap: 8px;
   }
 }
+.share-preview {
+  margin-bottom: 20px;
+}
+.share-preview p + p {
+  margin-top: 12px;
+}
+.batch-config,
+.batch-config + .batch-schedule {
+  display: block;
+  margin-top: 6px;
+}
 .gpu-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));

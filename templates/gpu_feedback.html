@@ -17,6 +17,7 @@
 {% endif %}
 {% if gpu_score %}
 <p>{% blocktranslate with repetitions=gpu_score.batch_repetitions warmup=gpu_score.warmup_batches samples=gpu_score.sample_batches %}预热 {{ warmup }} 批，采样 {{ samples }} 批，每批 {{ repetitions }} 次{% endblocktranslate %}</p>
+<p>{% include "gpu_batch_schedule.html" with policy=gpu_score.policy only %}</p>
 <p class="muted">{% translate "计时包含通信和同步开销。比较时，请选择题目版本、设备和评测环境都相同的提交。" %}</p>
 {% include "gpu_batches.html" with batches=batches only %}
 {% elif result.passed == result.total and job.verdict != "accepted" %}

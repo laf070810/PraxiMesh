@@ -274,7 +274,12 @@ def main():
                             expect(page.locator(".batch-times")).to_have_count(
                                 int(kind == "accepted")
                             )
+                            schedule = page.locator(".batch-schedule")
+                            expect(schedule).to_have_count(int(kind == "accepted"))
                             if kind == "accepted":
+                                expect(schedule).to_contain_text(
+                                    "100 毫秒" if language == "zh-hans" else "100 ms pause"
+                                )
                                 assert "12.500" in text and "3.000" in text
                                 expect(page.locator(".gpu-summary dd")).to_have_text(
                                     ["12.500 ms", "3.000 ms"]

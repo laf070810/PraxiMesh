@@ -188,13 +188,14 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 
 - [RFC-018 GPU 0 的独立隔离环境验证](rfcs/018-gpu-environment-probe.md)
 - [RFC-019 将 CUDA 内核题接入现有学习与评测流程](rfcs/019-gpu-kernel-evaluation.md)
-- [RFC-086 CUDA 批次计时与 CPU 限流](rfcs/086-cuda-batch-scheduling.md)
 - [RFC-030 GPU 控制事务与部署检查的表锁顺序](rfcs/030-gpu-database-lock-order.md)
 - [RFC-068 缩短打开 CUDA 矩阵乘法题时的等待](rfcs/068-cuda-matrix-validation.md)
+- [RFC-086 CUDA 批次计时与 CPU 限流](rfcs/086-cuda-batch-scheduling.md)
 
 - [ADR-017 在已委派的用户子树中验证 GPU 基础环境](adr/017-gpu-environment-probe.md)
 - [ADR-018 GPU 所有权与恢复后释放预约](adr/018-gpu-device-ownership.md)
 - [ADR-019 CUDA 会话协议与控制器批次时间](adr/019-gpu-session-protocol.md)
+- [ADR-149 在 CUDA 批次计时前留出一个 CPU 配额周期](adr/149-cuda-batch-pause.md)
 - [ADR-020 GPU 任务服务硬期限与有界控制回调](adr/020-gpu-task-control.md)
 - [ADR-022 私有控制器命名空间与预约工作目录](adr/022-gpu-controller-namespace.md)
 - [ADR-023 共用离线 GPU 运行模块与容器回收](adr/023-gpu-offline-runtime.md)

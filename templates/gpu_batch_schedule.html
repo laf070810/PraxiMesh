@@ -1,0 +1,1 @@
+{% load i18n %}{% if policy == "cuda-session-v2" %}<span class="batch-schedule">{% translate "每批先等 100 毫秒再开始计时。等待时间计入任务总时限。" %}</span>{% elif policy == "cuda-session-v1" %}<span class="batch-schedule">{% translate "这版评测在批次之间没有固定的等待时间。" %}</span>{% endif %}

@@ -1,4 +1,4 @@
-"""Controller-owned CUDA session profile; no GPU submission admission yet."""
+"""Versioned CUDA session limits and controller timing rules."""
 
 import hashlib
 import json
@@ -19,10 +19,11 @@ SESSION_V1 = {
     "batch_repetitions": 16,
     "measurement": "controller-roundtrip-batch-wall-v1",
 }
-# Keep completed records interpretable when a later session profile is added.
-# Existing version definitions are immutable; new semantics require a new ID.
-PROFILES = {SESSION_V1["id"]: SESSION_V1}
-PROFILE = SESSION_V1
+# Leave one workload CPU period before each warm-up or measured batch.
+# Preserve the original schedule and digest for previously graded submissions.
+SESSION_V2 = {**SESSION_V1, "id": "cuda-session-v2", "batch_pause_ms": 100}
+PROFILES = {profile["id"]: profile for profile in (SESSION_V1, SESSION_V2)}
+PROFILE = SESSION_V2
 
 
 def profile_digest(profile=None):

@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-29。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `55b416a`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-30。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `55b416a`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 12 月 29 日，主机重装后先用原发布包从加密备份[恢复常驻站点](acceptance-compose-postgres.md#reinstalled-host)，更换服务凭据，再[升级到 `55b416a`](acceptance-compose-postgres.md#filter-upgrade)。Python 和两道 CUDA 题均完成了正式评测，本地辅导实际返回了提示。另一套引擎验证了学员重新登录、查看原草稿和成绩并继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
@@ -51,6 +51,8 @@
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点
+
+R-16 与 AC-08 的[同卡对照](acceptance-g4.md#docker-batch-cpu)在两套独立站点上各完成 10 份正确的矩阵乘法提交。源码版的 `cuda-session-v2` 在每批前等待 100 毫秒。旧版 `55b416a` 的正式成绩仍按 v1 读取，两种计时版本分开比较。
 
 R-09 与 AC-07 的[启动期间浏览检查](acceptance-compose-postgres.md#filter-browsing)覆盖了 CPU 和 GPU 自检。15 分钟内，`55b416a` 单卡站点的 900 次中英文页面读取全部成功。
 

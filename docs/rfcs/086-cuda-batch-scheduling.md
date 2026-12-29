@@ -1,6 +1,6 @@
 # RFC-086 如何减少 CUDA 批次计时受 CPU 限流的影响
 
-2026 年 12 月 29 日提出。对应 PRD §4.4、§5、§8.2、R-16 和 AC-08。
+2026 年 12 月 29 日提出，12 月 30 日采纳，见 [ADR-149](../adr/149-cuda-batch-pause.md)和[同卡实验](../acceptance-g4.md#docker-batch-cpu)。对应 PRD §4.4、§5、§8.2、R-16 和 AC-08。
 
 ## 问题
 

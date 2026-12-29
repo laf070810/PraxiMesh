@@ -9,6 +9,7 @@
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
 - [筛选栏修复版的安装与布局检查](acceptance-compose-postgres.md#filter-package) · [评测启动时浏览题库](acceptance-compose-postgres.md#filter-browsing) · [恢复后的常驻站点升级](acceptance-compose-postgres.md#filter-upgrade)
 - [两套单卡站点的 30 次评测和矩阵乘法重复计时](acceptance-compose-postgres.md#filter-cuda)
+- [矩阵乘法的慢批次、CPU 限流与中断后的设备预约](acceptance-g4.md#docker-batch-cpu)
 - [主机重装后更换服务凭据，恢复学习记录并重新评测](acceptance-compose-postgres.md#reinstalled-host)
 - [在常驻站点的 Docker 引擎上验证三组日志轮换设置](acceptance-compose-postgres.md#site-log-rotation)
 - [恢复六个历史日期的定时备份，验证单独保存的摘要](acceptance-compose-postgres.md#saved-checksums)
