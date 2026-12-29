@@ -8,6 +8,7 @@
 | --- | --- |
 | 在服务器上能打开网页，从局域网 IP 访问却超时 | 确认站点监听了局域网地址。在访问端用 `curl --noproxy 192.168.1.20 http://192.168.1.20:8010/health/` 测试，换成实际 IP 和端口。若直连成功而浏览器超时，把该 IP 加入浏览器的代理例外。终端启动的客户端也可把它追加到 `NO_PROXY` 和 `no_proxy`。 |
 | 页面正常，运行或提交按钮不可用 | PostgreSQL Compose 先查[站点状态](#compose-status)。如果只有某一道题不能提交，再查[题目评测状态](#problem-readiness)。 |
+| Rootless Docker 的 CPU 配额显示 `false` | 先对照[部署账号和实际 Docker 服务的控制器](#rootless-cpu)，再用断网容器验证限额。 |
 | Compose 跑了一天左右，CPU 评测短暂停止 | 看上次自检通过的时间和 `worker` 日志，确认是否正在[重新检查 WASI 环境](#cpu-recheck)。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
 | PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
@@ -25,6 +26,71 @@
 | 协调器发布中断或维持维护页 | 保留原配置、状态和数据库，读取 `status` 后执行 `recover`。不要手改 journal、切回旧快照或新建同名实例 |
 
 Compose 使用同一组文件查看 `ps`、`logs -f worker` 或 `logs -f tutor`，完整命令见 [Compose 操作](compose.md)。协调器的状态与恢复命令见[生产部署](production.md#中断失败与恢复)。
+
+<a id="rootless-cpu"></a>
+## Rootless Docker 读不到 CPU 配额
+
+评测需要 Docker 能限制 CPU、内存、交换空间和进程数。先选对引擎。在部署账号的终端里，默认用户服务通常用下面两个值。若站点使用独立的 Docker，请换成它的用户服务名和安装时传给 `--docker-socket` 的路径。
+
+```sh
+DOCKER_UNIT=docker.service
+DOCKER_SOCKET="$XDG_RUNTIME_DIR/docker.sock"
+uid=$(id -u)
+systemctl show "user@${uid}.service" -p DelegateControllers -p DropInPaths
+loginctl show-user "$uid" -p Linger
+user_group=$(systemctl show "user@${uid}.service" -p ControlGroup --value)
+docker_group=$(systemctl --user show "$DOCKER_UNIT" -p ControlGroup --value)
+test -n "$user_group" && test -n "$docker_group" &&
+  cat "/sys/fs/cgroup$user_group/cgroup.controllers" \
+      "/sys/fs/cgroup$user_group/cgroup.subtree_control" \
+      "/sys/fs/cgroup$docker_group/cgroup.controllers"
+docker --host "unix://$DOCKER_SOCKET" info --format \
+  '{{.CgroupDriver}} {{.CgroupVersion}} {{.MemoryLimit}} {{.SwapLimit}} {{.PidsLimit}} {{.CPUCfsQuota}}'
+```
+
+最后一行预期为 `systemd 2 true true true true`。Docker 命令模板写 `.CPUCfsQuota`，Engine API 的 JSON 字段写 `CpuCfsQuota`。若提示找不到字段，先检查大小写。
+
+### 找到缺少 CPU 控制器的那一层
+
+上面三行 `cat` 输出依次对应用户管理器能用的控制器、它向下开放的控制器和 Docker 服务实际能用的控制器。按顺序查找第一个缺少 `cpu` 的位置。
+
+**第一行缺少 `cpu`。** 先检查宿主的 `/sys/fs/cgroup/cgroup.controllers` 和上级 slice。如果主机支持 CPU 控制，请管理员用部署账号的数字 UID 编辑相应服务。下面的 `uid` 沿用前面查到的值。保留其他配置，编辑完成后执行 `sudo systemctl daemon-reload`。
+
+```sh
+sudo systemctl edit "user@${uid}.service"
+```
+
+```ini
+[Service]
+Delegate=cpu cpuset io memory pids
+```
+
+只给部署账号配置时用带 UID 的服务名。确实要全机统一设置时，可改 `user@.service` 模板。Linger 让用户管理器在退出登录后继续运行，CPU 委派仍需单独检查。[Docker 的资源限制说明](https://docs.docker.com/engine/security/rootless/tips/#limiting-resources)
+
+**第一行有 `cpu`，下面还缺。** 在部署账号下运行 `systemctl --user daemon-reload`，复查三行输出。用户管理器早于委派配置启动时，维护窗口内可运行 [`systemctl --user daemon-reexec`](https://man7.org/linux/man-pages/man1/systemctl.1.html) 让它保存状态并重新执行。若只有 Docker 服务缺少控制器，再检查该服务的 `Delegate=`。
+
+**三行都有 `cpu`，Docker 仍显示 `false`。** 用 `docker --host "unix://$DOCKER_SOCKET" ps --all` 确认引擎上的全部容器。刚安装的空引擎可以用 `systemctl --user restart "$DOCKER_UNIT"` 再检查。已有站点应先安排维护和[验证备份](compose-postgres.md#scheduled-backups)。重启会影响这套引擎上的其他容器，生成的新 socket 还可能让旧的 GPU 配置[无法通过身份核对](compose-postgres.md#site-from-backup)。
+
+### 用断网容器检查半核限制
+
+在选定引擎上使用[备份工具](compose-postgres.md#backup-tools)所用的固定镜像。命令在容器内忙等 5 秒，退出后自动删除测试容器。空镜像存储需要先下载镜像。
+
+```sh
+PG_IMAGE=postgres:17-alpine@sha256:e4cb93687b062cd25a0e8f672d85a7708235009d70d31f8a7698d9370092a9c4
+docker --host "unix://$DOCKER_SOCKET" run --rm --network none --read-only \
+  --user postgres --cap-drop ALL --security-opt no-new-privileges \
+  --cpus 0.5 --memory 64m --memory-swap 64m --pids-limit 16 \
+  --entrypoint sh "$PG_IMAGE" -ec '
+    cd /sys/fs/cgroup
+    cat cpu.max memory.max memory.swap.max pids.max
+    for i in 1 2; do
+      cut -d " " -f 1 /proc/uptime
+      grep -E "^(usage_usec|nr_throttled) " cpu.stat
+      if [ "$i" = 1 ]; then timeout 5 sh -c "while :; do :; done" 2>/dev/null || test "$?" = 143; fi
+    done'
+```
+
+前四行应依次给出半核配额（常见值为 `50000 100000`）、`67108864`、`0` 和 `16`。后两组数值分别是主机运行秒数、容器累计 CPU 微秒数和限流次数。空闲主机上相隔约 5 秒，CPU 用量应增加约 250 万微秒，限流次数也应增加。忙碌主机上的进程可能拿不到全部配额。站点是否可以接收提交，仍由[启动检查和健康接口](#compose-status)确认。
 
 <a id="post-reset"></a>
 

@@ -24,7 +24,7 @@
 | 发布协调器 | 专用部署账号、Python、Docker、PostgreSQL 17 容器、Caddy、证书和网络配置 | 账号可访问专用 Docker socket，能写入私有状态目录、管理站点进程。数据库所有者、Web 和评测进程分别授权。 |
 | 源码开发 | uv、仓库锁定的 Python 和依赖 | 只运行 Django 和 SQLite 无需 root 或 Docker。评测、浏览器和 PostgreSQL 测试各有额外要求。 |
 
-GitHub 部署 runner 只在从 GitHub 派发部署操作时用到。日常自部署直接在主机操作。遇到评测进程（worker）启动失败，可先看[故障排查](operations.md)和 [CPU 控制器检查](gpu.md#其他主机遇到-cpu-配额缺失时)。
+GitHub 部署 runner 只在从 GitHub 派发部署操作时用到。日常自部署直接在主机操作。遇到评测进程（worker）启动失败，可先看[故障排查](operations.md)和 [CPU 控制器检查](operations.md#rootless-cpu)。
 
 ## 数据库和备份在哪里
 

@@ -15,7 +15,7 @@
 
 ## 首次准备
 
-1. 准备独立的 Python 环境、私有 rootless Docker 和 Compose。确认 cgroup 的 CPU 和内存限额生效。
+1. 准备独立的 Python 环境、私有 rootless Docker 和 Compose。[检查 CPU 和内存限额](operations.md#rootless-cpu)，确认所选引擎能执行资源限制。
 2. 为安装目录选择一个新的绝对路径。路径不能包含符号链接或冒号。配置和 Docker 数据都需要长期保留。运行 `docker info --format '{{.DockerRootDir}}'` 可以查到当前引擎存放镜像和卷的目录。
 3. 只用 CPU 时准备 CPU 包。需要 CUDA 时准备[四镜像包](releases.md#gpu-release)，核对主机驱动，并确认有权在评测期间独占一张卡。
 
