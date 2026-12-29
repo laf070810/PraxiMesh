@@ -100,6 +100,55 @@ def test_device_claim_is_exclusive_and_cpu_worker_cannot_take_gpu_work(guard, gp
     assert second.status == "queued"
 
 
+def test_claim_waits_for_the_submission_timestamp(guard, gpu_version, user, monkeypatch, settings):
+    job = queued(user, gpu_version)
+    before = job.created_at - timedelta(microseconds=33513)
+    GPUDevice.objects.filter(pk=DEVICE).update(checked_at=before)
+    clock = SimpleNamespace(now=lambda: before)
+    monkeypatch.setattr(gpu_resources, "timezone", clock)
+
+    assert gpu_resources.claim(guard) is None
+    job.refresh_from_db()
+    device = GPUDevice.objects.get(pk=DEVICE)
+    assert job.status == "queued" and job.budget_state == "reserved"
+    assert job.started_at is job.lease_until is job.lease_token is None
+    assert device.state == "ready" and device.job_id is device.reservation_token is None
+
+    clock.now = lambda: job.created_at
+    claimed = gpu_resources.claim(guard)
+    assert claimed.pk == job.pk and claimed.started_at == job.created_at
+    assert claimed.lease_until == job.created_at + timedelta(seconds=settings.JUDGE_LEASE_SECONDS)
+    assert gpu_resources.claim(guard) is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_commit_between_gpu_clock_read_and_row_lock_waits_for_next_poll(guard, gpu_version, user):
+    if connection.vendor != "postgresql":
+        pytest.skip("Requires a separate committed transaction visible to the next statement")
+    inserted = []
+
+    def submit():
+        try:
+            return queued(user, gpu_version)
+        finally:
+            connections.close_all()
+
+    def submit_before_select(execute, sql, params, many, context):
+        if 'FROM "core_submission"' in sql and "FOR UPDATE" in sql and not inserted:
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                inserted.append(pool.submit(submit).result(timeout=10))
+        return execute(sql, params, many, context)
+
+    with connection.execute_wrapper(submit_before_select):
+        assert gpu_resources.claim(guard) is None
+    (job,) = inserted
+    claimed = gpu_resources.claim(guard)
+    assert claimed.pk == job.pk and claimed.started_at >= job.created_at
+    assert gpu_resources.begin_execution(guard, claimed)
+    claimed.refresh_from_db()
+    assert claimed.execution_started_at >= claimed.started_at
+
+
 @pytest.mark.parametrize("reserved", [False, True])
 def test_future_gpu_heartbeat_preserves_queued_work_and_live_reservations(
     guard, gpu_version, user, reserved

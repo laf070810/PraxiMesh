@@ -38,6 +38,7 @@ def main():
         check_batch_times,
         check_history,
         check_pending_status,
+        check_recorded_batches,
         check_submission_editor,
     )
     from browser_runtime import launch_chromium
@@ -205,7 +206,11 @@ def main():
                         )
                         times = ["2.346", "61.822", "1.900", "3.200", "2.100"]
                         paired = [reading for value in times for reading in (value, "0.100")]
-                        check_batch_times(page, paired, 61.822, opened=True)
+                        check_recorded_batches(
+                            page,
+                            pair["own"].result["performance"],
+                            pair["private"].result["performance"],
+                        )
                         page.locator(".batch-times").screenshot(
                             path=str(out / f"{language}-{width}-pair.png")
                         )

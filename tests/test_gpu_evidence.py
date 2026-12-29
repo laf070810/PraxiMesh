@@ -82,6 +82,7 @@ def test_historical_execution_hash_and_profile_survive_live_code_changes(job, mo
         "budget",
         "lease",
         "source",
+        "start_before_creation",
         "order",
         "unfinished",
         "verdict",
@@ -100,6 +101,8 @@ def test_incomplete_task_or_unconsumed_gpu_reservation_is_not_evidence(job, dama
         job.lease_token = None
     elif damage == "source":
         job.source_digest = "missing"
+    elif damage == "start_before_creation":
+        job.started_at = job.created_at - timedelta(microseconds=1)
     elif damage == "order":
         job.execution_started_at = job.finished_at + timedelta(seconds=1)
     elif damage == "unfinished":

@@ -2,6 +2,16 @@
 
 设计见 [RFC-019](rfcs/019-gpu-kernel-evaluation.md)与 [ADR-019](adr/019-gpu-session-protocol.md)。[运行会话检查](deployment/gpu.md#交互执行与批次计时检查) · [站点实测](acceptance-compose-postgres.md#logs-cuda-practice)
 
+<a id="claim-time"></a>
+
+## 为什么通过了全部用例却没有正式成绩
+
+2026 年 12 月 30 日，`9dd1cfd` 的独立站点完成了 15 个 GPU 任务。最后一份矩阵分块实现通过了 6 个正确性用例，评测结果为 `accepted`，但 API 返回 `formal_result=false`。个人导出中，直接累加和分块两份提交各扣了 180 整卡秒。延迟返回的第一次提交经网页重试后仍是同一任务。
+
+分块任务的开始时间比创建时间早了 33.513 毫秒。评测器先读时钟，再从队列选任务。如果网页恰好在这两步之间提交，PostgreSQL 查询能读到新任务，评测器却会沿用刚才读到的时间。正式成绩要求创建、领取、开始执行和结束四个时间按顺序排列，因此这份成绩没能计入学习进度。
+
+用两个 PostgreSQL 连接复现了这一顺序。修复后，查询只领取本轮读时钟时已经创建的任务。新任务保留原请求和额度预约，下次轮询时仍可领取。校验规则保持不变，旧记录没有被改写。[设备与队列规则](adr/018-gpu-device-ownership.md)
+
 <a id="docker-batch-cpu"></a>
 
 ## Docker 站点上的慢批次与 CPU 限流

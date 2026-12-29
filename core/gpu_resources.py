@@ -168,9 +168,11 @@ def claim(guard):
         or not now - timedelta(seconds=FRESH_SECONDS) <= device.checked_at <= now
     ):
         return None
+    # A submission can commit between reading the clock and running this SELECT.
+    # Leave it queued if this claim would put its start before its creation.
     query = Submission.objects.filter(
         status=Submission.Status.QUEUED,
-        created_at__gte=now - timedelta(minutes=10),
+        created_at__range=(now - timedelta(minutes=10), now),
         evaluation_fingerprint=device.fingerprint,
         budget_policy=GPU_BUDGET_POLICY,
         budget_state="reserved",

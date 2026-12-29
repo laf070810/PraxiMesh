@@ -18,6 +18,7 @@
 - Web 不执行学员代码，不接触 Docker socket。学员提交、参考解及错误变体只能通过已配置和验证的执行隔离运行，禁止宿主 `exec`、导入学员模块或普通容器回退。
 - 评测端保留受保护的预期结果，不能信任 guest 或客户端自报的 verdict。区分用户错误、资源超限和平台故障。保持 Run、正式 Submit 和成绩证据的区别。
 - GPU 的短事务在 `core/gpu_control.py` 先取得更新表锁，再按设备、任务顺序取行锁。不能让部署表锁插入后再升级心跳锁，也不延长原局部超时。旧候选清理仅对已核验的旧源码对缩短数据库等待，失败保留原轮次及任务，规则见 [ADR-084](docs/adr/084-gpu-control-table-lock-order.md)。
+- GPU 领取任务时，`core/gpu_resources.py` 的查询窗口上限和 `started_at` 使用同一时刻。用 `tests/test_gpu_resources.py` 的两个 PostgreSQL 连接复现读取时钟与查询之间的提交，核对下一轮领取、原额度和租约。用 `tests/test_gpu_evidence.py` 检查旧数据的时间顺序。[故障记录](docs/acceptance-g4.md#claim-time)
 - 新评测语义、驱动或资源规则应核对 `judge/sandbox.py` 中的策略摘要范围，补齐相应真实探针。不能伪造 receipt、复用不匹配的策略记录或绕过健康、租约、取消与资源门槛。
 - 源码、草稿、笔记、计划和非公开社区内容默认私有。新增用户数据时同步处理跨账号访问、CSRF/POST、限流、显式公开与撤回、导出和删除。AI 只作可选辅助，不能写正式成绩。
 - 成绩分享由 `showcase/services.py` 每次验证并投影公开字段。新增指标必须逐条重新确认，不能扩大旧 `metric_kind` 的公开范围。GPU 只比较同版本、同完整环境的已公开正确 Submit，以显示到 0.001 ms 的分数处理并列，不公开原始采样或设备详情。核对迁移的旧写入兼容、实际数据库权限、中英确认表单和撤回。规则见[分享指南](docs/sharing.md)。

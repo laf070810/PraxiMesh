@@ -123,6 +123,15 @@ def display_ms(value):
 
 def check_recorded_batches(page, *performances):
     """Match each displayed batch to the private API response, in request order."""
+    profile = performances[0]["profile"]
+    assert all(p["profile"] == profile for p in performances)
+    if profile == "cuda-session-v2":
+        english = page.locator("html").get_attribute("lang") == "en"
+        schedule = page.locator(".batch-schedule")
+        expect(schedule).to_be_visible()
+        expect(schedule).to_contain_text(
+            "Timing starts after a 100 ms pause" if english else "每批先等 100 毫秒再开始计时"
+        )
     columns = [p["samples_ms"] for p in performances]
     readings = [display_ms(value) for row in zip(*columns, strict=True) for value in row]
     check_batch_times(page, readings, max(0.001, *map(float, readings)), opened=len(columns) == 2)
