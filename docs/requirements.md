@@ -2,7 +2,7 @@
 
 更新于 2026-12-30。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `96bcb80`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-12 月 29 日，主机重装后先用原发布包从加密备份[恢复常驻站点](acceptance-compose-postgres.md#reinstalled-host)，更换服务凭据，再[升级到 `55b416a`](acceptance-compose-postgres.md#filter-upgrade)。Python 和两道 CUDA 题均完成了正式评测，本地辅导实际返回了提示。另一套引擎验证了学员重新登录、查看原草稿和成绩并继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
+12 月 30 日，常驻站点已[升级到 `96bcb80`](acceptance-compose-postgres.md#claim-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 

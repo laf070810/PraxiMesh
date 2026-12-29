@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。最近一次[主机重装后的恢复](#reinstalled-host)覆盖了 PostgreSQL、CPU、单卡 CUDA 和本地辅导。既有站点另有[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)
+更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已在[原地址升级](#claim-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
@@ -53,6 +53,30 @@
 | containerd | 10.608 ms | 9.787 ms | 9.787 ms | 9.891 ms | 11.635 ms |
 
 浏览器逐批核对了 API 返回的时间、两列图表的刻度和计时前等待 100 毫秒的说明。两站的环境指纹不同，成绩分组保存。每站只测了一次分块实现，无法据此判断哪种实现更快。两种调度方式的 CPU 限流数据见[同卡对照实验](acceptance-g4.md#docker-batch-cpu)。
+
+<a id="claim-upgrade"></a>
+
+## 常驻站点从 `55b416a` 升级到 `96bcb80`
+
+2026 年 12 月 30 日，在经典存储的单卡站点上验证了[原地址升级](deployment/compose-postgres.md#apply-release)。先核对凌晨定时备份的密文、配对记录、服务日志和单独保存的校验值，在另一套空引擎上解密并启动数据库副本。队列和设备预约为空，原卡和 Slurm 连续四分钟空闲后，开始维护。
+
+维护工具保存了最终快照和原卷。候选库沿用 36 条迁移记录。新进程通过 140 项 CPU 和 24 项 GPU 自检，并分别通过正确答案和错解的实际判分。原地址重新开放后，CPU 和 CUDA 都能接单，本地辅导服务的健康检查也通过了。
+
+### 这次停站多久
+
+每 15 秒从原地址读取一次健康接口。从第一次连接失败到再次确认可接单相隔 16 分 45 秒。维护前后各检查了 9 个公开页面的中英文版本，36 次读取全部成功。用 Chromium 在原站打开 Python 和 CUDA 练习，复查了两种语言和三种窗口尺寸下的 12 个游客页面。
+
+| 浏览器窗口 | 代码区宽度 | 中文可见行数 | 英文可见行数 |
+| --- | ---: | ---: | ---: |
+| 1366 × 768 | 925 px | 26 | 22–23 |
+| 390 × 844 | 390 px | 28–29 | 28–29 |
+| 320 × 640 | 320 px | 19–21 | 19–20 |
+
+手机尺寸用触屏模拟，点击「写代码」后测量，软键盘未弹出。键盘遮挡另见[短屏检查](acceptance-editor.md#short-viewport)。
+
+### 升级后的备份
+
+按新版本[重新登记备份来源](deployment/compose-postgres.md#backup-source)，保留定时、密钥和保存目录。手动触发同一个备份服务后，再次在独立引擎中解密并启动数据库。升级前后的两份备份均为 29 道题、36 条迁移记录，账号、提交和草稿数均为 0。
 
 <a id="filter-package"></a>
 
