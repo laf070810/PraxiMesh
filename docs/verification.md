@@ -7,6 +7,7 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
+- [主机重装后更换服务凭据，恢复学习记录并重新评测](acceptance-compose-postgres.md#reinstalled-host)
 - [在常驻站点的 Docker 引擎上验证三组日志轮换设置](acceptance-compose-postgres.md#site-log-rotation)
 - [恢复六个历史日期的定时备份，验证单独保存的摘要](acceptance-compose-postgres.md#saved-checksums)
 - [共享显卡占用期间的页面、接单与凌晨自动备份恢复](acceptance-compose-postgres.md#scheduled-checksum-restore)

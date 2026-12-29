@@ -1,8 +1,8 @@
 # 需求进度
 
-更新于 2026-12-27。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `9121be6`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-29。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `9121be6`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-[常驻站点](acceptance-compose-postgres.md#writing-upgrade)已于 12 月 26 日升级到经典 Docker 单卡包 `9121be6`。原会话、成绩、草稿和已删除账号的状态都已复核。升级后新提交的 Python 和 CUDA 题均通过。[五种窗口的对照](acceptance-editor.md#writing-live)显示，每种窗口都多容纳了约 4 行代码。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
+12 月 29 日，主机重装后从加密备份[恢复了常驻站点](acceptance-compose-postgres.md#reinstalled-host)。使用原发布包，更换了服务凭据。Python 和两道 CUDA 题均完成了正式评测，本地辅导实际返回了提示。另一套引擎验证了学员重新登录、查看原草稿和成绩并继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -37,7 +37,7 @@
 | AC-04 真实判题 | 两种存储的 `9121be6` 站点均在[真实单卡上](acceptance-compose-postgres.md#writing-cuda)验证了向量加法和矩阵乘法的参考解、错解、重复提交与断线重试后的 GPU 用量。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |
-| AC-07 新环境交付与维护 | 临时站点已验证一键启动、PostgreSQL、HTTPS 升级和恢复。外部证书轮换时，维护页和活动站点均经新的 TLS 连接核对了证书。GitHub 托管 CI 已运行。专用部署 runner 的远程派单，以及长期主机的证书续期和备份保留待现场验收。[自部署制品](acceptance-compose-postgres.md#current-package) · [证书续期](deployment/production.md#external-tls-renewal) · [后续条件](#remaining-gates) |
+| AC-07 新环境交付与维护 | 已在[重装后的主机](acceptance-compose-postgres.md#reinstalled-host)从备份重建站点、更换服务凭据、检查评测和日志轮换。临时 HTTPS 站点换证后，维护页和活动站点都能用新证书连接。GitHub 托管 CI 已运行。专用部署 runner 的远程派单、长期备份保留和公开域名下的证书续期仍待现场验收。[证书续期](deployment/production.md#external-tls-renewal) · [后续条件](#remaining-gates) |
 | AC-08 扩展题型 | NumPy 数值题和 CUDA 设备函数共用原有账户、题库、提交历史和进度。数值题核对数组形状和误差。CUDA 题逐例核对结果，只在同一版本和环境下比较批次往返时间。[数值题验收](acceptance-numpy-attention.md) · [单卡计时和学习记录](acceptance-compose-postgres.md#practice-records-package) |
 
 <a id="remaining-gates"></a>
