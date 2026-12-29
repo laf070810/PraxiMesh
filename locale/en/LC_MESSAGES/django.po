@@ -2476,7 +2476,7 @@ msgid "难度"
 msgstr "Difficulty"
 
 msgid "所有难度"
-msgstr "All difficulties"
+msgstr "All levels"
 
 msgid "语言"
 msgstr "Language"
@@ -2488,25 +2488,25 @@ msgid "题型"
 msgstr "Problem type"
 
 msgid "所有题型"
-msgstr "All problem types"
+msgstr "All types"
 
 msgid "运行条件"
 msgstr "Runtime requirements"
 
 msgid "全部运行条件"
-msgstr "All runtime requirements"
+msgstr "All runtimes"
 
 msgid "库与框架"
 msgstr "Libraries and frameworks"
 
 msgid "全部库要求"
-msgstr "All library requirements"
+msgstr "All libraries"
 
 msgid "环境兼容性"
 msgstr "Environment compatibility"
 
 msgid "全部兼容状态"
-msgstr "All compatibility states"
+msgstr "Any"
 
 msgid "当前环境支持"
 msgstr "Supported by this environment"

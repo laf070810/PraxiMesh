@@ -136,6 +136,40 @@ def mobile_navigation(page, base, artifacts, *, signed_in):
     page.set_viewport_size({"width": 1440, "height": 1050})
 
 
+def filter_dimensions(page):
+    """Measure the text inside the field, including room for the native select arrow."""
+    return page.locator(".filters label").evaluate_all("""async labels => {
+        await document.fonts.ready;
+        const context = document.createElement("canvas").getContext("2d");
+        return labels.map(label => {
+            const field = label.querySelector("input, select");
+            const style = getComputedStyle(field);
+            const select = field.matches("select");
+            const text = select ? field.options[0].text : field.placeholder;
+            context.font = style.fontWeight + " " + style.fontSize + " " + style.fontFamily;
+            return {
+                text: label.firstChild.textContent,
+                name: field.name, hint: text, textWidth: context.measureText(text).width,
+                available: field.clientWidth - parseFloat(style.paddingLeft)
+                    - parseFloat(style.paddingRight) - (select ? 20 : 0),
+                rect: label.getBoundingClientRect().toJSON(),
+                control: field.getBoundingClientRect().toJSON()
+            };
+        });
+    }""")
+
+
+def check_filters(fields):
+    rows = {}
+    for field in fields:
+        assert field["textWidth"] <= field["available"] + 1, field
+        rows.setdefault(round(field["rect"]["y"]), []).append(field["control"])
+    for controls in rows.values():
+        for edge in ("top", "bottom"):
+            positions = [control[edge] for control in controls]
+            assert max(positions) - min(positions) <= 2, controls
+
+
 def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
     metrics = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1" and not baseline
@@ -263,10 +297,6 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                         startInset: e.matches('nav, .account-grid') ? parseFloat(getComputedStyle(e).paddingLeft) : 0,
                         endInset: e.matches('nav, .account-grid') ? parseFloat(getComputedStyle(e).paddingRight) : 0
                     })),
-                    filters: [...document.querySelectorAll('.filters label')].map(e => ({
-                        text: e.firstChild.textContent, rect: e.getBoundingClientRect().toJSON(),
-                        control: e.querySelector('input, select').getBoundingClientRect().toJSON()
-                    })),
                     cardStacks: [...document.querySelectorAll('.section.compact > .card + .card')]
                         .filter(e => getComputedStyle(e.parentElement).display !== 'grid')
                         .map(e => ({
@@ -289,6 +319,7 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                         row: (e.closest('label') || e.closest('p')).getBoundingClientRect().toJSON()
                     }))
                 })""")
+                item["filters"] = filter_dimensions(page) if route in ("practice", "learn") else []
                 metrics.append({"language": language, "width": width, "route": route, **item})
                 page.screenshot(
                     path=str(artifacts / f"{language}-{width}-{route.replace('/', '-')}.png"),
@@ -320,15 +351,14 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                         choice.focus()
                         choice.press("Space")
                         expect(choice).not_to_be_checked()
-                    # Controls in a filter row share a bottom edge, even with long labels.
-                    rows = {}
-                    for field in item["filters"]:
-                        rows.setdefault(round(field["rect"]["y"]), []).append(field["control"])
-                    for controls in rows.values():
-                        assert (
-                            max(c["bottom"] for c in controls) - min(c["bottom"] for c in controls)
-                            <= 2
-                        )
+                    if route in ("practice", "learn"):
+                        assert item["filters"]
+                        check_filters(item["filters"])
+                        if width == 390:
+                            # First two-column phone width, with the longest labels wrapping.
+                            page.set_viewport_size({"width": 361, "height": 1000})
+                            check_filters(filter_dimensions(page))
+                            page.set_viewport_size({"width": width, "height": 1000})
     (artifacts / "layouts.json").write_text(json.dumps(metrics, ensure_ascii=False, indent=2))
     if check_paths:
         plain = page.context.browser.new_context(

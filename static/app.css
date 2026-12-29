@@ -794,14 +794,23 @@ form.card > p,
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  line-height: 1.45;
 }
 .filters .search-label {
-  min-width: 0;
+  grid-column: span 2;
+}
+.filters input,
+.filters select,
+.filter-actions .button {
+  min-height: 44px;
+  padding-block: 9px;
 }
 .filters input,
 .filters select {
   margin-top: 5px;
   font-size: 14px;
+  font-weight: 400;
+  padding-inline: 8px;
 }
 .filters > a {
   font-size: 14px;
@@ -2373,11 +2382,7 @@ footer .brand {
     gap: 12px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .filters label {
-    min-width: 0;
-  }
   .filters .search-label {
-    min-width: 0;
     grid-column: 1 / -1;
   }
   .filter-actions {

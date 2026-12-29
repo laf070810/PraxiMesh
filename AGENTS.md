@@ -62,6 +62,8 @@
 
 ### 编辑器和页面布局
 
+- Learn 和 Practice 共用 `.filters`。改动筛选栏或默认译文时，用 `scripts/browser_acceptance.py --interface` 检查中英文搜索提示和默认选项是否放得下。核对同排控件的上下边缘，包含刚好排成两列的 361 像素窗口。测量方法见[筛选栏检查](docs/acceptance-editor.md#filter-size)。
+
 - 练习页题面默认占 30%，最窄 320 像素。同步核对 CSS 的无脚本布局和 `static/workspace.js` 的默认值。按[实际可见范围](docs/acceptance-editor.md#writing-space)计算行数，在 1366 × 768 下检查带三位行号的 88 列和 94 列代码。手机点「写代码」后，跳转栏应随题面滚走，工具栏能直接返回题面。分别在普通和放大模式下检查软键盘、光标与操作按钮。
 - 题面与编辑器的分栏在 `templates/problem.html`、`static/app.css` 和 `static/workspace.js`。调整布局时保留同一编辑器实例。改动短窗口的工具栏或导航时，核对 `static/app.js` 的菜单断点和窗口变高、变矮时的键盘焦点。用 `scripts/browser_acceptance.py --interface` 和 `--judge` 运行 `tests/browser_workspace.py`，分别核对评测关闭与开放时的实际代码区、提交按钮、拖动与键盘调宽、放大还原、自动折行、撤销和无脚本输入。包含 900 × 540 的英文 CUDA 题和 1093 × 535 的中文长代码。[布局决策](docs/adr/129-practice-workspace.md)
 - 短屏用长代码检查两种操作。写到文件末尾时缩短窗口，光标应立即可见。手动滚回文件开头再缩短窗口，应留在原处。浏览器里模拟软键盘时，分别检查整个窗口和仅 `visualViewport` 变矮的情况，另测页面缩放。[触屏检查](docs/acceptance-editor.md#short-viewport)
