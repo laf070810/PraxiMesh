@@ -1,6 +1,8 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-27。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-29。对应 PRD R-09、AC-07。
+
+12 月 29 日，包含[恢复时更换服务凭据](acceptance-compose-postgres.md#reinstalled-host)的 `5a5f1f3` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52500177974)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52500177973)。[筛选栏修复版](acceptance-compose-postgres.md#filter-package) `55b416a` 也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52503995879)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52503995806)。单卡评测和[常驻站点升级](acceptance-compose-postgres.md#filter-upgrade)在自部署环境中完成。
 
 12 月 26 日，以下三次推送的两项检查均已通过。[日志轮换](acceptance-compose-postgres.md#site-log-rotation)和[定时备份恢复](acceptance-compose-postgres.md#scheduled-checksum-restore)在自部署主机另行验证。
 

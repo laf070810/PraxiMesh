@@ -1,8 +1,8 @@
 # 需求进度
 
-更新于 2026-12-29。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `9121be6`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-29。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `55b416a`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-12 月 29 日，主机重装后从加密备份[恢复了常驻站点](acceptance-compose-postgres.md#reinstalled-host)。使用原发布包，更换了服务凭据。Python 和两道 CUDA 题均完成了正式评测，本地辅导实际返回了提示。另一套引擎验证了学员重新登录、查看原草稿和成绩并继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
+12 月 29 日，主机重装后先用原发布包从加密备份[恢复常驻站点](acceptance-compose-postgres.md#reinstalled-host)，更换服务凭据，再[升级到 `55b416a`](acceptance-compose-postgres.md#filter-upgrade)。Python 和两道 CUDA 题均完成了正式评测，本地辅导实际返回了提示。另一套引擎验证了学员重新登录、查看原草稿和成绩并继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -33,8 +33,8 @@
 | --- | --- |
 | AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
 | AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。四个推荐发布包的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
-| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。源码版和 `9121be6` 在 1366 × 768 的窗口里能并排读题和写 94 列代码。手机点「写代码」可跳到通栏编辑区，普通和放大模式都能在[模拟软键盘弹出后看到当前行和操作按钮](acceptance-editor.md#writing-space)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
-| AC-04 真实判题 | 两种存储的 `9121be6` 站点均在[真实单卡上](acceptance-compose-postgres.md#writing-cuda)验证了向量加法和矩阵乘法的参考解、错解、重复提交与断线重试后的 GPU 用量。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
+| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。两种存储的 [`55b416a` CPU 站点](acceptance-compose-postgres.md#filter-package)均复查了中英文筛选栏和 32 种编辑布局。在 1366 × 768 的窗口中能并排读题和写 94 列代码。手机点「写代码」可跳到通栏编辑区，普通和放大模式都能在[模拟软键盘弹出后看到当前行和操作按钮](acceptance-editor.md#writing-space)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
+| AC-04 真实判题 | 两种存储的 `55b416a` 站点共完成了 [30 次单卡评测](acceptance-compose-postgres.md#filter-cuda)，核对了参考解、错解、重复提交、源码字节上限和断线重试后的 GPU 用量。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |
 | AC-07 新环境交付与维护 | 已在[重装后的主机](acceptance-compose-postgres.md#reinstalled-host)从备份重建站点、更换服务凭据、检查评测和日志轮换。临时 HTTPS 站点换证后，维护页和活动站点都能用新证书连接。GitHub 托管 CI 已运行。专用部署 runner 的远程派单、长期备份保留和公开域名下的证书续期仍待现场验收。[证书续期](deployment/production.md#external-tls-renewal) · [后续条件](#remaining-gates) |
@@ -51,6 +51,8 @@
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点
+
+R-09 与 AC-07 的[启动期间浏览检查](acceptance-compose-postgres.md#filter-browsing)覆盖了 CPU 和 GPU 自检。15 分钟内，`55b416a` 单卡站点的 900 次中英文页面读取全部成功。
 
 R-09 与 AC-07 的[历史备份复验](acceptance-compose-postgres.md#saved-checksums)发现，服务日志轮换后，一些较早的备份只能和同目录下的记录对照。12 月 26 日晚，常驻站点启用了[单独保存校验值](deployment/compose-postgres.md#backup-checksums)。次日 03:15，CUDA 暂停接单期间的自动备份仍能在独立引擎中恢复。两处目录仍共用网络存储。
 

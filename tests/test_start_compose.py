@@ -12,15 +12,23 @@ import pytest
 
 from scripts import start_compose
 
+SERIES = "2026-12-29-filters-55b416a"
+
 
 def published_packages():
     guide = start_compose.ROOT / "docs/acceptance-compose-postgres.md"
     # Older releases have their own tables. Only the current one guides a new install.
     section = guide.read_text(encoding="utf-8").split('<a id="current-package">', 1)[1]
     table = section.split("\n## ", 2)[1]
-    rows = re.findall(r"`([\w.-]+)`\s*\|\s*`([a-f0-9]{64})`", table)
-    assert len(rows) == len(dict(rows)) == len(start_compose.PACKAGES)
-    return dict(rows)
+    rows = re.findall(
+        r"^\| (经典|containerd) \| (CPU|CPU 和单卡 CUDA) \| `([\w.-]+)` \| `([a-f0-9]{64})` \|$",
+        table,
+        re.MULTILINE,
+    )
+    choices = {(store, mode): (name, digest) for store, mode, name, digest in rows}
+    assert len(rows) == len(choices) == len(start_compose.PACKAGES) == 4
+    assert len({digest for _, digest in choices.values()}) == 4
+    return choices
 
 
 @pytest.mark.parametrize("partial", [["--release", "/some/release"], ["--sha256", "a" * 64]])
@@ -52,10 +60,9 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     published = published_packages()
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    series = "2026-12-26-writing-9121be6"
-    package = tmp_path / "var/releases" / f"{series}-{variant}"
-    assert package.name in published
-    digest = published[package.name]
+    package = tmp_path / "var/releases" / f"{SERIES}-{variant}"
+    name, digest = published["containerd" if oci else "经典", "CPU 和单卡 CUDA" if gpu else "CPU"]
+    assert name == package.name
     with pytest.raises(start_compose.StartupInputError, match=digest):
         start_compose.select_release(options, None)
     assert not options.state.exists()
@@ -73,14 +80,17 @@ def test_no_substitution_when_only_a_different_release_is_present(tmp_path, monk
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     releases = tmp_path / "var/releases"
     suffix = "-oci" if oci else ""
-    for name in ("2026-12-24-results-5e01b75-cpu", "2026-12-24-results-5e01b75-four-image"):
-        (releases / (name + suffix)).mkdir(parents=True)
     kind = "four-image" if gpu else "cpu"
-    series = "2026-12-26-writing-9121be6"
-    selected = f"{series}-{kind}"
+    selected = f"{SERIES}-{kind}{suffix}"
+    # Even a complete previous set and all three other current options must not
+    # silently change the image store, release or requested assessment type.
+    for variant, (name, _) in start_compose.PACKAGES.items():
+        (releases / f"2026-12-26-writing-9121be6-{variant}").mkdir(parents=True)
+        if name != selected:
+            (releases / name).mkdir()
     with pytest.raises(start_compose.StartupInputError) as failure:
         start_compose.select_release(options, None)
-    assert str(releases / (selected + suffix)) + " " in str(failure.value)
+    assert str(releases / selected) + " " in str(failure.value)
     assert not options.state.exists()
 
 

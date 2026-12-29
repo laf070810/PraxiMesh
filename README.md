@@ -28,7 +28,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 想用 CUDA 或 PostgreSQL
 
-按[完整站点启动指南](docs/deployment/compose-postgres.md#full-site)准备发布包。`scripts/start_compose.py` 会根据评测类型和 Docker 存储为新站选择[对应的发布包](docs/acceptance-compose-postgres.md#current-package)。指定 `--gpu` 和显卡的完整 UUID 可启用 CUDA，加入 `--ai` 可同时运行本地辅导。评测时需要独占一张卡。
+按 Docker 镜像存储和评测类型[选一份发布包](docs/deployment/compose-postgres.md#选哪个包)，也可以[从源码构建](docs/deployment/releases.md#self-build)。用 `scripts/start_compose.py` [启动 PostgreSQL 和 CPU 评测](docs/deployment/compose-postgres.md#启动-cpu-站点)。加上 `--gpu` 和显卡的完整 UUID 可启用 CUDA，`--ai` 可启用本地辅导。[两者可以同时启用](docs/deployment/compose-postgres.md#full-site)。CUDA 评测期间需要独占所选显卡。
 
 已有站点重新启动时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再按[维护步骤](docs/deployment/compose-postgres.md#apply-release)切换。需要域名、HTTPS 和受控发布时，参阅[发布协调器](docs/deployment/production.md)。
 

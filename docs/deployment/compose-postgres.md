@@ -21,22 +21,33 @@
 
 在新的仓库克隆中，用 `uv sync --frozen --no-dev` 安装启动工具的锁定依赖。站点的 Web、评测器和模型均在容器内运行。
 
-取得维护者提供的推荐包后，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下对应目录。启动工具根据所选 Docker 的存储及是否启用 GPU 选包，并校验内置摘要。新站提供 63 个双语知识节点和 29 道双语题，包括 CUDA 矩阵分块优化实验。[推荐包目录与摘要](../acceptance-compose-postgres.md#current-package)
+### 选哪个包
 
-新装 CPU 版和单卡版默认使用 [`9121be6`](../acceptance-compose-postgres.md#writing-package)，支持[断线重试](../editor.md#submission-retry)，包含 [sqlparse 0.6.1](../acceptance-hosted-ci.md#sqlparse-audit)。两版都能在[加宽的编辑区](../editor.md#workspace)处理[草稿冲突](../editor.md#draft-conflicts)，在成绩页查看[用例差异](../editor.md#answer-feedback)和[等待时间](../editor.md#submission-timing)。单卡版还支持比较两次正确提交的[五批用时](../acceptance-compose-postgres.md#writing-cuda)。
+先检查将要运行站点的 Docker 引擎。如果启动命令要指定 `--docker-socket`，请先把同一个路径赋给 `DOCKER_SOCKET`。
+
+    docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" info --format '{{json .DriverStatus}}'
+
+| `DriverStatus` 的内容 | 只用 CPU | 同时启用 CUDA |
+| --- | --- | --- |
+| 有 `driver-type`，值为 `io.containerd.snapshotter.v1` | `-cpu-oci` | `-four-image-oci` |
+| 列表中没有 `driver-type`（经典镜像存储） | `-cpu` | `-four-image` |
+
+按表中的后缀找到[推荐包的完整目录名和摘要](../acceptance-compose-postgres.md#current-package)。只需向维护者获取这一份包，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下的对应目录。启动时会自动选包并校验摘要。四种包都可选配本地辅导，新站包含 63 个双语知识节点和 29 道双语题。
 
 只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。首次安装要使用自建包或其他已核对的版本，同时传入 `--release` 和独立确认的 `--sha256`。启动器找不到推荐包时会提示缺少的目录和摘要，不会自动改用其他版本。[从仓库源码构建](releases.md#self-build)
 
 首次使用空 Docker 存储时，Compose 还会按固定摘要拉取 PostgreSQL 17 镜像，需要该 daemon 能访问镜像仓库。Web、CPU 评测器和数值运行库随发布包一起交付。[空存储首次安装实测](../acceptance-compose-postgres.md#fresh-operator-install)
 
-在本机默认的 rootless Docker 上，一条命令即可准备并启动 PostgreSQL、Web 和 CPU 评测：
+### 启动 CPU 站点
+
+在本机默认的 rootless Docker 上，一条命令即可准备并启动 PostgreSQL、Web 和 CPU 评测。
 
 ```sh
 SITE="$HOME/praximesh-cpu-site"
 .venv/bin/python scripts/start_compose.py --state "$SITE"
 ```
 
-使用其他私有 daemon 时加 `--docker-socket /absolute/path/to/docker.sock`。自建包同时指定 `--release /absolute/path/to/release --sha256 可信清单摘要`。重复执行相同命令会核对已有安装所记录的当前版本与配置。已安装站点的升级使用[维护窗口与版本切换](#apply-release)。
+使用其他私有引擎时加 `--docker-socket "$DOCKER_SOCKET"`。自建包同时指定 `--release /absolute/path/to/release --sha256 可信清单摘要`。重复启动会沿用站点的当前版本、配置和端口。已有站点升级时，先[在副本上试跑](#upgrade-copy)，再[在原地址升级](#apply-release)。
 
 可以在启动命令中组合这些选项。
 

@@ -29,20 +29,20 @@ from scripts.release_oci import uses_containerd  # noqa: E402
 # CPU and CUDA releases may finish acceptance at different times.
 PACKAGES = {
     "cpu": (
-        "2026-12-26-writing-9121be6-cpu",
-        "86b192a4db29cf3f7d83dc2bffe1b36a93e516b3af567e7f5b2c804777b9b9a4",
+        "2026-12-29-filters-55b416a-cpu",
+        "75345a5b978bfd12f32bc5d7c97b5b08618e62968d5b1fad8b335a9b03030a04",
     ),
     "cpu-oci": (
-        "2026-12-26-writing-9121be6-cpu-oci",
-        "a582afa4e917f45ff4dd48a65b88e41596189e43ce6dbcd07ad25082bdaeeb66",
+        "2026-12-29-filters-55b416a-cpu-oci",
+        "15d85ed9fd5840f02fa15ba709f7df09ddff2ba3e9ca6d1f78c2ab736d14e3f9",
     ),
     "four-image": (
-        "2026-12-26-writing-9121be6-four-image",
-        "a16ca8e675da286b808f2b7e0b2fa3b2de3970470ea49108b20fa0710ccdbaee",
+        "2026-12-29-filters-55b416a-four-image",
+        "2b8cc378039868a72ce984057cf34462de903aeef440fba6a80064b27265d1db",
     ),
     "four-image-oci": (
-        "2026-12-26-writing-9121be6-four-image-oci",
-        "cc77d13175a633e137b1ec326831279abe3fbbd19878d26452a018002a4da8d5",
+        "2026-12-29-filters-55b416a-four-image-oci",
+        "2fa7f90c9385ee6ff43d1e360df45a5e5de82fa10361193abbdf503209650dc2",
     ),
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
