@@ -3,11 +3,75 @@
 import hashlib
 import json
 import os
+import re
 import sys
 from contextlib import redirect_stderr, redirect_stdout
 from urllib.parse import quote
 
-from core.compose_bootstrap import Bootstrap
+from psycopg import sql
+
+from core.compose_bootstrap import Bootstrap, validate_spec
+
+PASSWORDS = ("owner_password", "web_password", "worker_password")
+
+
+def replacement_spec(spec, credentials):
+    """A restore may replace secrets, never the site, roles or application identity."""
+    if not isinstance(credentials, dict) or set(credentials) != {*PASSWORDS, "application_secret"}:
+        raise ValueError("Invalid replacement credential fields.")
+    previous = {spec["application_secret"], *(spec["database"][k] for k in PASSWORDS)}
+    if (
+        not all(
+            isinstance(v, str) and re.fullmatch(r"[a-zA-Z0-9_-]{64,128}", v)
+            for v in credentials.values()
+        )
+        or len(set(credentials.values())) != len(credentials)
+        or previous.intersection(credentials.values())
+    ):
+        raise ValueError("Expected distinct new installation secrets.")
+    return validate_spec(
+        {
+            **spec,
+            "database": {**spec["database"], **{k: credentials[k] for k in PASSWORDS}},
+            "application_secret": credentials["application_secret"],
+        }
+    )
+
+
+def rotate_database(site, credentials):
+    """Update the private bootstrap binding and all three roles in one transaction."""
+    db = site.database
+    db._require_operation_lock()
+    replacement = Bootstrap(replacement_spec(site.spec, credentials))
+    replacement.database.host, replacement.database.port = db.host, db.port
+    with db._connect("postgres") as control:
+        updated = control.execute(
+            sql.SQL(
+                "UPDATE {}.installation SET configuration=%s WHERE id=1 AND configuration=%s "
+                "AND database_name=%s AND phase='ready' AND completed_steps=%s"
+            ).format(sql.Identifier(site.schema)),
+            (replacement.digest, site.digest, site.name, len(site.commands())),
+        )
+        if updated.rowcount != 1:
+            raise ValueError("Original bootstrap binding changed during recovery.")
+        roles = {**db.roles, "owner": db.config["owner_user"]}
+        for role, name in roles.items():
+            # Let libpq build a SCRAM verifier. Never put a plaintext password in SQL.
+            verifier = control.pgconn.encrypt_password(
+                credentials[role + "_password"].encode(), name.encode(), b"scram-sha-256"
+            ).decode("ascii")
+            control.execute(
+                sql.SQL("ALTER ROLE {} PASSWORD {}").format(
+                    sql.Identifier(name), sql.Literal(verifier)
+                )
+            )
+        db._require_operation_lock()
+    return replacement
+
+
+def data_digest(db, name):
+    raw = json.dumps(db._signature(name), sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(raw).hexdigest()
 
 
 def migration_state():
@@ -34,6 +98,11 @@ def maintain(role, request):
 
     if role not in {"source", "target"}:
         raise ValueError("Unknown maintenance command.")
+    credentials = request.get("restore_credentials")
+    if credentials is not None and (
+        role != "target" or not request.get("expected_target_data_sha256")
+    ):
+        raise ValueError("Rotation requires an unchanged restore target.")
     site = Bootstrap(request["spec"])
     db = site.database
     db.host = "127.0.0.1"
@@ -94,10 +163,7 @@ def maintain(role, request):
             "expected_data_sha256" if role == "source" else "expected_target_data_sha256"
         )
         if expected_data or request.get("compare_data"):
-            raw = json.dumps(
-                db._signature(site.name), sort_keys=True, separators=(",", ":")
-            ).encode()
-            result["data_sha256"] = hashlib.sha256(raw).hexdigest()
+            result["data_sha256"] = data_digest(db, site.name)
             if expected_data and result["data_sha256"] != expected_data:
                 raise ValueError(
                     "The restored application data differs from the expected snapshot."
@@ -105,6 +171,21 @@ def maintain(role, request):
         if role == "target":
             db.grant(site.name)
             db._verify_permissions(site.name, connected=True)
+            if credentials is not None:
+                if before != after:
+                    raise ValueError("Restore changed the migration history.")
+                replacement = rotate_database(site, credentials)
+    if credentials is not None:
+        updated = replacement.database
+        with updated.operation_lock():
+            if replacement.journal() != ("ready", len(replacement.commands())):
+                raise ValueError("Missing restored bootstrap binding.")
+            updated.require_owned(site.name)
+            updated._require_roles()
+            updated._verify_permissions(site.name, connected=True)
+            if data_digest(updated, site.name) != expected_data:
+                raise ValueError("Rotating credentials changed application data.")
+            result["rotated_configuration_sha256"] = replacement.digest
     return result
 
 

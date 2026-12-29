@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import secrets
 import subprocess
 import tempfile
 import uuid
@@ -165,10 +166,12 @@ class NewVolume:
         self.confirm(engine)
 
 
-def install_tutor(engine, volume, image, source, expected):
+def install_tutor(engine, volume, image, source, expected, *, rotate=False):
     secret = read_private(source)
     if hashlib.sha256(secret).hexdigest() != expected:
         raise BackupError("The tutor credential changed after archive verification.")
+    if rotate:
+        secret = secrets.token_urlsafe(64).encode("ascii")
     args = [
         "--interactive",
         "--pull=never",

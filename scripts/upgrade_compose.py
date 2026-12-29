@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from core.compose_bootstrap import validate_spec  # noqa: E402
+from core.compose_bootstrap import configuration_digest, validate_spec  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
 from scripts.compose_gpu_availability import GPUAvailabilityError, add_gpu_wait  # noqa: E402
 from scripts.compose_postgres_backup import (  # noqa: E402
@@ -30,6 +30,7 @@ from scripts.compose_recovery_record import (  # noqa: E402
     initial_runtime,
     load_record,
 )
+from scripts.compose_upgrade_database import replacement_spec  # noqa: E402
 from scripts.compose_upgrade_resources import UpgradeError, UpgradeResources, locked_directory  # noqa: E402
 from scripts.deploy import atomic_json  # noqa: E402
 from scripts.deploy_database import write_private_backup  # noqa: E402
@@ -325,6 +326,13 @@ def stage(options, *, expected_data_sha256=None):
         raise UpgradeError("Provide the trusted SHA-256 of the source backup.")
     origin = stage_source(options)
     source, target, spec = origin.source_release, origin.target_release, origin.bootstrap
+    # This private argument is supplied only by restore_compose, never by the upgrade CLI.
+    credentials = getattr(options, "restore_credentials", None)
+    copy_spec = spec
+    if credentials is not None:
+        if state or not origin.cluster or not same_frozen_application(source, target):
+            raise UpgradeError("Credential rotation requires a same-application portable restore.")
+        copy_spec = replacement_spec(spec, credentials)
     if expected_data_sha256 and origin.frozen_data_sha256 not in {None, expected_data_sha256}:
         raise UpgradeError("The recorded frozen source data digest differs.")
     with locked_directory(output, create=True) as locked:
@@ -386,9 +394,16 @@ def stage(options, *, expected_data_sha256=None):
                     before, request.get("expected_data_sha256")
                 )
             request["previous_migrations"] = before["migrations"]
+            if credentials is not None:
+                request["restore_credentials"] = credentials
             after = run_migrations(
                 resources, pg, "target", target["images"]["web"], request, options.timeout
             )
+            if credentials is not None and (
+                after.get("rotated_configuration_sha256") != configuration_digest(copy_spec)
+                or before["migrations"] != after["migrations"]
+            ):
+                raise UpgradeError("The restored credentials or migration history differ.")
             if compare_data:
                 checked_data_digest(after, request["expected_target_data_sha256"])
             if before["database"] != expected_db or after["database"] != expected_db:
@@ -397,7 +412,7 @@ def stage(options, *, expected_data_sha256=None):
             resources.volume_users(restored["container"], pg)
             write_private_backup(
                 pending,
-                lambda dest: copy_cluster(engine, pg, spec["database"], options.timeout, dest),
+                lambda dest: copy_cluster(engine, pg, copy_spec["database"], options.timeout, dest),
             )
             candidate_digest = sha256(pending)
             verified = verify_backup(engine.path, pending, candidate_digest, options.timeout)
@@ -444,6 +459,8 @@ def stage(options, *, expected_data_sha256=None):
         }
         if compare_data:
             result["data_sha256"] = after["data_sha256"]
+        if credentials is not None:
+            result["rotated_configuration_sha256"] = after["rotated_configuration_sha256"]
         atomic_json(output / "result.json", result)
         pending.unlink()
         directory_fd = os.open(output, os.O_RDONLY | os.O_DIRECTORY)

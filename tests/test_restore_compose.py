@@ -1,6 +1,8 @@
 """Restoration must preserve the old data identity and allocate new host resources."""
 
 import json
+import secrets
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +14,7 @@ from scripts import restore_compose as restore
 from scripts import upgrade_compose
 from scripts.compose_backup_archive import BackupError
 from scripts.compose_recovery_record import RecoveryRecordError, initial_runtime, write_record
+from scripts.compose_upgrade_database import PASSWORDS, replacement_spec
 from scripts.prepare_compose import installation_files, make_installation, read_private
 from scripts.release import sha256
 
@@ -85,8 +88,12 @@ def destination(tmp_path, monkeypatch):
     checks = []
     volume = SimpleNamespace(name="dest", confirm=lambda obj: checks.append("volume"))
 
-    def create(obj, original, operation):
-        assert original == spec and obj is engine
+    def create(obj, current, operation):
+        assert obj is engine
+        assert current["instance"] == spec["instance"] and current["site_id"] == spec["site_id"]
+        assert configuration_digest(current) == staged.get(
+            "rotated_configuration_sha256", configuration_digest(spec)
+        )
         assert json.loads(read_private(state / "restore-intent.json"))["operation"] == operation
         checks.append("created")
         return volume
@@ -123,6 +130,70 @@ def destination(tmp_path, monkeypatch):
         archive=archive,
         checks=checks,
     )
+
+
+@pytest.fixture
+def credentials():
+    return {key: secrets.token_urlsafe(48) for key in (*PASSWORDS, "application_secret")}
+
+
+def test_rotation_binds_the_verified_new_cluster_and_keeps_only_new_keys(destination, credentials):
+    d = destination
+    d.options.rotate_secrets = True
+    previous = d.saved["bootstrap"]
+    spec = replacement_spec(previous, credentials)
+    d.staged["rotated_configuration_sha256"] = configuration_digest(spec)
+    restore.install(*d.args, credentials=credentials)
+    saved = json.loads(read_private(d.state / "installation.json"))
+    assert initial_runtime(saved, d.target)["source_id"] == d.target["source_id"]
+    assert saved["bootstrap"] == spec
+    assert all(previous["database"][k] != spec["database"][k] for k in PASSWORDS)
+    assert previous["application_secret"] != spec["application_secret"]
+    assert all(saved[k] != d.saved[k] for k in ("web_secret", "worker_secret"))
+    assert saved["web_secret"] != saved["worker_secret"]
+    record = json.loads(read_private(d.state / "restore-source.json"))
+    assert record["backup_sha256"] == d.staged["sha256"]
+    assert record["data_sha256"] == d.staged["data_sha256"]
+    assert record["release_sha256"] == d.options.sha256
+    intent = json.loads(read_private(d.state / "restore-intent.json"))
+    assert intent["rotated_secrets"] is True
+    assert intent["source_record_sha256"] == d.proof["record_sha256"]
+    assert all(secret not in str(intent) for secret in credentials.values())
+    with InstallationState(d.state / "bootstrap", configuration_digest(spec)).locked() as binding:
+        assert binding.check()
+
+
+@pytest.mark.parametrize("change", ["missing", "different", "unexpected", "lost_request"])
+def test_rotation_requires_matching_proof_before_allocating_volumes(
+    destination, credentials, change
+):
+    d = destination
+    d.options.rotate_secrets = change != "unexpected"
+    if change != "missing":
+        d.staged["rotated_configuration_sha256"] = "0" * 64
+    with pytest.raises(BackupError):
+        restore.install(
+            *d.args, credentials=None if change in ("unexpected", "lost_request") else credentials
+        )
+    assert not d.checks and d.archive.exists()
+    assert not (d.state / "installation.json").exists()
+
+
+@pytest.mark.parametrize("change", ["extra", "old", "missing", "duplicate", "short"])
+def test_rotated_spec_only_accepts_distinct_fresh_secrets(destination, credentials, change):
+    spec = destination.saved["bootstrap"]
+    if change == "extra":
+        credentials["site_id"] = "9" * 32
+    elif change == "old":
+        credentials["web_password"] = spec["database"]["owner_password"]
+    elif change == "missing":
+        del credentials["worker_password"]
+    elif change == "duplicate":
+        credentials["owner_password"] = credentials["web_password"]
+    else:
+        credentials["application_secret"] = "short"
+    with pytest.raises(ValueError):
+        replacement_spec(spec, credentials)
 
 
 def test_recovered_site_reuses_database_and_sessions_with_new_docker_binding(
@@ -368,14 +439,34 @@ def test_device_wait_cannot_switch_to_another_volume(destination, change, monkey
         assert found[0][1]["org.praximesh.restore"] == intent["operation"]
 
 
-def test_invalid_tutor_secret_is_not_sent_to_a_writer(tmp_path):
+@pytest.mark.parametrize("rotate", [False, True])
+def test_invalid_tutor_secret_is_not_sent_to_a_writer(tmp_path, rotate):
     path = tmp_path / "secret"
     path.write_bytes(b"x" * 64)
     path.chmod(0o600)
     digest = sha256(path)
     path.write_bytes(b"y" * 64)
     with pytest.raises(BackupError, match="credential changed"):
-        storage.install_tutor(None, None, None, path, digest)
+        storage.install_tutor(None, None, None, path, digest, rotate=rotate)
+
+
+@pytest.mark.parametrize("rotate", [False, True])
+def test_tutor_secret_is_only_replaced_on_request(tmp_path, monkeypatch, rotate):
+    path = tmp_path / "secret"
+    original = b"x" * 64
+    path.write_bytes(original)
+    path.chmod(0o600)
+    volume = SimpleNamespace(writer=lambda *args: nullcontext((["writer"], {})))
+
+    def send(command, **kwargs):
+        assert command == ["writer"]
+        assert 50 <= len(kwargs["input"]) <= 256
+        assert (kwargs["input"] != original) is rotate
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(storage.subprocess, "run", send)
+    storage.install_tutor(None, volume, "image", path, sha256(path), rotate=rotate)
+    assert path.read_bytes() == original
 
 
 @pytest.mark.parametrize("status", [17, 18])
@@ -414,3 +505,6 @@ def test_restore_cli_defaults_to_a_private_unstarted_destination(monkeypatch, tm
     )
     assert observed[0].bind == "127.0.0.1"
     assert not observed[0].gpu and not observed[0].ai
+    assert not observed[0].rotate_secrets
+    assert restore.main([*args, "--rotate-secrets"]) == 1
+    assert observed[1].rotate_secrets

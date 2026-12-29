@@ -8,6 +8,7 @@ import copy
 import json
 import multiprocessing
 import os
+import secrets
 import select
 import signal
 import uuid
@@ -20,6 +21,7 @@ from psycopg import sql
 from core.compose_bootstrap import Bootstrap, configuration_digest
 from core.compose_bootstrap_state import initialize
 from core.content import digest
+from scripts.compose_upgrade_database import PASSWORDS, rotate_database
 from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError
 from tests.test_deploy_database_postgres import owned_pg as owned_pg
 
@@ -85,6 +87,46 @@ def private_user(item):
             "is_active,is_superuser,date_joined) VALUES ('bootstrap-private-user','!',"
             "'private name','','',false,true,false,now()) RETURNING id"
         ).fetchone()[0]
+
+
+def test_interrupted_rotation_rolls_back_both_passwords_and_bootstrap(installation, monkeypatch):
+    item = installation
+    item.bootstrap.run()
+    user = private_user(item)
+    db = item.database
+    credentials = {k: secrets.token_urlsafe(48) for k in (*PASSWORDS, "application_secret")}
+    check = db._require_operation_lock
+    checks = []
+
+    def interrupted():
+        check()
+        checks.append(True)
+        if len(checks) == 2:
+            raise RuntimeError("before commit")
+
+    def verifiers():
+        with db._connect("postgres") as connection:
+            return dict(
+                connection.execute(
+                    "SELECT rolname, rolpassword FROM pg_authid WHERE rolname = ANY(%s)",
+                    ([*db.roles.values(), db.config["owner_user"]],),
+                ).fetchall()
+            )
+
+    before = verifiers()
+    assert len(before) == 3
+    with db.operation_lock():
+        with monkeypatch.context() as patch:
+            patch.setattr(db, "_require_operation_lock", interrupted)
+            with pytest.raises(RuntimeError, match="before commit"):
+                rotate_database(item.bootstrap, credentials)
+        assert item.bootstrap.journal() == ("ready", len(item.bootstrap.commands()))
+        assert verifiers() == before
+        db._verify_permissions(item.name, connected=True)
+    with item.runtime("web") as connection:
+        assert connection.execute("SELECT id FROM auth_user WHERE id=%s", (user,)).fetchone() == (
+            user,
+        )
 
 
 def assert_reviewed_problems(connection):

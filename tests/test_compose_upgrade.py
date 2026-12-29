@@ -186,6 +186,57 @@ def test_portable_same_release_still_requires_equal_data_by_default(copy_trial):
     assert not (trial.output / "cluster.tar").exists()
 
 
+@pytest.mark.parametrize(
+    "change", ["live", "different_application", "no_proof", "other_spec", "migration", None]
+)
+def test_rotation_uses_only_the_verified_isolated_target(copy_trial, monkeypatch, change):
+    trial = copy_trial
+    trial.source.cluster = "1234"
+    trial.source.provenance["source_release"] = "c" * 64
+    options = SimpleNamespace(
+        state=trial.output.parent / "live" if change == "live" else None,
+        output=trial.output,
+        release=trial.source.directory,
+        sha256="c" * 64,
+        timeout=30,
+        backup=trial.output.parent / "cluster.tar",
+        backup_sha256="b" * 64,
+        restore_credentials={"owner_password": "temporary-test-password"},
+    )
+    spec = {"database": options.restore_credentials}
+    monkeypatch.setattr(upgrade, "replacement_spec", lambda *args: spec)
+    monkeypatch.setattr(
+        upgrade, "same_frozen_application", lambda *args: change != "different_application"
+    )
+    expected = upgrade.configuration_digest(spec)
+    if change != "no_proof":
+        trial.reports["target"]["rotated_configuration_sha256"] = (
+            "a" * 64 if change == "other_spec" else expected
+        )
+    if change == "migration":
+        trial.reports["target"]["migrations"] = [["core", "9999"]]
+    copied = []
+
+    def copy(engine, pg, config, timeout, stream):
+        copied.append(config)
+        stream.write(b"database-copy")
+
+    monkeypatch.setattr(upgrade, "copy_cluster", copy)
+    if change:
+        with pytest.raises(upgrade.UpgradeError):
+            upgrade.stage(options)
+        assert not copied and not (trial.output / "cluster.tar").exists()
+    else:
+        result = upgrade.stage(options)
+        assert copied == [spec["database"]]
+        assert result["rotated_configuration_sha256"] == expected
+        assert "restore_credentials" not in trial.requests["source"]
+        assert trial.requests["target"]["restore_credentials"] == options.restore_credentials
+        assert trial.requests["target"]["expected_target_data_sha256"] == "d" * 64
+        for name in ("result.json", "inputs.json"):
+            assert b"temporary-test-password" not in (trial.output / name).read_bytes()
+
+
 def test_copied_operation_or_replaced_lock_cannot_clean_original_objects(tmp_path, monkeypatch):
     monkeypatch.setattr(resources, "LocalEngine", Engine)
     output = tmp_path / "source"

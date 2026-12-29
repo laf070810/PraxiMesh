@@ -6,6 +6,7 @@
 
 ### Added
 
+- 从加密备份恢复 PostgreSQL Compose 站点时，可以用 [`--rotate-secrets`](docs/deployment/compose-postgres.md#rotate-secrets) 更换数据库、应用和本地辅导凭据。学员需要用原密码重新登录。普通迁机默认保留会话。
 - PostgreSQL Compose 的加密备份支持[把 SHA-256 另存到单独的目录](docs/deployment/compose-postgres.md#backup-checksums)。服务日志轮换后，仍能用原来的记录核对最新备份或指定日期的历史备份。
 - 在已部署的 PostgreSQL Compose 站点上，可以查看各服务的[日志设置来源和实际容量上限](docs/deployment/operations.md#container-logs)，也可以用断网临时容器验证旧记录会按预期淘汰。
 - 维护者可以在临时 HTTPS 站点[对比 6 人和 12 人同时交作业](docs/deployment/validation.md#capacity)时的网页响应、排队时间和最后一份成绩的等待时间。
