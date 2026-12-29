@@ -11,7 +11,7 @@ from core.content import digest
 from core.models import Problem, ProblemVersion, Submission
 from core.resources import GPU_BUDGET_POLICY, reservation_units, utc_day
 from judge.gpu_execution_contract import canonical_digest, environment_identity
-from judge.gpu_policy import PROFILE, profile_digest
+from judge.gpu_policy import PROFILE, SESSION_V1, profile_digest
 from judge.results import LABELS
 
 
@@ -154,3 +154,13 @@ def rebind(job):
     environment.pop("language")
     environment.pop("evaluator")
     job.evaluation_fingerprint = canonical_digest(environment)
+
+
+def with_v1_timing(job):
+    """Reproduce the session fields of a correct Submit from the 55b416a release."""
+    digest_v1 = "10690fa4c48ebd1ff234d41bb6575bfb9f537f1eea8d75f6cb671aa04868c970"
+    assert profile_digest(SESSION_V1) == digest_v1
+    job.environment.update(session_profile=copy.deepcopy(SESSION_V1), profile_digest=digest_v1)
+    job.result["performance"].update(profile="cuda-session-v1", profile_digest=digest_v1)
+    rebind(job)
+    return job

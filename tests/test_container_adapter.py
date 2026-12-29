@@ -10,6 +10,7 @@ from judge import container_adapter as module
 from judge.container_environment import validate_environment
 from judge.container_execution import KernelTask
 from judge.gpu_execution_contract import canonical_digest
+from judge.gpu_policy import SESSION_V1, profile_digest
 from judge.gpu_receipt import binding
 from judge.sandbox import SandboxUnavailable
 from tests.gpu_evidence_fixtures import result_fixture
@@ -365,6 +366,8 @@ def test_controller_fault_rejects_next_float_after_original_deadline(configured,
 def test_saved_container_identity_never_hashes_live_source(configured, monkeypatch):
     env = copy.deepcopy(configured.adapter.environment)
     env["execution_digest"] = "0" * 64
+    env["session_profile"] = copy.deepcopy(SESSION_V1)
+    env["profile_digest"] = profile_digest(SESSION_V1)
     monkeypatch.setattr(module, "execution_digest", lambda: pytest.fail("No live history check"))
     assert validate_environment(env, canonical_digest(env))["id"] == "cuda-session-v1"
 

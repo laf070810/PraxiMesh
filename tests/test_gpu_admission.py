@@ -15,6 +15,7 @@ from core import queue
 from core.models import Draft, GPUDevice, QueueLock, Submission, WorkerHealth
 from core.queue import configured_fingerprint
 from core.resources import GPU_BUDGET_POLICY, usage
+from judge import gpu_policy
 from judge.gpu_contract import SOURCE_BYTES
 from judge.gpu_execution_contract import canonical_digest
 from practice_api.models import SubmissionRequest
@@ -64,6 +65,21 @@ def gpu_ready(settings):
     settings.JUDGE_BACKEND = "wasi"
     settings.JUDGE_GPU_DEVICES = (device.pk,)
     return device
+
+
+def test_historical_timing_profile_cannot_open_current_admission(
+    gpu_ready, user, version, monkeypatch
+):
+    old = {**gpu_policy.SESSION_V1, "id": "previous-timing-profile"}
+    monkeypatch.setitem(gpu_policy.PROFILES, old["id"], old)
+    gpu_ready.environment.update(session_profile=old, profile_digest=gpu_policy.profile_digest(old))
+    gpu_ready.fingerprint = canonical_digest(gpu_ready.environment)
+    gpu_ready.save()
+    assert not queue.available(version)
+    with pytest.raises(queue.AdmissionError) as error:
+        queue.enqueue(user, version, "not executed", "submit")
+    assert error.value.status == 503
+    assert not Submission.objects.exists()
 
 
 def occupy(device, user, version):

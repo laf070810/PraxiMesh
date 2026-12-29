@@ -261,6 +261,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 - GPU 交互协议与控制器比较在 `judge/gpu_session.py`、`judge/gpu.py`。`--session-probes` 复用实际会话路径。管道夹具不证明 CUDA 或性能成功。GPU 性能只能使用控制器测量，不采纳 guest 的计时字段。文件锁不隔离其他账号的 CUDA 进程，发现外部占用时停止启动并等待独占条件，不能用低利用率代替空闲证明。
 - GPU 服务监督在 `judge/gpu_service.py`，短事务回调在 `core/gpu_control.py`。仅可信控制器可传入启动命令，源码/答案/密钥不得放进命令行或日志。终止前核对预约及服务调用身份，终止后核对整个 cgroup。数据库等待失败不直接释放设备。服务控制改动用 [非 GPU 控制链检查](docs/deployment/gpu.md#不占-gpu-的控制链检查)和实际 PostgreSQL 验证。固定 CPU 进程树通过不替代 CUDA 清理、设备空闲与正确性恢复。
 - GPU 持久成绩在 `core/gpu_evidence.py`，复用 `core/result_evidence.py` 的私有学习入口。
+  新增计时版本时，用 `tests/test_gpu_admission.py` 核对新任务只匹配当前版本。用 `tests/test_gpu_evidence.py` 和 `tests/test_container_gpu_execution.py` 检查宿主与容器的旧成绩仍可读。旧版摘要应取自对应发布包的实测记录。[准入与历史成绩](docs/adr/033-gpu-admission-and-drain.md)
   按保存的版本化配置验证历史环境和摘要，不把旧执行摘要强制改为当前代码。既有 `PROFILES` 定义不可改写。GPU 正确性全部通过后重复批次仍可能失败，正式性能必须来自完整正确 Submit 的控制器采样。页面与导出只用已验证反馈，GPU 整卡秒数不能显示为 CPU 调用单位。真实浏览器检查入口见 [GPU 成绩展示](docs/deployment/gpu.md#gpu-results)。合成数据库和计时只证明展示与状态，不能签发运行凭证或声称 GPU 性能通过。
 
 ### 任务容器的启动和监督

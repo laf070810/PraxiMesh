@@ -15,9 +15,10 @@ from core.models import GPUDevice, Submission
 from core.result_evidence import InvalidResult, safe_result, verified_evidence
 from judge.backends import result_environment_label
 from judge.gpu_execution_contract import canonical_digest
+from judge.gpu_policy import PROFILE
 from judge.sandbox import SandboxUnavailable
 from learning.evidence import build_evidence
-from tests.gpu_evidence_fixtures import job_fixture, version_fixture
+from tests.gpu_evidence_fixtures import job_fixture, version_fixture, with_v1_timing
 from tests.test_container_adapter import configured as configured
 from tests.test_container_driver import bundle as bundle
 from tests.test_gpu_resources import guard as guard
@@ -152,23 +153,28 @@ def test_preparation_failure_does_not_create_a_container(guard, execution, stage
     assert GPUDevice.objects.get(pk=guard.device_uuid).state == "quarantined"
 
 
-def test_container_history_is_valid_without_opening_admission(configured, user, settings):
+@pytest.mark.parametrize("historical", [False, True])
+def test_container_history_is_valid_without_opening_admission(configured, user, historical):
     version = version_fixture()
     job = job_fixture(user, version)
     env = copy.deepcopy(configured.adapter.environment)
     env["execution_digest"] = "0" * 64
     job.evaluation_fingerprint = canonical_digest(env)
     job.environment = {**env, "language": "cuda", "evaluator": "cuda-kernel-v1"}
+    if historical:
+        with_v1_timing(job)
+        env["session_profile"] = job.environment["session_profile"]
+        env["profile_digest"] = job.environment["profile_digest"]
     job.save()
     assert verified_evidence(job)["verdict"] == "accepted"
     profile = environment_profile(job.environment, job.evaluation_fingerprint)
-    assert profile["id"] == "cuda-session-v1"
+    assert profile["id"] == ("cuda-session-v1" if historical else PROFILE["id"])
     label = result_environment_label(job.environment, job.evaluation_fingerprint)
     assert env["target"]["model"] in label and job.evaluation_fingerprint in label
     device = GPUDevice(
         id=env["target"]["uuid"], environment=env, fingerprint=job.evaluation_fingerprint
     )
-    assert valid_environment(device, policy=env["execution_digest"])
+    assert valid_environment(device, policy=env["execution_digest"]) is (profile == PROFILE)
     assert not valid_environment(device, policy=configured.adapter.environment["execution_digest"])
     # Keeping a valid historical record never publishes a current GPU device.
     assert not GPUDevice.objects.exists()

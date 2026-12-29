@@ -17,7 +17,7 @@ from judge.results import LABELS
 from judge.sandbox import SandboxUnavailable
 from learning.evidence import build_evidence
 from practice_api.services import issue_token
-from tests.gpu_evidence_fixtures import job_fixture, rebind, version_fixture
+from tests.gpu_evidence_fixtures import job_fixture, rebind, version_fixture, with_v1_timing
 
 pytestmark = pytest.mark.django_db
 
@@ -62,7 +62,7 @@ def test_wrong_answer_counts_as_attempt_even_after_all_correctness_cases_passed(
 
 def test_historical_execution_hash_and_profile_survive_live_code_changes(job, monkeypatch):
     job.environment["execution_digest"] = "1" * 64
-    rebind(job)
+    with_v1_timing(job)
     changed = copy.deepcopy(gpu_policy.PROFILE)
     changed.update(id="synthetic-future-profile", sample_batches=7)
     monkeypatch.setattr(gpu_policy, "PROFILE", changed)
@@ -234,9 +234,7 @@ def test_result_projection_does_not_share_mutable_persisted_objects(job):
     feedback = safe_result(job)
     feedback["performance"]["samples_ms"].clear()
     assert len(job.result["performance"]["samples_ms"]) == 5
-    assert (
-        environment_profile(job.environment, job.evaluation_fingerprint)["id"] == "cuda-session-v1"
-    )
+    assert environment_profile(job.environment, job.evaluation_fingerprint) == gpu_policy.PROFILE
 
 
 def test_result_page_uses_validated_counts_and_gpu_units(job, logged_client, other_user):

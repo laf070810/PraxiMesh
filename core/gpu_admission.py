@@ -12,7 +12,7 @@ from core.models import GPUDevice, Submission
 from core.resources import GPU_BUDGET_POLICY, GPU_EVALUATOR, reservation_units
 from judge.container_environment import BACKEND as CONTAINER_BACKEND
 from judge.container_environment import FIELDS as CONTAINER_FIELDS
-from judge.gpu_policy import execution_digest
+from judge.gpu_policy import PROFILE, execution_digest
 
 
 def configured():
@@ -34,12 +34,13 @@ def valid_environment(device, *, policy):
             or environment["target"]["uuid"] != device.pk
         ):
             return False
-        environment_profile(
+        profile = environment_profile(
             {**environment, "language": "cuda", "evaluator": GPU_EVALUATOR}, device.fingerprint
         )
     except (ValueError, TypeError, KeyError, OverflowError):
         return False
-    return True
+    # History accepts every recorded profile. New work requires the active schedule.
+    return profile["id"] == PROFILE["id"]
 
 
 def candidates():
