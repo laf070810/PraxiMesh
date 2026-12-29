@@ -1,6 +1,14 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-29。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2026-12-30。对应 PRD R-09、AC-07。
+
+12 月 30 日复核，以下三次推送的应用和 WASI 检查均通过。真实单卡站点另发现了[任务开始时间早于创建时间](acceptance-g4.md#claim-time)的问题。修复版增加了两个 PostgreSQL 连接并发提交和领取任务的检查。
+
+| 提交 | 应用与内容 | 真实 WASI |
+| --- | --- | --- |
+| `9a6900c` 只向使用当前计时规则的评测进程派单 | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/52550948540) | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/52550948813) |
+| `9dd1cfd` 每批计时前等待一个 CPU 配额周期 | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/52574901349) | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/52574901510) |
+| `96bcb80` 修复领取 GPU 任务时记录的开始时间 | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/52583819439) | [通过](https://github.com/laf070810/PraxiMesh/actions/runs/52583819195) |
 
 12 月 29 日，包含[恢复时更换服务凭据](acceptance-compose-postgres.md#reinstalled-host)的 `5a5f1f3` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52500177974)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52500177973)。[筛选栏修复版](acceptance-compose-postgres.md#filter-package) `55b416a` 也通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52503995879)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52503995806)。单卡评测和[常驻站点升级](acceptance-compose-postgres.md#filter-upgrade)在自部署环境中完成。
 

@@ -33,7 +33,7 @@
 ### Changed
 
 - [CUDA 批次计时](docs/editor.md#practice-history)采用 `cuda-session-v2`。每批计时前等待 100 毫秒，减少 CPU 限流引起的波动。一次正确提交共增加约 0.7 秒等待。旧成绩按原规则保留，新旧版本分别比较和排名。
-- 新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版都使用 [`55b416a`](docs/acceptance-compose-postgres.md#current-package)，包含 Learn 和 Practice 筛选栏修复。已有站点保留原版本，按[升级步骤](docs/deployment/compose-postgres.md#apply-release)切换。
+- 新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版都使用 [`96bcb80`](docs/acceptance-compose-postgres.md#current-package)，单卡版包含新版计时和任务领取修复。已有站点保留原版本，按[升级步骤](docs/deployment/compose-postgres.md#apply-release)切换。
 - [做题页](docs/editor.md#workspace)在电脑上默认用约七成宽度显示代码。宽屏把额度和提交按钮放在同一栏，手机把「查看题目」放进编辑工具栏，减少上下滚动。保留已有的分栏偏好，双击分隔条即可使用新比例。
 - 持续运行的 WASI 评测服务会在[空闲时逐项复查](docs/deployment/operations.md#cpu-recheck)。在记录到期前完成全部检查，站点就不用每天为自检暂停 CPU 评测。
 - **部署脚本兼容性变更**。协调器的 [`deploy.py status`](docs/deployment/production.md#deployment-status) 遇到缺失的状态目录、锁或部署记录时返回非零退出码，查询不会创建文件。原先用空目录检查 runner 的脚本，请改为查询已初始化的独立测试站。

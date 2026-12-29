@@ -12,6 +12,8 @@
 
 用两个 PostgreSQL 连接复现了这一顺序。修复后，查询只领取本轮读时钟时已经创建的任务。新任务保留原请求和额度预约，下次轮询时仍可领取。校验规则保持不变，旧记录没有被改写。[设备与队列规则](adr/018-gpu-device-ownership.md)
 
+修复版 `96bcb80` 在[两个新站点](acceptance-compose-postgres.md#claim-cuda)分别完成了全部 15 次评测。矩阵乘法的两种实现均通过正式成绩校验，重试和额度也通过了核对。
+
 <a id="docker-batch-cpu"></a>
 
 ## Docker 站点上的慢批次与 CPU 限流

@@ -1,12 +1,64 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-29。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。最近一次[主机重装后的恢复](#reinstalled-host)覆盖了 PostgreSQL、CPU、单卡 CUDA 和本地辅导。既有站点另有[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)
+更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。最近一次[主机重装后的恢复](#reinstalled-host)覆盖了 PostgreSQL、CPU、单卡 CUDA 和本地辅导。既有站点另有[跨版本切换和中断恢复记录](#compose-site-upgrade)。[运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-新装 CPU 版和单卡 CUDA 版都使用 `55b416a`，包含[搜索提示和筛选框的排版修复](acceptance-editor.md#filter-size)。请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+新装 CPU 版和单卡 CUDA 版都使用 `96bcb80`。单卡版修复了[领取时间早于提交时间](acceptance-g4.md#claim-time)的问题，并在每批计时前留出 100 毫秒，减少 CPU 限流对成绩的影响。等待时间不计入分数。旧成绩保留原值，按原评测环境分组。[计时规则](adr/149-cuda-batch-pause.md)
+
+请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-30-claim-96bcb80-cpu` | `c5eae74f1ab21def54ac8f4f9c533298df9ed5f68f681c48de52c085698c9f84` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-30-claim-96bcb80-four-image` | `d2dd34feff060bb7fa58f67e9119c30de14459782c978435af0a5a5cf9d65884` |
+| containerd | CPU | `2026-12-30-claim-96bcb80-cpu-oci` | `c44b484895e970b639c2761bd9da35457cde3f7211a36c5b4fcccc4797474081` |
+| containerd | CPU 和单卡 CUDA | `2026-12-30-claim-96bcb80-four-image-oci` | `7e36c7fef1daabc29a6ff58a1b1a11308ea05ef95d9155d3085bb4330bf138e3` |
+
+<a id="claim-package"></a>
+
+## 从空卷安装 `96bcb80`
+
+2026 年 12 月 30 日，逐一核对了四份归档。源码压缩包相同，解开后的 1,273 个文件都与 Git 提交一致。两套独立的 rootless Docker 分别使用经典存储和 containerd。模拟缺包时，临时目录中有旧版和其他三种新版的空目录。四次启动都提示了缺少的目录和清单摘要，均未创建站点。
+
+两个 CPU 站点都由宿主分配端口，各通过 140 项 WASI 自检。重复启动后，端口、数据库卷、容器 ID 和常驻进程的启动时间均未变化。
+
+浏览器在每站核对了 232 个页面布局和 32 种[编辑器布局](acceptance-editor.md#writing-space)。在 1366 × 768 的窗口中，编辑区宽 925 像素，高 602 像素，可见 26 行。中英文 Learn 和 Practice 页面在四种窗口宽度下的筛选框均高 44 像素。两站都完成了运行公开样例、提交错解、改正后正式通过、重试未收到确认的请求和处理两个标签页的草稿冲突。删除测试账号后，两套库中各保留 29 道题，账号、草稿和提交数均为 0。
+
+两个四镜像包各通过 10 项无设备检查。随后用隔离的 PostgreSQL 实例分别验证了 140 项 WASI 检查、11 组浏览器流程、暂停接单、排空和恢复。
+
+### 从上一个版本的加密备份演练升级
+
+在两种存储上分别解密了 `55b416a` 站点的同一份备份，用 [`stage --require-unchanged-data`](deployment/compose-postgres.md#unchanged-data) 演练升级到 `96bcb80`。经典存储直接加载原包，containerd 使用经过等价性校验的原版 OCI 包。两次演练都保留了 29 道题和 36 条迁移记录，逐表数据及序列摘要一致。该备份中没有学员账号、提交或草稿。另有[带学员记录的恢复演练](#reinstalled-host)。
+
+<a id="claim-cuda"></a>
+
+## 两套 `96bcb80` 单卡站点的 30 次评测
+
+两套站点先后使用同一张 RTX 3090。每次安装前先连续四分钟确认 Slurm 和设备空闲。每站通过 140 项 CPU 和 24 项 GPU 自检后，重复启动，确认常驻进程、端口和数据库卷保持不变。
+
+每站用两个账号分别练习向量加法和矩阵乘法。每题运行一次公开样例，再交参考解、三份错解和原参考解，共 12 次。两个账号都能查看自己的成绩和源码，不能读取对方的记录。第 13 次用向量题检查长度边界。关闭 JavaScript 后，20,001 字节的草稿被拒绝提交，原文保留。减到 20,000 字节后通过了 6 个用例。
+
+最后两次提交来自[矩阵优化实验](deployment/gpu.md#matrix-optimization-lab)。直接累加和分块两份实现都通过了 6 个用例，API 均返回 `formal_result=true`。第一份提交延迟返回确认，重试取回原任务。个人导出中只有两份正式成绩，各消耗 180 整卡秒。打开第一份代码后，第二份草稿仍在。两站各结算 15 个不同的任务。删除测试账号后，提交、草稿、排队任务和设备预约均为零。
+
+### 矩阵乘法的批次往返时间
+
+下表列出每站四次正确提交的成绩。前三次是同一份直接累加代码，最后一次改用共享内存分块。每份成绩取五批的中位数，最后一列列出该站 20 批中最慢的一批。
+
+| 镜像存储 | 直接累加，第 1 次 | 第 2 次 | 第 3 次 | 分块 | 最慢一批 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 经典 | 10.208 ms | 10.247 ms | 9.732 ms | 9.692 ms | 10.903 ms |
+| containerd | 10.608 ms | 9.787 ms | 9.787 ms | 9.891 ms | 11.635 ms |
+
+浏览器逐批核对了 API 返回的时间、两列图表的刻度和计时前等待 100 毫秒的说明。两站的环境指纹不同，成绩分组保存。每站只测了一次分块实现，无法据此判断哪种实现更快。两种调度方式的 CPU 限流数据见[同卡对照实验](acceptance-g4.md#docker-batch-cpu)。
+
+<a id="filter-package"></a>
+
+## 从空卷安装 `55b416a`
+
+这版修复了[搜索提示和筛选框的排版](acceptance-editor.md#filter-size)。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -14,10 +66,6 @@
 | 经典 | CPU 和单卡 CUDA | `2026-12-29-filters-55b416a-four-image` | `2b8cc378039868a72ce984057cf34462de903aeef440fba6a80064b27265d1db` |
 | containerd | CPU | `2026-12-29-filters-55b416a-cpu-oci` | `15d85ed9fd5840f02fa15ba709f7df09ddff2ba3e9ca6d1f78c2ab736d14e3f9` |
 | containerd | CPU 和单卡 CUDA | `2026-12-29-filters-55b416a-four-image-oci` | `2fa7f90c9385ee6ff43d1e360df45a5e5de82fa10361193abbdf503209650dc2` |
-
-<a id="filter-package"></a>
-
-## 从空卷安装 `55b416a`
 
 2026 年 12 月 29 日，逐一核对了上表的四份归档。它们的源码压缩包相同，解开后的 1,270 个文件均与 Git 提交一致。每种评测类型在两套引擎上使用相同的应用和运行库。
 
