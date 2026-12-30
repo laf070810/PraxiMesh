@@ -175,6 +175,64 @@ def retain_failure_diagnostic(state, artifacts, filename):
     return filename
 
 
+class InstalledRunner:
+    """Use the real launcher with simulated dispatch inputs on the disposable site."""
+
+    def __init__(self, directory, options):
+        # Link reviewed host code, never scripts from a release being tested.
+        controller = directory / "controller"
+        controller.mkdir(mode=0o700)
+        (controller / "scripts").symlink_to(ROOT / "scripts", target_is_directory=True)
+        self.command = [sys.executable, "-IB", str(controller / "scripts/deploy_runner.py")]
+        releases = directory / "releases"
+        releases.mkdir(mode=0o700)
+        self.packages = {}
+        for release, digest in (
+            (options.release, options.manifest_sha256),
+            (options.previous_release, options.previous_manifest_sha256),
+            (options.failed_release, options.failed_manifest_sha256),
+        ):
+            if release is None:
+                continue
+            if not re.fullmatch("[a-f0-9]{64}", digest):
+                raise ValueError("Expected a reviewed release digest")
+            (releases / digest).symlink_to(release, target_is_directory=True)
+            self.packages[digest] = release
+
+    def inputs(self, *arguments):
+        # Do not silently drop an option if the direct controller CLI changes.
+        match arguments:
+            case ("status",) | ("recover",):
+                digest, initial = "", False
+            case ("apply", "--release", path, "--sha256", digest, *flags):
+                if self.packages.get(digest) != Path(path) or flags not in (
+                    [],
+                    ["--initial-content"],
+                ):
+                    raise ValueError("Expected the staged release and its original import choice")
+                initial = bool(flags)
+            case _:
+                raise ValueError("Unsupported deployment rehearsal command")
+        return {
+            "DEPLOY_EVENT": "workflow_dispatch",
+            "DEPLOY_REF": "refs/heads/main",
+            "DEPLOY_DEFAULT_BRANCH": "main",
+            "DEPLOY_ENABLED": "true",
+            "DEPLOY_ACTION": arguments[0],
+            "RELEASE_SHA256": digest,
+            "INITIAL_CONTENT": "true" if initial else "false",
+        }
+
+    def status(self):
+        return subprocess.run(
+            self.command,
+            env={**os.environ, **self.inputs("status")},
+            cwd=ROOT,
+            capture_output=True,
+            timeout=30,
+        )
+
+
 class Rehearsal:
     def __init__(self, options, directory):
         self.options, self.directory = options, directory
@@ -185,7 +243,7 @@ class Rehearsal:
             role: self.prefix + "-" + role for role in ["pg", "backend", "frontend", "data"]
         }
         self.state_dir = directory / "state"
-        self.config_path = directory / "deployment-config.json"
+        self.config_path = directory / "config.json"
         self.site_id = None
         self.processes = []
         self.log_streams = []
@@ -220,6 +278,12 @@ class Rehearsal:
         return docker(resource, "ls", "--quiet", "--filter", "label=" + label).decode().splitlines()
 
     def start(self):
+        self.runner = InstalledRunner(self.directory, self.options)
+        self.result["installed_runner"] = {
+            "remote_dispatch": False,
+            "inputs": "simulated workflow_dispatch",
+            "commands": [],
+        }
         label = LABEL + "=" + self.token
         docker("network", "create", "--label", label, "--internal", self.names["backend"])
         docker("network", "create", "--label", label, self.names["frontend"])
@@ -301,6 +365,10 @@ class Rehearsal:
             missing.returncode == 1 and not missing.stdout and b"deployment.json" in missing.stderr
         )
         assert not self.state_dir.exists()
+        via_runner = self.runner.status()
+        assert via_runner.returncode == missing.returncode and not via_runner.stdout
+        assert via_runner.stderr == missing.stderr and not self.state_dir.exists()
+        self.result["installed_runner"]["missing_state_rejected"] = True
         self.result["status_missing_directory_unchanged"] = True
         self.run("init", log="init")
         self.site_id = self.journal()["site_id"]
@@ -341,13 +409,20 @@ class Rehearsal:
         stream = (self.options.artifacts / (log + ".log")).open("wb")
         self.log_streams.append(stream)
         environment = dict(os.environ, PYTHONUNBUFFERED="1")
+        command = self.cli(*arguments, interrupted=bool(interrupt))
         if interrupt:
             environment.update(
                 PRAXIMESH_ACCEPTANCE_INTERRUPT=interrupt,
                 PRAXIMESH_ACCEPTANCE_CHECKPOINT=str(self.directory / (log + ".checkpoint")),
             )
+        elif arguments[0] in {"apply", "recover"}:
+            command = self.runner.command
+            environment.update(self.runner.inputs(*arguments))
+            self.result["installed_runner"]["commands"].append(
+                {"action": arguments[0], "step": log}
+            )
         process = subprocess.Popen(
-            self.cli(*arguments, interrupted=bool(interrupt)),
+            command,
             cwd=ROOT,
             env=environment,
             stdout=stream,
@@ -382,6 +457,10 @@ class Rehearsal:
         checked = subprocess.run(self.cli("status"), cwd=ROOT, capture_output=True, timeout=30)
         assert checked.returncode == 0 and not checked.stderr
         assert json.loads(checked.stdout) == expected and path.read_bytes() == before
+        via_runner = self.runner.status()
+        assert via_runner.returncode == 0 and not via_runner.stderr
+        assert json.loads(via_runner.stdout) == expected and path.read_bytes() == before
+        self.result["installed_runner"]["commands"].append({"action": "status", "phase": phase})
         self.result.setdefault("status_phases_checked", []).append(phase)
 
     def journal(self):

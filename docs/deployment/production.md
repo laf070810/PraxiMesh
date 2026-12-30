@@ -306,6 +306,8 @@ PRAXIMESH_WEB_IMAGE=$(docker inspect --format '{{.Image}}' praximesh-web-1)
 
 完整演练包含浏览器操作，先在独立验收环境按 [HTTPS 验收准备](validation.md#准备与运行)配置浏览器及系统库。使用自定义 `PLAYWRIGHT_BROWSERS_PATH` 时，安装和运行须使用同一路径。它与服务容器中的依赖无关。
 
+演练把当前控制器和已核验的包链接到临时目录。普通发布、失败迁移和恢复都从[部署 runner 的入口](ci.md#installed-runner)执行。状态查询会对照直接调用控制器的结果和私有记录。报告中的 `installed_runner.commands` 列出操作和阶段，`remote_dispatch: false` 表示工作流输入由测试提供。此过程不会注册 runner 或访问生产配置。
+
 下方完整的 `deploy_acceptance.py` 演练还会在维护页和正常服务时各轮换一次外部证书及私钥。它用临时 CA 验证错配时仍提供旧证书，成功后新连接收到新证书，两次响应分别为 503 和 200。长期站点的签发方、域名和公网入口由维护者在现场复验。
 
 CPU 站点已验证同一发布包的代际替换、迁移失败后的恢复、切换流量前后的中断恢复和 worker 自动重启。2026 年 10 月 24 日题目反馈版（F）的数据库结构通过了迁移检查，原版 Web 与 CPU worker 也已在临时 HTTPS 站点完成整站升级。[CPU 发布恢复](../acceptance-g59.md) · [历史数据库迁移](../acceptance-g60.md) · [题目反馈版整站升级](../acceptance-f-current.md)

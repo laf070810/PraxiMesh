@@ -22,7 +22,7 @@ GitHub Actions 把工作流中的任务交给 runner。推送代码后，GitHub 
 
 - **应用检查**分别运行 SQLite 和 PostgreSQL 测试，其中一项失败时另一项仍会完成。浏览器任务用临时库里的合成 CUDA 成绩检查编辑器、私有历史、跨账号访问和报告目录。[编辑器验收](../editor.md#维护前端资源)
 - **WASI 验收**先检查浏览器能否截图，再构建解释器、执行评测和部署演练。实际 CUDA 评测另在有显卡的站点进行。改动评测代码后，需要用对应版本的镜像重新验证。
-- **部署验证**分两步。本地已按工作流的 `/srv/praximesh/` 路径和原命令，在临时 HTTPS 站点从 10 月 24 日题目反馈版升级到 11 月 29 日的 CPU 包 `d95a8bc`，执行 `recover` 后核对了原数据和 CPU 判题。要验证 GitHub 能否把任务发给目标机，还需在注册后从 Actions 运行部署工作流。[本地发布与恢复实测](../acceptance-f-current.md#runner-upgrade)
+- **部署验证**分两步。[临时 HTTPS 演练](production.md#full-deployment-validation)使用预装入口和模拟的工作流输入，执行真实的发布和恢复。验证 GitHub 的权限、审批和接单，还要在选定的部署节点上[运行部署工作流](#注册与首次接单)。[预装入口的实测结果](../acceptance-hosted-ci.md#installed-runner) · [旧工作流的本地实测](../acceptance-f-current.md#runner-upgrade)
 
 [按提交查阅托管验收记录](../acceptance-hosted-ci.md) · [在本地运行检查](../../README.md#开发与检查) · [待验收事项](../requirements.md#remaining-gates)
 
@@ -51,6 +51,8 @@ GitHub Actions 把工作流中的任务交给 runner。推送代码后，GitHub 
 
 GitHub 对私有仓库的 environment、分支保护和必需审核人功能有套餐限制。私有仓库不能直接照搬公开仓库的设置。若所选仓库无法满足保护要求，保留主机上的手工协调器入口，先完成应用 CI。不要删掉工作流的保护条件来绕过。参见 [GitHub environment 支持范围](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)。
 
+<a id="installed-runner"></a>
+
 ## 部署主机需要准备什么
 
 按[生产部署手册](production.md)先完成独立站点的初始化、代理与服务监管。部署 runner 不需要 GPU，也不需要构建 CUDA。当前工作流使用固定路径：
@@ -58,16 +60,20 @@ GitHub 对私有仓库的 environment、分支保护和必需审核人功能有�
 | 路径 | 用途 |
 | --- | --- |
 | `/srv/praximesh/controller/` | 经过审查的控制器源码及固定 `.venv`。runner 不在线更新依赖 |
+| `/srv/praximesh/controller/scripts/deploy_runner.py` | 接收 GitHub 的操作选项，核对后执行同目录的 `deploy.py` |
 | `/srv/praximesh/config.json` | 私有配置和凭证，权限 `0600` |
 | `/srv/praximesh/state/` | 私有部署记录、锁、代理状态与诊断 |
 | `/srv/praximesh/releases/<SHA-256>/` | 已验证的 `release.json`、`source.tar.gz`、`images.tar` |
 
 runner 账户需要读取固定控制器、配置和制品，操作本实例状态目录，并有维护该实例所需的 Docker/代理权限。它不得共享科研任务、学员执行器或其他业务的配置与 Docker daemon。Docker 管理权限属于目标实例的高权限运维能力，普通 PR job 不应获得它。
 
-先在主机上用相同账户检查命令：
+**从旧工作流升级时，先更新主机，再更新运维仓库。** 请把审查过的控制器和 [`deploy_runner.py`](../../scripts/deploy_runner.py) 一起装好。新版工作流在主机上找不到入口时会失败。只使用 Compose 或手动调用 `deploy.py` 的站点不需要部署 runner。
+
+先在主机上用 runner 账户检查文件，再读取已有的部署状态。
 
 ```sh
-/srv/praximesh/controller/.venv/bin/python \
+test -r /srv/praximesh/controller/scripts/deploy_runner.py &&
+  /srv/praximesh/controller/.venv/bin/python -IB \
   /srv/praximesh/controller/scripts/deploy.py \
   --config /srv/praximesh/config.json \
   --state /srv/praximesh/state status
@@ -75,7 +81,7 @@ runner 账户需要读取固定控制器、配置和制品，操作本实例状�
 
 命令读取已有部署记录，显示实例、阶段、当前代、发布摘要和 GPU 节点绑定阶段。执行时无需连接数据库或启动容器。请核对实例名和发布摘要，再从实际站点地址检查健康状态。
 
-部署工作流调用主机上预装的控制器。若看到 `initialized` 但实例名为空，请检查状态目录是否正确，并更新主机上的控制器。旧版即使找不到记录也可能返回成功。新版[状态查询](production.md#deployment-status)不会创建目录或锁，缺少记录时返回非零退出码。原先用空目录测试 runner 的脚本，请改用已经完成初始化的独立测试站。
+若看到 `initialized` 但实例名为空，请检查状态目录是否正确，并更新主机上的控制器。旧版即使找不到记录也可能返回成功。新版[状态查询](production.md#deployment-status)不会创建目录或锁，缺少记录时返回非零退出码。原先用空目录测试 runner 的脚本，请改用已经完成初始化的独立测试站。
 
 ## 注册与首次接单
 
@@ -83,11 +89,20 @@ runner 账户需要读取固定控制器、配置和制品，操作本实例状�
 2. 在专用账户/节点安装 runner，配置标签 `praximesh-deploy`，保留默认 `self-hosted`、`linux`、`x64` 标签。注册到选定的运维仓库，保持其写权限仅限受信维护者。根据目标主机的服务管理方式配置常驻运行。注册令牌有效期只有一小时。
 3. 配置该仓库默认分支保护以及 `production` environment：允许实际默认分支，按套餐可用能力设置审核要求。工作流使用仓库默认分支表达式，支持 `main`，无需改成 `master`。
 4. 将 `PRAXIMESH_DEPLOY_ENABLED=true` 设置为**仓库级 Actions variable**。job 的 `if` 在进入 environment 前判断，因此不要只把它放在 environment variables 中。
-5. 在 Actions 手工运行 **Activate a reviewed release**，默认操作 `status`。无需填写发布摘要，不应触发升级。核对 runner 身份、目标实例、阶段及摘要。
+5. 在 Actions 手工运行 **Activate a reviewed release**，选择默认操作 `status`，摘要留空，初始题库保持关闭。核对接单节点、实例、阶段及摘要，应与主机上查询的结果相符。
+
+[GitHub 的条件表达式比较字符串时忽略大小写](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators)。即使 job 已经派发，预装入口仍会逐字核对分支和启用开关。假设默认分支为 `main`，从 `Main` 触发或将开关写成 `True` 都无法执行控制器。入口检查发生在接单后，仍需按[权限边界](#先选择-runner-的权限边界)限制能使用该节点的仓库和工作流。
 
 runner 只需主动连接 GitHub。无需为 runner 额外开放入站控制端口。服务运行状态显示在线/空闲后才能接单。网络要求见 [GitHub 自托管 runner 说明](https://docs.github.com/en/actions/reference/runners/self-hosted-runners)。
 
 ## 发布与恢复
+
+| 操作 | `release_sha256` | `initial_content` |
+| --- | --- | --- |
+| `status` 查询已记录的状态 | 留空 | 关闭 |
+| `apply` 首次发布 | 核对过的清单摘要 | 只有希望导入示例题库时才开启 |
+| `apply` 升级 | 新版本的清单摘要 | 关闭，保留原目录 |
+| `recover` 恢复原操作 | 留空，目标版本由站点记录决定 | 关闭 |
 
 1. 在受信默认分支上找到通过 WASI 检查的提交，核对 SHA，下载该次运行的 `immutable-release`。这是 CPU 包，工作流保留七天。PR 检查跳过这项上传。若制品已过期，请重新构建并验证。需要 CUDA 时，另行准备[四镜像包](releases.md#gpu-release)。
 2. 发布审核通过后，将三个文件传到部署主机上以摘要命名的目录。使用[发布校验命令](releases.md)核对独立确认的 `release.json` SHA-256。
@@ -102,7 +117,7 @@ runner 只需主动连接 GitHub。无需为 runner 额外开放入站控制端�
 
 | 表现 | 检查位置 |
 | --- | --- |
-| `skipped` | 是否从实际默认分支触发。仓库变量是否严格为字符串 `true` |
+| `skipped` 或入口拒绝执行 | 是否从实际默认分支手动触发。仓库变量是否为小写 `true`。核对操作与上表中的两个输入 |
 | 等待审批或分支被拒绝 | `production` environment 的保护、可用套餐和部署分支规则 |
 | `Waiting for a runner` | runner 是否在线。四个标签是否齐全。runner 是否属于该仓库或可访问的组 |
 | 控制器路径/权限失败 | 同一账户是否能执行上面的主机 `status` 命令。私有文件和固定环境是否准备好 |

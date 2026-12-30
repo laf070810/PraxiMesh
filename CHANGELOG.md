@@ -34,6 +34,7 @@
 
 ### Changed
 
+- 使用 GitHub 部署工作流时，先在部署主机[更新控制器和发布入口](docs/deployment/ci.md#installed-runner)。新版会逐字核对默认分支与启用开关，`status` 和 `recover` 误填发布摘要或勾选初始题库时会停止。直接操作主机和使用 Compose 的站点无需更改配置。
 - [CUDA 批次计时](docs/editor.md#practice-history)采用 `cuda-session-v2`。每批计时前等待 100 毫秒，减少 CPU 限流引起的波动。一次正确提交共增加约 0.7 秒等待。旧成绩按原规则保留，新旧版本分别比较和排名。
 - 新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版都使用 [`ce4cc0f`](docs/acceptance-compose-postgres.md#current-package)，支持[登录后继续编辑游客写下的代码](docs/editor.md#guest-draft)。已有站点保留原版本，按[升级步骤](docs/deployment/compose-postgres.md#apply-release)切换。
 - [做题页](docs/editor.md#workspace)在电脑上默认用约七成宽度显示代码。宽屏把额度和提交按钮放在同一栏，手机把「查看题目」放进编辑工具栏，减少上下滚动。保留已有的分栏偏好，双击分隔条即可使用新比例。

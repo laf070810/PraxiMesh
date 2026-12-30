@@ -6,6 +6,7 @@
 
 ## 安装、升级与日常维护
 
+- [部署 runner 的命令、失败迁移和切换前后中断恢复](acceptance-hosted-ci.md#installed-runner)
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
 - [在四个新站点上保存游客代码](acceptance-compose-postgres.md#guest-package) · [两种存储的 30 次单卡评测](acceptance-compose-postgres.md#guest-cuda)
 - [上一版的安装检查](acceptance-compose-postgres.md#claim-package) · [GPU 提交通过却未计入进度](acceptance-g4.md#claim-time) · [修复后的 30 次评测及批次用时](acceptance-compose-postgres.md#claim-cuda)
