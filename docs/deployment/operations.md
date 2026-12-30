@@ -220,6 +220,37 @@ sh "$SITE/compose.sh" logs --tail 50 worker
 
 SQLite 容器在按新模板重建时采用新设置。PostgreSQL Compose 保留初装时的日志配置。用 `b79ca6c` 或更早的包安装时，数据库和辅导的日志由 Docker 主机决定，更新应用不会替换这两个服务的日志策略。不要编辑安装目录里的 `compose.json`。
 
+<a id="log-history"></a>
+
+#### 故障发生时的日志还在吗
+
+对已安装的 PostgreSQL Compose 站点，用新版维护脚本查询即可，站点无需重启。先看各服务能查到的时间范围。
+
+```sh
+.venv/bin/python scripts/compose_logs.py --state "$SITE" --history
+```
+
+例如，`history.web` 中的 `first_utc` 和 `last_utc` 是 Web 容器可读日志中最早和最晚的时间。`lines` 合计标准输出和错误输出的行数。`span_seconds` 是首尾相隔的整秒数。只写过一行的服务会显示 0 秒，即使这一行已经保留了好几天。
+
+两端之间可能有很长的空白。假如北京时间 08:45 有人提交失败，可以单独查前后五分钟。起止时间需要带时区，以下查询包含 08:40:00，不含 08:50:00。
+
+```sh
+.venv/bin/python scripts/compose_logs.py --state "$SITE" \
+  --window 2026-12-30T08:40:00+08:00 2026-12-30T08:50:00+08:00
+```
+
+| 服务的 `status` | 如何判断 |
+| --- | --- |
+| `ok` | 这段时间还有可读记录。需要看正文时，按原站点的访问权限单独查看对应服务的日志。 |
+| `empty` | 读到了 0 行。先核对时区和容器是否重建过。期间没有输出、旧记录被轮换都可能得到这个结果。 |
+| `limit` | 单个服务的读取超过 30 秒或 128 MiB，改查更小的时间段。 |
+| `unavailable` | 读取失败或缺少可核对的时间戳。查看 Docker 状态和日志驱动。 |
+| `unsupported` | 此查询支持 `local`、`json-file`。其他驱动请到对应的日志系统查询。 |
+
+前两种状态表示读取完成。其余状态使命令返回非零退出码，失败的服务不显示行数。查询期间如果发生升级或服务重启，整份结果会被丢弃，等站点稳定后重查。
+
+这两个命令都只读当前容器，报告不含日志正文。排查升级前的问题时还要找旧容器的归档。需要知道日常流量下能保留几天，可以在高峰前后查询同一段时间，比较可见行数。[实际查询结果](../acceptance-compose-postgres.md#site-log-history)
+
 <a id="probe-log-rotation"></a>
 
 #### 怎样验证引擎确实在轮换

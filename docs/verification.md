@@ -14,7 +14,7 @@
 - [旧版计时的 30 次单卡评测和矩阵乘法重复测量](acceptance-compose-postgres.md#filter-cuda)
 - [矩阵乘法的慢批次、CPU 限流与中断后的设备预约](acceptance-g4.md#docker-batch-cpu)
 - [主机重装后更换服务凭据，恢复学习记录并重新评测](acceptance-compose-postgres.md#reinstalled-host)
-- [在常驻站点的 Docker 引擎上验证三组日志轮换设置](acceptance-compose-postgres.md#site-log-rotation)
+- [按故障时间查询六个服务的日志](acceptance-compose-postgres.md#site-log-history) · [在站点的 Docker 引擎上验证三组轮换设置](acceptance-compose-postgres.md#site-log-rotation)
 - [恢复六个历史日期的定时备份，验证单独保存的摘要](acceptance-compose-postgres.md#saved-checksums)
 - [共享显卡占用期间的页面、接单与凌晨自动备份恢复](acceptance-compose-postgres.md#scheduled-checksum-restore)
 - [编辑区加宽后的升级、评测和浏览检查](acceptance-compose-postgres.md#writing-upgrade) · [同一站点的五种窗口对照](acceptance-editor.md#writing-live)

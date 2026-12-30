@@ -92,6 +92,93 @@ def test_read_only_reports_active_generation_and_driver_without_copying_secrets(
     site.probe.assert_not_called()
 
 
+def test_history_uses_installed_container_ids_outside_lock(site, capsys, monkeypatch):
+    seen = []
+
+    def history(engine, identifier, driver, window):
+        with site.lock.open("rb") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert engine is site.install.engine and driver == "local"
+        assert window is None
+        seen.append(identifier)
+        return {"status": "empty", "lines": 0}
+
+    monkeypatch.setattr(logs, "history", history)
+    assert logs.main(site.args) == 0
+    assert not seen and "history" not in json.loads(capsys.readouterr().out)
+    assert logs.main([*site.args, "--history"]) == 0
+    out = capsys.readouterr()
+    assert PRIVATE not in out.out and not out.err
+    report = json.loads(out.out)
+    assert "window" not in report and "probes" not in report
+    assert report["history"].keys() == report["services"].keys() == site.members.keys()
+    assert seen == [site.members[role]["Id"] for role in sorted(site.members)]
+    site.probe.assert_not_called()
+
+
+def test_partial_history_is_not_a_successful_empty_window(site, monkeypatch, capsys):
+    def history(engine, identifier, driver, window):
+        assert window == ("2026-12-29T23:00:00Z", "2026-12-30T01:00:00Z")
+        if identifier == site.members["postgres"]["Id"]:
+            return {"status": "unavailable"}
+        return {"status": "empty", "lines": 0}
+
+    monkeypatch.setattr(logs, "history", history)
+    args = [*site.args, "--window", "2026-12-30T07:00:00+08:00", "2026-12-30T01:00:00Z"]
+    assert logs.main(args) == 1
+    out = capsys.readouterr()
+    assert PRIVATE not in out.err + out.out and "history" in out.err
+    report = json.loads(out.out)
+    assert report["window"] == {
+        "from_utc": "2026-12-29T23:00:00Z",
+        "until_utc": "2026-12-30T01:00:00Z",
+    }
+    assert report["history"]["postgres"] == {"status": "unavailable"}
+    assert report["history"]["worker"] == {"status": "empty", "lines": 0}
+    site.probe.assert_not_called()
+
+
+@pytest.mark.parametrize("flag", ["--history", "--probe-rotation"])
+def test_log_actions_cannot_be_combined(site, monkeypatch, flag):
+    monkeypatch.setattr(logs, "snapshot", Mock(side_effect=AssertionError("Unexpected query")))
+    with pytest.raises(SystemExit) as error:
+        logs.main([*site.args, flag, "--window", "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"])
+    assert error.value.code == 2
+
+
+def test_invalid_window_does_not_read_logs_or_echo_supplied_text(site, monkeypatch, capsys):
+    monkeypatch.setattr(logs, "snapshot", Mock(side_effect=AssertionError("Unexpected query")))
+    with pytest.raises(SystemExit) as error:
+        logs.main([*site.args, "--window", PRIVATE, "2026-01-02T00:00:00Z"])
+    assert error.value.code == 2 and PRIVATE not in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("change", ["lock", "restart", "id", "config", "maintenance", "release"])
+def test_log_history_must_still_describe_the_same_site(site, monkeypatch, capsys, change):
+    def history(engine, identifier, driver, window):
+        if identifier == site.members["web"]["Id"]:
+            if change == "lock":
+                site.lock.rename(site.path / "previous.lock")
+                site.lock.touch(mode=0o600)
+            elif change == "restart":
+                site.members["worker"]["State"]["StartedAt"] = "again"
+            elif change == "id":
+                site.members["web"]["Id"] = "replacement"
+            elif change == "config":
+                site.members["web"]["HostConfig"]["LogConfig"]["Config"]["tag"] = PRIVATE
+            elif change == "maintenance":
+                (site.path / "maintenance.json").touch()
+            else:
+                site.install.services.generation["id"] = "next"
+        return {"status": "empty", "lines": 0}
+
+    monkeypatch.setattr(logs, "history", history)
+    assert logs.main([*site.args, "--history"]) == 1
+    out = capsys.readouterr()
+    assert not out.out and out.err and PRIVATE not in out.err
+    site.probe.assert_not_called()
+
+
 def test_first_install_does_not_test_absent_services(site):
     site.install.services.generation = None
     del site.members["gpu-worker"], site.members["tutor"]
