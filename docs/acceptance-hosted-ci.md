@@ -2,6 +2,10 @@
 
 基线执行于 2026-11-02，本页更新于 2026-12-30。对应 PRD R-09、AC-07。
 
+12 月 30 日，[游客写代码后登录](acceptance-editor.md#guest-draft)的 `ce4cc0f` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52634615301)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52634615304)。浏览器在导入后的发布包上检查注册、保存超时、另一处修改草稿和正式提交。旧包没有游客确认窗口时，验收程序会跳过这条流程。
+
+本地常规测试通过 5,421 项，另有 275 项需要额外环境。按用例名核对，257 项在 PostgreSQL 和真实 WASI 环境中通过，另外 18 项在固定 CPU 容器和 PostgreSQL 上验证了中断恢复。合并三份报告，5,696 个不同用例都有通过记录。真实显卡结果单列在[单卡验收](acceptance-compose-postgres.md#guest-cuda)中。
+
 12 月 30 日复核，以下三次推送的应用和 WASI 检查均通过。真实单卡站点另发现了[任务开始时间早于创建时间](acceptance-g4.md#claim-time)的问题。修复版增加了两个 PostgreSQL 连接并发提交和领取任务的检查。
 
 | 提交 | 应用与内容 | 真实 WASI |

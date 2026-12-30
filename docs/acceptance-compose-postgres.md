@@ -6,9 +6,52 @@
 
 ## 当前推荐的四个发布包
 
-新装 CPU 版和单卡 CUDA 版都使用 `96bcb80`。单卡版修复了[领取时间早于提交时间](acceptance-g4.md#claim-time)的问题，并在每批计时前留出 100 毫秒，减少 CPU 限流对成绩的影响。等待时间不计入分数。旧成绩保留原值，按原评测环境分组。[计时规则](adr/149-cuda-batch-pause.md)
+新装 CPU 版和单卡 CUDA 版都使用 `ce4cc0f`。游客写到一半再登录或注册，代码会留在原页。确认账号后可以保存，遇到不同的草稿可以先[对照两份代码](editor.md#guest-draft)。本次更新沿用上一版的 CUDA 计时规则。
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-30-guest-ce4cc0f-cpu` | `9712f94122805e596a32a9cebc91c8690518bdd7fba7521911c9c76b1e2b5018` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-30-guest-ce4cc0f-four-image` | `eefe98dc77f2bc0409e99eb632109eceaf1ecd79b124d3663079b56a0dd3506b` |
+| containerd | CPU | `2026-12-30-guest-ce4cc0f-cpu-oci` | `9453c28c25ae6a97097424e444dff806f250bdbb0f29703a7e6c8e536c019823` |
+| containerd | CPU 和单卡 CUDA | `2026-12-30-guest-ce4cc0f-four-image-oci` | `5a53694aeb449f73b04c6bcf0af6b71b054cf06c463dce6e9cfab027de47b002` |
+
+<a id="guest-package"></a>
+
+## 在四个新站点上保存游客的代码
+
+12 月 30 日，在经典存储和 containerd 上各新建一个 CPU 站点和一个单卡站点。四个包里的源码压缩包相同，解开后的 1,279 个文件逐一匹配提交 `ce4cc0f`。缺少目标包时，启动器会提示准备哪个目录和清单摘要，即使同一目录下已有旧版和另外三种新版，也不会改选其他包。
+
+四个站点都通过了 140 项 WASI 启动检查。用原命令再启动一次，端口、数据库卷、容器 ID 和常驻进程的启动时间都没变。
+
+两个 CPU 站点各检查了 232 个页面布局和 32 种编辑器布局。在 1366 × 768 的窗口里，代码区宽 925 像素，可见高度 602 像素，能显示 26 行。两个单卡包各通过 10 项无设备检查，再用独立的 PostgreSQL 数据库和受限角色跑完 12 组浏览器流程。
+
+在四个包上都验证了[先写代码再登录](acceptance-editor.md#guest-draft)。注册后回到原页面，确认账号才保存。第一次保存丢失响应，重试后只留下一份草稿。另一处修改了草稿时，原页先显示最新内容。确认替换并提交后，个人导出里只有一份正式提交，源码与最后保存的草稿一致。
+
+<a id="guest-cuda"></a>
+
+### 两个单卡站点的 30 次评测
+
+两站先后使用同一张 RTX 3090。每次开始前都连续四分钟核对显卡进程和 Slurm 分配。每站完成 24 项 GPU 自检后，用两个账号实际做了向量加法和矩阵乘法。
+
+| 每站的操作 | 结果 |
+| --- | --- |
+| 每题运行一次公开样例，交参考解、三份错解，再交原参考解 | 两次公开运行和四次正确提交通过，六份错解均判错。两人只能读取自己的源码和成绩。 |
+| 禁用 JavaScript，在向量题提交多字节源码 | 20,001 字节时保留输入并提示超限，缩短到 20,000 字节后通过六个用例。 |
+| [比较两种矩阵实现](deployment/gpu.md#matrix-optimization-lab)，让第一次提交的确认迟到 | 两份代码都通过六个用例。重试取回同一任务，个人导出中只有两份正式成绩，各计 180 整卡秒。打开第一份代码时，第二份草稿仍在。 |
+
+每站共结算 15 个不同任务。删除测试账号后，两站的账号、提交、草稿、待处理任务和设备预约都已清空，题库各有 29 道题。这次沿用[上一版的计时规则](adr/149-cuda-batch-pause.md)，只在各自站点内比较同一环境下的成绩。
+
+### 用上一版的加密备份演练升级
+
+两种存储都从 `96bcb80` 的同一份加密备份恢复数据库副本。经典存储加载原包，containerd 加载经过等价性校验的原版 OCI 包。两次 [`stage --require-unchanged-data`](deployment/compose-postgres.md#unchanged-data) 都保留了 29 道题和 36 条迁移记录，逐表数据和序列摘要一致。这份备份中没有账号、草稿或提交。带学员记录的检查见[主机重装后的恢复](#reinstalled-host)。
+
+<a id="claim-package"></a>
+
+## 从空卷安装 `96bcb80`
+
+单卡版修复了[领取时间早于提交时间](acceptance-g4.md#claim-time)的问题，并在每批计时前留出 100 毫秒，减少 CPU 限流对成绩的影响。等待时间不计入分数。旧成绩保留原值，按原评测环境分组。[计时规则](adr/149-cuda-batch-pause.md)
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -16,10 +59,6 @@
 | 经典 | CPU 和单卡 CUDA | `2026-12-30-claim-96bcb80-four-image` | `d2dd34feff060bb7fa58f67e9119c30de14459782c978435af0a5a5cf9d65884` |
 | containerd | CPU | `2026-12-30-claim-96bcb80-cpu-oci` | `c44b484895e970b639c2761bd9da35457cde3f7211a36c5b4fcccc4797474081` |
 | containerd | CPU 和单卡 CUDA | `2026-12-30-claim-96bcb80-four-image-oci` | `7e36c7fef1daabc29a6ff58a1b1a11308ea05ef95d9155d3085bb4330bf138e3` |
-
-<a id="claim-package"></a>
-
-## 从空卷安装 `96bcb80`
 
 2026 年 12 月 30 日，逐一核对了四份归档。源码压缩包相同，解开后的 1,273 个文件都与 Git 提交一致。两套独立的 rootless Docker 分别使用经典存储和 containerd。模拟缺包时，临时目录中有旧版和其他三种新版的空目录。四次启动都提示了缺少的目录和清单摘要，均未创建站点。
 

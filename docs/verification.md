@@ -7,7 +7,8 @@
 ## 安装、升级与日常维护
 
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
-- [两种镜像存储的安装检查](acceptance-compose-postgres.md#claim-package) · [GPU 提交通过却未计入进度](acceptance-g4.md#claim-time) · [修复后的 30 次评测及批次用时](acceptance-compose-postgres.md#claim-cuda)
+- [在四个新站点上保存游客代码](acceptance-compose-postgres.md#guest-package) · [两种存储的 30 次单卡评测](acceptance-compose-postgres.md#guest-cuda)
+- [上一版的安装检查](acceptance-compose-postgres.md#claim-package) · [GPU 提交通过却未计入进度](acceptance-g4.md#claim-time) · [修复后的 30 次评测及批次用时](acceptance-compose-postgres.md#claim-cuda)
 - [常驻站点升级、停站时长和前后两份加密备份的恢复](acceptance-compose-postgres.md#claim-upgrade)
 - [筛选栏修复版的安装与布局检查](acceptance-compose-postgres.md#filter-package) · [评测启动时浏览题库](acceptance-compose-postgres.md#filter-browsing) · [恢复后的常驻站点升级](acceptance-compose-postgres.md#filter-upgrade)
 - [旧版计时的 30 次单卡评测和矩阵乘法重复测量](acceptance-compose-postgres.md#filter-cuda)

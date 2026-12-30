@@ -16,7 +16,7 @@
 
 另一次测试只拦截 CodeMirror 文件，保留原生文本框和页面脚本。在确认账号后让会话失效，保存被拒，重新登录时仍能取回本页输入。再次确认后，个人导出完整保留了开头的空行、中文和表情字符。
 
-后端测试还覆盖账号变化、CSRF 令牌轮换、题目改版和撤回、空草稿、长度上限及限流。登录页不接收源码。见[隐私与保存规则](adr/150-guest-editor-login.md)。
+[推荐的四个 PostgreSQL 包](acceptance-compose-postgres.md#guest-package)都通过了注册、登录、保存冲突和正式提交检查。后端测试还覆盖账号变化、CSRF 令牌轮换、题目改版和撤回、空草稿、长度上限及限流。登录页不接收源码。见[隐私与保存规则](adr/150-guest-editor-login.md)。
 
 <a id="filter-size"></a>
 
