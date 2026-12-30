@@ -25,6 +25,7 @@
 - [常驻站点升级后保留原会话和成绩](acceptance-compose-postgres.md#results-upgrade) · [五种尺寸的代码区对比](acceptance-editor.md#live-workspace)
 - [新版编辑区的固定发布包与升级演练](acceptance-compose-postgres.md#editor-package)
 - [WASI 空闲复查期间和完成后的两次正式提交](acceptance-compose-postgres.md#idle-recheck)
+- [CPU 复查状态](acceptance-compose-postgres.md#recheck-status) · [GPU 首次启动、两路日志交错和轮换](acceptance-compose-postgres.md#gpu-refresh-status)
 - [Docker 重启后的状态查询、连续 13 天的备份和独立恢复](acceptance-compose-postgres.md#reboot-socket)
 - [在原地址恢复服务、检查连续 15 天的备份并复验两个定时恢复点](acceptance-compose-postgres.md#december-recovery)
 - [修复导航焦点后，两个 CPU 站点的安装和编辑器复测](acceptance-compose-postgres.md#navigation-package)

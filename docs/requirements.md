@@ -52,7 +52,7 @@
 
 ### 常驻站点与临时站点
 
-R-09 与 AC-07 的[CPU 复查状态](acceptance-compose-postgres.md#recheck-status)在两种 Docker 日志驱动下都能区分复查开始和整轮通过。常驻站点在首次复查前仍正常接单。
+R-09 与 AC-07 的[CPU 复查状态](acceptance-compose-postgres.md#recheck-status)和 [GPU 到期自检进度](acceptance-compose-postgres.md#gpu-refresh-status)已用两种 Docker 日志驱动重放。常驻站点在首次复查前仍正常接单。
 
 R-02、R-07 和 AC-03 的[评测状态检查](acceptance-editor.md#practice-readiness)覆盖中英文题库、NumPy 暂停与恢复，以及真实 CPU 进程离线后的题目和草稿。两个单卡站点另查了[GPU 离线时的 CPU 评测、草稿和恢复后的原编辑器](acceptance-compose-postgres.md#practice-cuda)。常驻站点的 `ce4cc0f` 仍使用原来的环境兼容性筛选。
 

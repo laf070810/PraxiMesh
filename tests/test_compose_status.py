@@ -16,6 +16,9 @@ from tests.test_smi_inventory import row, xml
 SECRET = "test-private-marker"
 EARLY = b"2026-12-29T22:10:00.000000001Z"
 LATE = b"2026-12-29T22:10:00.000000002Z"
+READY = b"2026-12-29T22:10:00.000000003Z"
+REFRESH = b" gpu_startup_refresh reason=receipt_expiry"
+STAGE = b" gpu_startup_passed stage=kernel/vector-reference"
 
 
 def service(role):
@@ -62,10 +65,9 @@ def site(tmp_path, monkeypatch):
     def logs(*args):
         role = args[-1].removesuffix("-id")
         assert role in ("worker", "gpu-worker")
-        timestamps = ("--timestamps",) if role == "worker" else ()
         assert args == (
             "logs",
-            *timestamps,
+            "--timestamps",
             "--since",
             role + "-start",
             "--tail",
@@ -74,9 +76,13 @@ def site(tmp_path, monkeypatch):
         )
         return SimpleNamespace(
             stdout=EARLY + b" PASS old\n" + LATE + b" PASS second\n",
-            stderr=(
-                b"gpu_startup_passed stage=old\ngpu_startup_refresh reason=receipt_expiry\n"
-                b"INFO gpu_startup_passed stage=initial-recovery\n" + SECRET.encode()
+            stderr=b"\n".join(
+                [
+                    b"2026-12-28T22:10:00.000000000Z gpu_startup_passed stage=old",
+                    EARLY + REFRESH,
+                    LATE + b" INFO gpu_startup_passed stage=initial-recovery",
+                    SECRET.encode(),
+                ]
             ),
         )
 
@@ -114,9 +120,96 @@ def test_verified_observation_keeps_web_availability_independent_of_logs(site, c
         "last_recheck": None,
     }
     assert report["services"]["gpu-worker"]["checks_logged"] == 1
+    assert report["services"]["gpu-worker"]["last_refresh"] == {
+        "started_at": EARLY.decode(),
+        "ready_at": None,
+    }
     assert report["services"]["bootstrap"] == {"state": "exited", "exit_code": 0}
     assert report["metrics"]["gpu_reserved"] == 1
     assert report["metrics"]["queues"]["gpu"] == {"queued": 3, "running": 1}
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_gpu_refresh_orders_both_pipes_and_keeps_web_status_independent(site, monkeypatch, reverse):
+    old = b"2026-12-28T00:00:00.000000000Z"
+    a = b"\n".join([old + STAGE, EARLY + REFRESH, READY + b" gpu_worker_ready"])
+    b = b"\n".join([old + b" gpu_worker_ready", LATE + STAGE, READY + b" " + SECRET.encode()])
+    original = site.prepared.engine.run
+    reads = []
+
+    def logs(*args):
+        fixture = original(*args)
+        if args[-1] == "gpu-worker-id":
+            reads.append(args)
+            return SimpleNamespace(stdout=b if reverse else a, stderr=a if reverse else b)
+        return fixture
+
+    monkeypatch.setattr(site.prepared.engine, "run", logs)
+    site.health["gpu_evaluation"] = "unavailable"
+    report = monitor.status(site.state)
+    assert len(reads) == 1
+    gpu = report["services"]["gpu-worker"]
+    assert gpu["checks_logged"] == 1
+    assert gpu["last_refresh"] == {"started_at": EARLY.decode(), "ready_at": READY.decode()}
+    assert "last_refresh" not in report["services"]["worker"]
+    assert report["web"]["gpu_evaluation"] == "unavailable"
+    assert SECRET not in json.dumps(report)
+
+
+def test_gpu_starts_a_new_round_without_reusing_an_older_ready_line():
+    output = b"\n".join(
+        [
+            EARLY + REFRESH,
+            LATE + STAGE,
+            READY + b" gpu_worker_ready",
+            b"2026-12-30T00:00:00.000000000Z" + REFRESH,
+        ]
+    )
+    assert monitor.gpu_log_summary(output) == {
+        "checks_logged": 0,
+        "last_refresh": {"started_at": "2026-12-30T00:00:00.000000000Z", "ready_at": None},
+    }
+
+
+def test_initial_or_rotated_gpu_logs_do_not_imply_a_refresh():
+    output = b"\n".join(
+        [
+            EARLY + STAGE,
+            LATE + b" gpu_worker_ready",
+            READY + b" diagnostics" + REFRESH,
+            READY + STAGE + b" " + SECRET.encode(),
+            READY + REFRESH + b"\r",
+            READY + b" 2000-01-01T00:00:00.000000000Z" + REFRESH,
+            b"2026-02-30T00:00:00.000000000Z" + REFRESH,
+            b"2026-02-30T00:00:00.000000000Z" + STAGE,
+            STAGE,
+        ]
+    )
+    assert monitor.gpu_log_summary(output) == {"checks_logged": 1, "last_refresh": None}
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        EARLY + STAGE,
+        EARLY + REFRESH,
+        EARLY + b" gpu_worker_ready",
+        LATE + b" gpu_worker_ready\n" + READY + b" gpu_worker_ready",
+        LATE + b" gpu_worker_ready\n" + READY + STAGE,
+    ],
+)
+def test_ambiguous_gpu_refresh_does_not_guess_progress(extra):
+    assert monitor.gpu_log_summary(EARLY + REFRESH + b"\n" + extra) == {
+        "checks_logged": None,
+        "last_refresh": None,
+    }
+
+
+def test_stopped_gpu_worker_cannot_show_an_earlier_refresh():
+    gpu = service("gpu-worker")
+    gpu["State"].update(Status="exited", Running=False, ExitCode=1)
+    report = monitor.service_summary(None, "gpu-worker", gpu)
+    assert report["last_refresh"] is None and report["checks_logged"] is None
 
 
 @pytest.mark.parametrize("event", ["started", "passed"])

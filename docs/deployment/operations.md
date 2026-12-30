@@ -128,8 +128,9 @@ SITE="$HOME/praximesh-site"
 | --- | --- |
 | `web.evaluation` 和 `web.gpu_evaluation` | 分别表示 Web 能否接受 CPU 和 GPU 评测。CPU 已经是 `available` 时，可以先做 CPU 题。 |
 | `services.worker` 和 `services.gpu-worker` | 看进程是否在运行。没有启用 GPU 时，没有 `gpu-worker` 这一项。进程已退出时查看 `exit_code` 和最近的日志。 |
-| `checks_logged` | 本次启动以来，最近 512 行日志里能找到的启动检查通过条数。间隔一两分钟再查一次，条数增加说明自检在推进。日志轮换后条数可能减少。CPU 空闲时的复查单独显示。 |
+| `checks_logged` | 本次启动以来，最近 512 行日志里能找到的自检通过条数。GPU 开始新一轮自检时从零计数。CPU 空闲复查另行显示。日志轮换后条数可能减少。 |
 | `services.worker.last_recheck` | 最近一条 [CPU 空闲复查记录](#cpu-recheck)。`started` 表示复查开始，`passed` 表示整轮通过。查看 `logged_at` 确认是哪一天的记录。 |
+| `services.gpu-worker.last_refresh` | 最近一次 [GPU 到期自检](#gpu-refresh)的开始时间 `started_at` 和就绪时间 `ready_at`，均为 UTC。首次启动时这一项为 `null`。 |
 | `metrics.paused` | 为 `true` 时，站点已暂停接单。先核对原维护操作。 |
 | `metrics.queues` 和 `metrics.gpu_reserved` | 查看各队列中等待和运行的任务数，以及尚未释放的显卡预约。任务结束后可能还在清理设备。 |
 | `release_sha256` | 当前站点的发布清单摘要。可在[发布包记录](../acceptance-compose-postgres.md#current-package)查找对应版本。 |
@@ -146,6 +147,16 @@ SITE="$HOME/praximesh-site"
 | `Docker socket changed` | 引擎 ID 一致，但 socket 所在设备或文件编号变了。重启后可能出现这种情况。先从原地址查 `/health/`。有[事先登记的备份来源](compose-postgres.md#backup-source)时，核对最新密文并[在独立引擎恢复](compose-postgres.md#site-from-backup)。 |
 
 这两种情况都返回退出码 1，标准输出为空。网站、CPU 评测和定时备份可能仍在运行。不要把新的 socket 编号填回安装记录。备份来源只用于备份，不能用它接管 GPU 评测进程。[重启后的实测](../acceptance-compose-postgres.md#reboot-socket)
+
+<a id="gpu-refresh"></a>
+
+### GPU 评测运行一天后为什么又在自检
+
+GPU 自检记录有效期为 24 小时。剩余时间不足以再预留 3 分钟时，评测进程会在领取下一个任务前重新自检。容器可以一直处于 `running`，这段时间 CUDA 评测会暂停。CPU 评测可独立运行。
+
+如果 `last_refresh` 有开始时间，`ready_at` 仍为 `null`，说明还没看到这一轮的就绪记录。间隔一两分钟再查一次，观察 `checks_logged` 是否增加。看到就绪时间后，查 `web.gpu_evaluation` 确认能否提交。若进程已退出，先[检查显卡占用](#gpu-occupancy)。
+
+首次启动也会写入就绪记录。只有读到本轮的开始记录，命令才会显示刷新时间。日志轮换、进程重启或记录顺序无法确定时，`last_refresh` 可能为 `null`。
 
 <a id="gpu-occupancy"></a>
 

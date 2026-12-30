@@ -35,7 +35,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | 维护任务 | 操作指南 |
 | --- | --- |
 | 选方案，确认主机要求、数据位置和备份方法 | [部署方案对照](docs/deployment/README.md) |
-| 查看 PostgreSQL 站点的评测启动进度、排队情况和 CPU 复查结果 | [站点状态](docs/deployment/operations.md#compose-status) · [CPU 空闲复查](docs/deployment/operations.md#cpu-recheck) |
+| 查看 PostgreSQL 站点的排队情况和评测自检进度 | [站点状态](docs/deployment/operations.md#compose-status) · [CPU 空闲复查](docs/deployment/operations.md#cpu-recheck) · [GPU 到期自检](docs/deployment/operations.md#gpu-refresh) |
 | 排查服务异常，确认故障时的日志是否还在 | [按时间查日志](docs/deployment/operations.md#log-history) · [查看保留上限](docs/deployment/operations.md#container-logs) · [验证日志轮换](docs/deployment/operations.md#probe-log-rotation) |
 | 估算多人同时交作业时要等多久 | [在临时 HTTPS 站点比较浏览、排队和评测耗时](docs/deployment/validation.md#capacity) |
 | 定时备份 PostgreSQL，确认备份可以恢复 | [每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups) · [另存校验值](docs/deployment/compose-postgres.md#backup-checksums) · [检查缺失日期和演练恢复](docs/deployment/compose-postgres.md#backup-history) |

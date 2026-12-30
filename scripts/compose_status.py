@@ -30,6 +30,21 @@ UNAVAILABLE = (OSError, ValueError, SandboxUnavailable, subprocess.SubprocessErr
 STATES = {"created", "running", "paused", "restarting", "removing", "exited", "dead"}
 ROLES = {"postgres", "bootstrap", "worker", "web", "gpu-worker", "gpu-check", "tutor"}
 RECHECK = re.compile(rb"wasi_recheck_(started|passed) checks=([1-9][0-9]{0,4})")
+GPU_STAGE = re.compile(rb"gpu_startup_passed stage=[A-Za-z0-9_./-]+")
+
+
+def timestamped_lines(output):
+    """Keep Docker's fixed-width UTC timestamps, including all nine fractional digits."""
+    for line in output.split(b"\n"):
+        prefix = STAMP.match(line)
+        if not prefix:
+            continue
+        stamp = prefix[0][:-1].decode("ascii")
+        try:
+            datetime.fromisoformat(stamp)
+        except ValueError:
+            continue
+        yield stamp, line[prefix.end() :]
 
 
 def cpu_log_summary(output):
@@ -37,23 +52,13 @@ def cpu_log_summary(output):
     checks = 0
     latest = None
     event = None
-    for line in output.split(b"\n"):
-        prefix = STAMP.match(line)
-        if not prefix:
-            continue
-        message = line[prefix.end() :]
+    for stamp, message in timestamped_lines(output):
         if message.startswith(b"PASS "):
             checks += 1
             continue
         marker = RECHECK.fullmatch(message)
         if not marker:
             continue
-        stamp = prefix[0][:-1].decode("ascii")
-        try:
-            datetime.fromisoformat(stamp)
-        except ValueError:
-            continue
-        # Docker returns stdout and stderr separately. Keep all nine fractional digits.
         if latest is None or stamp > latest:
             latest = stamp
             event = {
@@ -66,28 +71,56 @@ def cpu_log_summary(output):
     return {"checks_logged": checks, "last_recheck": event}
 
 
+def gpu_log_summary(output):
+    """Separate the current startup from previous rounds in the same container."""
+    starts, passed, ready = [], [], []
+    for stamp, message in timestamped_lines(output):
+        message = message.removeprefix(b"INFO ")
+        if message == b"gpu_startup_refresh reason=receipt_expiry":
+            starts.append(stamp)
+        elif message == b"gpu_worker_ready":
+            ready.append(stamp)
+        elif GPU_STAGE.fullmatch(message):
+            passed.append(stamp)
+
+    # Initial startup and a rotated log can both contain a ready line alone.
+    if not starts:
+        return {"checks_logged": len(passed), "last_refresh": None}
+    start = max(starts)
+    if starts.count(start) > 1 or start in passed or start in ready:
+        return {"checks_logged": None, "last_refresh": None}
+    current = [stamp for stamp in passed if stamp > start]
+    completed = [stamp for stamp in ready if stamp > start]
+    if len(completed) > 1 or (completed and current and max(current) > completed[0]):
+        return {"checks_logged": None, "last_refresh": None}
+    return {
+        "checks_logged": len(current),
+        "last_refresh": {"started_at": start, "ready_at": completed[0] if completed else None},
+    }
+
+
 def logged_checks(engine, role, info):
     """Use only visible markers. A rotated log is never evidence of readiness."""
-    missing = {"checks_logged": None}
-    if role == "worker":
-        missing["last_recheck"] = None
+    detail = "last_recheck" if role == "worker" else "last_refresh"
+    missing = {"checks_logged": None, detail: None}
     if not info["State"]["Running"]:
         return missing
-    timestamps = ("--timestamps",) if role == "worker" else ()
     try:
         result = engine.run(
-            "logs", *timestamps, "--since", info["State"]["StartedAt"], "--tail", "512", info["Id"]
+            "logs",
+            "--timestamps",
+            "--since",
+            info["State"]["StartedAt"],
+            "--tail",
+            "512",
+            info["Id"],
         )
     except UNAVAILABLE:
         return missing
     output = result.stdout + b"\n" + result.stderr
     if role == "worker":
         return cpu_log_summary(output)
-    # A long-lived worker refreshes its own receipt without restarting Docker.
-    current = output.rsplit(b"gpu_startup_refresh ", 1)[-1]
-    return {
-        "checks_logged": sum(b"gpu_startup_passed stage=" in line for line in current.splitlines())
-    }
+    return gpu_log_summary(output)
 
 
 def service_summary(engine, role, info):
