@@ -6,6 +6,7 @@
 
 ### Added
 
+- [双账号 CUDA 验收](docs/deployment/gpu.md#cuda-practice-resume)支持用 `--resume` 继续已确认任务编号的检查。工具会先从原账号读回成绩，只提交余下的用例。
 - 练习题库可以按[评测状态](docs/challenges.md#practice-readiness)筛选。点「取消评测状态筛选」可以保留关键词、标签和其他条件，继续查看暂时无法评测的题。
 - PostgreSQL Compose 维护者可以[按时间查日志](docs/deployment/operations.md#log-history)。`--history` 显示每个服务最早和最晚的可读记录，`--window` 统计指定时段的行数，两者都不显示日志正文。
 - 在练习页先写代码再登录时，可以[在原标签页确认账号并保存草稿](docs/editor.md#guest-draft)。遇到不同的已保存版本，可以先查看内容，再决定是否替换。

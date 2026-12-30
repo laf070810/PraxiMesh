@@ -143,7 +143,29 @@ def verify_editor_charges(exported, requests):
     require(budget["consumed"] == spent and budget["remaining"] == budget["limit"] - spent)
 
 
-def replay(client, token, problems, mistakes, report, save, *, timeout=600):
+def verify_review_history(jobs, exported):
+    """Match a private test account to its journal before continuing an interrupted review."""
+    submissions = exported["submissions"]
+    requests = exported["practice_api"]["submission_requests"]
+    require(len(submissions) == len(requests) == len(jobs))
+    by_id = {row["id"]: row for row in submissions}
+    keys = {row["key"]: row["submission"] for row in requests}
+    require(len(keys) == len(by_id) == len(jobs))
+    for item in jobs:
+        identifier = item["submission_id"]
+        require(item["state"] in {"waiting", "verified"} and identifier in by_id)
+        require(keys.pop(item["request_key"], None) == identifier)
+        row = by_id.pop(identifier)
+        require(
+            row["status"] == "finished"
+            and row["problem"] == item["problem"]
+            and row["mode"] == item["mode"]
+            and row["problem_digest"] == item["source_digest"]
+            and sha256(row["source"]) == item["source_sha256"]
+        )
+
+
+def replay(client, token, problems, mistakes, report, save, *, timeout=600, resume_export=None):
     """Journal before each POST. Never retry uncertain writes or bypass admission."""
     from core.content import digest
 
@@ -159,9 +181,17 @@ def replay(client, token, problems, mistakes, report, save, *, timeout=600):
             and public["problem"]["revision"] == problem["revision"]
         )
         versions[problem["id"]] = public["version_id"]
+    previous = list(report["jobs"])
+    if resume_export is None:
+        require(not previous)
+    else:
+        require(len(problems) == 1)
+        verify_review_history(previous, resume_export)
     for problem in problems:
-        for name, source, mode, verdict in scenarios(problem, mistakes[problem["id"]]):
-            item = {
+        cases = list(scenarios(problem, mistakes[problem["id"]]))
+        require(len(previous) <= len(cases))
+        for index, (name, source, mode, verdict) in enumerate(cases):
+            expected = {
                 "problem": problem["id"],
                 "revision": problem["revision"],
                 "source_digest": digest(problem),
@@ -170,23 +200,30 @@ def replay(client, token, problems, mistakes, report, save, *, timeout=600):
                 "source_sha256": sha256(source),
                 "mode": mode,
                 "expected_verdict": verdict,
-                "request_key": str(uuid.uuid4()),
-                "submission_id": None,
-                "state": "posting",
             }
-            report["jobs"].append(item)
-            save()
-            posted = client.request(
-                f"/api/v1/problems/{problem['id']}/submissions/",
-                token=token,
-                key=item["request_key"],
-                payload={"version_id": item["version_id"], "source": source, "mode": mode},
-            )
-            require(type(posted) is dict and type(posted.get("id")) is str)
-            identifier = uuid.UUID(posted["id"])
-            require(str(identifier) == posted["id"] and posted.get("created") is True)
-            item.update(submission_id=str(identifier), state="waiting")
-            save()
+            if index < len(previous):
+                item = previous[index]
+                for field, value in expected.items():
+                    require(type(item.get(field)) is type(value) and item[field] == value)
+                identifier = uuid.UUID(item["submission_id"])
+                require(str(identifier) == item["submission_id"])
+            else:
+                item = dict(
+                    expected, request_key=str(uuid.uuid4()), submission_id=None, state="posting"
+                )
+                report["jobs"].append(item)
+                save()
+                posted = client.request(
+                    f"/api/v1/problems/{problem['id']}/submissions/",
+                    token=token,
+                    key=item["request_key"],
+                    payload={"version_id": item["version_id"], "source": source, "mode": mode},
+                )
+                require(type(posted) is dict and type(posted.get("id")) is str)
+                identifier = uuid.UUID(posted["id"])
+                require(str(identifier) == posted["id"] and posted.get("created") is True)
+                item.update(submission_id=str(identifier), state="waiting")
+                save()
             deadline = time.monotonic() + timeout
             while time.monotonic() < deadline:
                 response = client.request(f"/api/v1/submissions/{identifier}/", token=token)
@@ -197,13 +234,16 @@ def replay(client, token, problems, mistakes, report, save, *, timeout=600):
                     fingerprint = verify_result(
                         response, problem, item["version_id"], item, fingerprint
                     )
-                    item.update(
+                    verified = dict(
                         state="verified",
                         result=response["result"],
                         evaluation_fingerprint=fingerprint,
                         evaluation_environment=response["evaluation_environment"],
                         formal_result=response["formal_result"],
                     )
+                    if item["state"] == "verified":
+                        require(all(item.get(k) == v for k, v in verified.items()))
+                    item.update(verified)
                     save()
                     break
                 time.sleep(min(2, max(0, deadline - time.monotonic())))

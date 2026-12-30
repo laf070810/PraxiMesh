@@ -47,6 +47,7 @@
 
 ### 导入和发布题库
 
+- 双账号 CUDA 验收的[中断恢复](docs/deployment/gpu.md#cuda-practice-resume)只处理已记录 ID 的 API 任务。先核对站点、原目录锁和两个账号的导出，再按原 ID 读取并验证成绩。保留旧请求键，未知写入不得自动重发。用 `tests/test_gpu_content_acceptance.py` 验证拒绝场景，在独立单卡站对照中断前后的真实任务编号和总数。
 - 在独立单卡站点用[双账号验收](docs/deployment/gpu.md#cuda-practice)检查默认目录的两道 CUDA 题。运行 `tests/browser_cuda_practice.py` 后核对 13 次真实评测、私有导出、中英文进度和原生表单的字节上限。若中途退出，保留原任务并限制测试账号文件的访问。比较两种矩阵实现时另跑 `tests/browser_cuda_optimization.py --check-submission-editor`。验证网页重试时加 `--check-editor-retry`，核对直接累加内核的两次确认对应同一任务、个人导出中只有两份正式成绩，以及每份的 GPU 额度。旧包没有超时处理时省略此选项。
 - CUDA 内容校验复用 `judge/gpu_contract.py`，不能放宽 CPU schema 或加入 CPU 分派。`content/candidates/` 只存候选新增内容。`content_compose` 生成完整包但不发布、不覆盖 ID。参考解/错解的真实检查使用 [GPU 指南](docs/deployment/gpu.md#cuda-content)中的正常 API 验收入口，只针对独立测试站点和合成账号。观察超时保留请求键、任务和站点，不把协议替身或静态校验当作硬件通过。
 - 矩阵参考值的点积只在同一用例中复用。修改时用 `tests/test_gpu_contract.py` 对照逐项单精度运算的字节结果，包含非方阵、重复行列、正负零和预期值损坏。重建 GPU 镜像后重新验证执行摘要、自检和真实矩阵评测。[精度与性能](docs/adr/130-cuda-matrix-validation.md)

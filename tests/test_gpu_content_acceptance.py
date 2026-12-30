@@ -218,6 +218,143 @@ def test_version_mismatch_before_any_submission(replay_inputs):
     assert not client.posts
 
 
+@pytest.fixture
+def interrupted_review(replay_inputs):
+    problems, mistakes = replay_inputs
+    problems = problems[:1]
+    client = ProtocolFixture(problems)
+    report = {"jobs": []}
+
+    def interrupt():
+        if len(report["jobs"]) == 2 and report["jobs"][-1]["state"] == "waiting":
+            raise InterruptedError
+
+    with pytest.raises(InterruptedError):
+        acceptance.replay(client, "token", problems, mistakes, report, interrupt)
+    exported = {"submissions": [], "practice_api": {"submission_requests": []}}
+    for job, post in zip(report["jobs"], client.posts, strict=True):
+        exported["submissions"].append(
+            {
+                "id": job["submission_id"],
+                "status": "finished",
+                "problem": job["problem"],
+                "mode": job["mode"],
+                "problem_digest": job["source_digest"],
+                "source": post["source"],
+            }
+        )
+        exported["practice_api"]["submission_requests"].append(
+            {"key": job["request_key"], "submission": job["submission_id"]}
+        )
+    return client, problems, mistakes, report, exported
+
+
+@pytest.mark.parametrize("mismatch", ["origin", "directory", "catalog", "batches", "phase", "done"])
+def test_browser_resume_checks_original_site_before_opening_the_accounts(
+    tmp_path, replay_inputs, mismatch
+):
+    pytest.importorskip("playwright.sync_api")
+    import browser_cuda_practice as browser
+
+    problems, mistakes = replay_inputs
+    args = SimpleNamespace(output=tmp_path / "review", resume=True, check_batch_times=True)
+    api = SimpleNamespace(origin="https://original.example.test")
+    with browser.locked_directory(args.output, create=True) as locked:
+        report = {
+            "server": api.origin,
+            "directory": locked(),
+            "catalog": "a" * 64,
+            "incorrect": digest(mistakes),
+            "check_batches": True,
+            "passed": False,
+            "phase": browser.PROBLEMS[0],
+            "reviews": {slug: {"jobs": []} for slug in browser.PROBLEMS},
+        }
+        if mismatch == "origin":
+            api.origin = "https://another.example.test"
+        elif mismatch == "directory":
+            report["directory"][-1] += 1
+        elif mismatch == "catalog":
+            report["catalog"] = "b" * 64
+        elif mismatch == "batches":
+            args.check_batch_times = False
+        elif mismatch == "phase":
+            report["phase"] = "mobile-draft"
+        elif mismatch == "done":
+            report["passed"] = True
+        browser.atomic_json(args.output / "result.json", report)
+    with browser.locked_directory(args.output) as locked:
+        with pytest.raises(ValueError, match="original site"):
+            browser.review_site(args, api, problems, mistakes, "a" * 64, locked)
+    assert json.loads((args.output / "result.json").read_bytes()) == report
+
+
+def test_interrupted_api_review_rechecks_existing_results_without_posting_them(interrupted_review):
+    client, problems, mistakes, report, exported = interrupted_review
+    original = [(item["submission_id"], item["request_key"]) for item in report["jobs"]]
+    fetched = []
+    client.result_mutation = lambda response: fetched.append(response["id"])
+    acceptance.replay(
+        client, "new-token", problems, mistakes, report, lambda: None, resume_export=exported
+    )
+    assert len(client.posts) == len(client.jobs) == len(report["jobs"]) == 6
+    assert fetched == [item["submission_id"] for item in report["jobs"]]
+    assert original == [(item["submission_id"], item["request_key"]) for item in report["jobs"][:2]]
+    assert all(item["state"] == "verified" for item in report["jobs"])
+    assert "new-token" not in json.dumps(report)
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "no-export",
+        "posting",
+        "pending",
+        "extra",
+        "key",
+        "source",
+        "order",
+        "version",
+        "environment",
+        "verdict",
+        "result",
+        "missing-id",
+    ],
+)
+def test_resume_refuses_unmatched_history_before_new_work(interrupted_review, fault):
+    client, problems, mistakes, report, exported = interrupted_review
+    last = report["jobs"][-1]
+    if fault == "no-export":
+        exported = None
+    elif fault == "posting":
+        last["state"] = "posting"
+    elif fault == "pending":
+        exported["submissions"][-1]["status"] = "running"
+    elif fault == "extra":
+        exported["submissions"].append(exported["submissions"][0])
+    elif fault == "key":
+        last["request_key"] = str(uuid.uuid4())
+    elif fault == "source":
+        exported["submissions"][-1]["source"] += " "
+    elif fault == "order":
+        report["jobs"].reverse()
+    elif fault == "version":
+        last["version_id"] = True
+    elif fault == "environment":
+        client.jobs[last["submission_id"]]["evaluation_fingerprint"] = "b" * 64
+    elif fault == "verdict":
+        client.jobs[last["submission_id"]]["verdict"] = "wrong_answer"
+    elif fault == "result":
+        report["jobs"][0]["result"]["passed"] = -1
+    elif fault == "missing-id":
+        last["submission_id"] = None
+    with pytest.raises(PracticeError):
+        acceptance.replay(
+            client, "new-token", problems, mistakes, report, lambda: None, resume_export=exported
+        )
+    assert len(client.posts) == len(client.jobs) == 2
+
+
 @pytest.mark.parametrize(
     "mutate",
     [
