@@ -2,7 +2,7 @@
 
 更新于 2026-12-30。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `ce4cc0f`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-12 月 30 日，常驻站点已[升级到 `96bcb80`](acceptance-compose-postgres.md#claim-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
+12 月 30 日，常驻站点已[升级到 `ce4cc0f`](acceptance-compose-postgres.md#guest-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -47,7 +47,7 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | GitHub 托管的应用和 WASI 工作流已运行。[本地部署任务](acceptance-f-current.md#runner-upgrade)已在独立站点执行 `status`、`apply`、`recover`。新版[状态查询](acceptance-hosted-ci.md#deployment-status)遇到空路径会报错，已在初始化、实际发布和恢复后核对。 | 在可运行生产部署的受信仓库和专用 CPU 节点注册 runner，配置分支与 environment，验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | 连续 16 天共 44 份备份的密文和配对记录一致。在独立引擎上恢复了[六个历史日期的定时备份](acceptance-compose-postgres.md#saved-checksums)和[启用单独校验目录后的三份备份](acceptance-compose-postgres.md#scheduled-checksum-restore)。[三组日志轮换测试](acceptance-compose-postgres.md#site-log-rotation)均通过。另在回环 HTTPS 站点检查了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
+| 长期目标站点（§8.2、AC-07） | [12 月 12 日至 30 日的备份](acceptance-compose-postgres.md#backup-calendar-december)共 51 份，覆盖 18 个日历日，28 日缺少归档。在独立引擎上恢复了[六个历史日期的定时备份](acceptance-compose-postgres.md#saved-checksums)和[启用单独校验目录后的三份备份](acceptance-compose-postgres.md#scheduled-checksum-restore)。[三组日志轮换测试](acceptance-compose-postgres.md#site-log-rotation)均通过。另在回环 HTTPS 站点检查了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 常驻站点与临时站点

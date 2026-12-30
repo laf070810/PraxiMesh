@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已在[原地址升级](#claim-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已在[原地址升级](#guest-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
@@ -46,6 +46,39 @@
 ### 用上一版的加密备份演练升级
 
 两种存储都从 `96bcb80` 的同一份加密备份恢复数据库副本。经典存储加载原包，containerd 加载经过等价性校验的原版 OCI 包。两次 [`stage --require-unchanged-data`](deployment/compose-postgres.md#unchanged-data) 都保留了 29 道题和 36 条迁移记录，逐表数据和序列摘要一致。这份备份中没有账号、草稿或提交。带学员记录的检查见[主机重装后的恢复](#reinstalled-host)。
+
+<a id="guest-upgrade"></a>
+
+## 常驻站点从 `96bcb80` 升级到 `ce4cc0f`
+
+12 月 30 日，在原地址和原显卡上升级了启用本地辅导的单卡站点。先用另一套空引擎恢复升级前的加密备份，确认队列和显卡预约为空。显卡进程和 Slurm 分配连续四分钟为空后，维护工具保存了最终快照和原数据库卷。
+
+每 15 秒查询一次原地址的健康接口。下表时间均为北京时间。从第一次连接失败到确认两种评测都能接单，相隔 16 分 45 秒。
+
+| 时间 | 从原地址看到的状态 |
+| --- | --- |
+| 08:39:31 | 暂停接单 |
+| 08:39:46 | 首次无法连接 |
+| 08:56:16 | 可以连接，评测尚未全部开放 |
+| 08:56:31 | CPU 和 CUDA 都能接单，维护结束 |
+
+新版完成了 140 项 WASI 和 24 项 GPU 自检。两个评测进程都把参考解判为通过，把错解判为答案错误。本地辅导服务通过了健康检查。
+
+在原地址用 Chromium 打开「只累加正数」。升级前后，1366 像素的中文窗口里代码区都宽 925 像素。模拟手机时，390 像素的中文窗口和 320 像素的英文窗口都能用满屏宽。升级后，桌面按 Ctrl+S 或手机点登录入口，会提示保留本页代码。登录页单独打开，关闭后原文仍在。这次只访问了公开页面。保存、覆盖和提交用[独立站点](#guest-package)上的测试账号验证。
+
+### CPU 配额与备份
+
+在站点的 rootless Docker 上执行[半核测试](deployment/operations.md#rootless-cpu)。临时容器的 `cpu.max` 为 `50000 100000`。连续运算 5 秒，CPU 用时增加 2.515 秒，限流计数增加 50。容器退出后，原站各个容器的 ID 不变。
+
+升级后[重新登记备份来源](deployment/compose-postgres.md#backup-source)，保留原来的密钥、目录和每日 03:15 的计划。升级前 08:32 和升级后 08:57 手动触发的两份加密备份都在独立引擎里通过断网恢复。两份副本各有 29 道题、36 条迁移记录，均无账号、草稿和提交。
+
+<a id="backup-calendar-december"></a>
+
+### 12 月 12 日至 30 日的备份覆盖
+
+按北京时间[逐日核对](deployment/compose-postgres.md#scheduled-backups)，19 天中有 18 天留下了备份。12 日至 27 日的 44 份密文都与配对记录相符。**28 日缺少归档**。29 日和 30 日的 7 份还核对了单独保存的校验值。当天手动触发的备份也计入份数。逐日核对只说明保留情况，实际恢复过的日期见[定时备份复验](#scheduled-checksum-restore)和上面的升级记录。
+
+检查时已开启 `Linger`。重建站点后，登录记录中始终还有会话，仍需观察部署账号全部注销后的服务状态。
 
 <a id="claim-package"></a>
 
