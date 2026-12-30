@@ -117,6 +117,8 @@ uv sync --frozen --group judge --group browser
 
 多次复验时使用 `--output-directory test-results/本次新目录`，目录必须尚不存在。默认输出目录中的旧成功摘要在预检开始前清除，原诊断日志不据此删除。失败的预检不能留下看似属于本次运行的旧通过记录。
 
+新版验收工具还会核对[题库的评测状态](../challenges.md#practice-readiness)。如果发布包包含 `templates/practice_results.html`，暂停接单后「只累加正数」应移到「暂不可用」，恢复后应回到「已就绪」。通过时，报告中的 `practice_filter_followed_pause_and_resume` 为 `true`。旧包沿用原来的提交检查，这一项为 `false`，表示没有运行筛选检查。
+
 验收脚本根据发布清单选择浏览器检查项。在本轮目录中查看相应功能的记录。
 
 | 文件 | 需要核对的内容 |

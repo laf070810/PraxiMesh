@@ -13,6 +13,26 @@ import pytest
 from scripts import production_acceptance as check
 
 
+@pytest.mark.parametrize("ready", [False, True])
+@pytest.mark.parametrize("defect", [None, "editor", "stale", "ignored", "cached", "wrong"])
+def test_practice_filter_requires_exactly_the_matching_list(ready, defect):
+    def read(path):
+        if path == "/problems/sum-positive/readiness/":
+            return 200, {}, json.dumps({"available": not ready if defect == "editor" else ready})
+        assert path.startswith("/practice/?q=sum-positive&supported=1&ready=")
+        selected = path.endswith("1")
+        headers = {} if defect == "cached" else {"Cache-Control": "no-store"}
+        body = b'<select name="ready"></select>'
+        if selected == (not ready if defect == "stale" else ready) or defect == "ignored":
+            body += b'<a class="problem-row" href="/problems/sum-positive/">'
+        if defect == "wrong":
+            body = body.replace(b"sum-positive", b"another")
+        return 200, headers, body
+
+    with pytest.raises(AssertionError) if defect else nullcontext():
+        check.check_practice_readiness(SimpleNamespace(request=read), ready=ready)
+
+
 @pytest.mark.parametrize(
     "cohort,readers,requests,accounts,first,timeout",
     [(check.STANDARD, 8, 160, 6, 0, 60), (check.CAPACITY, 16, 320, 12, 6, 120)],

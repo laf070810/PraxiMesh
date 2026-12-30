@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-02、R-07 和 AC-03 的[评测状态检查](acceptance-editor.md#practice-readiness)覆盖中英文题库、NumPy 暂停与恢复，以及真实 CPU 进程离线后的题目和草稿。常驻站点的 `ce4cc0f` 仍使用原来的环境兼容性筛选。
+
 R-05、R-07 和 AC-03 的[游客登录检查](acceptance-editor.md#guest-draft)覆盖了注册、保存超时和多处编辑。[四个推荐包](acceptance-compose-postgres.md#guest-package)均验证了确认账号后保存草稿、正式提交和删除账号。
 
 R-16 与 AC-08 的[同卡对照](acceptance-g4.md#docker-batch-cpu)在两套独立站点上各完成 10 份正确的矩阵乘法提交。`cuda-session-v2` 在每批前等待 100 毫秒，等待时间不计入成绩。旧版 `55b416a` 的正式成绩仍按 v1 读取，两种计时版本分开比较。

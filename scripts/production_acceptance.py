@@ -304,6 +304,20 @@ class Client:
         )
 
 
+def check_practice_readiness(client, *, ready):
+    """Compare both filtered lists with the editor on the same published exercise."""
+    status, _, body = client.request("/problems/sum-positive/readiness/")
+    assert status == 200 and json.loads(body)["available"] is ready
+    for selected in (True, False):
+        path = f"/practice/?q=sum-positive&supported=1&ready={int(selected)}"
+        status, headers, body = client.request(path)
+        assert status == 200 and "no-store" in headers.get("Cache-Control", "")
+        assert b'<select name="ready">' in body
+        expected = int(selected == ready)
+        assert body.count(b'class="problem-row"') == expected
+        assert body.count(b'href="/problems/sum-positive/"') == expected
+
+
 def percentiles(values):
     ordered = sorted(values)
     return {f"p{p}": round(ordered[math.ceil(p * len(ordered) / 100) - 1], 4) for p in [50, 95, 99]}
@@ -1033,6 +1047,7 @@ def main():
             "Stopping the owned worker and checking fail-closed admission after heartbeat expiry",
             flush=True,
         )
+        check_practice_readiness(client, ready=True)
         stop(worker)
         deadline = time.monotonic() + 35
         while time.monotonic() < deadline:
@@ -1042,6 +1057,7 @@ def main():
             time.sleep(0.5)
         else:
             raise AssertionError("Dead worker was still advertised as available")
+        check_practice_readiness(client, ready=False)
         status, replay = signed_in.submit_form(source)
         assert status == 200 and replay["id"] == original
         assert (
@@ -1131,6 +1147,7 @@ def main():
                 "no_new_job": True,
                 "reading_and_drafts_available": True,
                 "practice_records_available": True,
+                "practice_filter_followed_heartbeat_expiry": True,
             },
             "spoofed_client_ip_rate_limit": True,
             "percentile_method": "nearest rank",

@@ -24,7 +24,13 @@ import psycopg
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from scripts.browser_acceptance import frozen_browser_features  # noqa: E402
-from scripts.production_acceptance import POSTGRES, Client, database_roles, port  # noqa: E402
+from scripts.production_acceptance import (  # noqa: E402
+    POSTGRES,
+    Client,
+    check_practice_readiness,
+    database_roles,
+    port,
+)
 from scripts.release import (  # noqa: E402
     cpu_startup_seconds,
     docker,
@@ -81,7 +87,7 @@ def browser_environment(environment, base, files):
     return result
 
 
-def check_admission(base, control, *, metrics_web=None):
+def check_admission(base, control, *, metrics_web=None, practice_readiness=False):
     """Real tasks drain while reading/drafts remain usable; no injected verdicts."""
 
     def check_metrics(*, paused, finished):
@@ -124,6 +130,8 @@ def check_admission(base, control, *, metrics_web=None):
     assert b"Admission remains paused" in timed_out.stderr
     state = json.loads(timed_out.stdout)
     assert state["admission"] == "paused" and state["queued"] + state["running"] == 1
+    if practice_readiness:
+        check_practice_readiness(client, ready=False)
     assert client.submit(source)[0] == 503
     assert client.request("/learn/")[0] == 200
     assert client.request("/problems/sum-positive/")[0] == 200
@@ -146,6 +154,8 @@ def check_admission(base, control, *, metrics_web=None):
     control("resume", str(uuid.uuid4()), success=False)
     assert json.loads(control("status").stdout)["admission"] == "paused"
     control("resume", token)
+    if practice_readiness:
+        check_practice_readiness(client, ready=True)
     status, second = client.submit(source)
     assert status == 202
     deadline = time.monotonic() + 60
@@ -513,7 +523,13 @@ def main():
 
         print("Checking admission pause, real queue drain and recovery", flush=True)
         has_metrics = "core/management/commands/judge_metrics.py" in manifest["source_files"]
-        check_admission(base, control, metrics_web=web if has_metrics else None)
+        practice_readiness = browser_env["BROWSER_PRACTICE_READINESS"] == "1"
+        check_admission(
+            base,
+            control,
+            metrics_web=web if has_metrics else None,
+            practice_readiness=practice_readiness,
+        )
         with psycopg.connect(owner_url) as connection:
             assert connection.execute("SELECT count(*) FROM auth_user").fetchone()[0] == 0
             assert connection.execute("SELECT count(*) FROM core_submission").fetchone()[0] == 0
@@ -554,6 +570,7 @@ def main():
             "advanced_browser_journeys": advanced,
             "browser_real_run_wrong_accepted_progress_delete": True,
             "admission_timeout_closed_real_drain_and_resume": True,
+            "practice_filter_followed_pause_and_resume": practice_readiness,
             "read_only_queue_metrics_drain_resume_and_delete": has_metrics,
             "wrong_runtime_stops_before_worker": True,
             "database": "PostgreSQL with separate owner/Web/worker roles",
