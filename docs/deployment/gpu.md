@@ -475,6 +475,30 @@ JUDGE_ENABLED=1 .venv/bin/python manage.py gpu_worker \
 
 默认题库包含向量加法和矩阵乘法。要从浏览器验证一套新站，可直接使用下面的双账号检查。要单独复验一题或检查自己准备的内容包，请用[令牌和评审包](#cuda-review-package)。
 
+<a id="cuda-readiness"></a>
+
+### 在临时站点检查 GPU 离线与恢复
+
+这个检查适用于已有[评测状态筛选](../challenges.md#practice-readiness)的单卡测试站。使用默认题库，允许注册。开始时，原 GPU worker 应已退出，CPU 评测仍能接单。先在[站点状态](operations.md#compose-status)里核对没有排队或执行中的 GPU 任务，也没有设备预约。仅安装 CPU 的站点不适用。
+
+在第一个终端启动浏览器检查，把端口换成测试站的端口。输出目录必须是新目录。
+
+```sh
+mkdir -p test-results
+.venv/bin/python tests/browser_cuda_readiness.py \
+  --server http://127.0.0.1:8019 --allow-local-http \
+  --isolated-test-site --output test-results/cuda-readiness \
+  --wait-ready 3900
+```
+
+脚本创建一个临时账号，实际运行「只累加正数」的 CPU 样例，保存一份 CUDA 草稿，然后在同一页继续输入。看到 `Draft saved` 后，保留这个终端，在另一个终端按[在线恢复步骤](compose-postgres.md#idle-worker-restart)启动这套测试站原来的 GPU worker。浏览器只观察站点，等待时限从草稿检查完成后开始，需覆盖等待显卡空闲和启动自检的总时间。
+
+恢复后，脚本在原编辑器中重查评测状态，确认最后输入的代码还在。个人导出的草稿应保留上一次保存的内容，提交历史只有那次 CPU 样例，GPU 预留和用量均为零。输出目录里的 `result.json` 记录结果，四张截图分别展示离线和恢复后的中英文题库。
+
+脚本成功后会删除测试账号。如果中断时留下了 `account.private.json`，请妥善保管，用它登录检查记录并删除该账号。等待超时后，先检查另一个终端的恢复命令是否仍在运行。
+
+整个过程没有提交 CUDA 代码。要实际验证两道题的判分，继续做下面的双账号检查。
+
 <a id="cuda-practice"></a>
 
 ### 在临时站点检查做题、成绩和账号隔离

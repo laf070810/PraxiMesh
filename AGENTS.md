@@ -162,6 +162,8 @@
 
 共享节点的空闲采样在 `scripts/compose_gpu_availability.py`，在线恢复在 `scripts/compose_gpu_restart.py`。发现占用时只重计连续空闲时长。原容器最多启动一次，其他进程、任务和预约保持不变。
 
+在独立单卡站点用 [tests/browser_cuda_readiness.py](docs/deployment/gpu.md#cuda-readiness) 对照 GPU 离线和恢复后的双语题库。保留浏览器中的未保存代码，核对离线期间的真实 CPU Run、个人导出中的 CUDA 草稿和原容器身份。恢复接单后还需用双账号流程验证真实 CUDA 判分。
+
 `--wait-gpu` 等设备空闲，`--wait-ready` 等原站点接受提交。两段等待分别计时，休眠时释放安装锁。报告 `ready` 前核对原发布、容器启动时间、心跳、环境和 Web 准入。用 `tests/test_compose_gpu_restart.py` 检查超时、替换和并发等待，用 PostgreSQL runner 运行 `tests/test_compose_gpu_restart_postgres.py` 检查初装空库、心跳时效、预约与只读事务。实机上分别确认启动和自检结果。[在线恢复](docs/deployment/compose-postgres.md#idle-worker-restart) · [就绪判定](docs/adr/123-compose-gpu-restart-readiness.md)
 
 ### GPU 协调器的节点与进程
