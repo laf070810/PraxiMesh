@@ -2,6 +2,10 @@
 
 基线执行于 2026-11-02，本页更新于 2026-12-30。对应 PRD R-09、AC-07。
 
+12 月 30 日，`8151ba1` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52741293883)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52741293941)。该提交让新建 PostgreSQL 站点默认使用带[评测状态筛选](acceptance-editor.md#practice-readiness)的 `f0f9aa9` 发布包。显卡离线、恢复接单和中断后继续验收的结果见[两套单卡站点的测试](acceptance-compose-postgres.md#practice-cuda)。
+
+本地按 `uv.lock` 安装了 Django 5.2.20。常规测试通过 5,531 项，另外 276 项需要补充环境。按用例名核对，258 项在配好 PostgreSQL、真实 WASI 和固定版本 Caddy 的环境中通过，余下 18 项用固定 CPU 容器和 PostgreSQL 验证了中断恢复。合并三份报告，5,807 个不同用例全部通过。
+
 12 月 30 日，[游客写代码后登录](acceptance-editor.md#guest-draft)的 `ce4cc0f` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52634615301)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52634615304)。浏览器在导入后的发布包上检查注册、保存超时、另一处修改草稿和正式提交。旧包没有游客确认窗口时，验收程序会跳过这条流程。
 
 本地常规测试通过 5,421 项，另有 275 项需要额外环境。按用例名核对，257 项在 PostgreSQL 和真实 WASI 环境中通过，另外 18 项在固定 CPU 容器和 PostgreSQL 上验证了中断恢复。合并三份报告，5,696 个不同用例都有通过记录。真实显卡结果单列在[单卡验收](acceptance-compose-postgres.md#guest-cuda)中。
