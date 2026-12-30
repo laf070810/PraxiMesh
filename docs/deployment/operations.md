@@ -128,7 +128,8 @@ SITE="$HOME/praximesh-site"
 | --- | --- |
 | `web.evaluation` 和 `web.gpu_evaluation` | 分别表示 Web 能否接受 CPU 和 GPU 评测。CPU 已经是 `available` 时，可以先做 CPU 题。 |
 | `services.worker` 和 `services.gpu-worker` | 看进程是否在运行。没有启用 GPU 时，没有 `gpu-worker` 这一项。进程已退出时查看 `exit_code` 和最近的日志。 |
-| `checks_logged` | 本次启动以来，最近 512 行日志中能找到的自检通过条数。间隔一两分钟再查一次，条数增加说明自检在推进。日志轮换或重新自检后，条数可能减少。 |
+| `checks_logged` | 本次启动以来，最近 512 行日志里能找到的启动检查通过条数。间隔一两分钟再查一次，条数增加说明自检在推进。日志轮换后条数可能减少。CPU 空闲时的复查单独显示。 |
+| `services.worker.last_recheck` | 最近一条 [CPU 空闲复查记录](#cpu-recheck)。`started` 表示复查开始，`passed` 表示整轮通过。查看 `logged_at` 确认是哪一天的记录。 |
 | `metrics.paused` | 为 `true` 时，站点已暂停接单。先核对原维护操作。 |
 | `metrics.queues` 和 `metrics.gpu_reserved` | 查看各队列中等待和运行的任务数，以及尚未释放的显卡预约。任务结束后可能还在清理设备。 |
 | `release_sha256` | 当前站点的发布清单摘要。可在[发布包记录](../acceptance-compose-postgres.md#current-package)查找对应版本。 |
@@ -317,7 +318,11 @@ SITE_URL=http://127.0.0.1:8000
 
 ### CPU 评测运行一天后会重启吗
 
-WASI 自检记录有效期为 24 小时。当前源码中的 `wasi_service` 运行满 23 小时后，会在队列空闲时逐项复查。日志里的 `wasi_recheck_started` 表示复查开始。每检查完一项，进程都会先看看有没有新提交。看到 `wasi_recheck_passed` 就说明这一轮已经通过，进程可以继续接单。新记录从第一项复查开始计时。
+WASI 自检记录有效期为 24 小时。记录满 23 小时后，`wasi_service` 会在队列空闲时逐项复查。每检查完一项，进程都会先看看有没有新提交。整轮通过后，新记录从第一项复查开始计时。正常情况下，容器不用重启。
+
+使用 PostgreSQL Compose 时，先运行[站点状态命令](#compose-status)，看 `services.worker.last_recheck`。例如，`event` 为 `started`、`checks` 为 140 表示计划检查 140 项。等 `event` 变为 `passed`，就表示这 140 项都已通过。`logged_at` 是 Docker 记录该行的 UTC 时间。这两个事件分别对应日志里的 `wasi_recheck_started` 和 `wasi_recheck_passed`。
+
+如果看到 `null`，可能还没到复查时间，也可能进程已退出、日志轮换或最近 512 行里找不到可用记录。先看 `web.evaluation` 确认能否交题。要追查先前的复查时间，再按下面的步骤查日志。
 
 已有固定版本如 `b79ca6c` 和 `d47db04` 会在记录到期后退出。新版如果一直有任务、来不及完成复查，或复查失败，也会停止接单。默认的 SQLite 和 PostgreSQL Compose 都会重新启动这个容器。只有一个 CPU 进程时，重新自检期间仍可读题、编辑和保存草稿。
 

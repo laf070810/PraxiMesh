@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from datetime import datetime
 from http.client import HTTPException
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from judge.sandbox import SandboxUnavailable  # noqa: E402
 from scripts.compose_generation import current_generation  # noqa: E402
 from scripts.compose_gpu_availability import slurm_idle  # noqa: E402
 from scripts.compose_gpu_selection import GPUOccupied, idle_observer  # noqa: E402
+from scripts.compose_log_history import STAMP  # noqa: E402
 from scripts.compose_postgres_backup import prepared_installation  # noqa: E402
 from scripts.compose_readiness import public_health  # noqa: E402
 from scripts.compose_site_maintenance import DockerBindingError, SiteMaintenance  # noqa: E402
@@ -27,24 +29,65 @@ from scripts.compose_upgrade_resources import UpgradeError, locked_directory  # 
 UNAVAILABLE = (OSError, ValueError, SandboxUnavailable, subprocess.SubprocessError)
 STATES = {"created", "running", "paused", "restarting", "removing", "exited", "dead"}
 ROLES = {"postgres", "bootstrap", "worker", "web", "gpu-worker", "gpu-check", "tutor"}
+RECHECK = re.compile(rb"wasi_recheck_(started|passed) checks=([1-9][0-9]{0,4})")
+
+
+def cpu_log_summary(output):
+    """Keep startup progress separate from the last visible idle recheck event."""
+    checks = 0
+    latest = None
+    event = None
+    for line in output.split(b"\n"):
+        prefix = STAMP.match(line)
+        if not prefix:
+            continue
+        message = line[prefix.end() :]
+        if message.startswith(b"PASS "):
+            checks += 1
+            continue
+        marker = RECHECK.fullmatch(message)
+        if not marker:
+            continue
+        stamp = prefix[0][:-1].decode("ascii")
+        try:
+            datetime.fromisoformat(stamp)
+        except ValueError:
+            continue
+        # Docker returns stdout and stderr separately. Keep all nine fractional digits.
+        if latest is None or stamp > latest:
+            latest = stamp
+            event = {
+                "event": marker[1].decode("ascii"),
+                "checks": int(marker[2]),
+                "logged_at": stamp,
+            }
+        elif stamp == latest:
+            event = None
+    return {"checks_logged": checks, "last_recheck": event}
 
 
 def logged_checks(engine, role, info):
-    """Count only visible startup markers. A rotated log is never evidence of readiness."""
+    """Use only visible markers. A rotated log is never evidence of readiness."""
+    missing = {"checks_logged": None}
+    if role == "worker":
+        missing["last_recheck"] = None
     if not info["State"]["Running"]:
-        return None
+        return missing
+    timestamps = ("--timestamps",) if role == "worker" else ()
     try:
         result = engine.run(
-            "logs", "--since", info["State"]["StartedAt"], "--tail", "512", info["Id"]
+            "logs", *timestamps, "--since", info["State"]["StartedAt"], "--tail", "512", info["Id"]
         )
     except UNAVAILABLE:
-        return None
+        return missing
     output = result.stdout + b"\n" + result.stderr
     if role == "worker":
-        return sum(line.startswith(b"PASS ") for line in output.splitlines())
+        return cpu_log_summary(output)
     # A long-lived worker refreshes its own receipt without restarting Docker.
     current = output.rsplit(b"gpu_startup_refresh ", 1)[-1]
-    return sum(b"gpu_startup_passed stage=" in line for line in current.splitlines())
+    return {
+        "checks_logged": sum(b"gpu_startup_passed stage=" in line for line in current.splitlines())
+    }
 
 
 def service_summary(engine, role, info):
@@ -59,7 +102,7 @@ def service_summary(engine, role, info):
     if status == "exited" and type(state.get("ExitCode")) is int:
         row["exit_code"] = state["ExitCode"]
     if role in {"worker", "gpu-worker"}:
-        row["checks_logged"] = logged_checks(engine, role, info)
+        row.update(logged_checks(engine, role, info))
     return row
 
 

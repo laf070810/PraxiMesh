@@ -1288,6 +1288,14 @@ containerd 站点第一次启动时，显卡在第 23 项检查后被其他进�
 
 重放时先按 [WASI 指南](deployment/wasi.md#numpy)配置运行包并执行 `sandbox_check`，再运行 `RUN_SANDBOX_TESTS=1 python -m pytest -q -m sandbox tests/test_wasi_recheck.py`。同一文件里还用可控时钟检查队列满载、记录过期、写入失败和时钟回拨。[运行日志](deployment/operations.md#cpu-recheck) · [复查规则](adr/141-wasi-idle-recheck.md)
 
+<a id="recheck-status"></a>
+
+### 从站点状态查看空闲复查
+
+2026 年 12 月 30 日，使用[状态命令](deployment/operations.md#cpu-recheck)查询运行 `ce4cc0f` 的常驻站点。CPU 进程自启动以来通过了 140 项检查，GPU 通过了 24 项。此时还未满 23 小时，`services.worker.last_recheck` 为 `null`，Web 正常接受两种评测。
+
+在独立测试库提前触发真实 WASI 复查，两次正式提交都通过。将这一轮的开始和通过记录分别写入断网容器的标准错误和标准输出。使用 Docker 的 `local` 和 `json-file` 驱动各重放一次，两次都先读到 `started`，随后读到 `passed`。两条记录的 `checks` 都是 140，启动计数没有增加。重放时的时间来自这两只容器，不能用来计算真实复查耗时。
+
 <a id="host-reboot"></a>
 
 ## 常驻主机重启后恢复了哪些服务

@@ -231,6 +231,7 @@
 
 ### CPU 评测与心跳
 
+- `scripts/compose_status.py` 从 CPU 进程本次启动的最近 512 行日志里分别读取启动计数和[最近一条复查记录](docs/deployment/operations.md#cpu-recheck)。用 `tests/test_compose_status.py` 核对两路输出的时间顺序、日志轮换、进程重启和缺失记录。核对实际站点时同时查看容器启动时间、`wasi_recheck_passed` 和 Web 接单状态。
 - `wasi_service` 启动时执行全部检查，之后仅在取不到任务时逐项复查。启动和复查共用 `sandbox_check.py` 的探针及判定。调整时用 `tests/test_wasi_recheck.py` 验证任务优先、过期、失败和凭据替换。另用真实 WASI 检查两次正式提交与整轮复查，区分提前触发和自然运行满 23 小时的结果。[复查规则](docs/adr/141-wasi-idle-recheck.md)
 
 CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的版本预留 600 秒，早期版本为 300 秒。正式就绪仍须核对当前启动的完整回执、心跳和指纹。修改相关时间时同时验证发布协调器与 PostgreSQL Compose，新旧模板各按归档原文解析。规则见 [ADR-103](docs/adr/103-numpy-wasi-functions.md)。

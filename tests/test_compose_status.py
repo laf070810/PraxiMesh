@@ -14,6 +14,8 @@ from tests.test_deploy_gpu import synthetic_observer
 from tests.test_smi_inventory import row, xml
 
 SECRET = "test-private-marker"
+EARLY = b"2026-12-29T22:10:00.000000001Z"
+LATE = b"2026-12-29T22:10:00.000000002Z"
 
 
 def service(role):
@@ -60,9 +62,18 @@ def site(tmp_path, monkeypatch):
     def logs(*args):
         role = args[-1].removesuffix("-id")
         assert role in ("worker", "gpu-worker")
-        assert args == ("logs", "--since", role + "-start", "--tail", "512", role + "-id")
+        timestamps = ("--timestamps",) if role == "worker" else ()
+        assert args == (
+            "logs",
+            *timestamps,
+            "--since",
+            role + "-start",
+            "--tail",
+            "512",
+            role + "-id",
+        )
         return SimpleNamespace(
-            stdout=b"PASS old\nPASS second\n",
+            stdout=EARLY + b" PASS old\n" + LATE + b" PASS second\n",
             stderr=(
                 b"gpu_startup_passed stage=old\ngpu_startup_refresh reason=receipt_expiry\n"
                 b"INFO gpu_startup_passed stage=initial-recovery\n" + SECRET.encode()
@@ -100,11 +111,90 @@ def test_verified_observation_keeps_web_availability_independent_of_logs(site, c
         "state": "running",
         "health": "starting",
         "checks_logged": 2,
+        "last_recheck": None,
     }
     assert report["services"]["gpu-worker"]["checks_logged"] == 1
     assert report["services"]["bootstrap"] == {"state": "exited", "exit_code": 0}
     assert report["metrics"]["gpu_reserved"] == 1
     assert report["metrics"]["queues"]["gpu"] == {"queued": 3, "running": 1}
+
+
+@pytest.mark.parametrize("event", ["started", "passed"])
+def test_cpu_recheck_uses_docker_time_and_keeps_startup_count(site, monkeypatch, event):
+    earlier = b"passed" if event == "started" else b"started"
+    output = SimpleNamespace(
+        stdout=(
+            b"2026-12-28T23:10:00.000000000Z PASS first\n"
+            + LATE
+            + b" wasi_recheck_"
+            + event.encode()
+            + b" checks=140\n"
+            + LATE
+            + b" "
+            + SECRET.encode()
+            + b"\n"
+        ),
+        stderr=EARLY + b" wasi_recheck_" + earlier + b" checks=139\n",
+    )
+    original = site.prepared.engine.run
+    reads = []
+
+    def logs(*args):
+        fixture = original(*args)
+        if args[-1] == "worker-id":
+            reads.append(args)
+            return output
+        return fixture
+
+    monkeypatch.setattr(site.prepared.engine, "run", logs)
+    report = monitor.status(site.state)
+    assert len(reads) == 1
+    worker = report["services"]["worker"]
+    assert worker["checks_logged"] == 1
+    assert worker["last_recheck"] == {"event": event, "checks": 140, "logged_at": LATE.decode()}
+    assert report["web"]["evaluation"] == "unavailable"
+    assert "last_recheck" not in report["services"]["gpu-worker"]
+    assert SECRET not in json.dumps(report)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        b"",
+        b"wasi_recheck_passed checks=140",
+        b"2026-02-30T01:02:03.123456789Z wasi_recheck_passed checks=140",
+        EARLY + b" prefix wasi_recheck_passed checks=140",
+        EARLY + b" wasi_recheck_passed checks=140 " + SECRET.encode(),
+        EARLY + b" wasi_recheck_passed checks=140\r",
+        EARLY + b" wasi_recheck_passed checks=0",
+        EARLY + b" wasi_recheck_passed checks=" + b"1" * 5000,
+        EARLY + b" wasi_recheck_started checks=140\n" + EARLY + b" wasi_recheck_passed checks=140",
+    ],
+)
+def test_missing_or_ambiguous_cpu_recheck_does_not_affect_admission(site, monkeypatch, line):
+    output = SimpleNamespace(stdout=line, stderr=b"")
+    monkeypatch.setattr(site.prepared.engine, "run", lambda *args: output)
+    site.health["evaluation"] = "available"
+    report = monitor.status(site.state)
+    worker = report["services"]["worker"]
+    assert worker["last_recheck"] is None and worker["checks_logged"] == 0
+    assert report["web"]["evaluation"] == "available"
+    assert SECRET not in json.dumps(report)
+
+
+def test_rotated_cpu_logs_can_show_only_the_pass_line():
+    line = LATE + b" wasi_recheck_passed checks=140\n"
+    assert monitor.cpu_log_summary(line) == {
+        "checks_logged": 0,
+        "last_recheck": {"event": "passed", "checks": 140, "logged_at": LATE.decode()},
+    }
+
+
+def test_stopped_worker_cannot_report_a_previous_run():
+    worker = service("worker")
+    worker["State"].update(Status="exited", Running=False, ExitCode=1)
+    report = monitor.service_summary(None, "worker", worker)
+    assert report["last_recheck"] is None and report["checks_logged"] is None
 
 
 def test_disabled_gpu_and_paused_cpu_keep_partial_diagnostics(site, monkeypatch):
@@ -120,6 +210,7 @@ def test_disabled_gpu_and_paused_cpu_keep_partial_diagnostics(site, monkeypatch)
     assert report["release_sha256"] == "b" * 64 and report["metrics"]["paused"]
     assert "gpu-worker" not in report["services"]
     assert report["services"]["worker"]["checks_logged"] is None
+    assert report["services"]["worker"]["last_recheck"] is None
     assert report["web"]["evaluation"] == "unavailable"
 
 
