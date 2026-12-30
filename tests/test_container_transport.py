@@ -46,7 +46,7 @@ def test_wrong_controller_or_unreviewed_bridge_is_rejected(monkeypatch, mismatch
         peer(sock, child=None if mismatch == "entry" else 26 if mismatch == "pid" else 25)
 
 
-def test_bridge_handles_backpressure_and_drains_peer_eof():
+def exercise_bridge():
     # Real pipes and sockets; small pipe buffers force partial, nonblocking IO.
     input_read, input_write = os.pipe()
     output_read, output_write = os.pipe()
@@ -64,7 +64,9 @@ def test_bridge_handles_backpressure_and_drains_peer_eof():
     def exchange():
         got = bytearray()
         while len(got) < len(first):
-            got.extend(remote.recv(min(8192, len(first) - len(got))))
+            chunk = remote.recv(min(8192, len(first) - len(got)))
+            assert chunk
+            got.extend(chunk)
         assert bytes(got) == first
         remote.sendall(second)
         remote.shutdown(socket.SHUT_WR)
@@ -76,19 +78,34 @@ def test_bridge_handles_backpressure_and_drains_peer_eof():
 
     try:
         with ThreadPoolExecutor(3) as pool:
-            forward = pool.submit(
-                relay, local, input_read, output_write, deadline=time.monotonic() + 5
-            )
-            work = pool.submit(exchange)
-            write = pool.submit(send)
-            assert read_all(output_read, len(second)) == second
-            for future in (forward, work, write):
-                future.result(timeout=6)
+            try:
+                work = pool.submit(exchange)
+                write = pool.submit(send)
+                read = pool.submit(read_all, output_read, len(second))
+                relay(local, input_read, output_write, deadline=time.monotonic() + 5)
+            finally:
+                # Wake blocked readers and writers before the pool joins them,
+                # including when relay raises before forwarding its first byte.
+                local.close()
+                os.close(input_read)
+                os.close(output_write)
+            work.result(timeout=6)
+            write.result(timeout=6)
+            assert read.result(timeout=6) == second
     finally:
-        local.close()
         remote.close()
-        for fd in (input_read, input_write, output_read, output_write):
-            os.close(fd)
+        os.close(input_write)
+        os.close(output_read)
+
+
+def test_bridge_handles_backpressure_and_drains_peer_eof():
+    exercise_bridge()
+
+
+def test_bridge_fixture_propagates_early_relay_failure(monkeypatch):
+    monkeypatch.setattr(container_transport, "WIRE_BYTES", 0)
+    with pytest.raises(SandboxUnavailable, match="input exceeded its budget"):
+        exercise_bridge()
 
 
 def test_bridge_input_eof_finishes_without_waiting_for_peer():
