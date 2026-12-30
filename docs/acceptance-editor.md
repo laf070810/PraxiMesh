@@ -25,7 +25,7 @@
 
 ### CPU 发布包
 
-用[镜像验收工具](deployment/releases.md#重放镜像验收)导入 `f0f9aa9` 的经典 Docker CPU 包，清单 SHA-256 为 `c3264e21bf57898ea74921a8501f3a04c2157c649d59ab5a5dd8d0ae191d5bf1`。暂停接单前已收到的提交正常完成，新提交被拒绝。「只累加正数」在「暂不可用」列表里仍能打开。恢复接单后，它回到「已就绪」，下一次提交通过。该包只用于独立站点验证。
+用[镜像验收工具](deployment/releases.md#重放镜像验收)导入 `f0f9aa9` 的经典 Docker CPU 包，清单 SHA-256 为 `c3264e21bf57898ea74921a8501f3a04c2157c649d59ab5a5dd8d0ae191d5bf1`。暂停接单前已收到的提交正常完成，新提交被拒绝。「只累加正数」在「暂不可用」列表里仍能打开。恢复接单后，它回到「已就绪」，下一次提交通过。另见[两种 Docker 存储上的安装和 GPU 恢复检查](acceptance-compose-postgres.md#practice-package)。
 
 随后用同一个工具导入 `ce4cc0f` 的经典 Docker CPU 包。两版都通过 140 项启动检查，能完成实际提交、暂停和恢复。两轮都把外部筛选检查开关设为与包内功能相反的值。工具按清单选择了匹配的检查，旧版保留原来的搜索和兼容性筛选。两轮结束时，临时容器、网络和数据库卷均已清理。
 
@@ -43,7 +43,7 @@
 
 另一次测试只拦截 CodeMirror 文件，保留原生文本框和页面脚本。在确认账号后让会话失效，保存被拒，重新登录时仍能取回本页输入。再次确认后，个人导出完整保留了开头的空行、中文和表情字符。
 
-[推荐的四个 PostgreSQL 包](acceptance-compose-postgres.md#guest-package)都通过了注册、登录、保存冲突和正式提交检查。后端测试还覆盖账号变化、CSRF 令牌轮换、题目改版和撤回、空草稿、长度上限及限流。登录页不接收源码。见[隐私与保存规则](adr/150-guest-editor-login.md)。
+[`ce4cc0f` 的四个 PostgreSQL 包](acceptance-compose-postgres.md#guest-package)都通过了注册、登录、保存冲突和正式提交检查。后端测试还覆盖账号变化、CSRF 令牌轮换、题目改版和撤回、空草稿、长度上限及限流。登录页不接收源码。见[隐私与保存规则](adr/150-guest-editor-login.md)。
 
 <a id="filter-size"></a>
 

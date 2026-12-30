@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-30。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `ce4cc0f`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2026-12-30。项目目前提供自部署版本。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `f0f9aa9`。两版都有 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 12 月 30 日，常驻站点已[升级到 `ce4cc0f`](acceptance-compose-postgres.md#guest-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
@@ -10,7 +10,7 @@
 
 | 需求 | 目标 | 已验证的结果 |
 | --- | --- | --- |
-| R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。开发版还可以按[评测状态](challenges.md#practice-readiness)选题，暂停接单时仍能读题和保存草稿。共享知识点撤回后，其他题库的教程和练习仍可独立访问。按原类型重新发布后恢复双向链接。[检索用法](challenges.md#按实际环境选题) · [跨包引用与撤回](content.md#组织投稿的题库) |
+| R-01–04 知识、题库、教程、路径 | 稳定身份、跨领域关系、搜索/筛选、独立访问与双向链接、自由跳转 | Learn 支持中英文检索、跨领域与类型组合筛选及独立教程访问。Practice 支持精确标签与关键词、语言及资源条件组合。还可以按[评测状态](challenges.md#practice-readiness)选题，暂停接单时仍能读题和保存草稿。共享知识点撤回后，其他题库的教程和练习仍可独立访问。按原类型重新发布后恢复双向链接。[检索用法](challenges.md#按实际环境选题) · [跨包引用与撤回](content.md#组织投稿的题库) |
 | R-05 账号与隐私 | 登录、恢复、私有数据、导出与删除 | 通过了跨账号权限、导出和删除检查。在 HTTPS 站点和数据库升级前后也核对了可见范围。 |
 | R-06–07 编程练习 | 编辑、草稿、公开运行、正式提交、历史记录及故障分类 | 推荐版已包含[公开样例的错解提示](editor.md#answer-feedback)。WASI 测试覆盖 Python、JavaScript、完整程序和类练习，另有 [NumPy 结果的形状反馈](acceptance-numpy-attention.md)。拖动分隔条、放大或还原编辑区时，未保存的代码和撤销记录都保留。[桌面与手机实测](acceptance-editor.md#writing-space) |
 | R-08 初始内容质量 | 每题独立契约、参考解/错误变体/边界用例、真实隔离验证 | 默认目录按摘要锁定 29 道题、206 个用例和对应的内容版本。[新版反馈的 WASI 复验](acceptance-editor.md#answer-feedback)覆盖 27 份 CPU 参考解、194 个用例和 73 份针对性错解。另两道 CUDA 题及其 6 份错解在两套单卡站点上均按预期判分。[CPU 复验命令](content.md#reference-review) · [NumPy 判分](acceptance-numpy-attention.md) · [单卡验收](acceptance-compose-postgres.md#results-cuda) |
@@ -21,7 +21,7 @@
 | R-13 社区、榜单与活动 | 题解、讨论、评论、按版本反馈、举报、审核、申诉、撤回、成就与挑战 | [社区功能](acceptance-b1.md)、[题目反馈](acceptance-f.md)和[挑战](acceptance-d.md)均完成相应版本的检查。两道 CUDA 题用两个账号验证逐条公开、按版本和环境分榜以及撤回。中英页面各检查了四种宽度。 |
 | R-14 中英体验 | 界面切换、内容翻译、缺失回退、稳定 ID 与权限一致 | 当前默认目录的 63 个节点与 29 道题均有精确版本英文内容。已覆盖中英检索、手机 CUDA 路径和题面、草稿及语言切换。项目与组织自编说明保留源语言。见[语言与内容版本](localization.md) |
 | R-15 工程项目和本地练习 | 分阶段记录进度，支持本地样例和带令牌的提交 | 浏览器和命令行都能完成四阶段项目，同一请求重试只记录一次。[本地 CUDA 工具](local-practice.md)已验证无显卡编译、中断恢复和[单卡公开样例](acceptance-gpu0-startup.md)。正式成绩由站点评测进程判定。 |
-| R-16 专业评测 | GPU、机器学习、科学计算与工具调用，记录可比较的环境和指标 | 三类 CPU 练习已在 WASI 验证指标、租约、预约和学习进度。两份 `ce4cc0f` 四镜像包各完成了[15 次单卡评测](acceptance-compose-postgres.md#guest-cuda)。常驻站点验证了[更换显卡](acceptance-compose-postgres.md#switch-gpu)和[同卡升级](acceptance-compose-postgres.md#django-5220-cutover)。 |
+| R-16 专业评测 | GPU、机器学习、科学计算与工具调用，记录可比较的环境和指标 | 三类 CPU 练习已在 WASI 验证指标、租约、预约和学习进度。两份 `f0f9aa9` 四镜像包各完成了[15 次单卡评测](acceptance-compose-postgres.md#practice-cuda)。常驻站点验证了[更换显卡](acceptance-compose-postgres.md#switch-gpu)和[同卡升级](acceptance-compose-postgres.md#django-5220-cutover)。 |
 | R-17 生态 | 自愿公开主页/作品、博客、组织课程和角色、第三方题库来源/命名空间/审核/版本/撤回 | 在经典 Docker 和 containerd 的 `b72f465` CPU 包上，学员都能搜索并提交组织投稿题。同一错解公开运行通过 2/2，正式提交通过 4/6 并判错，参考实现正式通过 6/6。撤回后题库移除该题，学员仍可核对三次私有记录的源码和成绩。[组织投稿与重放](content.md#组织投稿的题库) · [课程、博客与角色验收](acceptance-c.md) |
 | R-18 学习辅导 | 分层提示、诊断、复习建议、私有计划与可选 AI | [练习回顾](acceptance-editor.md#practice-review)可按学习目标、领域和知识点筛选，直接查看同一版本最近的错解与先前通过的代码。AI 默认关闭。启用[本地模型](deployment/ai.md)后，学员可在发送前核对内容。 |
 
@@ -33,8 +33,8 @@
 | --- | --- |
 | AC-01 游客导航 | 在 `7f9fa77` 的手机和桌面浏览器上，中英文访客均可从首页的数学或机器学习领域进入同一个「向量与点积」知识点，经教程打开点积练习，再返回原知识点。[学习流程](acceptance.md) · [双语目录验收](acceptance-compose-postgres.md#complete-catalog-package) |
 | AC-02 自由学习路径 | 可以先做题再加入路径，也可以在路径里跳过教程。四个推荐发布包的浏览器检查覆盖了公开运行、错解、正式通过和从成绩页打开下一题。题目改版后，旧成绩保留在历史中，路径按当前版本重新计算。[路径进度规则](adr/119-continue-learning-paths.md) · [从成绩页继续学习](acceptance-editor.md#continuing-paths) |
-| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。两种存储的 [`ce4cc0f` CPU 站点](acceptance-compose-postgres.md#guest-package)均复查了中英文筛选栏和 32 种编辑布局。在 1366 × 768 的窗口中能并排读题和写 94 列代码。手机点「写代码」可跳到通栏编辑区，普通和放大模式都能在[模拟软键盘弹出后看到当前行和操作按钮](acceptance-editor.md#writing-space)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
-| AC-04 真实判题 | 两种存储的 `ce4cc0f` 站点共完成了 [30 次单卡评测](acceptance-compose-postgres.md#guest-cuda)，核对了参考解、错解、重复提交、源码字节上限和断线重试后的 GPU 用量。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
+| AC-03 直接练习 | 可以筛选 NumPy Attention，查看数值反馈，再从题目进入形状教程并返回。两种存储的 [`f0f9aa9` CPU 站点](acceptance-compose-postgres.md#practice-package)均复查了中英文筛选栏和 32 种编辑布局。在 1366 × 768 的窗口中能并排读题和写 94 列代码。手机点「写代码」可跳到通栏编辑区，普通和放大模式都能在[模拟软键盘弹出后看到当前行和操作按钮](acceptance-editor.md#writing-space)。[NumPy 做题验收](acceptance-numpy-attention.md) · [英文 CUDA 题](acceptance-editor.md#compact-cuda) |
+| AC-04 真实判题 | 两种存储的 `f0f9aa9` 站点共完成了 [30 次单卡评测](acceptance-compose-postgres.md#practice-cuda)，核对了参考解、错解、重复提交、源码字节上限和断线重试后的 GPU 用量。`6985915` 的五份 Python 程序分别判为答案错误、语法错误、运行错误、超时和通过。较早的单卡平台故障也保留了原记录，恢复后可以继续提交。[恢复后的判题结果](acceptance-compose-postgres.md#recover-gpu-ready) · [平台故障与原始成绩](acceptance-compose-postgres.md#readiness-package) |
 | AC-05 账户与隐私 | 本人的代码和草稿可读回，其他账号无法读取同一提交。自愿分享另行确认，可撤回。历史提交编辑器覆盖未登录、跨账号、题目修订和下线。[编辑器隐私验收](acceptance-editor.md#submission-source) · [成绩分享与撤回](sharing.md) |
 | AC-06 内容质量与迭代 | 当前目录检查了 63 个节点、29 道题的引用与必要前置关系。2026-12-01 的内容、学习记录和组织题库回归共 100 项通过，包含拒绝无效修订、旧题版本保留、组织独立审核与撤回。参考解和 79 个针对性错解的验证范围见 R-08。[内容维护](content.md) · [组织题库验收](acceptance-c.md) |
 | AC-07 新环境交付与维护 | 已在[重装后的主机](acceptance-compose-postgres.md#reinstalled-host)从备份重建站点、更换服务凭据、检查评测和日志轮换。临时 HTTPS 站点换证后，维护页和活动站点都能用新证书连接。GitHub 托管 CI 已运行。专用部署 runner 的远程派单、长期备份保留和公开域名下的证书续期仍待现场验收。[证书续期](deployment/production.md#external-tls-renewal) · [后续条件](#remaining-gates) |
@@ -52,9 +52,9 @@
 
 ### 常驻站点与临时站点
 
-R-02、R-07 和 AC-03 的[评测状态检查](acceptance-editor.md#practice-readiness)覆盖中英文题库、NumPy 暂停与恢复，以及真实 CPU 进程离线后的题目和草稿。常驻站点的 `ce4cc0f` 仍使用原来的环境兼容性筛选。
+R-02、R-07 和 AC-03 的[评测状态检查](acceptance-editor.md#practice-readiness)覆盖中英文题库、NumPy 暂停与恢复，以及真实 CPU 进程离线后的题目和草稿。两个单卡站点另查了[GPU 离线时的 CPU 评测、草稿和恢复后的原编辑器](acceptance-compose-postgres.md#practice-cuda)。常驻站点的 `ce4cc0f` 仍使用原来的环境兼容性筛选。
 
-R-05、R-07 和 AC-03 的[游客登录检查](acceptance-editor.md#guest-draft)覆盖了注册、保存超时和多处编辑。[四个推荐包](acceptance-compose-postgres.md#guest-package)均验证了确认账号后保存草稿、正式提交和删除账号。
+R-05、R-07 和 AC-03 的[游客登录检查](acceptance-editor.md#guest-draft)覆盖了注册、保存超时和多处编辑。[四个推荐包](acceptance-compose-postgres.md#practice-package)均验证了确认账号后保存草稿、正式提交和删除账号。
 
 R-16 与 AC-08 的[同卡对照](acceptance-g4.md#docker-batch-cpu)在两套独立站点上各完成 10 份正确的矩阵乘法提交。`cuda-session-v2` 在每批前等待 100 毫秒，等待时间不计入成绩。旧版 `55b416a` 的正式成绩仍按 v1 读取，两种计时版本分开比较。
 

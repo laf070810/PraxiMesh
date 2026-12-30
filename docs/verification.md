@@ -6,10 +6,11 @@
 
 ## 安装、升级与日常维护
 
+- [在两种 Docker 存储上安装 CPU 与单卡站点](acceptance-compose-postgres.md#practice-package) · [GPU 离线期间保存草稿，恢复后继续评测](acceptance-compose-postgres.md#practice-cuda)
 - [部署 runner 的命令、失败迁移和切换前后中断恢复](acceptance-hosted-ci.md#installed-runner)
 - [PostgreSQL Compose 的发布包、单卡检查、备份和升级](acceptance-compose-postgres.md)
 - [在四个新站点上保存游客代码](acceptance-compose-postgres.md#guest-package) · [两种存储的 30 次单卡评测](acceptance-compose-postgres.md#guest-cuda)
-- [上一版的安装检查](acceptance-compose-postgres.md#claim-package) · [GPU 提交通过却未计入进度](acceptance-g4.md#claim-time) · [修复后的 30 次评测及批次用时](acceptance-compose-postgres.md#claim-cuda)
+- [安装 `96bcb80`](acceptance-compose-postgres.md#claim-package) · [GPU 提交通过却未计入进度](acceptance-g4.md#claim-time) · [修复后的 30 次评测及批次用时](acceptance-compose-postgres.md#claim-cuda)
 - [常驻站点升级、停站时长和备份恢复](acceptance-compose-postgres.md#guest-upgrade) · [12 月的备份覆盖和缺失日期](acceptance-compose-postgres.md#backup-calendar-december) · [上一次升级记录](acceptance-compose-postgres.md#claim-upgrade)
 - [筛选栏修复版的安装与布局检查](acceptance-compose-postgres.md#filter-package) · [评测启动时浏览题库](acceptance-compose-postgres.md#filter-browsing) · [恢复后的常驻站点升级](acceptance-compose-postgres.md#filter-upgrade)
 - [旧版计时的 30 次单卡评测和矩阵乘法重复测量](acceptance-compose-postgres.md#filter-cuda)

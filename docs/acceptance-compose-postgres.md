@@ -1,14 +1,62 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已在[原地址升级](#guest-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2026-12-30。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点运行[上一版 `ce4cc0f`](#guest-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-新装 CPU 版和单卡 CUDA 版都使用 `ce4cc0f`。游客写到一半再登录或注册，代码会留在原页。确认账号后可以保存，遇到不同的草稿可以先[对照两份代码](editor.md#guest-draft)。本次更新沿用上一版的 CUDA 计时规则。
+新装 CPU 版和单卡 CUDA 版都使用 `f0f9aa9`。题库新增[评测状态筛选](challenges.md#practice-readiness)，学员可以单独查看现在能评测的题。已有的环境兼容性筛选和收藏链接仍然有效。
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-30-practice-f0f9aa9-cpu` | `c3264e21bf57898ea74921a8501f3a04c2157c649d59ab5a5dd8d0ae191d5bf1` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-30-practice-f0f9aa9-four-image` | `029bfb271af1090ffb9dfb475d9fc89c57edb59bca66181e5516a57f03fc5d14` |
+| containerd | CPU | `2026-12-30-practice-f0f9aa9-cpu-oci` | `4a3898fbcf34a2d180c035466d91265f6710d46163ec9851aa82f4998ef98428` |
+| containerd | CPU 和单卡 CUDA | `2026-12-30-practice-f0f9aa9-four-image-oci` | `f2eb30617417763a536597c1201a3ced6624aeb00c90a5eefdf467ea229b9be2` |
+
+<a id="practice-package"></a>
+
+## 在题库里查看评测状态
+
+2026 年 12 月 30 日，用同一份 `f0f9aa9` 源码构建 CPU 包和单卡 CUDA 包，分别验证经典 Docker 存储和 containerd 格式。四个清单中的 1,291 个文件都与 Git 归档逐项匹配。GPU worker 的源码摘要覆盖题库代码。其中，和 `ce4cc0f` 相比有变化的文件是 `core/discovery.py` 和 `core/views.py`。GPU 执行策略、控制器、任务镜像的执行契约和驱动保持一致。
+
+四个包都通过了 140 项 WASI 启动检查。用空目录新建站点，再用原命令启动，数据库卷、端口、容器 ID 和常驻服务的启动时间都没变。一次性初始化服务复查了原安装。两个 CPU 站点分别检查了 232 个页面布局和 32 种编辑器布局。两种语言下都可以单独清除评测状态筛选，保留关键词和标签。另见[真实 CPU 进程离线与 HTTPS 并发验证](acceptance-editor.md#practice-readiness)。
+
+### 数据库升级演练
+
+从常驻站点的 `ce4cc0f` 加密备份恢复两个独立副本，各用对应的镜像存储[试升到新包](deployment/compose-postgres.md#upgrade-copy)。两边都保留了 36 项迁移记录，逐表核对数据和序列后的摘要相同。备份里有 29 道题，没有账号、草稿或提交。常驻站点仍运行 `ce4cc0f`。
+
+<a id="practice-cuda"></a>
+
+### GPU 离线期间继续做题
+
+两套临时站点先后使用同一张 RTX 3090，每次启动和恢复前都核对显卡进程与 Slurm 分配，连续四分钟空闲后才启动。两个包各通过 10 项无设备检查。实际启动时，在经典存储的第 12 项和 containerd 的第 8 项 GPU 自检时分别读取题库。普通 Python 和 NumPy 已可评测，两道 CUDA 题仍在「暂不可用」列表。完成 24 项自检后，列表和编辑器都显示就绪。
+
+确认没有排队任务、在执行的任务或设备预约后，只停止临时站点的 GPU worker。两次[浏览器恢复检查](deployment/gpu.md#cuda-readiness)都在 GPU 离线时跑通了「只累加正数」的样例。随后在 CUDA 编辑器里保存草稿，再继续输入。原容器重新启动后，两次都在第 1 项自检完成时看到 CUDA 仍未开放。完成 24 项自检后，编辑器重查状态，两个评测按钮恢复可用。未保存的修改还在，个人导出只有之前保存的草稿和 CPU 样例记录，GPU 预留和用量均为零。中英文题库分别检查了 1366 和 320 像素宽度。
+
+### 验收中断后核对已提交的任务
+
+经典存储的浏览器进程在第二次请求后退出。数据库里两次任务都已结束，报告中第二次仍是 `waiting`。旧报告没有站点和目录绑定。先单独核对临时站点的身份、原账号、两份源码摘要和任务编号，再从原账号读回成绩，继续其余用例。
+
+在 containerd 站点上，第一份成绩写入后主动退出客户端。改用另一个站点地址或改变逐批计时选项，工具都拒绝继续，数据库仍只有原任务。原命令加 [`--resume`](deployment/gpu.md#cuda-practice-resume) 后完成双账号检查。第一份成绩、请求键和任务 ID 保持一致。
+
+每个站点都完成 13 次 CUDA 评测，包括两道题的公开样例、参考解、针对性错解和 20,000 字节的边界提交。再各运行两份矩阵内核，模拟第一次提交回复丢失后重试。每站最终都有 15 个不同的 GPU 任务，账号删除后无遗留任务或设备预约。
+
+| 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | ---: | ---: |
+| 经典 | 9.876 ms | 9.621 ms |
+| containerd | 10.133 ms | 9.811 ms |
+
+表中是这两次[优化实验](deployment/gpu.md#matrix-optimization-lab)的成绩。两种实现都通过 6 个用例。每个成绩由 5 批计时得到，页面逐批数据与本人 API 结果一致。
+
+<a id="guest-package"></a>
+
+## 在四个新站点上保存游客的代码
+
+以下是 `ce4cc0f` 的四个发布包。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -16,10 +64,6 @@
 | 经典 | CPU 和单卡 CUDA | `2026-12-30-guest-ce4cc0f-four-image` | `eefe98dc77f2bc0409e99eb632109eceaf1ecd79b124d3663079b56a0dd3506b` |
 | containerd | CPU | `2026-12-30-guest-ce4cc0f-cpu-oci` | `9453c28c25ae6a97097424e444dff806f250bdbb0f29703a7e6c8e536c019823` |
 | containerd | CPU 和单卡 CUDA | `2026-12-30-guest-ce4cc0f-four-image-oci` | `5a53694aeb449f73b04c6bcf0af6b71b054cf06c463dce6e9cfab027de47b002` |
-
-<a id="guest-package"></a>
-
-## 在四个新站点上保存游客的代码
 
 12 月 30 日，在经典存储和 containerd 上各新建一个 CPU 站点和一个单卡站点。四个包里的源码压缩包相同，解开后的 1,279 个文件逐一匹配提交 `ce4cc0f`。缺少目标包时，启动器会提示准备哪个目录和清单摘要，即使同一目录下已有旧版和另外三种新版，也不会改选其他包。
 
