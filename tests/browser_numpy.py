@@ -69,6 +69,13 @@ def check_readiness(page, base, path, directory, source):
         native.locator('button[data-action="draft"]').press("Enter")
         expect(native).to_have_url(base + path)
         expect(native.locator("#source")).to_have_value(native_source)
+        native.goto(base + "/practice/?library=numpy&supported=1&ready=0")
+        expect(native.locator("a.problem-row")).to_have_attribute("href", path)
+        expect(native.locator(".evaluation-status")).to_have_text(
+            "NumPy evaluation is temporarily unavailable."
+        )
+        native.goto(base + "/practice/?library=numpy&ready=1")
+        expect(native.locator("a.problem-row")).to_have_count(0)
         with page.expect_response(base + path + "submit/") as rejected:
             page.locator('button[name="mode"][value="run"]').click()
         assert rejected.value.status == 503
@@ -95,6 +102,13 @@ def check_readiness(page, base, path, directory, source):
     button.press("Enter")
     expect(submit).to_be_enabled()
     expect(page.locator("#judge-message")).to_have_text("评测已就绪。")
+    listing = page.context.new_page()
+    try:
+        listing.goto(base + "/practice/?library=numpy&ready=1")
+        expect(listing.locator("a.problem-row")).to_have_attribute("href", path)
+        expect(listing.locator(".evaluation-status")).to_have_text("评测已就绪。")
+    finally:
+        listing.close()
     expect(page.locator("#source")).to_have_value(source)
     expect(page.locator("#editor-status")).to_have_text("尚未保存")
     save = page.get_by_role("button", name="保存草稿", exact=True)
@@ -186,6 +200,7 @@ def main():
             if options.temporary_site:
                 check_readiness(page, base, path, options.temporary_site, answer)
                 report["readiness_preserved_unsaved_source"] = True
+                report["practice_readiness_pause_resume"] = True
                 report["native_rejection_and_draft"] = True
 
             def submit(source, mode, *, editor_url=None):

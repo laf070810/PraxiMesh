@@ -807,6 +807,7 @@ def main():
                 "BROWSER_EDITOR_RETRY": "1",
                 "BROWSER_EDITOR_TIMEOUT": "1",
                 "BROWSER_SUBMISSION_TIMING": "1",
+                "BROWSER_PRACTICE_READINESS": "1",
                 "COACHING_ENABLED": "0",
                 "ACCEPTANCE_PASSWORD": password,
                 "XDG_DATA_HOME": str(temporary / "data"),

@@ -2511,6 +2511,21 @@ msgstr "All libraries"
 msgid "环境兼容性"
 msgstr "Environment compatibility"
 
+msgid "评测状态"
+msgstr "Evaluation status"
+
+msgid "已就绪"
+msgstr "Ready"
+
+msgid "暂不可用"
+msgstr "Unavailable"
+
+msgid "评测暂不可用时，仍可读题、写代码和保存草稿。"
+msgstr "You can still read exercises, write code and save drafts while evaluation is unavailable."
+
+msgid "取消评测状态筛选"
+msgstr "Clear the evaluation status filter"
+
 msgid "全部兼容状态"
 msgstr "Any"
 

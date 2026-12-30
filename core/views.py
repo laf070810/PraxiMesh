@@ -25,6 +25,7 @@ from core.discovery import (
     LIBRARIES,
     RUNTIMES,
     choices,
+    evaluation_status,
     filter_resources,
     metadata,
 )
@@ -33,7 +34,7 @@ from core.editor_submissions import editor_budget, form_key, submission_key, sub
 from core.forms import ProfileForm, RecoveryForm, RegisterForm, SourceForm
 from core.limits import consume
 from core.models import AccountProfile, Draft, Enrollment, KnowledgeNode, Problem, Submission
-from core.queue import AdmissionError, available, gpu_available, worker_available
+from core.queue import AdmissionError, available, gpu_available, supports
 from core.resources import GPU_BUDGET_POLICY, reservation_data, usage
 from core.result_evidence import (
     evidence_jobs,
@@ -97,7 +98,7 @@ def states(user):
     return {key: "attempted" for key in tried}, accepted
 
 
-def problem_cards(user, *, searchable=False):
+def problem_cards(user, *, for_practice=False):
     attempted, accepted = states(user)
     versions = [
         p.current
@@ -105,23 +106,18 @@ def problem_cards(user, *, searchable=False):
             "current"
         )
     ]
-    gpu_supported = False
-    if any(version.data["evaluator"] == CUDA_EVALUATOR for version in versions):
-        gpu_supported = gpu_available()
-    numpy_supported = any(
-        version.data["evaluator"] == "python-numpy-function-v1" for version in versions
-    ) and worker_available(numpy_required=True)
-    return [
-        {
-            **card,
-            **metadata(version, gpu_supported=gpu_supported, numpy_supported=numpy_supported),
-            "version_id": version.pk,
-            "state": "completed"
-            if version.pk in accepted
-            else attempted.get(version.problem_id, "new"),
-        }
-        for version, card in localized_problem_cards(versions, searchable=searchable)
-    ]
+    services = evaluation_status(versions) if for_practice else None
+    cards = []
+    for version, card in localized_problem_cards(versions, searchable=for_practice):
+        if services is not None:
+            card.update(metadata(version, **services))
+            card["judge_message"] = assessment_message(version, card["ready"])
+        card["version_id"] = version.pk
+        card["state"] = (
+            "completed" if version.pk in accepted else attempted.get(version.problem_id, "new")
+        )
+        cards.append(card)
+    return cards
 
 
 @require_GET
@@ -228,11 +224,12 @@ def enroll(request, slug):
     return redirect("node", slug=slug)
 
 
+@never_cache
 @require_GET
 def practice(request):
     query = request.GET.get("q", "")[:100].strip().casefold()
     nodes = graph(searchable=bool(query))
-    cards = problem_cards(request.user, searchable=True)
+    cards = problem_cards(request.user, for_practice=True)
     for card in cards:
         card["concepts"] = [key for key in card["concepts"] if has_node(nodes, key, "concept")]
     tag = request.GET.get("tag", "")
@@ -305,22 +302,29 @@ def current_problem(slug, *, required=True):
     return problem
 
 
-def assessment_status(version):
-    ready = available(version)
+def assessment_message(version, ready):
     if ready:
-        message = gettext("评测已就绪。")
-    elif version.data["evaluator"] == CUDA_EVALUATOR:
+        return gettext("评测已就绪。")
+    if version.data["evaluator"] == CUDA_EVALUATOR:
         from core.gpu_admission import configured
 
         if settings.JUDGE_ENABLED and configured():
-            message = gettext("CUDA 评测暂不可用。")
-        else:
-            message = gettext("此站点未启用 CUDA 评测。")
-    elif version.data["evaluator"] == "python-numpy-function-v1":
-        message = gettext("NumPy 评测暂不可用。")
-    else:
-        message = gettext("评测暂不可用。")
-    return {"version_id": version.pk, "available": ready, "message": message}
+            return gettext("CUDA 评测暂不可用。")
+        return gettext("此站点未启用 CUDA 评测。")
+    if not supports(version):
+        return gettext("当前环境不支持此运行方式，仍可阅读与保存草稿。")
+    if version.data["evaluator"] == "python-numpy-function-v1":
+        return gettext("NumPy 评测暂不可用。")
+    return gettext("评测暂不可用。")
+
+
+def assessment_status(version):
+    ready = available(version)
+    return {
+        "version_id": version.pk,
+        "available": ready,
+        "message": assessment_message(version, ready),
+    }
 
 
 @require_GET

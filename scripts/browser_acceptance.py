@@ -27,6 +27,7 @@ def frozen_browser_features(files):
         "BROWSER_EDITOR_RETRY": "core/editor_submissions.py",
         "BROWSER_EDITOR_TIMEOUT": "tests/browser_editor_timeout.py",
         "BROWSER_SUBMISSION_TIMING": "tests/test_submission_timing.py",
+        "BROWSER_PRACTICE_READINESS": "templates/practice_results.html",
     }
     return {
         "BROWSER_EDITOR": "codemirror" if "static/editor/manifest.json" in files else "textarea",
@@ -177,6 +178,7 @@ def main():
                 "BROWSER_EDITOR_RETRY": "1",
                 "BROWSER_EDITOR_TIMEOUT": "1",
                 "BROWSER_SUBMISSION_TIMING": "1",
+                "BROWSER_PRACTICE_READINESS": "1",
                 "BROWSER_ARTIFACTS": str(artifacts),
             }
         )

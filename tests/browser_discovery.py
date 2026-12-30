@@ -113,6 +113,44 @@ def project_stages(page, base, language, width, artifacts):
     return links
 
 
+def practice_readiness(page, base, language, width, artifacts):
+    english = language == "en"
+    ready = os.environ["BROWSER_JUDGE"] == "1"
+    value = "1" if ready else "0"
+    message = "评测已就绪。" if ready else "评测暂不可用。"
+    if english:
+        message = "Evaluation is ready." if ready else "Evaluation is temporarily unavailable."
+    page.goto(base + "/practice/")
+    form = page.locator("form.filters")
+    status = form.get_by_role("combobox", name="Evaluation status" if english else "评测状态")
+    search = form.get_by_role("searchbox")
+    tag = form.locator('[name="tag"]')
+    tag.select_option("Shapes" if english else "形状")
+    search.fill("交换")
+    status.select_option(value)
+    search.press("Enter")
+    row = page.locator("a.problem-row")
+    expect(row).to_have_count(1)
+    expect(row).to_have_attribute("href", "/problems/transpose/")
+    expect(row.locator(".evaluation-status")).to_have_text(message)
+    expect(status).to_have_value(value)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if width == 320:
+        assert abs(status.bounding_box()["x"] - search.bounding_box()["x"]) <= 1
+    row.screenshot(path=str(artifacts / f"evaluation-{language}-{width}.png"))
+    status.select_option("0" if ready else "1")
+    search.press("Enter")
+    expect(row).to_have_count(0)
+    page.get_by_role(
+        "link", name="Clear the evaluation status filter" if english else "取消评测状态筛选"
+    ).press("Enter")
+    expect(status).to_have_value("")
+    expect(search).to_have_value("交换")
+    expect(tag).to_have_value("Shapes" if english else "形状")
+    expect(row.locator(".evaluation-status")).to_have_text(message)
+    return {"ready": ready, "clear_filter": True}
+
+
 def journey(page, base, language, width, artifacts):
     page.goto(base + "/learn/")
     form = page.locator("form.filters")
@@ -195,6 +233,10 @@ def main():
                             )
                         if options.project_filter:
                             check["project_stages"] = project_stages(
+                                page, base, language, width, artifacts
+                            )
+                        if os.environ.get("BROWSER_PRACTICE_READINESS") == "1":
+                            check["evaluation"] = practice_readiness(
                                 page, base, language, width, artifacts
                             )
                         journey(page, base, language, width, artifacts)

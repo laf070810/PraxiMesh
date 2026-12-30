@@ -3,7 +3,10 @@
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
+from core import queue
 from core.resources import reservation_units
+from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
+from judge.numpy_wasi import EVALUATOR as NUMPY_EVALUATOR
 
 KNOWLEDGE_KINDS = {
     "domain": _("领域"),
@@ -39,13 +42,21 @@ LIBRARIES = {
 }
 
 
-def metadata(version, *, gpu_supported=None, numpy_supported=None):
-    evaluator = version.data["evaluator"]
-    if evaluator == "cuda-kernel-v1":
-        if gpu_supported is None:
-            from core.queue import gpu_available
+def evaluation_status(versions):
+    """Sample each service once for this catalogue request, before pagination."""
+    evaluators = {version.data["evaluator"] for version in versions}
+    return {
+        "cpu_ready": bool(evaluators - {CUDA_EVALUATOR}) and queue.available(),
+        "numpy_supported": NUMPY_EVALUATOR in evaluators
+        and queue.worker_available(numpy_required=True),
+        "gpu_supported": CUDA_EVALUATOR in evaluators and queue.gpu_available(),
+    }
 
-            gpu_supported = gpu_available()
+
+def metadata(version, *, cpu_ready, gpu_supported, numpy_supported):
+    evaluator = version.data["evaluator"]
+    compatible = queue.supports(version)
+    if evaluator == CUDA_EVALUATOR:
         return {
             "evaluator_label": EVALUATORS[evaluator],
             "runtime": "cuda-gvisor",
@@ -53,24 +64,18 @@ def metadata(version, *, gpu_supported=None, numpy_supported=None):
             "library": "cuda-device",
             "library_label": LIBRARIES["cuda-device"],
             "supported": gpu_supported,
+            "ready": compatible and gpu_supported,
             "resource_kind": "gpu",
             "formal_units": reservation_units(version, "submit"),
         }
     python = version.data["language"] == "python"
-    supported = settings.JUDGE_BACKEND == "wasi" or (
-        settings.JUDGE_BACKEND == "gvisor" and evaluator == "python-function-v1"
-    )
     runtime = "python-wasi" if python else "javascript-wasi"
-    if supported and settings.JUDGE_BACKEND == "gvisor":
+    if compatible and settings.JUDGE_BACKEND == "gvisor":
         runtime = "python-gvisor"
     library = "python-stdlib" if python else "javascript-builtins"
-    if evaluator == "python-numpy-function-v1":
-        from core.queue import worker_available
-
+    if evaluator == NUMPY_EVALUATOR:
         runtime, library = "numpy-wasi", "numpy"
-        supported = settings.JUDGE_BACKEND == "wasi" and (
-            worker_available(numpy_required=True) if numpy_supported is None else numpy_supported
-        )
+    supported = compatible and (evaluator != NUMPY_EVALUATOR or numpy_supported)
     return {
         "evaluator_label": EVALUATORS.get(evaluator, evaluator),
         "runtime": runtime,
@@ -78,6 +83,7 @@ def metadata(version, *, gpu_supported=None, numpy_supported=None):
         "library": library,
         "library_label": LIBRARIES[library],
         "supported": supported,
+        "ready": supported and cpu_ready,
         "resource_kind": "cpu",
         "formal_units": reservation_units(version, "submit"),
     }
@@ -92,11 +98,12 @@ def filter_resources(cards, parameters):
         value = parameters.get(field, "")
         if value:
             cards = [card for card in cards if card[field] == value]
-    supported = parameters.get("supported", "")
-    if supported:
-        if supported not in {"1", "0"}:
-            return []
-        cards = [card for card in cards if card["supported"] == (supported == "1")]
+    for field in ("supported", "ready"):
+        value = parameters.get(field, "")
+        if value:
+            if value not in {"1", "0"}:
+                return []
+            cards = [card for card in cards if card[field] == (value == "1")]
     for parameter, kind in (("max_units", "cpu"), ("max_gpu_seconds", "gpu")):
         maximum = parameters.get(parameter, "")
         if maximum:

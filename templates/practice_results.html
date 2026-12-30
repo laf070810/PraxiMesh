@@ -1,0 +1,41 @@
+{% load i18n localized %}
+<div class="problem-list">
+  {% for problem in page %}
+    <a class="problem-row" href="{% url 'problem' problem.id %}">
+      <span class="status-dot {{ problem.state }}" aria-hidden="true"></span>
+      <div>
+        <h2>{{ problem.title }}{% include "localization/badge.html" with content=problem %}</h2>
+        <p>{{ problem.summary }}</p>
+        <p class="muted">
+          <strong class="evaluation-status">{{ problem.judge_message }}</strong>
+          {{ problem.evaluator_label }} · {{ problem.runtime_label }} · {{ problem.library_label }}<br>
+          {% if problem.resource_kind == 'gpu' %}
+            {% blocktranslate with units=problem.formal_units %}正式提交预约 {{ units }} 秒 GPU 整卡时段{% endblocktranslate %}
+          {% else %}
+            {% blocktranslate with units=problem.formal_units %}正式提交预约 {{ units }} CPU 调用单位{% endblocktranslate %}
+          {% endif %}
+        </p>
+        <div class="tags">{% for tag in problem.tags %}<span>{{ tag }}</span>{% endfor %}</div>
+      </div>
+      <div class="row-meta">
+        <span class="badge">{{ problem.difficulty|difficulty_text }} · {{ problem.language|language_text }}</span>
+        <small>{% if problem.state == 'completed' %}{% translate "已通过" %}{% elif problem.state == 'attempted' %}{% translate "已尝试" %}{% else %}{% translate "未开始" %}{% endif %}</small>
+      </div>
+      <span class="row-arrow" aria-hidden="true">↗</span>
+    </a>
+  {% empty %}
+    <div class="empty">
+      <h2>{% translate "没有找到匹配的练习" %}</h2>
+      {% if request.GET.ready == '1' %}
+        <p>{% translate "评测暂不可用时，仍可读题、写代码和保存草稿。" %}</p>
+      {% else %}
+        <p>{% translate "试试更短的关键词，或减少筛选条件。" %}</p>
+      {% endif %}
+      {% if request.GET.ready %}
+        <a href="{% url 'practice' %}{% querystring ready=None page=None %}">{% translate "取消评测状态筛选" %}</a>
+      {% else %}
+        <a href="{% url 'practice' %}">{% translate "查看所有练习 →" %}</a>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>

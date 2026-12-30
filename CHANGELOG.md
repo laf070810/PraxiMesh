@@ -6,6 +6,7 @@
 
 ### Added
 
+- 练习题库可以按[评测状态](docs/challenges.md#practice-readiness)筛选。点「取消评测状态筛选」可以保留关键词、标签和其他条件，继续查看暂时无法评测的题。
 - PostgreSQL Compose 维护者可以[按时间查日志](docs/deployment/operations.md#log-history)。`--history` 显示每个服务最早和最晚的可读记录，`--window` 统计指定时段的行数，两者都不显示日志正文。
 - 在练习页先写代码再登录时，可以[在原标签页确认账号并保存草稿](docs/editor.md#guest-draft)。遇到不同的已保存版本，可以先查看内容，再决定是否替换。
 - 从加密备份恢复 PostgreSQL Compose 站点时，可以用 [`--rotate-secrets`](docs/deployment/compose-postgres.md#rotate-secrets) 更换数据库、应用和本地辅导凭据。学员需要用原密码重新登录。普通迁机默认保留会话。

@@ -1,6 +1,13 @@
 {% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "练习题库 · PraxiMesh" %}{% endblock %}
 {% block content %}<section class="page-heading"><p class="eyebrow">{% translate "PRACTICE / 练习题库" %}</p><h1>{% translate "选一个问题，动手解决。" %}</h1><p>{% translate "从题目直接开始。需要时，再回到知识。" %}</p></section>
 <section class="section compact"><form method="get" class="filters" aria-label="{% translate '筛选题目' %}"><label class="search-label">{% translate "搜索" %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate '题目、知识点或标签' %}"></label>
+<label>{% translate "评测状态" %}
+  <select name="ready">
+    <option value="">{% translate "全部状态" %}</option>
+    <option value="1"{% if request.GET.ready == '1' %} selected{% endif %}>{% translate "已就绪" %}</option>
+    <option value="0"{% if request.GET.ready == '0' %} selected{% endif %}>{% translate "暂不可用" %}</option>
+  </select>
+</label>
 <label>{% translate "标签" %}
   <select name="tag"><option value="">{% translate "所有标签" %}</option>
     {% for tag in tag_choices %}<option value="{{ tag }}"{% if request.GET.tag == tag %} selected{% endif %}>{{ tag }}</option>{% endfor %}
@@ -25,5 +32,12 @@
   </p>
   <a href="{% url 'showcase:boards' %}">{% translate "公开成绩榜单" %}</a>
 </div>
-<div class="problem-list">{% for problem in page %}<a class="problem-row" href="{% url 'problem' problem.id %}"><span class="status-dot {{ problem.state }}" aria-hidden="true"></span><div><h2>{{ problem.title }}{% include "localization/badge.html" with content=problem %}</h2><p>{{ problem.summary }}</p><p class="muted">{{ problem.evaluator_label }} · {{ problem.runtime_label }} · {{ problem.library_label }}<br>{% if problem.resource_kind == 'gpu' %}{% blocktranslate with units=problem.formal_units %}正式提交预约 {{ units }} 秒 GPU 整卡时段{% endblocktranslate %}{% else %}{% blocktranslate with units=problem.formal_units %}正式提交预约 {{ units }} CPU 调用单位{% endblocktranslate %}{% endif %}{% if not problem.supported %} · {% translate "当前环境不支持此运行方式，仍可阅读与保存草稿。" %}{% endif %}</p><div class="tags">{% for tag in problem.tags %}<span>{{ tag }}</span>{% endfor %}</div></div><div class="row-meta"><span class="badge">{{ problem.difficulty|difficulty_text }} · {{ problem.language|language_text }}</span><small>{% if problem.state == 'completed' %}{% translate "已通过" %}{% elif problem.state == 'attempted' %}{% translate "已尝试" %}{% else %}{% translate "未开始" %}{% endif %}</small></div><span class="row-arrow" aria-hidden="true">↗</span></a>{% empty %}<div class="empty"><h2>{% translate "没有找到匹配的练习" %}</h2><p>{% translate "试试更短的关键词，或减少筛选条件。" %}</p><a href="{% url 'practice' %}">{% translate "查看所有练习 →" %}</a></div>{% endfor %}</div>
-{% if page.has_other_pages %}<nav class="pagination" aria-label="{% translate '题库分页' %}">{% if page.has_previous %}<a href="?{{ params }}&page={{ page.previous_page_number }}">{% translate "← 上一页" %}</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?{{ params }}&page={{ page.next_page_number }}">{% translate "下一页 →" %}</a>{% endif %}</nav>{% endif %}</section>{% endblock %}
+{% include "practice_results.html" %}
+{% if page.has_other_pages %}
+  <nav class="pagination" aria-label="{% translate '题库分页' %}">
+    {% if page.has_previous %}<a href="?{% if params %}{{ params }}&amp;{% endif %}page={{ page.previous_page_number }}">{% translate "← 上一页" %}</a>{% endif %}
+    <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{% if params %}{{ params }}&amp;{% endif %}page={{ page.next_page_number }}">{% translate "下一页 →" %}</a>{% endif %}
+  </nav>
+{% endif %}
+</section>{% endblock %}
