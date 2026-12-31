@@ -22,6 +22,30 @@ from scripts.prepare_compose import (
 )
 
 
+def test_controller_still_accepts_the_recommended_7f0d408_protocol(tmp_path, monkeypatch):
+    # A manifest derived from the working tree cannot detect a protocol change.
+    # Keep these entries from the published 7f0d408 manifest independent.
+    archived = {
+        "core/compose_bootstrap.py": "97235147e0b6e3cfe5a9ce20ddcc80e18281422c182f31fa753f0d7adc399dca",
+        "core/compose_bootstrap_state.py": "55f8a401b2bd1a645d6145021a0965b5df1e3dab955e2db47f35fe751aa4d75d",
+        "core/postgres_selfhost.py": "4ef3cf02e37d92f68da585870d6bc0d8608673485e5f91a377634defeabf0d0c",
+        "core/selfhost.py": "afd45a393448f933ec894e10062aa03e89a0b962654828636649527af25b44cd",
+        "scripts/deploy_database.py": "2a5b4f7c9abca11fb931a30f30674f742f9456fd9d5fc8aaec65796d81065090",
+        "deploy/compose.postgres.yaml": "33654418ab509f395553901862f958e1ab7d13efcdc2758a9a8565ccbd517775",
+        "deploy/compose.postgres.ai.yaml": "91a68bc8367343d2f3533bb12a2c8f4b7f8ff46170cdb3d302902388f7cfa8f1",
+        "deploy/compose.gpu-site.yaml": "270842676ae77426e0d2f47c0d7ebbb07a9c06a316ad97df2aa13220f9d160a3",
+        "deploy/compose.gpu-worker.yaml": "b94318e88d2537fa15cd256c92aa5b2d081456d9936e354c74f1072dde51bcd7",
+        "compose.ai.yaml": "423b1d06cb2428e973fec5939ed75dd9fd1470c49af896493d31bb004a877ef3",
+    }
+    assert archived.keys() == set(prepare_compose.COMPATIBLE_FILES)
+    monkeypatch.setattr(prepare_compose, "verify", lambda *_: {"source_files": archived})
+    monkeypatch.setattr(prepare_compose, "verify_source", lambda *_, **__: {})
+    prepare_compose.frozen_release(tmp_path, "a" * 64)
+    archived["core/compose_bootstrap.py"] = "0" * 64
+    with pytest.raises(ValueError, match="preparation protocol"):
+        prepare_compose.frozen_release(tmp_path, "a" * 64)
+
+
 def test_only_reviewed_compose_template_pairs_are_interchangeable(tmp_path, monkeypatch):
     postgres, tutor = prepare_compose.TEMPLATE_PATHS
     files = {

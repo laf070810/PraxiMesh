@@ -4,6 +4,8 @@ import argparse
 import json
 import os
 import sys
+import tempfile
+from pathlib import Path
 
 from core.compose_bootstrap import MAX_SPEC, Bootstrap
 from core.lesson_packs import PACKS, arguments
@@ -23,7 +25,12 @@ def on_ready_site(site, packs, *, apply=False):
         command = ["content_extend", *packs]
         if apply:
             command.append("--apply")
-        return json.loads(site.manage(tuple(command)))
+        # Bootstrap.manage discards both output streams. Its exact source is
+        # checked against earlier installations before any maintenance action.
+        with tempfile.TemporaryDirectory(prefix="praximesh-lessons-") as private:
+            report = Path(private) / "lessons.json"
+            site.manage((*command, "--output", str(report)))
+            return json.loads(report.read_bytes())
 
 
 def main():

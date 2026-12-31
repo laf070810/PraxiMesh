@@ -126,6 +126,7 @@
 
 ### 独立 Compose 的安装与备份
 
+- 旧站的状态、备份与恢复会校验 `scripts/prepare_compose.py` 的 `COMPATIBLE_FILES`。改动这些文件前先查 `tests/test_compose_preparation.py` 里的推荐包清单，保留独立于工作树的旧摘要。新增维护命令优先使用独立入口。修改后用旧包复查原站状态和恢复所需的容器身份。[课程增量发布](docs/adr/157-add-lessons-to-an-existing-site.md)
 - [接单检查](docs/deployment/operations.md#check-readiness)在 `scripts/check_readiness.py`，与 `scripts/measure_catalog.py` 共用 `scripts/public_site.py`。只查指定站点的公开接口，保持仅依赖 Python 标准库。用 `tests/test_check_readiness.py` 和 `tests/test_measure_catalog.py` 验证退出码、仅 CPU 或 GPU 可用、单题不可用、响应异常和重定向。在实际暂停与恢复期间对照题目页。该命令不参与部署或恢复决策。
   [连续检查](docs/deployment/operations.md#readiness-samples)逐轮输出 UTC 时间和题目版本，用单调时钟控制间隔。保留单次查询格式。用临时站点的真实暂停和恢复核对最后一轮成功时的失败退出码。另查响应长度不足、漏查题目、慢请求和用户中断。
 - `scripts/compose_logs.py` 默认从原安装、当前代和实际容器核对日志上限。只有显式 `--probe-rotation` 才按相同设置分组调用 `scripts/compose_log_probe.py`。用 `tests/test_compose_logs.py`、`tests/test_compose_log_probe.py` 核对未知选项、维护冲突、重启和清理身份。在真实引擎上[验证轮换](docs/deployment/operations.md#probe-log-rotation)时只写断网临时容器，不能改动站点日志或输出驱动凭据。

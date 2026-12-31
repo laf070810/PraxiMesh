@@ -35,6 +35,18 @@ def assert_no_writes(queries):
         assert row["sql"].split()[0] not in {"UPDATE", "INSERT", "DELETE"}
 
 
+def test_output_file_is_exclusive_and_failing_to_write_it_rolls_back(catalog, tmp_path):
+    report = tmp_path / "preview.json"
+    call_command("content_extend", *PACKS, "--output", str(report))
+    before = report.read_bytes()
+    assert json.loads(before) == run_command(*PACKS)
+    with pytest.raises(CommandError):
+        call_command("content_extend", *PACKS, "--apply", "--output", str(report))
+    assert report.read_bytes() == before
+    assert not Challenge.objects.exists()
+    assert not Problem.objects.filter(pk="supply-routes").exists()
+
+
 def test_old_installation_keeps_its_custom_content_users_and_achievements(
     catalog, user, settings, logged_client
 ):
