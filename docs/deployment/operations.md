@@ -152,7 +152,7 @@ SITE="$HOME/praximesh-site"
 
 ### GPU 评测运行一天后为什么又在自检
 
-GPU 自检记录有效期为 24 小时。剩余时间不足以再预留 3 分钟时，评测进程会在领取下一个任务前重新自检。容器可以一直处于 `running`，这段时间 CUDA 评测会暂停。CPU 评测可独立运行。
+GPU 自检记录有效期为 24 小时。剩余时间不超过 3 分钟时，评测进程会在领取下一个任务前重新自检。容器可以一直处于 `running`，这段时间 CUDA 评测会暂停。CPU 评测可独立运行。[一次单卡实测](../acceptance-compose-postgres.md#overnight-recheck)中，重新自检用了 12 分 25 秒，具体耗时取决于硬件与负载。
 
 如果 `last_refresh` 有开始时间，`ready_at` 仍为 `null`，说明还没看到这一轮的就绪记录。间隔一两分钟再查一次，观察 `checks_logged` 是否增加。看到就绪时间后，查 `web.gpu_evaluation` 确认能否提交。若进程已退出，先[检查显卡占用](#gpu-occupancy)。
 
