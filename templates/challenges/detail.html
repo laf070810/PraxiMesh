@@ -1,5 +1,6 @@
 {% extends 'base.html' %}{% load i18n %}
 {% block title %}{{ challenge.title }} · {% translate "挑战活动" %}{% endblock %}
+{% block extra_head %}{% if gradient_lab %}{% include "learning/gradient_assets.html" %}{% endif %}{% endblock %}
 {% block content %}
 <section class="page-heading"><a href="{% url 'challenges:index' %}">{% translate "挑战活动" %}</a>
 <h1>{{ challenge.title }} · v{{ challenge.revision }}{% if challenge.historical %} {% translate "（历史修订）" %}{% endif %}</h1>
@@ -19,6 +20,13 @@
 {% elif not user.is_authenticated %}<p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">{% translate "登录后自愿加入" %}</a></p>
 {% else %}<p>{% translate "此修订已结束或已被更新，不能加入。" %}</p>{% endif %}
 <p><a href="{% url 'challenges:mine' %}">{% translate "我的挑战" %}</a> · <a href="{% url 'learning:achievements' %}">{% translate "我的成就" %}</a></p>
+{% if gradient_lab %}
+  <details class="gradient-warmup">
+    <summary>{% translate "热身 · 选多大的学习率合适？" %}</summary>
+    <p>{% translate "假设只有两个样本 (1, 2) 和 (2, 4)，模型为 y = wx。起点是 w = 0，均方误差为 10，梯度是 −10。学习率取 0.10 时，第一步走到 w = 1，均方误差降到 2.5。试着算算学习率取 0.40 时的结果。" %}</p>
+    {% include "learning/gradient_lab.html" only %}
+  </details>
+{% endif %}
 {% for task in tasks %}<article class="card"><h2>{{ task.position }}. {{ task.title }}</h2>
 {% if task.available %}<p lang="zh-hans">{{ task.description }}</p><p>{{ task.problem_title }} · v{{ task.problem_revision }}{% if task.archived %} {% translate "（已归档版本）" %}{% endif %}</p>
 <a href="{% url 'challenges:task' challenge.id challenge.revision task.key %}">{% translate "查看固定任务" %}</a>

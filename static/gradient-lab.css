@@ -1,0 +1,243 @@
+.gradient-warmup {
+  max-width: 800px;
+  margin: 20px 0;
+}
+.gradient-warmup > summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding-block: 10px;
+}
+.gradient-lab {
+  --pine: #194935;
+  --line: #bccfc2;
+  --amber: #a45216;
+  container-type: inline-size;
+  margin: 28px 0;
+  padding: clamp(14px, 3.6vw, 28px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #edf4e9;
+  color: #163a2d;
+  font:
+    15px/1.6 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.gradient-lab *,
+.gradient-lab {
+  box-sizing: border-box;
+}
+.gradient-lab header,
+.gradient-lab .gradient-key,
+.gradient-lab .gradient-step,
+.gradient-lab .gradient-presets,
+.gradient-lab .gradient-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gradient-lab header h2 {
+  margin: 0;
+  font:
+    700 1.35rem/1.35 system-ui,
+    sans-serif;
+}
+.gradient-lab p {
+  margin: 12px 0 16px;
+}
+.gradient-lab button {
+  border-radius: 8px;
+  border: 1px solid #99b39e;
+  background: white;
+  color: var(--pine);
+  padding: 8px 12px;
+  min-height: 42px;
+  font:
+    600 14px/1.25 system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.gradient-lab button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.gradient-lab button:enabled:hover {
+  border-color: var(--pine);
+}
+.gradient-lab button:is([aria-pressed="true"], [data-forward]) {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: white;
+}
+.gradient-lab :focus-visible {
+  outline: 3px solid #075cc3;
+  outline-offset: 3px;
+}
+.gradient-lab .gradient-controls {
+  gap: 8px 24px;
+  margin-bottom: 18px;
+}
+.gradient-controls label {
+  flex: 1 1 190px;
+  font-weight: 600;
+  min-width: 0;
+}
+.gradient-controls label b {
+  float: right;
+}
+.gradient-controls input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  accent-color: var(--pine);
+  cursor: pointer;
+  border: none;
+}
+.gradient-lab .gradient-presets {
+  flex: 1 1 300px;
+  gap: 5px;
+}
+.gradient-presets button {
+  flex: 1 0 42px;
+  padding-inline: 5px;
+  white-space: nowrap;
+}
+.gradient-chart {
+  padding: 16px;
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.gradient-key {
+  font-size: 14px;
+  font-weight: 600;
+}
+.gradient-key span::before {
+  display: inline-block;
+  content: "";
+  width: 18px;
+  border-top: 3px solid var(--pine);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.gradient-key span + span::before {
+  border-top: 2px dashed var(--amber);
+}
+.gradient-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 510px;
+  margin: 10px auto 18px;
+  overflow: visible;
+  font:
+    14px system-ui,
+    sans-serif;
+  fill: #466054;
+  text-anchor: middle;
+}
+.gradient-guides {
+  text-anchor: end;
+}
+.gradient-guides path {
+  stroke: #d6e2d7;
+  fill: none;
+}
+.gradient-target {
+  stroke: var(--amber);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.gradient-track {
+  fill: none;
+  stroke: var(--pine);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.gradient-dots circle {
+  fill: var(--pine);
+}
+.gradient-dots circle.selected {
+  fill: #d1ee89;
+  stroke: var(--pine);
+  stroke-width: 2.5;
+}
+.gradient-dots text.selected {
+  font-weight: 800;
+  fill: var(--pine);
+}
+.gradient-step span {
+  font-weight: 550;
+  font-size: 14px;
+}
+.gradient-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+  margin: 18px 0 0;
+}
+.gradient-metrics dt {
+  color: #405e50;
+  font-size: 14px;
+}
+.gradient-metrics dd {
+  margin: 2px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+.gradient-lab .gradient-move {
+  margin: 10px 0;
+  text-align: center;
+  font:
+    14px/1.65 ui-monospace,
+    monospace;
+}
+.gradient-lab details {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.gradient-lab summary {
+  color: var(--pine);
+  font-weight: 600;
+  cursor: pointer;
+}
+@container (max-width: 385px) {
+  .gradient-presets button {
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+  .gradient-chart {
+    padding: 12px 8px;
+  }
+  .gradient-chart svg {
+    font-size: 16px;
+  }
+  .gradient-key,
+  .gradient-step span {
+    font-size: 12px;
+  }
+  .gradient-step button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+  .gradient-lab .gradient-step {
+    gap: 4px;
+  }
+  .gradient-metrics {
+    grid-template-columns: auto;
+    gap: 0;
+  }
+  .gradient-metrics div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .gradient-metrics dd {
+    font-size: 16px;
+  }
+}

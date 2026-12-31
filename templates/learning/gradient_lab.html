@@ -1,0 +1,61 @@
+{% load i18n %}
+<section class="gradient-lab" hidden aria-labelledby="gradient-title">
+  <header>
+    <h2 id="gradient-title">{% translate "步子迈大了，会怎样？" %}</h2>
+    <button type="button" data-reset>{% translate "重置" %}</button>
+  </header>
+  <p>{% translate "用直线 y = wx 拟合 (1, 2) 和 (2, 4)。从 w = 0 出发，试试不同的学习率，看看六步后离 w = 2 还有多远。" %}</p>
+  <div class="gradient-controls">
+    <label><span>{% translate "学习率" %} <b data-rate></b></span>
+      <input type="range" min="0" max="0.5" value="0.1" step="0.01">
+    </label>
+    <div class="gradient-presets" role="group" aria-label="{% translate '试试这些学习率' %}">
+      <button type="button" data-value="0">0</button>
+      <button type="button" data-value="0.1">0.10</button>
+      <button type="button" data-value="0.2">0.20</button>
+      <button type="button" data-value="0.4">0.40</button>
+      <button type="button" data-value="0.5">0.50</button>
+    </div>
+  </div>
+  <div class="gradient-chart">
+    <div class="gradient-key">
+      <span>{% translate "权重 w" %}</span><span>{% translate "目标 w = 2" %}</span>
+    </div>
+    <svg viewBox="0 0 340 178" role="img" aria-label="{% translate '从第零步到第六步的权重变化' %}">
+      <g class="gradient-guides">
+        <path d="M38 17H318 M38 81H318 M38 145H318"/>
+        <text x="31" y="21" data-top></text>
+        <text x="31" y="85">2</text>
+        <text x="31" y="149" data-bottom></text>
+      </g>
+      <path d="M38 81H318" class="gradient-target"/>
+      <polyline class="gradient-track"/>
+      <g class="gradient-dots"></g>
+    </svg>
+    <div class="gradient-step">
+      <button type="button" data-back>{% translate "上一步" %}</button>
+      <span>{% translate "步数" %} <strong data-step></strong> / 6</span>
+      <button type="button" data-forward>{% translate "下一步" %}</button>
+    </div>
+  </div>
+  <div role="status" aria-atomic="true">
+    <dl class="gradient-metrics">
+      <div><dt>{% translate "权重 w" %}</dt><dd data-weight></dd></div>
+      <div><dt>MAE</dt><dd data-mae></dd></div>
+      <div><dt>MSE</dt><dd data-mse></dd></div>
+    </dl>
+    <p class="gradient-move"><span data-update></span></p>
+    <p data-outcome="stop" hidden>{% translate "学习率为零，权重一直停在起点。" %}</p>
+    <p data-outcome="approach" hidden>{% translate "每次都更接近 2，均方误差逐步减小。" %}</p>
+    <p data-outcome="exact" hidden>{% translate "第一步就到达 2。此后梯度为零，两个样本的预测都正确。" %}</p>
+    <p data-outcome="cross" hidden>{% translate "每步都跨过 2，但偏差越来越小。越过最低点仍有可能收敛。" %}</p>
+    <p data-outcome="bounce" hidden>{% translate "权重在 0 和 4 之间跳动。两边离 2 一样远，均方误差始终是 10。" %}</p>
+    <p data-outcome="away" hidden>{% translate "每一步都跨过 2，又比上一步离它更远。把学习率调小试试。" %}</p>
+  </div>
+  <details>
+    <summary>{% translate "用纸笔核对这一步" %}</summary>
+    <p>{% translate "两个预测误差分别是 w − 2 和 2(w − 2)。取绝对值再平均得到 MAE，平方再平均得到 MSE。" %}</p>
+    <p>MAE = 1.5 |w − 2|<br>MSE = 2.5 (w − 2)²</p>
+    <p>{% translate "MSE 对 w 的导数是 5(w − 2)。每次用权重减去学习率与导数的乘积。这两条数据恰好能用 0.20 一步到达，换一组数据就未必了。" %}</p>
+  </details>
+</section>

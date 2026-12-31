@@ -27,6 +27,41 @@
           "problem_digest": "b1d70a1216d32a8463194d6dac305376fd1428d49bd2c8befb47197004284da8"
         }
       ]
+    },
+    {
+      "id": "first-regression-2027",
+      "revision": 1,
+      "title": "2027 挑战 · 训练你的第一个回归模型",
+      "summary": "一条直线能不能预测没见过的数据？先用两种指标衡量误差，再亲手调一次斜率，最后让模型在留出的样本上接受检验。",
+      "rules": "三道题都用 Python，可以从任意一道开始。报名后，在 2027 年内按 UTC 时间提交并完成评测，三道题的指定版本都正式通过就算完成。只想试试也可以直接练习。",
+      "starts_at": "2027-01-01T00:00:00Z",
+      "ends_at": "2028-01-01T00:00:00Z",
+      "tasks": [
+        {
+          "id": "measure",
+          "title": "预测偏了多少",
+          "description": "两次预测，一次低了 2，一次高了 2。直接求平均会得到 0。分别算出 MAE 和 MSE，再看看其中一次偏差加倍后，哪个指标变得更快。",
+          "problem": "regression-errors",
+          "problem_revision": 1,
+          "problem_digest": "4c0f010ccf5b1d7d3e1c629c29187e2a35de23538a21e141c92162675379e444"
+        },
+        {
+          "id": "adjust",
+          "title": "给直线换一个斜率",
+          "description": "先让直线经过原点，只调整斜率。所有样本都看同一条旧直线，再一起决定这一步往哪走。试试把学习率调大，观察误差会不会反而增加。",
+          "problem": "gradient-step",
+          "problem_revision": 1,
+          "problem_digest": "6642f9f98e51fd1ce9ab1c2152c77fbf5ca97a216a0133de32c32c6e992a7cb0"
+        },
+        {
+          "id": "predict",
+          "title": "预测没见过的样本",
+          "description": "这次有多个特征，还需要估计截距。只用训练数据拟合权重和截距，评测器会在留出集上用第一题的两个指标检验你的模型。",
+          "problem": "train-linear-model",
+          "problem_revision": 1,
+          "problem_digest": "95b43f8e0ae41ea62a19368bf4752b57dad3634bc2dbd66ff76279e7e8b0f70e"
+        }
+      ]
     }
   ]
 }

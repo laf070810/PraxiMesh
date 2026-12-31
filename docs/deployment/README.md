@@ -103,7 +103,7 @@ uv sync --frozen
 
 默认可浏览、编辑和保存草稿。需要真实评测时按 [WASI 构建与本地判题](wasi.md)配置可信 bundle、摘要和检查记录，在同一开发数据库上启动 Web 与独立 worker。模型按 [AI 配置](ai.md)启用。单独启动开发 Web 不会自动启动这两个服务。
 
-`content_import` 会撤回官方全量包中缺失的内容，是明确的内容发布动作。已有站点不可用示例包覆盖自有目录。示例挑战使用固定的 2026 年 UTC 时间窗口，过期不会自动延期。内容维护见[内容规范](../content.md)和[挑战指南](../challenges.md)，测试与贡献见 [CONTRIBUTING](../../CONTRIBUTING.md)。
+`content_import` 会撤回官方全量包中缺失的内容。已有站点请保留自有目录。源码版示例包含 2026 年入门挑战和 [2027 年回归模型挑战](../challenges.md#first-regression)，分别按 UTC 计时。维护者可以[单独发布新活动](../challenges.md#自部署维护者发布)。内容维护见[内容规范](../content.md)，测试与贡献见 [CONTRIBUTING](../../CONTRIBUTING.md)。
 
 ## AI 如何选择
 

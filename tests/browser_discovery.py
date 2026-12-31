@@ -1,4 +1,4 @@
-"""Guest discovery through the public Learn and Practice forms, with JavaScript disabled."""
+"""Guest discovery without scripts, plus optional interactive lesson checks."""
 
 import argparse
 import json
@@ -202,10 +202,56 @@ def journey(page, base, language, width, artifacts):
     expect(page.locator("a.problem-row")).to_have_attribute("href", "/problems/transpose/")
 
 
+def gradient_lesson(browser, base, language, width, artifacts):
+    english = language == "en"
+    with browser.new_page(locale=language, viewport={"width": width, "height": 900}) as page:
+        page.goto(base + "/learn/tutorial-statistics-to-gradient/")
+        lab = page.locator(".gradient-lab")
+        expect(lab).to_be_visible()
+        expect(lab.locator("h2")).to_have_text(
+            "How far is too far?" if english else "步子迈大了，会怎样？"
+        )
+        expect(lab.locator("circle")).to_have_count(7)
+        assert lab.locator("[data-value]").evaluate_all("""buttons => buttons.every(button => {
+            const text = document.createRange();
+            text.selectNodeContents(button);
+            return text.getClientRects().length === 1 && button.scrollWidth <= button.clientWidth;
+        })""")
+        metrics = lab.locator("dd")
+        expect(metrics).to_have_text(["1", "1.5", "2.5"])
+        lab.get_by_role("slider").press("ArrowRight")
+        expect(lab.locator("[data-rate]")).to_have_text("0.11")
+        for rate, weight, mse in [("0", "0", "10"), ("0.2", "2", "0"), ("0.5", "5", "22.5")]:
+            lab.locator(f'[data-value="{rate}"]').press("Enter")
+            expect(lab.locator("[data-weight]")).to_have_text(weight)
+            expect(lab.locator("[data-mse]")).to_have_text(mse)
+        lab.locator('[data-value="0.4"]').press("Enter")
+        for step in range(1, 7):
+            if step > 1:
+                lab.locator("[data-forward]").press("Enter")
+            expect(metrics).to_have_text(["4" if step % 2 else "0", "3", "10"])
+            expect(lab.locator("text.selected")).to_have_text(str(step))
+        expect(lab.locator("[data-forward]")).to_be_disabled()
+        lab.locator("[data-back]").click()
+        expect(lab.locator("[data-step]")).to_have_text("5")
+        lab.locator("summary").press("Enter")
+        expect(lab.locator("details p").first).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        lab.screenshot(path=artifacts / f"gradient-{language}-{width}.png")
+        lab.locator("[data-reset]").click()
+        expect(metrics).to_have_text(["1", "1.5", "2.5"])
+        page.goto(base + "/challenges/first-regression-2027/")
+        page.locator(".gradient-warmup > summary").press("Enter")
+        expect(metrics).to_have_text(["1", "1.5", "2.5"])
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        return True
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-filter", action="store_true")
     parser.add_argument("--prerequisites", action="store_true")
+    parser.add_argument("--gradient", action="store_true")
     options = parser.parse_args()
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765").rstrip("/")
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
@@ -227,6 +273,15 @@ def main():
                     ) as context:
                         page = context.new_page()
                         check = {"language": language, "width": width}
+                        if options.gradient:
+                            check["gradient"] = gradient_lesson(
+                                browser, base, language, width, artifacts
+                            )
+                            page.goto(base + "/challenges/first-regression-2027/")
+                            page.locator(".gradient-warmup > summary").press("Enter")
+                            expect(page.locator(".gradient-warmup > p")).to_contain_text("0.40")
+                            expect(page.locator(".gradient-lab")).to_be_hidden()
+                            expect(page.locator('a[href*="/tasks/"]')).to_have_count(3)
                         if options.prerequisites:
                             check["prerequisites"] = prerequisites(
                                 page, base, language, width, artifacts

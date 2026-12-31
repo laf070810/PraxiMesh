@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.db.models import Case, When
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,6 +15,8 @@ from challenges.models import Challenge, ChallengeRevision, Participation
 from challenges.progress import STATES, state, task_cards
 from learning.views import limit_writes
 from localization.presentation import localized_problem_statement
+
+REGRESSION_CHALLENGE_DIGEST = "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d"
 
 
 def revision_for(slug, number=None):
@@ -46,9 +49,19 @@ def revision_card(challenge, revision, now):
 @require_GET
 @never_cache
 def index(request):
-    rows = Challenge.objects.filter(published=True, current__isnull=False).select_related("current")
-    page = Paginator(rows, 20).get_page(request.GET.get("page"))
     now = timezone.now()
+    # Use one timestamp for both page boundaries and the visible activity state.
+    priority = Case(
+        When(current__ends_at__lte=now, then=2),
+        When(current__starts_at__gt=now, then=1),
+        default=0,
+    )
+    rows = (
+        Challenge.objects.filter(published=True, current__isnull=False)
+        .select_related("current")
+        .order_by(priority, "pk")
+    )
+    page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(
         request,
         "challenges/index.html",
@@ -104,6 +117,9 @@ def detail(request, slug, number=None):
         {
             "challenge": revision_card(challenge, revision, now),
             "tasks": cards,
+            "gradient_lab": slug == "first-regression-2027"
+            and revision.digest == REGRESSION_CHALLENGE_DIGEST
+            and all(card["available"] for card in cards),
             "participation": participation,
             "completed": sum(card["evidence"] is not None for card in cards),
             "can_join": challenge.current_id == revision.pk and now < revision.ends_at,

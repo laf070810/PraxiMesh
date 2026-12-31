@@ -29,6 +29,7 @@
 
 ### 题目、项目和组织课程
 
+- [回归模型挑战](docs/challenges.md#first-regression)与统计教程共用 `templates/learning/gradient_lab.html`，分别按活动修订和教程原文的摘要启用。固定的两点示例仅供演示。用 `tests/test_regression_challenge.py` 检查旧活动、报名时间、版本和下线。用 `scripts/browser_acceptance.py --interface` 检查中英文滑块、六步更新与无脚本热身题。新增默认活动时核对 `scripts/compose_acceptance.py` 的初装数量。
 - 路径页、「我的学习」和成绩页共用 `learning/paths.py`。按本人通过的当前练习版本计算进度，选读教程沿用内容摘要，保留自由跳题。改动时用 `tests/test_learning.py`、`tests/test_localization.py` 和 `tests/test_organizations.py` 检查改版、撤回、译文与多路径进度。用 `scripts/browser_acceptance.py --interface` 核对手机布局和键盘跳转，用 `--judge` 验证 Run、错解与正式通过。旧发布包只运行其归档中已有功能的检查。[路径进度规则](docs/adr/119-continue-learning-paths.md)
 - 已发布题目、项目、课程和挑战使用不可变版本及固定摘要。修订追加版本。不改写旧数据来让历史成绩适配新规则。保持分类、依赖关系和学习路径相互独立。
 - 练习、项目阶段、挑战任务和课程单元共用 `templates/problem_learning.html`。在 `localization/presentation.py` 由 `problem_knowledge()` 读取题目版本的概念 ID 和当前发布的直接前置。保留每条关系的来源，不按题目合并必要和建议两种含义。

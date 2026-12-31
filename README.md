@@ -59,6 +59,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
 - 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。点[回顾各版本成绩](docs/coaching.md#practice-review)，可以找出通过后又答错的题，对照两次提交的代码。
 - 想用 NumPy 练习深度学习，可以找「注意力机制」，用二维数组实现缩放点积注意力。运行公开样例后，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
+- 在源码版的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
 - 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
 

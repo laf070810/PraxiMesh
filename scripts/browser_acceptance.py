@@ -211,6 +211,8 @@ def main():
         run("manage.py", "migrate", "--noinput", "--verbosity=0")
         run("manage.py", "content_import", "--translations", str(root / "content/en.json"))
         run("manage.py", "project_import", str(root / "content/projects.json"))
+        if options.interface:
+            run("manage.py", "challenge_import", str(root / "content/challenges.json"))
         browser_env = dict(env)
         if options.judge:
             run("manage.py", "sandbox_check")
@@ -301,7 +303,11 @@ def main():
                 run("tests/browser_guest_draft.py", timeout=240)
                 run("tests/browser_editor.py", "--reviewed-catalog", timeout=300)
                 run(
-                    "tests/browser_discovery.py", "--project-filter", "--prerequisites", timeout=120
+                    "tests/browser_discovery.py",
+                    "--project-filter",
+                    "--prerequisites",
+                    *(["--gradient"] if options.interface else []),
+                    timeout=120,
                 )
                 if options.interface:
                     run("tests/browser_projects_i18n.py", timeout=300)

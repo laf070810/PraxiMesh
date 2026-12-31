@@ -3901,3 +3901,66 @@ msgstr "Drafts for exercises you passed and older versions are still in My learn
 
 msgid "取消草稿筛选"
 msgstr "Clear draft filter"
+
+msgid "步子迈大了，会怎样？"
+msgstr "How far is too far?"
+
+msgid "用直线 y = wx 拟合 (1, 2) 和 (2, 4)。从 w = 0 出发，试试不同的学习率，看看六步后离 w = 2 还有多远。"
+msgstr "Fit the line y = wx to (1, 2) and (2, 4). Start at w = 0 and change the learning rate. How close to w = 2 do you get after six steps?"
+
+msgid "学习率"
+msgstr "Learning rate"
+
+msgid "试试这些学习率"
+msgstr "Try a learning rate"
+
+msgid "权重 w"
+msgstr "Weight w"
+
+msgid "目标 w = 2"
+msgstr "Target w = 2"
+
+msgid "从第零步到第六步的权重变化"
+msgstr "Weight at each step from zero to six"
+
+msgid "上一步"
+msgstr "Back"
+
+msgid "步数"
+msgstr "Step"
+
+msgid "下一步"
+msgstr "Next"
+
+msgid "学习率为零，权重一直停在起点。"
+msgstr "A learning rate of zero leaves the weight at its starting value."
+
+msgid "每次都更接近 2，均方误差逐步减小。"
+msgstr "The weight moves closer to 2 at every step, so the mean squared error falls."
+
+msgid "第一步就到达 2。此后梯度为零，两个样本的预测都正确。"
+msgstr "The first step lands on 2. Both predictions are correct and the gradient stays at zero."
+
+msgid "每步都跨过 2，但偏差越来越小。越过最低点仍有可能收敛。"
+msgstr "The weight crosses 2 with every step and gets closer each time. Overshooting can still lead to convergence."
+
+msgid "权重在 0 和 4 之间跳动。两边离 2 一样远，均方误差始终是 10。"
+msgstr "The weight alternates between 0 and 4. Both are equally far from 2, so the mean squared error stays at 10."
+
+msgid "每一步都跨过 2，又比上一步离它更远。把学习率调小试试。"
+msgstr "Each step crosses 2 and lands farther away than the last. Try a smaller learning rate."
+
+msgid "用纸笔核对这一步"
+msgstr "Check the step by hand"
+
+msgid "两个预测误差分别是 w − 2 和 2(w − 2)。取绝对值再平均得到 MAE，平方再平均得到 MSE。"
+msgstr "The two prediction errors are w − 2 and 2(w − 2). Average their absolute values for MAE or their squares for MSE."
+
+msgid "MSE 对 w 的导数是 5(w − 2)。每次用权重减去学习率与导数的乘积。这两条数据恰好能用 0.20 一步到达，换一组数据就未必了。"
+msgstr "The derivative of MSE with respect to w is 5(w − 2). Subtract the learning rate times this derivative from the weight. A rate of 0.20 reaches the minimum in one step for these two points. Other data can require a different rate."
+
+msgid "热身 · 选多大的学习率合适？"
+msgstr "Warm-up · What learning rate would you choose?"
+
+msgid "假设只有两个样本 (1, 2) 和 (2, 4)，模型为 y = wx。起点是 w = 0，均方误差为 10，梯度是 −10。学习率取 0.10 时，第一步走到 w = 1，均方误差降到 2.5。试着算算学习率取 0.40 时的结果。"
+msgstr "Fit y = wx to the points (1, 2) and (2, 4). At w = 0, the mean squared error is 10 and its gradient is −10. A learning rate of 0.10 moves w to 1 and reduces the error to 2.5. What happens at a rate of 0.40?"

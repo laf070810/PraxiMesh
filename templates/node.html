@@ -2,12 +2,15 @@
 {% block extra_head %}{% if route_lab %}
   <link rel="stylesheet" href="{% static 'route-map.css' %}">
   <script src="{% static 'route-map.js' %}" defer></script>
+{% elif gradient_lab %}
+  {% include "learning/gradient_assets.html" %}
 {% endif %}{% endblock %}
 {% block content %}<section class="page-heading"><a href="{% url 'learn' %}" class="crumb">{% translate "← 知识导航" %}</a><h1>{{ node.title }}{% include "localization/badge.html" with content=node %}</h1><p>{{ node.summary }}</p>{% include "localization/fallback.html" with content=node %}</section>
 <div class="reading-layout"><article class="prose">
 {% if node.outcomes %}<div class="notice"><strong>{% translate "你将能够" %}</strong><ul>{% for outcome in node.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul></div>{% endif %}
 {% if node.body %}<div class="article-body" lang="{{ node.content_language }}">{{ node.body|linebreaksbr }}</div>{% endif %}
 {% if route_lab %}{% include "learning/route_map.html" only %}{% endif %}
+{% if gradient_lab %}{% include "learning/gradient_lab.html" only %}{% endif %}
 {% if user.is_authenticated %}<div class="workspace-links">
 {% if node.kind == 'domain' or node.kind == 'concept' %}
   <a href="{% url 'learning:progress' node.id %}">{% translate "我的练习记录" %}</a>
