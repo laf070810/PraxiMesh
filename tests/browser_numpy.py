@@ -280,6 +280,11 @@ def main():
             expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
             private_url = page.url
             expect_login_redirect(visitor, base, private_url)
+            if os.environ.get("BROWSER_REVIEW_STEPS") == "1":
+                from browser_review_steps import check_warmup
+
+                check_warmup(page, base, private_url, artifact.parent)
+                report["review_warmup"] = True
             page.locator(f'main a[href="{path}"]').click()
             page.locator('main a[href="/learn/scaled-dot-product-attention/"]').click()
             page.locator('main a.card[href="/learn/tutorial-attention-shapes/"]').click()
@@ -290,6 +295,13 @@ def main():
             accepted = submit(answer, "submit")
             assert accepted["verdict"] == "accepted" and accepted["formal_result"]
             assert accepted["result"]["passed"] == accepted["result"]["total"] == 7
+            if os.environ.get("BROWSER_REVIEW_STEPS") == "1":
+                from browser_review_steps import check_comparison
+
+                check_comparison(
+                    page, base, private_url, path, wrong_source, answer, artifact.parent
+                )
+                report["review_return"] = True
             if options.temporary_site:
                 page.goto(private_url)
                 page.get_by_role("link", name="编辑这次提交的代码").press("Enter")

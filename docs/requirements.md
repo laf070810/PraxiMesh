@@ -23,7 +23,7 @@
 | R-15 工程项目和本地练习 | 分阶段记录进度，支持本地样例和带令牌的提交 | 在浏览器和命令行都能完成四阶段项目。源码和 CPU 推荐包可以从成绩页和「我的学习」[继续项目](adr/165-continue-projects.md)。同一请求重试只记录一次。[本地 CUDA 工具](local-practice.md)已验证无显卡编译、中断恢复和[单卡公开样例](acceptance-gpu0-startup.md)。正式成绩由站点评测进程判定。 |
 | R-16 专业评测 | GPU、机器学习、科学计算与工具调用，记录可比较的环境和指标 | 三类 CPU 练习已在 WASI 验证指标、租约、预约和学习进度。两份 `7f0d408` 四镜像包各完成了[15 次单卡评测](acceptance-compose-postgres.md#guest-status-cuda)。常驻站点验证了[更换显卡](acceptance-compose-postgres.md#switch-gpu)和[同卡升级](acceptance-compose-postgres.md#django-5220-cutover)。 |
 | R-17 生态 | 自愿公开主页/作品、博客、组织课程和角色、第三方题库来源/命名空间/审核/版本/撤回 | 在经典 Docker 和 containerd 的 `b72f465` CPU 包上，学员都能搜索并提交组织投稿题。同一错解公开运行通过 2/2，正式提交通过 4/6 并判错，参考实现正式通过 6/6。撤回后题库移除该题，学员仍可核对三次私有记录的源码和成绩。[组织投稿与重放](content.md#组织投稿的题库) · [课程、博客与角色验收](acceptance-c.md) |
-| R-18 学习辅导 | 分层提示、诊断、复习建议、私有计划与可选 AI | [练习回顾](acceptance-editor.md#practice-review)可按学习目标、领域和知识点筛选，直接查看同一版本最近的错解与先前通过的代码。AI 默认关闭。启用[本地模型](deployment/ai.md)后，学员可在发送前核对内容。 |
+| R-18 学习辅导 | 分层提示、诊断、复习建议、私有计划与可选 AI | [练习回顾](acceptance-editor.md#practice-review)可按学习目标、领域和知识点筛选。源码版的[复查建议](coaching.md#review-steps)能从一次错解跳转到原代码、同版对比、相关教程或前置练习。AI 默认关闭。启用[本地模型](deployment/ai.md)后，学员可在发送前核对内容。 |
 
 <a id="scenarios"></a>
 

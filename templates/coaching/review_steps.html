@@ -1,0 +1,78 @@
+{% load i18n %}
+<section class="review-steps" data-review-steps aria-label="{% translate '继续练习' %}">
+  {% if cases %}
+    <div class="review-samples">
+      <h3>{% translate "公开样例" %}</h3>
+      {% for case in cases %}
+        <div class="review-sample">
+          <span lang="{{ problem.content_language }}">{{ case.name }}</span> · <strong>{{ case.label }}</strong>
+          {% if case.verdict != "accepted" %}
+            {% if case.comparison %}
+              {% include "answer_difference.html" with case=case comparison=case.comparison only %}
+            {% elif case.numerical %}
+              {% include "numpy_feedback.html" with case=case only %}
+            {% endif %}
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% if not archived %}
+    <div class="review-return">
+      <a class="button" href="{% url 'edit_submission' job_id %}">{% translate "编辑这次提交的代码" %}</a>
+      <a href="{% url 'problem' problem.id %}">{% translate "打开题目和当前草稿" %}&nbsp;→</a>
+    </div>
+  {% endif %}
+  {% if steps.pass_id or steps.warmup or steps.reading %}
+    <div class="review-options">
+      {% if steps.pass_id %}
+        <article class="card" data-review-comparison>
+          <h3>{% translate "对照通过的代码" %}</h3>
+          <p>{% translate "你有一份通过同版评测的答案。用同一个输入，看看两份代码从哪一步开始算得不同。" %}</p>
+          <a href="{% url 'source_diff' steps.pass_id job_id %}">{% translate "对比这两份代码" %} →</a>
+        </article>
+      {% elif steps.warmup %}
+        {% with item=steps.warmup %}
+          <article class="card" data-review-warmup>
+            <h3>{% translate "先试一道相关练习" %}</h3>
+            <p>
+              {% if item.use.kind == "required" %}
+                {% blocktranslate with concept=item.use.concept.title target=item.target.title %}学习「{{ concept }}」需要用到「{{ target }}」。{% endblocktranslate %}
+              {% else %}
+                {% blocktranslate with concept=item.use.concept.title target=item.target.title %}学习「{{ concept }}」时，可以先复习「{{ target }}」。{% endblocktranslate %}
+              {% endif %}
+            </p>
+            <p>
+              <a href="{% url 'node' item.target.id %}" lang="{{ item.target.content_language }}">{{ item.target.title }}</a>{% include "localization/badge.html" with content=item.target only %}
+              · {{ item.problem.difficulty_label }}
+            </p>
+            {% if item.previous %}<p><a href="{% url 'submission' item.previous %}">{% translate "查看这道练习的上次成绩" %}</a></p>{% endif %}
+            <a href="{% url 'problem' item.problem.id %}" lang="{{ item.problem.content_language }}">{{ item.problem.title }} →</a>{% include "localization/badge.html" with content=item.problem only %}
+          </article>
+        {% endwith %}
+      {% endif %}
+      {% if steps.reading %}
+        {% with lesson=steps.reading.lesson example=steps.reading.example %}
+          <article class="card" data-review-tutorial>
+            <h3>{% if example %}{% translate "动手试试" %}{% else %}{% translate "选读教程" %}{% endif %}</h3>
+            {% if example %}
+              <p>{{ example.prompt }}</p>
+            {% else %}
+              <p lang="{{ lesson.content_language }}">{{ lesson.summary }}</p>
+            {% endif %}
+            <a href="{% url 'node' lesson.id %}{% if example %}?experiment=1{% endif %}" lang="{{ lesson.content_language }}">{{ lesson.title }} →</a>{% include "localization/badge.html" with content=lesson only %}
+          </article>
+        {% endwith %}
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if not archived and problem.hints %}
+    <details class="review-hint">
+      <summary>{% translate "查看本题的第一条提示" %}</summary>
+      <p lang="{{ problem.content_language }}">{{ problem.hints.0 }}</p>
+    </details>
+  {% endif %}
+  {% if steps.limited %}
+    <p class="muted">{% blocktranslate with limit=steps.limit %}复查建议只参考最近 {{ limit }} 次正式提交中可以核实的成绩。更早的记录仍在提交历史里。{% endblocktranslate %}</p>
+  {% endif %}
+</section>

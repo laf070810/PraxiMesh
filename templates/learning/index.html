@@ -26,6 +26,11 @@
       <p class="eyebrow">{{ item.kind }}</p>
       <h3><a href="{% url 'problem' item.problem.id %}">{{ item.problem.title }}{% include "localization/badge.html" with content=item.problem %} · v{{ item.problem.revision }} →</a></h3>
       <p>{{ item.reason }}</p>
+      {% with latest=item.problem.latest_results.0 %}
+        {% if latest and not latest.passed %}
+          <a class="review-result-link" href="{% url 'coaching:diagnosis' latest.id %}">{% translate "复查建议" %} →</a>
+        {% endif %}
+      {% endwith %}
     </article>
   {% empty %}
     <p>{% translate "当前没有待练习或到期复习建议，可以自行选择题目重做。" %}</p>
@@ -43,6 +48,7 @@
       <li>
         <a href="{% url 'submission' item.id %}">{{ item.problem }}{% include "localization/badge.html" with content=item %} · v{{ item.revision }} · {{ item.label }}</a>
         · {{ item.result_at|date:"Y-m-d H:i" }} UTC
+        · <a href="{% url 'coaching:diagnosis' item.id %}">{% translate "复查建议" %} →</a>
       </li>
     {% empty %}
       <li>{% translate "没有符合条件的结果。" %}</li>

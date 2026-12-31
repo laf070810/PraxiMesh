@@ -15,7 +15,8 @@ MAX_RECORDS = 500
 REVIEW_DAYS = 30
 
 
-def _recent_versions(user):
+def recent_versions(user):
+    """Return verified results by version within the shared coaching window."""
     # Apply the limit before selecting a subject. Changing filters must not
     # introduce an older result into the same version's review.
     jobs = list(
@@ -84,7 +85,7 @@ def build(user, *, now=None, subject=""):
         if node.kind == "concept"
     }
     since = (now or timezone.now()) - timedelta(days=REVIEW_DAYS)
-    versions, examined, rejected = _recent_versions(user)
+    versions, examined, rejected = recent_versions(user)
     cards = []
     problems = [row.pop("version") for row in versions.values()]
     for version, public in localized_problem_cards(problems):

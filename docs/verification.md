@@ -70,6 +70,7 @@
 - [个人成绩页的排队与处理时间](acceptance-editor.md#submission-timing)
 - [默认分栏和手机编辑区能看见多少行代码](acceptance-editor.md#visible-code)
 - [公开样例答错后的反馈和隐藏用例检查](acceptance-editor.md#answer-feedback)
+- [从错解找到热身题、教程和同版通过记录](acceptance-editor.md#review-steps)
 - [NumPy 注意力机制练习](acceptance-numpy-attention.md)
 - [A 从教程到第一次正式提交](acceptance.md)
 - [B1 学习记录与社区](acceptance-b1.md)

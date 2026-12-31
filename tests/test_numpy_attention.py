@@ -8,10 +8,19 @@ from types import SimpleNamespace
 import pytest
 from django.conf import settings
 from django.core.management import call_command
+from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.translation import override
 
 from core import queue
-from core.content import ContentError, compose_package, digest, public_execution, validate_package
+from core.content import (
+    ContentError,
+    compose_package,
+    digest,
+    public_execution,
+    public_problem,
+    validate_package,
+)
 from core.models import Problem, WorkerHealth
 from core.result_evidence import InvalidResult, is_formal_evidence, safe_result, verified_metrics
 from judge.evaluator import evaluate
@@ -19,6 +28,7 @@ from judge.numpy_arrays import feedback, public_diagnostic, validate_cases
 from judge.numpy_wasi import EVALUATOR, PROFILE
 from judge.sandbox import SandboxUnavailable
 from judge.wasi import WasiSandbox
+from localization.presentation import localized_public_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 SLUG = "numpy-scaled-dot-product-attention"
@@ -49,6 +59,49 @@ def test_public_diagnostics_distinguish_shape_numeric_error_and_scalar():
     assert public_diagnostic([1, 2], expected)["returned_shape"] == [2]
     assert public_diagnostic(4, expected)["returned_shape"] == []
     assert public_diagnostic([[1], [2, 3]], expected)["returned_shape"] is None
+
+
+@pytest.mark.parametrize(
+    "actual,zh,en",
+    [
+        ([[1], [2, 3]], "逐行检查", "row by row"),
+        (4, "需要二维矩阵", "single value"),
+        ([1, 2], "一维数组", "one-dimensional"),
+        ([[[1]], [[2]]], "多套一层", "extra list"),
+        ([[1, 2]], "正好对调", "reversed"),
+        ([[1, 2], [3, 4]], "每行应有 1 个元素，实际有 2 个", "returned width is 2"),
+        ([[1], [2], [3]], "应有 2 行，实际有 3 行", "returned height is 3"),
+        ([[1, 2, 3]], "行数和列数都不同", "Both counts differ"),
+        ([[False], [True]], "有限的数", "finite number"),
+        ([[800], [900]], "手算一个元素", "one entry by hand"),
+    ],
+)
+def test_feedback_uses_only_verified_public_shapes(exercise, actual, zh, en):
+    version = SimpleNamespace(data=exercise)
+    first = exercise["tests"][0]
+    row = {
+        "name": first["name"],
+        "verdict": "wrong_answer",
+        "numerical": public_diagnostic(actual, first["expected"]),
+        "matrix_hint": "PRIVATE LABEL",
+    }
+    result = {
+        "verdict": "wrong_answer",
+        "passed": 0,
+        "total": len(exercise["tests"]),
+        "elapsed_ms": 1,
+        "public_cases": [row],
+    }
+    safe = feedback(version, result, "submit")
+    problem = public_problem(version)
+    for language, message in [("zh-hans", zh), ("en", en)]:
+        with override(language):
+            (case,) = localized_public_cases(version, safe, problem)
+            html = render_to_string("numpy_feedback.html", {"case": case})
+            assert message in html and "PRIVATE" not in html
+    row["name"] = next(t["name"] for t in exercise["tests"] if not t["public"])
+    with pytest.raises(ValueError):
+        feedback(version, result, "submit")
 
 
 @pytest.mark.django_db

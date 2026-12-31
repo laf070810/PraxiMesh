@@ -306,6 +306,39 @@ def _answer_comparison(example, detail):
     return {"kind": kind, "location": location, "expected": expected, "actual": actual}
 
 
+def _matrix_hint(diagnostic):
+    """Use only the two shapes and error already validated for this public example."""
+    rows, columns = diagnostic["expected_shape"]
+    actual = diagnostic["returned_shape"]
+    if actual is None:
+        return _("逐行检查输出，每一行的元素个数应该相同。")
+    if not actual:
+        return _("这里需要二维矩阵。检查取单个元素或求和时是否丢掉了行和列。")
+    if len(actual) == 1:
+        return _("返回的是一维数组。即使只有一行或一列，也要保留两个轴。")
+    if len(actual) > 2:
+        return _("题目需要两个轴。检查有没有多套一层列表，或在计算时引入了额外的轴。")
+    if actual == [rows, columns]:
+        if diagnostic["max_abs_error"] is None:
+            return _("形状符合要求。检查每个元素是否都是有限的数。")
+        return _("形状符合要求。先手算一个元素，核对参与运算的行、列和每一步的数值。")
+    if actual == [columns, rows]:
+        return _("行数和列数正好对调了。检查计算顺序和转置的位置。")
+    if actual[0] == rows:
+        return _(
+            "行数对了。每行应有 %(expected)s 个元素，实际有 %(actual)s 个。检查哪一步决定了列数。"
+        ) % {
+            "expected": columns,
+            "actual": actual[1],
+        }
+    if actual[1] == columns:
+        return _("列数对了。应有 %(expected)s 行，实际有 %(actual)s 行。检查哪一步决定了行数。") % {
+            "expected": rows,
+            "actual": actual[0],
+        }
+    return _("行数和列数都不同。逐步写下每个数组的形状，找出第一次偏离预期的地方。")
+
+
 def localized_public_cases(version, result, problem):
     from core.result_evidence import SEQUENTIAL_EVALUATORS
 
@@ -315,6 +348,8 @@ def localized_public_cases(version, result, problem):
     for case in result.get("public_cases", []):
         example = examples[case["name"]]
         row = {**case, "name": example["name"], "label": VERDICTS.get(case.get("verdict"), "")}
+        if problem["evaluator"] == "python-numpy-function-v1" and case["verdict"] == "wrong_answer":
+            row["matrix_hint"] = _matrix_hint(case["numerical"])
         if problem["evaluator"] in SEQUENTIAL_EVALUATORS:
             row["sample"] = {
                 "content_language": problem["content_language"],

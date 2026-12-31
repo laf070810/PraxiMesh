@@ -385,6 +385,16 @@ python scripts/postgres_tests.py -q tests/test_draft_conflicts.py \
 
 在启用 CUDA 的[独立站点](acceptance-compose-postgres.md#matrix-gpu)上，`6985915` 的英文矩阵题没有停用提示。900 × 720 分栏时，代码区为 500 × 386 像素，约能看见 15 行。放大后的 320 × 640、360 × 740 和 390 × 844 手机窗口分别能看见约 16、20 和 24 行。
 
+<a id="review-steps"></a>
+
+## 从一次错解继续练习
+
+2027 年 1 月 1 日，`scripts/browser_acceptance.py --numpy` 在独立的 WASI 站点演练了[复查建议](coaching.md#review-steps)。测试账号提交了只返回查询与键的乘积的程序。第一个公开样例要求 2 × 1，返回了 2 × 2。复查页可以打开「按形状计算矩阵乘法」和「跟踪一次 Attention 的形状」。320 像素宽的英文页面关闭脚本后也能从键盘打开热身题。
+
+同一账号随后通过了这一版的正式评测。重新查看原错解，页面提供两份代码的对比。打开这次提交读回了原错解，打开当前草稿读回了后来通过的程序。演练期间没有配置模型。
+
+`tests/test_review_steps.py` 检查成绩窗口、不同账号、无效成绩、题目改版、下线、知识点类型变化和译文撤回。题目页和复查页都用 `templates/numpy_feedback.html` 显示公开用例的形状与误差。其他输入只按正式评测给出的类别复查。
+
 <a id="practice-review"></a>
 
 ## 通过后又答错，怎样找回原来的解法

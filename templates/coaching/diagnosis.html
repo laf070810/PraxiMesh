@@ -20,16 +20,20 @@
       <p>{% translate "检查输出的长度和格式，去掉调试输出后再运行公开样例。" %}</p>
     {% elif verdict == "runtime_error" %}
       <p>{% translate "用公开样例复现错误，检查下标、输入类型和除数是否为零。" %}</p>
-    {% else %}
+    {% elif not has_matrix_hint %}
       <p>{% translate "对照题目的输入和输出要求，手算一个边界用例，再检查代码给出的结果。" %}</p>
     {% endif %}
-    {% if cases %}
+    {% if steps %}
+      {% include "coaching/review_steps.html" %}
+    {% elif cases %}
       <h2>{% translate "公开样例" %}</h2>
       <ul>{% for case in cases %}<li>{{ case.name }} · {{ case.label }}</li>{% endfor %}</ul>
     {% endif %}
     <nav class="workspace-links" aria-label="{% translate '继续练习' %}">
       <a href="{% url 'submission' job_id %}">{% translate "查看本人的正式结果" %}</a>
-      <a class="button" href="{% url 'problem' problem.id %}">{% if archived %}{% translate "打开当前版本" %}{% else %}{% translate "再练一次" %}{% endif %} →</a>
+      {% if archived or not steps %}
+        <a class="button" href="{% url 'problem' problem.id %}">{% if archived %}{% translate "打开当前版本" %}{% else %}{% translate "再练一次" %}{% endif %} →</a>
+      {% endif %}
       <a href="{% url 'coaching:hint_create' version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a>
     </nav>
   {% else %}

@@ -394,6 +394,7 @@ def main():
                         BROWSER_SOURCE_DIFF="1",
                         BROWSER_SUBJECT_PROGRESS="1",
                         BROWSER_PRACTICE_REVIEW="1",
+                        BROWSER_REVIEW_STEPS="1",
                         BROWSER_ANSWER_FEEDBACK="1",
                         BROWSER_DRAFT_CONFLICTS="1",
                         BROWSER_EDITOR_RETRY="1",

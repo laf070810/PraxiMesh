@@ -37,6 +37,9 @@
               {% else %}{% translate "最近一次未通过" %} · {{ result.label }}{% endif %}
               <time datetime="{{ result.result_at|date:'c' }}">{{ result.result_at|date:"Y-m-d H:i:s" }} UTC</time>
             </a>
+            {% if not result.passed %}
+              <a href="{% url 'coaching:diagnosis' result.id %}">{% translate "复查建议" %} →</a>
+            {% endif %}
           {% endfor %}
           <a href="{% url 'problem_history' card.id %}">{% translate "查看全部本题提交" %} →</a>
         </div>

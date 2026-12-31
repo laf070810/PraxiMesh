@@ -9,13 +9,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from coaching import configuration, evidence, forms, hints, plans
+from coaching import configuration, evidence, forms, hints, plans, review_steps
 from coaching.models import HintRequest, LearningPlan
 from coaching.provider import ProviderError
 from core.limits import consume
 from core.models import Submission
-from core.result_evidence import InvalidResult, verified_evidence
-from localization.presentation import VERDICTS, localized_problem
+from core.result_evidence import InvalidResult, safe_result, verified_evidence
+from localization.presentation import VERDICTS, localized_problem, localized_public_cases
 
 
 def limited(view):
@@ -130,27 +130,8 @@ def diagnosis(request, pk):
         verified_evidence(job)
     except InvalidResult:
         return render(request, "coaching/diagnosis.html", {"verified": False, "job_id": job.pk})
-    # Do not infer hidden input. The existing result projection exposes only
-    # worker-sanitized public cases; copy an explicit learner-safe whitelist.
     public = localized_problem(job.version)
-    from core.content import public_problem
-
-    names = {
-        original["name"]: translated["name"]
-        for original, translated in zip(
-            public_problem(job.version)["examples"], public["examples"], strict=True
-        )
-    }
-    public_cases = job.result.get("public_cases")
-    cases = [
-        {"name": names[case["name"]], "label": VERDICTS[case["verdict"]]}
-        for case in (public_cases if isinstance(public_cases, list) else ())
-        if isinstance(case, dict)
-        and isinstance(case.get("name"), str)
-        and case["name"] in names
-        and isinstance(case.get("verdict"), str)
-        and case["verdict"] in VERDICTS
-    ]
+    cases = localized_public_cases(job.version, safe_result(job), public)
     return render(
         request,
         "coaching/diagnosis.html",
@@ -163,6 +144,8 @@ def diagnosis(request, pk):
             "label": VERDICTS[job.verdict],
             "problem": public,
             "cases": cases,
+            "has_matrix_hint": any(case.get("matrix_hint") for case in cases),
+            "steps": review_steps.next_steps(job) if job.verdict != "accepted" else None,
         },
     )
 

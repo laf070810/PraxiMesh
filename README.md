@@ -61,7 +61,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
 - 想马上提交代码，可以在题库里把[评测状态](docs/challenges.md#practice-readiness)设为「已就绪」。GPU 离线时，仍能做 CPU 题或保存 CUDA 草稿。登录前也可以点[重新检查评测状态](docs/editor.md#recheck)，当前代码和撤销记录都会保留。
 - 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
-- 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。在[练习回顾](docs/coaching.md#practice-review)选「通过后又失败」，点「对比这两份代码」就能看出[改了哪几行](docs/editor.md#source-diff)。
+- 提交没通过时，在成绩页点[复查建议](docs/coaching.md#review-steps)。可以改这次提交的代码，也可以先读一篇相关教程或做一道热身题。已有同版通过记录时，点「对比这两份代码」查看[改了哪几行](docs/editor.md#source-diff)。更多记录见[我的练习记录](docs/editor.md#subject-records)。
 - 在 Learn 搜「跟踪一次 Attention 的形状」。源码版可以[拖动两个滑块](docs/acceptance-numpy-attention.md#weights)，试试让输出从 4 靠近 6，再回到 4。接着用 NumPy 实现缩放点积注意力，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
 - 在源码和 CPU 推荐包的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。

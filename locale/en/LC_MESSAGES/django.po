@@ -4475,3 +4475,60 @@ msgstr "The index matches your last commit. No snapshot was added."
 
 msgid "再试试清空内容和删除文件。空文件显示为两个引号。这里只改动页面里的示例，离开后不保留。"
 msgstr "Try emptying the file, then deleting it. An empty file appears as two quotes. Edits stay in this example until you leave the page."
+
+msgid "打开题目和当前草稿"
+msgstr "Open problem and draft"
+
+msgid "对照通过的代码"
+msgstr "Compare with a passing solution"
+
+msgid "你有一份通过同版评测的答案。用同一个输入，看看两份代码从哪一步开始算得不同。"
+msgstr "You have a passing solution for this revision. Trace the same input through both versions of your code. Where do the results start to differ?"
+
+msgid "先试一道相关练习"
+msgstr "Try a related exercise"
+
+msgid "学习「%(concept)s」需要用到「%(target)s」。"
+msgstr "%(concept)s builds on %(target)s."
+
+msgid "学习「%(concept)s」时，可以先复习「%(target)s」。"
+msgstr "For %(concept)s, it may help to review %(target)s first."
+
+msgid "查看这道练习的上次成绩"
+msgstr "See your last result for this exercise"
+
+msgid "查看本题的第一条提示"
+msgstr "Show the first hint for this problem"
+
+msgid "复查建议只参考最近 %(limit)s 次正式提交中可以核实的成绩。更早的记录仍在提交历史里。"
+msgstr "Suggestions use verified results from your last %(limit)s formal submissions. Earlier records remain in your submission history."
+
+msgid "逐行检查输出，每一行的元素个数应该相同。"
+msgstr "Check your output row by row. All rows should have the same length."
+
+msgid "这里需要二维矩阵。检查取单个元素或求和时是否丢掉了行和列。"
+msgstr "The result should be a matrix. Check whether indexing or summing reduced it to a single value."
+
+msgid "返回的是一维数组。即使只有一行或一列，也要保留两个轴。"
+msgstr "You returned a one-dimensional array. Keep both axes even for a single row or column."
+
+msgid "题目需要两个轴。检查有没有多套一层列表，或在计算时引入了额外的轴。"
+msgstr "The result needs two axes. Check for an extra list or an operation that adds another axis."
+
+msgid "形状符合要求。检查每个元素是否都是有限的数。"
+msgstr "The shape matches. Check that each entry is a finite number."
+
+msgid "形状符合要求。先手算一个元素，核对参与运算的行、列和每一步的数值。"
+msgstr "The shape matches. Work through one entry by hand, checking the rows, columns and intermediate values."
+
+msgid "行数和列数正好对调了。检查计算顺序和转置的位置。"
+msgstr "The row and column counts are reversed. Check the order of operations and where you transpose."
+
+msgid "行数对了。每行应有 %(expected)s 个元素，实际有 %(actual)s 个。检查哪一步决定了列数。"
+msgstr "The row count matches. The expected width is %(expected)s and the returned width is %(actual)s. Which step sets the number of columns?"
+
+msgid "列数对了。应有 %(expected)s 行，实际有 %(actual)s 行。检查哪一步决定了行数。"
+msgstr "The column count matches. The expected height is %(expected)s and the returned height is %(actual)s. Which step sets the number of rows?"
+
+msgid "行数和列数都不同。逐步写下每个数组的形状，找出第一次偏离预期的地方。"
+msgstr "Both counts differ. Write down the shape at each step and find the first one that differs from what you expected."

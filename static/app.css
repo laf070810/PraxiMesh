@@ -1077,6 +1077,84 @@ form.card > p,
   margin-top: 20px;
   font-size: 14px;
 }
+.review-result-link {
+  display: inline-block;
+  color: var(--green);
+  font-weight: 600;
+  margin-top: 10px;
+}
+.review-steps {
+  max-width: 960px;
+}
+.review-samples {
+  background: #eef3e9;
+  padding: 16px 20px;
+  border-radius: var(--radius);
+  margin-block: 16px;
+}
+.review-samples h3,
+.review-options .card h3 {
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+.review-sample + .review-sample {
+  margin-top: 6px;
+}
+.review-sample .answer-difference {
+  margin-top: 8px;
+}
+.review-sample dl.metric-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 6px 0;
+}
+.review-sample dl.metric-list dd {
+  margin: 0;
+  font-weight: 650;
+}
+.review-sample p {
+  margin: 6px 0 0;
+}
+.review-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  margin: 18px 0;
+}
+.review-options {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  margin-block: 18px;
+}
+.review-options .card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+}
+.review-options .card p {
+  margin: 0 0 10px;
+  color: #455f51;
+}
+.review-options a,
+.review-return > a:not(.button) {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.review-options .card > a {
+  font-weight: 650;
+  margin-top: auto;
+}
+.review-hint {
+  margin-block: 16px;
+}
+.review-hint p {
+  margin: 8px 0 0;
+}
 .review-subject {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
