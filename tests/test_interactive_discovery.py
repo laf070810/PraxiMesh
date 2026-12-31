@@ -5,6 +5,7 @@ from core.models import KnowledgeNode
 from scripts.browser_acceptance import frozen_browser_features
 
 TUTORIALS = {
+    "tutorial-mass-window",
     "tutorial-first-backward-pass",
     "tutorial-attention-shapes",
     "tutorial-route-ties",

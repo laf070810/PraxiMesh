@@ -1,0 +1,60 @@
+{
+  "diphoton-mass": [
+    {
+      "mistake": "把总能量当质量",
+      "source": "def solve(a, b):\n    energy = a[0] + b[0]\n    p2 = sum((a[i] + b[i]) ** 2 for i in range(1, 4))\n    return energy\n"
+    },
+    {
+      "mistake": "只算横向动量",
+      "source": "def solve(a, b):\n    energy = a[0] + b[0]\n    p2 = sum((a[i] + b[i]) ** 2 for i in range(1, 3))\n    return (energy ** 2 - p2) ** 0.5\n"
+    },
+    {
+      "mistake": "返回质量平方",
+      "source": "def solve(a, b):\n    energy = a[0] + b[0]\n    p2 = sum((a[i] + b[i]) ** 2 for i in range(1, 4))\n    return energy ** 2 - p2\n"
+    },
+    {
+      "mistake": "先对动量取绝对值",
+      "source": "def solve(a, b):\n    energy = a[0] + b[0]\n    p2 = sum((abs(a[i]) + abs(b[i])) ** 2 for i in range(1, 4))\n    return (energy ** 2 - p2) ** 0.5\n"
+    }
+  ],
+  "mass-histogram": [
+    {
+      "mistake": "将内部边界放入左箱",
+      "source": "def solve(masses, edges):\n    counts = [0] * (len(edges) - 1)\n    low = high = 0\n    for m in masses:\n        if m < edges[0]:\n            low += 1\n        elif m >= edges[-1]:\n            high += 1\n        else:\n            for i, end in enumerate(edges[1:]):\n                if m <= end:\n                    counts[i] += 1\n                    break\n    return {\"underflow\": low, \"counts\": counts, \"overflow\": high}\n"
+    },
+    {
+      "mistake": "遗漏末边界",
+      "source": "def solve(masses, edges):\n    counts = [0] * (len(edges) - 1)\n    low = high = 0\n    for m in masses:\n        if m < edges[0]:\n            low += 1\n        elif m > edges[-1]:\n            high += 1\n        else:\n            for i, end in enumerate(edges[1:]):\n                if m < end:\n                    counts[i] += 1\n                    break\n    return {\"underflow\": low, \"counts\": counts, \"overflow\": high}\n"
+    },
+    {
+      "mistake": "合并重复质量",
+      "source": "def solve(masses, edges):\n    counts = [0] * (len(edges) - 1)\n    low = high = 0\n    for m in set(masses):\n        if m < edges[0]:\n            low += 1\n        elif m >= edges[-1]:\n            high += 1\n        else:\n            for i, end in enumerate(edges[1:]):\n                if m < end:\n                    counts[i] += 1\n                    break\n    return {\"underflow\": low, \"counts\": counts, \"overflow\": high}\n"
+    },
+    {
+      "mistake": "遗漏空箱",
+      "source": "def solve(masses, edges):\n    counts = [0] * (len(edges) - 1)\n    low = high = 0\n    for m in masses:\n        if m < edges[0]:\n            low += 1\n        elif m >= edges[-1]:\n            high += 1\n        else:\n            for i, end in enumerate(edges[1:]):\n                if m < end:\n                    counts[i] += 1\n                    break\n    return {\"underflow\": low, \"counts\": [x for x in counts if x], \"overflow\": high}\n"
+    }
+  ],
+  "sideband-yield": [
+    {
+      "mistake": "按箱数缩放",
+      "source": "def solve(edges, counts, lo, hi):\n    a = sum(counts[lo:hi])\n    b = sum(counts) - a\n    width = edges[hi] - edges[lo]\n    outside = edges[lo] - edges[0] + edges[-1] - edges[hi]\n    scale = (hi - lo) / (len(counts) - hi + lo)\n    return {\"background\": scale * b, \"signal\": a - scale * b,\n            \"sigma\": (a + scale ** 2 * b) ** 0.5}\n"
+    },
+    {
+      "mistake": "边带方差少乘一次缩放因子",
+      "source": "def solve(edges, counts, lo, hi):\n    a = sum(counts[lo:hi])\n    b = sum(counts) - a\n    width = edges[hi] - edges[lo]\n    outside = edges[lo] - edges[0] + edges[-1] - edges[hi]\n    scale = width / outside\n    return {\"background\": scale * b, \"signal\": a - scale * b,\n            \"sigma\": (a + scale * b) ** 0.5}\n"
+    },
+    {
+      "mistake": "把负产额截到零",
+      "source": "def solve(edges, counts, lo, hi):\n    a = sum(counts[lo:hi])\n    b = sum(counts) - a\n    width = edges[hi] - edges[lo]\n    outside = edges[lo] - edges[0] + edges[-1] - edges[hi]\n    scale = width / outside\n    return {\"background\": scale * b, \"signal\": max(0, a - scale * b),\n            \"sigma\": (a + scale ** 2 * b) ** 0.5}\n"
+    },
+    {
+      "mistake": "只用左边带",
+      "source": "def solve(edges, counts, lo, hi):\n    a = sum(counts[lo:hi])\n    b = sum(counts[:lo])\n    width = edges[hi] - edges[lo]\n    outside = edges[lo] - edges[0] + edges[-1] - edges[hi]\n    scale = width / outside\n    return {\"background\": scale * b, \"signal\": a - scale * b,\n            \"sigma\": (a + scale ** 2 * b) ** 0.5}\n"
+    },
+    {
+      "mistake": "忽略本底的计数误差",
+      "source": "def solve(edges, counts, lo, hi):\n    a = sum(counts[lo:hi])\n    b = sum(counts) - a\n    width = edges[hi] - edges[lo]\n    outside = edges[lo] - edges[0] + edges[-1] - edges[hi]\n    scale = width / outside\n    return {\"background\": scale * b, \"signal\": a - scale * b,\n            \"sigma\": (a) ** 0.5}\n"
+    }
+  ]
+}

@@ -20,6 +20,7 @@ DEFAULT_ENGLISH_SUPPLEMENTS = (
     "candidates/cuda-optimization-en.json",
     "candidates/observatory-en.json",
     "candidates/tiny-network-en.json",
+    "candidates/diphoton-en.json",
 )
 
 

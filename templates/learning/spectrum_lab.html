@@ -1,0 +1,57 @@
+{% load i18n static %}
+<section class="spectrum-lab" hidden aria-labelledby="spectrum-title">
+  <h2 id="spectrum-title">{% translate "调整窗口，估计峰下的本底" %}</h2>
+  <p>{% translate "图中有 22 个合成事例。试试把信号区往两边各扩一箱，先猜一猜净产额会不会增加。" %}</p>
+  <div class="spectrum-presets">
+    <button type="button" data-window="2,4">{% translate "中央两箱" %}</button>
+    <button type="button" data-window="1,5">{% translate "加宽" %}</button>
+    <button type="button" data-window="1,2">{% translate "偏到左边" %}</button>
+  </div>
+  <div class="spectrum-edges">
+    <label>{% translate "信号区下界" %}<select data-low></select></label>
+    <label>{% translate "信号区上界" %}<select data-high></select></label>
+  </div>
+  <figure>
+    <figcaption>{% translate "每 MeV 的事例数" %}</figcaption>
+    <svg viewBox="-8 0 586 276" aria-hidden="true">
+      <g data-grid></g>
+      <g data-histogram></g>
+      <line data-halo />
+      <line data-background-line />
+    </svg>
+    <div class="spectrum-key">
+      <span>{% translate "信号区" %}</span><span>{% translate "边带" %}</span><span>{% translate "本底密度估计" %}</span>
+    </div>
+    <p>{% translate "每根柱上的数字是箱内事例数。横轴为质量，单位 MeV。" %}</p>
+  </figure>
+  <div role="status" aria-atomic="true">
+    <dl class="spectrum-counts">
+      <div><dt>{% translate "窗内计数 A" %}</dt><dd data-count-a></dd></div>
+      <div><dt>{% translate "边带计数 B" %}</dt><dd data-count-b></dd></div>
+      <div><dt>{% translate "预计本底" %}</dt><dd data-background></dd></div>
+    </dl>
+    <div class="spectrum-result"><span>{% translate "净产额 ± 统计误差" %}</span><strong data-result></strong></div>
+    <p data-centre hidden>{% translate "从 120 到 140 MeV 的两箱共有 14 个事例，其中约有 2 个来自本底。" %}</p>
+    <p data-wider hidden>{% translate "加宽后多了两个事例，估计的本底也多了两个。净产额相同，统计误差却变大了。" %}</p>
+    <p data-contamination hidden>{% translate "这个窗口把峰的一部分放进了边带。边带里如果有信号，就会高估本底。" %}</p>
+    <p data-negative hidden>{% translate "负的净产额表示估计的本底高于观测计数。这里保留这个差值。" %}</p>
+  </div>
+  <details>
+    <summary>{% translate "按步骤计算" %}</summary>
+    <dl class="spectrum-work">
+      <div><dt>α · {% translate "信号区宽 / 边带总宽" %}</dt><dd data-ratio></dd></div>
+      <div><dt>{% translate "本底 αB" %}</dt><dd data-product></dd></div>
+      <div><dt>{% translate "净产额 A − αB" %}</dt><dd data-net></dd></div>
+      <div><dt>{% translate "统计误差 √(A + α²B)" %}</dt><dd data-error></dd></div>
+    </dl>
+    <table>
+      <thead><tr><th scope="col">{% translate "质量区间" %} (MeV)</th><th scope="col">{% translate "计数" %}</th><th scope="col">{% translate "区域" %}</th></tr></thead>
+      <tbody data-rows></tbody>
+    </table>
+    <p>{% translate "假设本底密度恒定、边带无信号，且各箱计数独立、服从泊松分布。计算时保留完整精度，显示时四舍五入。" %}</p>
+  </details>
+</section>
+<p class="spectrum-handout">
+  <a download="diphoton-pairs-v1.csv" href="{% if csv_url %}{{ csv_url }}{% else %}{% static 'diphoton-pairs-v1.csv' %}{% endif %}">{% translate "下载 22 个双光子事例（CSV）" %}</a>
+  {% translate "每行依次给出事例编号和两组四动量，单位为 MeV。" %}
+</p>

@@ -187,7 +187,7 @@ def practice_readiness(page, base, language, width, artifacts):
 
 def interactive_tutorials(page, base, language, width, artifacts):
     has_backward = os.environ.get("BROWSER_BACKWARD_LAB") == "1"
-    count = 5 if has_backward else 4
+    count = 4 + int(has_backward) + int(os.environ.get("BROWSER_SPECTRUM_LAB") == "1")
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")
     expect(shortcut).to_contain_text(
@@ -208,7 +208,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
     if width == 1440:
         card_tops = cards.evaluate_all("(items) => items.map(c => c.getBoundingClientRect().top)")
         assert len(card_tops) == count
-        assert len(set(card_tops)) == (2 if has_backward else 1)
+        assert len(set(card_tops)) == (2 if count > 4 else 1)
         for selector in ("h3", "p:first-of-type", ".example-prompt"):
             tops = cards.locator(selector).evaluate_all(
                 "(items) => items.map(c => c.getBoundingClientRect().top)"

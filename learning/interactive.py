@@ -46,6 +46,11 @@ EXAMPLES = {
         "8bf7e238dc8fc164f5d40aa3cddbdb9caa8b19b61e1b800f24be0e29e0c9b6f9",
         _("换一批样本，追踪反向传播时每个权重和偏置的变化。"),
     ),
+    "tutorial-mass-window": Example(
+        "spectrum",
+        "5d49caacf4824b54e03165b835f853b7d211748c8fef2d5254f44712fce58428",
+        _("调整双光子质量谱的信号区，看看本底估计和净产额怎么变。"),
+    ),
 }
 
 

@@ -109,8 +109,8 @@ def test_new_path_adds_only_its_own_ids_and_is_bilingual(catalog, client, observ
     for _ in range(2):
         call_command("content_import", translations=str(root / "en.json"))
     assert dict(Problem.objects.filter(pk__in=previous).values_list("pk", "current_id")) == previous
-    assert Problem.objects.count() == ProblemVersion.objects.count() == 35
-    assert KnowledgeNode.objects.filter(published=True, kind="path").count() == 11
+    assert Problem.objects.count() == ProblemVersion.objects.count() == 38
+    assert KnowledgeNode.objects.filter(published=True, kind="path").count() == 12
     for node in old["nodes"]:
         assert KnowledgeNode.objects.get(pk=node["id"], published=True).data == node
     steps = KnowledgeNode.objects.get(pk="observatory-planning").data["steps"]

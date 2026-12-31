@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增双语课程[从两束光子到一张质量谱](docs/diphoton.md)。三道 Python 题共用 22 个合成事例，可以下载 CSV、改变信号区，查看本底和统计误差。已有站点升级后可以单独添加 `diphoton`。
 - [反向传播实验](docs/tiny-network.md#batch)可以切换训练样本、逐项查看四个参数的梯度，并比较不同学习率下的预测和均方误差。
 - 首页和 Learn 可以直接打开[互动教程](docs/interactive.md)，按领域和关联知识点查找示例。从互动列表进入时先显示操作区，从学习路径进入时先读正文。
 - 用 [`lesson_preview`](docs/interactive.md#offline) 可以把随源码提供的五个互动示例和教程保存成一个 HTML 文件，断网后也能操作。

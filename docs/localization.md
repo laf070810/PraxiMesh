@@ -20,7 +20,7 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-当前源码的默认目录含 79 个知识节点（其中 11 条学习路径）和 35 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+当前源码的默认目录含 88 个知识节点（其中 12 条学习路径）和 38 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
 
 | 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
 | --- | --- | ---: | ---: |
@@ -31,9 +31,10 @@ python -m pytest tests/test_localization.py
 | `candidates/cuda-optimization-en.json` | CUDA 矩阵分块教程与优化路径 | 2 | 0 |
 | `candidates/observatory-en.json` | 观测站里的动态规划 | 8 | 3 |
 | `candidates/tiny-network-en.json` | 从零训练一个小型神经网络 | 8 | 3 |
+| `candidates/diphoton-en.json` | 从两束光子到一张质量谱 | 9 | 3 |
 
 ```sh
-# 在新建空库发布当前默认目录及七份英文包
+# 在新建空库发布当前默认目录及八份英文包
 python manage.py migrate
 python manage.py content_import --translations content/en.json
 ```

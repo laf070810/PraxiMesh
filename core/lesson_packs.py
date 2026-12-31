@@ -3,12 +3,15 @@
 OBSERVATORY = "observatory"
 REGRESSION = "first-regression-2027"
 TINY_NETWORK = "tiny-network"
-PACKS = (OBSERVATORY, REGRESSION, TINY_NETWORK)
+DIPHOTON = "diphoton"
+PACKS = (OBSERVATORY, REGRESSION, TINY_NETWORK, DIPHOTON)
 OBSERVATORY_DIGEST = "f2fa1d11233b9374d4645cd6a2cd8367b915087e4ffdc5120e2de5cab8d80d6f"
 OBSERVATORY_EN_DIGEST = "de41557f1a463156de108fbd602f7aea30476838cabb754e3adec82fbd9987e5"
 REGRESSION_DIGEST = "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d"
 NETWORK_DIGEST = "c65b7b8e3c4edc2ecc5bb7a25cc06ea9315f8ed40adb3d90dbf3edc423d42a86"
 NETWORK_EN_DIGEST = "cd521641bbb4cfa14cdbcd02c1b98e3a66f95b1e17e5cd12b4fee8e5511aac55"
+DIPHOTON_DIGEST = "5f9fc31b4ece5dcb11b4a3d026817fc00936e73b4cff8cad2b486ca9dc4dd2a3"
+DIPHOTON_EN_DIGEST = "6c0c4e1080de00f874b8f676edbd773cc4438594a84bfd2e66d15040f5c2be13"
 
 
 def arguments(parser):
@@ -100,6 +103,7 @@ def extend(packs, *, apply=False):
         for name, source, english in (
             (OBSERVATORY, OBSERVATORY_DIGEST, OBSERVATORY_EN_DIGEST),
             (TINY_NETWORK, NETWORK_DIGEST, NETWORK_EN_DIGEST),
+            (DIPHOTON, DIPHOTON_DIGEST, DIPHOTON_EN_DIGEST),
         ):
             if name in selected:
                 result[name] = _lessons(settings.CONTENT_ROOT, name, source, english, apply=apply)

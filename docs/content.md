@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)和[小型神经网络](tiny-network.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)和[双光子质量谱](diphoton.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -58,7 +58,7 @@
 
 ### 给已有目录补充课程和挑战
 
-已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027` 或 `tiny-network`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
+已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network` 或 `diphoton`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
 
 2027 年 1 月 1 日，在独立 SQLite 数据库中还原与 `7f0d408` 摘要一致的 63 个知识节点和 29 道题。补入观测站课程、英文译文和新活动后，共有 71 个节点、32 道题和两项活动。预览前后数据库文件的 SHA-256 一致。首次发布后重复执行，文件摘要也没有再变。
 
@@ -82,10 +82,21 @@ export JUDGE_BACKEND=wasi
     tests/test_sandbox_integration.py::test_targeted_mistakes_and_forged_scores \
     tests/test_numpy_attention.py::test_real_numpy_references_and_targeted_wrong_programs \
     tests/test_observatory.py::test_real_observatory_solutions \
-    tests/test_tiny_network.py::test_real_network_solutions
+    tests/test_tiny_network.py::test_real_network_solutions \
+    tests/test_diphoton.py::test_real_diphoton_solutions
 ```
 
-前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+
+<a id="diphoton-review"></a>
+
+### 双光子质量谱的公开样本和正式评测
+
+2027 年 1 月 1 日，[双光子课程](diphoton.md)在原有 35 道题和 11 条路径之后追加了 9 个节点和 3 道题。四动量、直方图和边带扣除分别有 11、10 和 11 个用例，每题公开 3 个。独立核对使用四动量的两种等价写法、逐箱计数以及逐箱求和的方差公式。合成样本中的 22 对光子逐行满足光子的能量动量关系，得到的质量列表、计数和两个窗口的产额与公开样例一致。
+
+通过 140 项 WASI 启动检查后，三份参考解的公开运行和正式提交都通过了。13 份针对性错解均被判为答案有误，包括漏掉纵向动量、把末边界填进最后一箱、按箱数缩放本底和把负产额截成零。
+
+在临时旧站运行 `scripts/browser_acceptance.py --diphoton --extend-lessons`，从 29 道题的目录只增补这门课。先通过原点积题再加入路径，进度为 1/4。运行样例和答错一次后仍为 1/4。先做最后一题，再做前两题，最终进度为 4/4。新站的同一流程也完成了四次正式通过。网站和离线课堂都在桌面和手机上下载了同一份 CSV，十种窗口组合的显示结果与独立计算一致。另用临时 PostgreSQL 检查单课发布、并发增补和中断恢复。已有站点保持原目录。[设计决定](adr/162-diphoton-spectrum.md)
 
 <a id="network-review"></a>
 

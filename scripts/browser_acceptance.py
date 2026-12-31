@@ -21,6 +21,7 @@ def frozen_browser_features(files):
         "BROWSER_ATTENTION_LAB": "templates/learning/attention_lab.html",
         "BROWSER_INTERACTIVE_TUTORIALS": "learning/interactive.py",
         "BROWSER_BACKWARD_LAB": "templates/learning/backward_lab.html",
+        "BROWSER_SPECTRUM_LAB": "templates/learning/spectrum_lab.html",
         "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
@@ -150,13 +151,24 @@ def main():
     path = parser.add_mutually_exclusive_group()
     path.add_argument(
         "--observatory",
-        action="store_true",
+        action="store_const",
+        dest="lesson",
+        const="observatory",
         help="Solve the three dynamic programming exercises with a real CPU worker",
     )
     path.add_argument(
         "--tiny-network",
-        action="store_true",
+        action="store_const",
+        dest="lesson",
+        const="tiny-network",
         help="Trace the XOR example and train a two-layer network with a real CPU worker",
+    )
+    path.add_argument(
+        "--diphoton",
+        action="store_const",
+        dest="lesson",
+        const="diphoton",
+        help="Build a diphoton mass spectrum with a real CPU worker",
     )
     parser.add_argument(
         "--extend-lessons",
@@ -164,9 +176,10 @@ def main():
         help="Add the selected lessons to the previous 29-exercise catalog",
     )
     options = parser.parse_args()
-    if options.extend_lessons and not (options.observatory or options.tiny_network):
-        parser.error("--extend-lessons requires --observatory or --tiny-network")
-    if options.observatory or options.tiny_network:
+    lesson = options.lesson
+    if options.extend_lessons and not lesson:
+        parser.error("--extend-lessons requires --observatory, --tiny-network or --diphoton")
+    if lesson:
         if options.interface or options.gpu_results or options.project or options.numpy:
             parser.error("Run a learning path separately from other browser journeys")
         options.judge = True
@@ -202,6 +215,7 @@ def main():
                 "BROWSER_ATTENTION_LAB": "1",
                 "BROWSER_INTERACTIVE_TUTORIALS": "1",
                 "BROWSER_BACKWARD_LAB": "1",
+                "BROWSER_SPECTRUM_LAB": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",
@@ -262,9 +276,9 @@ def main():
             )
             run("manage.py", "content_import", str(previous), "--translations", "content/en.json")
             packs = ["observatory", "first-regression-2027"]
-            if options.tiny_network:
+            if lesson != "observatory":
                 run("manage.py", "translation_import", "content/en-paths.json")
-                packs = ["tiny-network"]
+                packs = [lesson]
             run("manage.py", "content_extend", *packs)
             run("manage.py", "content_extend", *packs, "--apply")
         else:
@@ -331,10 +345,10 @@ def main():
                 else:
                     raise RuntimeError("Application or real judge did not become ready.")
                 if options.judge:
-                    if options.observatory or options.tiny_network:
+                    if lesson:
                         run(
                             "tests/browser_lesson_path.py",
-                            "tiny-network" if options.tiny_network else "observatory",
+                            lesson,
                             "--temporary-site",
                             temporary,
                             *(["--extended"] if options.extend_lessons else []),

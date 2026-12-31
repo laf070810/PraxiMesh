@@ -126,10 +126,11 @@ def load_catalog(path=None):
             root / "candidates/cuda-optimization.json",
             root / "candidates/observatory.json",
             root / "candidates/tiny-network.json",
+            root / "candidates/diphoton.json",
         ],
     )
     # Pin the reviewed exercises, their tests and the learning graph together.
-    if digest(catalog) != "b90e37c7c01dbd04ece8eb816360fe110cf8962b372758d695ede0d7f4374034":
+    if digest(catalog) != "909e9faa52a005335884ab7392fec993867f089b1a36cbff1ae463c235c86ba5":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 

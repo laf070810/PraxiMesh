@@ -4236,3 +4236,99 @@ msgstr "Contents"
 
 msgid "展开教程与手算过程"
 msgstr "Read the lesson and work through the numbers"
+
+msgid "调整窗口，估计峰下的本底"
+msgstr "Move the window and estimate the background"
+
+msgid "图中有 22 个合成事例。试试把信号区往两边各扩一箱，先猜一猜净产额会不会增加。"
+msgstr "These 22 events are synthetic. Widen the signal window by one bin on each side. Will the net yield rise?"
+
+msgid "信号区下界"
+msgstr "Lower edge"
+
+msgid "信号区上界"
+msgstr "Upper edge"
+
+msgid "中央两箱"
+msgstr "Centre"
+
+msgid "加宽"
+msgstr "Wider"
+
+msgid "偏到左边"
+msgstr "Off peak"
+
+msgid "每 MeV 的事例数"
+msgstr "Events per MeV"
+
+msgid "信号区"
+msgstr "Signal window"
+
+msgid "边带"
+msgstr "Sidebands"
+
+msgid "本底密度估计"
+msgstr "Estimated background density"
+
+msgid "净产额 ± 统计误差"
+msgstr "Net yield ± statistical error"
+
+msgid "每根柱上的数字是箱内事例数。横轴为质量，单位 MeV。"
+msgstr "Each label above a bar gives its event count. The horizontal axis shows mass in MeV."
+
+msgid "窗内计数 A"
+msgstr "Window count A"
+
+msgid "边带计数 B"
+msgstr "Sideband count B"
+
+msgid "预计本底"
+msgstr "Background"
+
+msgid "加宽后多了两个事例，估计的本底也多了两个。净产额相同，统计误差却变大了。"
+msgstr "The wider window adds two events and two estimated background events. The net yield stays the same, but the error grows."
+
+msgid "这个窗口把峰的一部分放进了边带。边带里如果有信号，就会高估本底。"
+msgstr "Part of the peak is now in the sidebands. Signal there would inflate the background estimate."
+
+msgid "负的净产额表示估计的本底高于观测计数。这里保留这个差值。"
+msgstr "A negative yield means the estimated background exceeds the observed count. Keep that difference."
+
+msgid "按步骤计算"
+msgstr "Check the calculation"
+
+msgid "信号区宽 / 边带总宽"
+msgstr "Window width / total sideband width"
+
+msgid "本底 αB"
+msgstr "Background αB"
+
+msgid "净产额 A − αB"
+msgstr "Net yield A − αB"
+
+msgid "统计误差 √(A + α²B)"
+msgstr "Statistical error √(A + α²B)"
+
+msgid "质量区间"
+msgstr "Mass bin"
+
+msgid "计数"
+msgstr "Count"
+
+msgid "区域"
+msgstr "Region"
+
+msgid "假设本底密度恒定、边带无信号，且各箱计数独立、服从泊松分布。计算时保留完整精度，显示时四舍五入。"
+msgstr "Assume a flat background, no signal in the sidebands and independent Poisson counts. Only displayed values are rounded."
+
+msgid "从 120 到 140 MeV 的两箱共有 14 个事例，其中约有 2 个来自本底。"
+msgstr "The two bins from 120 to 140 MeV contain 14 events. About two are attributed to background."
+
+msgid "调整双光子质量谱的信号区，看看本底估计和净产额怎么变。"
+msgstr "Move the window on a diphoton spectrum and see how the background and net yield change."
+
+msgid "下载 22 个双光子事例（CSV）"
+msgstr "Download the 22 diphoton events (CSV)"
+
+msgid "每行依次给出事例编号和两组四动量，单位为 MeV。"
+msgstr "Each row contains an event ID followed by two four-momenta in MeV."

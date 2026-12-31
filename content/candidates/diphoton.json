@@ -1,0 +1,1576 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "high-energy-physics",
+      "kind": "domain",
+      "title": "高能物理数据分析",
+      "summary": "把一次碰撞留下的测量值变成可以比较的物理量。",
+      "body": "从光子的能量和方向出发，试试如何把许多事例画成一张质量谱，再从图上估计信号产额。这里的数值都为教学构造。",
+      "outcomes": [],
+      "aliases": [
+        "粒子物理",
+        "HEP"
+      ],
+      "domains": [],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。"
+    },
+    {
+      "id": "mass-spectra",
+      "kind": "topic",
+      "title": "质量谱分析",
+      "summary": "一个事例贡献一个质量，许多事例组成一张谱。",
+      "body": "先重建粒子对的不变质量，再决定如何分箱。峰附近的事例可能包含本底，可以用两边的计数作估计。",
+      "outcomes": [],
+      "aliases": [
+        "质量分布",
+        "双光子"
+      ],
+      "domains": [
+        "high-energy-physics"
+      ],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。"
+    },
+    {
+      "id": "invariant-mass",
+      "kind": "concept",
+      "title": "不变质量",
+      "summary": "先相加能量和各个动量分量，再求整个系统的质量。",
+      "body": "取自然单位 c = 1。四动量写作 (E, px, py, pz)，满足 m² = E² − px² − py² − pz²。换一个惯性参考系，能量和三动量都会变，但这个组合不变。\n\n对两个粒子，先把四动量逐项相加，再用总量计算。单个光子的质量为零，两束方向不同的光组成的系统却可以有质量。",
+      "outcomes": [
+        "用两组四动量算出系统的不变质量。"
+      ],
+      "aliases": [
+        "四动量",
+        "双光子质量"
+      ],
+      "domains": [
+        "high-energy-physics",
+        "numerical"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "vectors"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 PDG, Kinematics §49.1 https://pdg.lbl.gov/2024/reviews/rpp2024-rev-kinematics.pdf"
+    },
+    {
+      "id": "histogram-bins",
+      "kind": "concept",
+      "title": "直方图的分箱与密度",
+      "summary": "柱子有多高，取决于纵轴画的是计数还是密度。",
+      "body": "给定严格递增的边界 e，约定第 i 箱取 e[i] ≤ m < e[i+1]。这让落在内部边界上的事例只进入右边一箱。低于首边界和达到末边界的数值分开记录。\n\n若箱宽不同，把计数除以宽度，得到单位质量内的事例数。用密度作纵坐标，每根柱子的面积才等于箱内计数。",
+      "outcomes": [
+        "判断边界归属，并区分每箱计数与单位质量的计数。"
+      ],
+      "aliases": [
+        "变宽分箱",
+        "质量直方图"
+      ],
+      "domains": [
+        "high-energy-physics",
+        "numerical"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "sequences"
+        },
+        {
+          "kind": "recommended",
+          "target": "binary-search"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。"
+    },
+    {
+      "id": "sideband-subtraction",
+      "kind": "concept",
+      "title": "边带扣除",
+      "summary": "用峰两侧的计数，估计信号区里有多少本底。",
+      "body": "先固定信号区，左右相邻区域合称边带。若边带无信号，本底在整个质量范围内每 MeV 的期望计数相同，那么把边带计数乘以信号区与边带总宽度之比 α，就能估计峰下的本底。\n\n记信号区和边带的计数为 A、B，净产额为 A − αB。固定 α 且计数独立时，方差相加，乘数要平方。对泊松计数用观测值估计各自的方差，得到统计误差 √(A + α²B)。这没有计入本底形状的不确定度。",
+      "outcomes": [
+        "按区间宽度扣除本底，并传播两处计数的统计误差。"
+      ],
+      "aliases": [
+        "本底估计",
+        "信号产额"
+      ],
+      "domains": [
+        "high-energy-physics",
+        "numerical"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "histogram-bins"
+        },
+        {
+          "kind": "recommended",
+          "target": "population-statistics"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 CMS Open Data, Sideband subtraction https://cms-opendata-workshop.github.io/workshop-lesson-tagandprobe/03-sidebandsubtraction/index.html · NIST, Poisson Distribution https://www.itl.nist.gov/div898/handbook/eda/section3/eda366j.htm"
+    },
+    {
+      "id": "tutorial-photon-pair",
+      "kind": "tutorial",
+      "title": "两束没有质量的光，合起来有多重？",
+      "summary": "同样是两束 100 MeV 的光，只改变方向会怎样？",
+      "body": "一对光子来自同一个合成事例。取 c = 1，按 (E, px, py, pz) 记录为 (100, 80, 60, 0) 和 (100, 80, −60, 0)。每束的动量大小都是 √(80² + 60²) = 100，分别代入质量公式都得到零。\n\n把两行相加。总能量是 200，y 分量抵消，x 分量加到了 160。系统的质量为 √(200² − 160²) = 120 MeV。\n\n不改变能量，把第二束转到和第一束同向。两束的总动量大小变为 200，质量变为零。再把第二束反向，总动量为零，质量就等于全部能量 200 MeV。试着只改掉一个分量的符号，先猜再算。",
+      "outcomes": [
+        "从总动量出发，解释同向和反向两种极限。"
+      ],
+      "aliases": [
+        "光子对"
+      ],
+      "domains": [
+        "high-energy-physics"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [
+        "invariant-mass"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 PDG, Kinematics §49.1 https://pdg.lbl.gov/2024/reviews/rpp2024-rev-kinematics.pdf"
+    },
+    {
+      "id": "tutorial-mass-bins",
+      "kind": "tutorial",
+      "title": "120 MeV 落在哪一箱？",
+      "summary": "亲手把一批双光子质量填进六个宽度不同的箱子。",
+      "body": "用 80、110、120、130、140、150、180 MeV 做边界，每个事例只有一对光子。120 正好落在边界上。我们约定左端计入、右端不计入，所以它进入 [120, 130)。恰好 180 的值记入上溢。\n\n试着把这 22 个事例分箱。质量依次为 80、90、100、110、120、122、124、126、128、128、130、132、134、134、136、136、138、138、140、150、160、178 MeV。相同的数值来自不同事例，都要保留。\n\n各箱计数为 [3, 1, 6, 8, 1, 3]。第一箱看起来比第二箱多了两例，但它宽 30 MeV，第二箱只有 10 MeV。两者的密度都是 0.1 例/MeV。画成密度图后，这两根柱子一样高。",
+      "outcomes": [
+        "独立填出六个箱的计数，并核对总数。"
+      ],
+      "aliases": [
+        "下溢",
+        "上溢"
+      ],
+      "domains": [
+        "high-energy-physics",
+        "numerical"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [
+        "histogram-bins",
+        "invariant-mass"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。"
+    },
+    {
+      "id": "tutorial-mass-window",
+      "kind": "tutorial",
+      "title": "峰下的 14 个事例，都是信号吗？",
+      "summary": "改变信号区的宽度，看看本底估计和统计误差怎样变化。",
+      "body": "看一张合成质量谱。边界为 [80, 110, 120, 130, 140, 150, 180] MeV，各箱计数为 [3, 1, 6, 8, 1, 3]。先固定信号区 [120, 140)，数得 A = 6 + 8 = 14。两侧边带共有 B = 8，合计宽 80 MeV。\n\n假设边带没有信号，本底密度恒定。信号区宽 20 MeV，估计其中有 8 × 20/80 = 2 个本底事例。扣除后得到 12。两侧计数也会波动，所以统计误差为 √(14 + 0.25² × 8) ≈ 3.81。\n\n把信号区扩到 [110, 150)。多收了两个事例，本底估计也从 2 增至 4，净产额仍是 12，统计误差却增至约 4.32。为什么会变大？边带变窄了，每个边带事例在估计中的权重也变大了。\n\n移动窗口只是用来理解计算。若窗口偏离峰，边带里可能混进信号。用同一份数据挑选窗口后，不能直接用这个误差报告发现显著性。",
+      "outcomes": [
+        "解释两种窗口为何能得到相同的净产额与不同的统计误差。"
+      ],
+      "aliases": [
+        "信号窗",
+        "边带法"
+      ],
+      "domains": [
+        "high-energy-physics",
+        "numerical"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [
+        "sideband-subtraction",
+        "histogram-bins"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 CMS Open Data, Sideband subtraction https://cms-opendata-workshop.github.io/workshop-lesson-tagandprobe/03-sidebandsubtraction/index.html · NIST, Poisson Distribution https://www.itl.nist.gov/div898/handbook/eda/section3/eda366j.htm"
+    },
+    {
+      "id": "diphoton-spectrum",
+      "kind": "path",
+      "title": "从两束光子到一张质量谱",
+      "summary": "先重建不变质量，再画直方图，最后用边带估计峰下的本底。",
+      "body": "先用点积热身，再分析一批合成事例。可以跳过已熟悉的内容，直接从分箱或信号区开始。",
+      "outcomes": [
+        "从四动量出发，得到带统计误差的净产额。"
+      ],
+      "aliases": [
+        "双光子分析"
+      ],
+      "domains": [
+        "high-energy-physics",
+        "numerical"
+      ],
+      "topics": [
+        "mass-spectra"
+      ],
+      "concepts": [
+        "invariant-mass",
+        "histogram-bins",
+        "sideband-subtraction"
+      ],
+      "relations": [],
+      "steps": [
+        {
+          "kind": "tutorial",
+          "target": "tutorial-shapes"
+        },
+        {
+          "kind": "problem",
+          "target": "dot-product"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-photon-pair"
+        },
+        {
+          "kind": "problem",
+          "target": "diphoton-mass"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-mass-bins"
+        },
+        {
+          "kind": "problem",
+          "target": "mass-histogram"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-mass-window"
+        },
+        {
+          "kind": "problem",
+          "target": "sideband-yield"
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 PDG, Kinematics §49.1 https://pdg.lbl.gov/2024/reviews/rpp2024-rev-kinematics.pdf · CMS Open Data, Sideband subtraction https://cms-opendata-workshop.github.io/workshop-lesson-tagandprobe/03-sidebandsubtraction/index.html · NIST, Poisson Distribution https://www.itl.nist.gov/div898/handbook/eda/section3/eda366j.htm"
+    }
+  ],
+  "problems": [
+    {
+      "id": "diphoton-mass",
+      "revision": 1,
+      "title": "重建双光子不变质量",
+      "summary": "同一事例中，两个光子的测量值能告诉我们什么？",
+      "statement": "实现 solve(a, b)。两个列表各表示一个光子的四动量 [E, px, py, pz]。取自然单位 c = 1，所有分量都以 MeV 计。请返回这对光子的不变质量，单位为 MeV。\n\n先逐项相加得到 [Et, x, y, z]，再取 Et² − x² − y² − z² 的非负平方根。例子中两束光的能量各为 100，动量的 y 分量互相抵消，剩下 x = 160。所以质量为 √(200² − 160²) = 120。",
+      "constraints": "每个列表恰有 4 个整数。1 ≤ E ≤ 1000000，E² = px² + py² + pz²。动量分量可为负，两个光子可能同向。返回一个有限数值，不要提前舍入。",
+      "outcomes": [
+        "按分量合成四动量，区分能量、质量和质量的平方。"
+      ],
+      "hints": [
+        "同向时，系统质量应为零。",
+        "把带符号的动量相加后再平方，先平方会丢掉交叉项。",
+        "所有输入都是整数，可以算完根号内的值再开平方。"
+      ],
+      "tags": [
+        "高能物理",
+        "双光子",
+        "四动量"
+      ],
+      "concepts": [
+        "invariant-mass"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(a, b):\n    pass\n",
+      "reference": "def solve(a, b):\n    energy = a[0] + b[0]\n    p2 = sum((a[i] + b[i]) ** 2 for i in range(1, 4))\n    return (energy ** 2 - p2) ** 0.5\n",
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 1e-09
+      },
+      "tests": [
+        {
+          "name": "横向分量部分抵消",
+          "args": [
+            [
+              100,
+              80,
+              60,
+              0
+            ],
+            [
+              100,
+              80,
+              -60,
+              0
+            ]
+          ],
+          "expected": 120.0,
+          "public": true
+        },
+        {
+          "name": "同向、能量不同",
+          "args": [
+            [
+              5,
+              3,
+              4,
+              0
+            ],
+            [
+              10,
+              6,
+              8,
+              0
+            ]
+          ],
+          "expected": 0.0,
+          "public": true
+        },
+        {
+          "name": "等能背对背",
+          "args": [
+            [
+              65,
+              0,
+              0,
+              65
+            ],
+            [
+              65,
+              0,
+              0,
+              -65
+            ]
+          ],
+          "expected": 130.0,
+          "public": true
+        },
+        {
+          "name": "不等能背对背",
+          "args": [
+            [
+              4,
+              0,
+              0,
+              4
+            ],
+            [
+              9,
+              0,
+              0,
+              -9
+            ]
+          ],
+          "expected": 12.0,
+          "public": false
+        },
+        {
+          "name": "两个方向垂直",
+          "args": [
+            [
+              3,
+              -3,
+              0,
+              0
+            ],
+            [
+              5,
+              0,
+              0,
+              5
+            ]
+          ],
+          "expected": 5.477225575051661,
+          "public": false
+        },
+        {
+          "name": "三个分量均非零",
+          "args": [
+            [
+              3,
+              2,
+              -2,
+              1
+            ],
+            [
+              7,
+              -6,
+              2,
+              3
+            ]
+          ],
+          "expected": 8.246211251235321,
+          "public": false
+        },
+        {
+          "name": "交换光子次序",
+          "args": [
+            [
+              7,
+              -6,
+              2,
+              3
+            ],
+            [
+              3,
+              2,
+              -2,
+              1
+            ]
+          ],
+          "expected": 8.246211251235321,
+          "public": false
+        },
+        {
+          "name": "只翻转纵向",
+          "args": [
+            [
+              13,
+              0,
+              5,
+              -12
+            ],
+            [
+              13,
+              0,
+              5,
+              12
+            ]
+          ],
+          "expected": 24.0,
+          "public": false
+        },
+        {
+          "name": "极端能量比",
+          "args": [
+            [
+              1000000,
+              -600000,
+              800000,
+              0
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ]
+          ],
+          "expected": 632.4555320336759,
+          "public": false
+        },
+        {
+          "name": "大动量同向",
+          "args": [
+            [
+              1000000,
+              0,
+              -800000,
+              -600000
+            ],
+            [
+              999995,
+              0,
+              -799996,
+              -599997
+            ]
+          ],
+          "expected": 0.0,
+          "public": false
+        },
+        {
+          "name": "上界反向",
+          "args": [
+            [
+              1000000,
+              0,
+              1000000,
+              0
+            ],
+            [
+              1000000,
+              0,
+              -1000000,
+              0
+            ]
+          ],
+          "expected": 2000000.0,
+          "public": false
+        }
+      ],
+      "changelog": "首版。使用合成事例，含手算样例和边界输入。",
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 PDG, Kinematics §49.1 https://pdg.lbl.gov/2024/reviews/rpp2024-rev-kinematics.pdf"
+    },
+    {
+      "id": "mass-histogram",
+      "revision": 1,
+      "title": "把事例填入质量谱",
+      "summary": "每个事例只记一次，边界上的值也不例外。",
+      "statement": "实现 solve(masses, edges)。masses 中每个数是一个独立事例的双光子质量，单位为 MeV。edges 按升序给出分箱边界，箱宽可以不同。\n\n返回字典，三个键分别为 underflow、counts 和 overflow。underflow 是低于第一条边界的事例数。列表 counts 的第 i 项是满足 edges[i] ≤ m < edges[i+1] 的事例数。overflow 是大于或等于最后一条边界的事例数。\n\n例如边界为 [80, 110, 120] 时，110 落在第二箱，120 落在上溢区。质量相同的不同事例各记一次，空箱也要保留。",
+      "constraints": "0 至 256 个质量值，顺序任意。2 至 33 个严格递增的边界。所有输入均为 0 至 1000000 之间的有限数。使用给定数值直接比较，返回整数计数，箱数等于边界数减一。",
+      "outcomes": [
+        "按不等宽区间统计事例，并检查每个值只进入一个区域。"
+      ],
+      "hints": [
+        "先准备好所有空箱。",
+        "小于第一条边界和达到最后一条边界的事例可以先单独处理。",
+        "对照总数检查。所有箱内计数加上下溢和上溢，应等于输入事例数。"
+      ],
+      "tags": [
+        "高能物理",
+        "直方图",
+        "区间"
+      ],
+      "concepts": [
+        "histogram-bins"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(masses, edges):\n    pass\n",
+      "reference": "def solve(masses, edges):\n    counts = [0] * (len(edges) - 1)\n    low = high = 0\n    for m in masses:\n        if m < edges[0]:\n            low += 1\n        elif m >= edges[-1]:\n            high += 1\n        else:\n            for i, end in enumerate(edges[1:]):\n                if m < end:\n                    counts[i] += 1\n                    break\n    return {\"underflow\": low, \"counts\": counts, \"overflow\": high}\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "tests": [
+        {
+          "name": "落在三条边界上",
+          "args": [
+            [
+              79,
+              80,
+              110,
+              120,
+              121
+            ],
+            [
+              80,
+              110,
+              120
+            ]
+          ],
+          "expected": {
+            "underflow": 1,
+            "counts": [
+              1,
+              1
+            ],
+            "overflow": 2
+          },
+          "public": true
+        },
+        {
+          "name": "重复事例与空箱",
+          "args": [
+            [
+              5.5,
+              2,
+              5.5,
+              5.5
+            ],
+            [
+              1,
+              3,
+              5,
+              6
+            ]
+          ],
+          "expected": {
+            "underflow": 0,
+            "counts": [
+              1,
+              0,
+              3
+            ],
+            "overflow": 0
+          },
+          "public": true
+        },
+        {
+          "name": "一张双光子质量谱",
+          "args": [
+            [
+              80,
+              90,
+              100,
+              110,
+              120,
+              122,
+              124,
+              126,
+              128,
+              128,
+              130,
+              132,
+              134,
+              134,
+              136,
+              136,
+              138,
+              138,
+              140,
+              150,
+              160,
+              178
+            ],
+            [
+              80,
+              110,
+              120,
+              130,
+              140,
+              150,
+              180
+            ]
+          ],
+          "expected": {
+            "underflow": 0,
+            "counts": [
+              3,
+              1,
+              6,
+              8,
+              1,
+              3
+            ],
+            "overflow": 0
+          },
+          "public": true
+        },
+        {
+          "name": "没有事例",
+          "args": [
+            [],
+            [
+              0,
+              1,
+              4
+            ]
+          ],
+          "expected": {
+            "underflow": 0,
+            "counts": [
+              0,
+              0
+            ],
+            "overflow": 0
+          },
+          "public": false
+        },
+        {
+          "name": "只有一个箱",
+          "args": [
+            [
+              0,
+              1,
+              1,
+              1.5,
+              2,
+              3
+            ],
+            [
+              1,
+              2
+            ]
+          ],
+          "expected": {
+            "underflow": 1,
+            "counts": [
+              3
+            ],
+            "overflow": 2
+          },
+          "public": false
+        },
+        {
+          "name": "小数边界附近",
+          "args": [
+            [
+              1.249999,
+              1.25,
+              0.25,
+              1.250001,
+              2.5,
+              2.499999
+            ],
+            [
+              0.25,
+              1.25,
+              2.5
+            ]
+          ],
+          "expected": {
+            "underflow": 0,
+            "counts": [
+              2,
+              3
+            ],
+            "overflow": 1
+          },
+          "public": false
+        },
+        {
+          "name": "全在范围外",
+          "args": [
+            [
+              0,
+              1000000,
+              101,
+              99
+            ],
+            [
+              100,
+              101
+            ]
+          ],
+          "expected": {
+            "underflow": 2,
+            "counts": [
+              0
+            ],
+            "overflow": 2
+          },
+          "public": false
+        },
+        {
+          "name": "无序相邻区间",
+          "args": [
+            [
+              17,
+              12,
+              3,
+              1,
+              5,
+              11,
+              12,
+              11,
+              8,
+              3
+            ],
+            [
+              0,
+              1,
+              2,
+              3,
+              10,
+              11,
+              12,
+              13,
+              16,
+              17,
+              19
+            ]
+          ],
+          "expected": {
+            "underflow": 0,
+            "counts": [
+              0,
+              1,
+              0,
+              4,
+              0,
+              2,
+              2,
+              0,
+              0,
+              1
+            ],
+            "overflow": 0
+          },
+          "public": false
+        },
+        {
+          "name": "反复命中终点",
+          "args": [
+            [
+              13,
+              12,
+              13,
+              13,
+              13,
+              13,
+              9
+            ],
+            [
+              9,
+              10,
+              13
+            ]
+          ],
+          "expected": {
+            "underflow": 0,
+            "counts": [
+              1,
+              1
+            ],
+            "overflow": 5
+          },
+          "public": false
+        },
+        {
+          "name": "最多分箱与事例",
+          "args": [
+            [
+              0,
+              271,
+              542,
+              813,
+              1084,
+              208,
+              479,
+              750,
+              1021,
+              145,
+              416,
+              687,
+              958,
+              82,
+              353,
+              624,
+              895,
+              19,
+              290,
+              561,
+              832,
+              1103,
+              227,
+              498,
+              769,
+              1040,
+              164,
+              435,
+              706,
+              977,
+              101,
+              372,
+              643,
+              914,
+              38,
+              309,
+              580,
+              851,
+              1122,
+              246,
+              517,
+              788,
+              1059,
+              183,
+              454,
+              725,
+              996,
+              120,
+              391,
+              662,
+              933,
+              57,
+              328,
+              599,
+              870,
+              1141,
+              265,
+              536,
+              807,
+              1078,
+              202,
+              473,
+              744,
+              1015,
+              139,
+              410,
+              681,
+              952,
+              76,
+              347,
+              618,
+              889,
+              13,
+              284,
+              555,
+              826,
+              1097,
+              221,
+              492,
+              763,
+              1034,
+              158,
+              429,
+              700,
+              971,
+              95,
+              366,
+              637,
+              908,
+              32,
+              303,
+              574,
+              845,
+              1116,
+              240,
+              511,
+              782,
+              1053,
+              177,
+              448,
+              719,
+              990,
+              114,
+              385,
+              656,
+              927,
+              51,
+              322,
+              593,
+              864,
+              1135,
+              259,
+              530,
+              801,
+              1072,
+              196,
+              467,
+              738,
+              1009,
+              133,
+              404,
+              675,
+              946,
+              70,
+              341,
+              612,
+              883,
+              7,
+              278,
+              549,
+              820,
+              1091,
+              215,
+              486,
+              757,
+              1028,
+              152,
+              423,
+              694,
+              965,
+              89,
+              360,
+              631,
+              902,
+              26,
+              297,
+              568,
+              839,
+              1110,
+              234,
+              505,
+              776,
+              1047,
+              171,
+              442,
+              713,
+              984,
+              108,
+              379,
+              650,
+              921,
+              45,
+              316,
+              587,
+              858,
+              1129,
+              253,
+              524,
+              795,
+              1066,
+              190,
+              461,
+              732,
+              1003,
+              127,
+              398,
+              669,
+              940,
+              64,
+              335,
+              606,
+              877,
+              1,
+              272,
+              543,
+              814,
+              1085,
+              209,
+              480,
+              751,
+              1022,
+              146,
+              417,
+              688,
+              959,
+              83,
+              354,
+              625,
+              896,
+              20,
+              291,
+              562,
+              833,
+              1104,
+              228,
+              499,
+              770,
+              1041,
+              165,
+              436,
+              707,
+              978,
+              102,
+              373,
+              644,
+              915,
+              39,
+              310,
+              581,
+              852,
+              1123,
+              247,
+              518,
+              789,
+              1060,
+              184,
+              455,
+              726,
+              997,
+              121,
+              392,
+              663,
+              934,
+              58,
+              329,
+              600,
+              871,
+              1142,
+              266,
+              537,
+              808,
+              1079,
+              203,
+              474,
+              745,
+              1016,
+              140,
+              411,
+              682,
+              953,
+              77,
+              348,
+              619,
+              890,
+              14,
+              285
+            ],
+            [
+              3,
+              4,
+              7,
+              12,
+              19,
+              28,
+              39,
+              52,
+              67,
+              84,
+              103,
+              124,
+              147,
+              172,
+              199,
+              228,
+              259,
+              292,
+              327,
+              364,
+              403,
+              444,
+              487,
+              532,
+              579,
+              628,
+              679,
+              732,
+              787,
+              844,
+              903,
+              964,
+              1027
+            ]
+          ],
+          "expected": {
+            "underflow": 2,
+            "counts": [
+              0,
+              0,
+              1,
+              2,
+              3,
+              2,
+              3,
+              3,
+              5,
+              4,
+              4,
+              6,
+              5,
+              5,
+              7,
+              6,
+              10,
+              6,
+              9,
+              8,
+              10,
+              10,
+              9,
+              10,
+              12,
+              10,
+              12,
+              12,
+              13,
+              14,
+              13,
+              14
+            ],
+            "overflow": 26
+          },
+          "public": false
+        }
+      ],
+      "changelog": "首版。使用合成事例，含手算样例和边界输入。",
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。"
+    },
+    {
+      "id": "sideband-yield",
+      "revision": 1,
+      "title": "用边带估计信号产额",
+      "summary": "峰下有信号也有本底。估计净产额，并给出计数带来的统计误差。",
+      "statement": "实现 solve(edges, counts, lo, hi)。第 i 箱覆盖 [edges[i], edges[i+1])，counts[i] 是其中的事例数。把编号 lo 到 hi−1 的箱合在一起作为信号区，其余箱合成边带。lo 和 hi 是边界下标，从 0 开始。输入不含下溢或上溢。\n\n假设窗口固定、边带不含信号、本底在每 MeV 上的期望计数恒定，各箱计数独立且服从泊松分布。记信号区和边带的计数为 A、B。令 α 为信号区宽度除以左右边带的总宽度。返回含三个数的字典，background = αB，signal = A − αB，sigma = √(A + α²B)。保留负的 signal，结果不作舍入。\n\n例如 [120, 140) 宽 20 MeV，两侧共宽 80 MeV。A = 14、B = 8 时本底估计为 2，净产额为 12，统计误差为 √14.5。",
+      "constraints": "3 ≤ n = len(counts) ≤ 32。edges 有 n+1 个严格递增的整数，单位 MeV，范围为 0 至 1000000。各箱计数是 0 至 1000000 的整数。1 ≤ lo < hi ≤ n−1，左右各至少留一箱作边带。返回有限数值。",
+      "outcomes": [
+        "用实际宽度缩放本底，并传播信号区和边带的计数误差。"
+      ],
+      "hints": [
+        "先用切片算出 A，余下所有箱都算入 B。",
+        "箱宽可以不同，信号区的宽度用两条边界相减。",
+        "固定系数乘在随机变量上，方差会乘以这个系数的平方。"
+      ],
+      "tags": [
+        "高能物理",
+        "边带扣除",
+        "泊松统计"
+      ],
+      "concepts": [
+        "sideband-subtraction"
+      ],
+      "difficulty": "进阶",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(edges, counts, lo, hi):\n    pass\n",
+      "reference": "def solve(edges, counts, lo, hi):\n    a = sum(counts[lo:hi])\n    b = sum(counts) - a\n    width = edges[hi] - edges[lo]\n    outside = edges[lo] - edges[0] + edges[-1] - edges[hi]\n    scale = width / outside\n    return {\"background\": scale * b, \"signal\": a - scale * b,\n            \"sigma\": (a + scale ** 2 * b) ** 0.5}\n",
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 1e-09
+      },
+      "tests": [
+        {
+          "name": "固定中央两箱",
+          "args": [
+            [
+              80,
+              110,
+              120,
+              130,
+              140,
+              150,
+              180
+            ],
+            [
+              3,
+              1,
+              6,
+              8,
+              1,
+              3
+            ],
+            2,
+            4
+          ],
+          "expected": {
+            "background": 2.0,
+            "signal": 12.0,
+            "sigma": 3.8078865529319543
+          },
+          "public": true
+        },
+        {
+          "name": "扩大信号区",
+          "args": [
+            [
+              80,
+              110,
+              120,
+              130,
+              140,
+              150,
+              180
+            ],
+            [
+              3,
+              1,
+              6,
+              8,
+              1,
+              3
+            ],
+            1,
+            5
+          ],
+          "expected": {
+            "background": 4.0,
+            "signal": 12.0,
+            "sigma": 4.320493798938574
+          },
+          "public": true
+        },
+        {
+          "name": "净产额为负",
+          "args": [
+            [
+              0,
+              2,
+              4,
+              6
+            ],
+            [
+              4,
+              2,
+              6
+            ],
+            1,
+            2
+          ],
+          "expected": {
+            "background": 5.0,
+            "signal": -3.0,
+            "sigma": 2.1213203435596424
+          },
+          "public": true
+        },
+        {
+          "name": "全空",
+          "args": [
+            [
+              0,
+              10,
+              20,
+              30
+            ],
+            [
+              0,
+              0,
+              0
+            ],
+            1,
+            2
+          ],
+          "expected": {
+            "background": 0.0,
+            "signal": 0.0,
+            "sigma": 0.0
+          },
+          "public": false
+        },
+        {
+          "name": "信号区为空",
+          "args": [
+            [
+              0,
+              2,
+              5,
+              7,
+              12
+            ],
+            [
+              1,
+              0,
+              0,
+              5
+            ],
+            1,
+            3
+          ],
+          "expected": {
+            "background": 4.285714285714286,
+            "signal": -4.285714285714286,
+            "sigma": 1.749635530559413
+          },
+          "public": false
+        },
+        {
+          "name": "边带无事例",
+          "args": [
+            [
+              0,
+              2,
+              6,
+              9
+            ],
+            [
+              0,
+              25,
+              0
+            ],
+            1,
+            2
+          ],
+          "expected": {
+            "background": 0.0,
+            "signal": 25.0,
+            "sigma": 5.0
+          },
+          "public": false
+        },
+        {
+          "name": "非对称两侧",
+          "args": [
+            [
+              50,
+              70,
+              71,
+              73,
+              76,
+              99
+            ],
+            [
+              7,
+              9,
+              10,
+              5,
+              13
+            ],
+            2,
+            3
+          ],
+          "expected": {
+            "background": 1.446808510638298,
+            "signal": 8.553191489361701,
+            "sigma": 3.171997213050735
+          },
+          "public": false
+        },
+        {
+          "name": "窗口比两侧宽",
+          "args": [
+            [
+              0,
+              1,
+              13,
+              14
+            ],
+            [
+              2,
+              22,
+              1
+            ],
+            1,
+            2
+          ],
+          "expected": {
+            "background": 18.0,
+            "signal": 4.0,
+            "sigma": 11.40175425099138
+          },
+          "public": false
+        },
+        {
+          "name": "刚好抵消",
+          "args": [
+            [
+              15,
+              25,
+              30,
+              40,
+              45
+            ],
+            [
+              6,
+              4,
+              4,
+              10
+            ],
+            1,
+            2
+          ],
+          "expected": {
+            "background": 4.0,
+            "signal": 0.0,
+            "sigma": 2.1908902300206643
+          },
+          "public": false
+        },
+        {
+          "name": "最窄边带与大计数",
+          "args": [
+            [
+              0,
+              1,
+              999999,
+              1000000
+            ],
+            [
+              1000000,
+              1000000,
+              1000000
+            ],
+            1,
+            2
+          ],
+          "expected": {
+            "background": 999998000000.0,
+            "signal": -999997000000.0,
+            "sigma": 707105366.9736923
+          },
+          "public": false
+        },
+        {
+          "name": "最多分箱",
+          "args": [
+            [
+              0,
+              1,
+              4,
+              9,
+              16,
+              25,
+              36,
+              49,
+              64,
+              81,
+              100,
+              121,
+              144,
+              169,
+              196,
+              225,
+              256,
+              289,
+              324,
+              361,
+              400,
+              441,
+              484,
+              529,
+              576,
+              625,
+              676,
+              729,
+              784,
+              841,
+              900,
+              961,
+              1024
+            ],
+            [
+              31,
+              3,
+              26,
+              49,
+              21,
+              44,
+              16,
+              39,
+              11,
+              34,
+              6,
+              29,
+              1,
+              24,
+              47,
+              19,
+              42,
+              14,
+              37,
+              9,
+              32,
+              4,
+              27,
+              50,
+              22,
+              45,
+              17,
+              40,
+              12,
+              35,
+              7,
+              30
+            ],
+            5,
+            29
+          ],
+          "expected": {
+            "background": 792.4615384615385,
+            "signal": -171.46153846153845,
+            "sigma": 61.072805519023746
+          },
+          "public": false
+        }
+      ],
+      "changelog": "首版。使用合成事例，含手算样例和边界输入。",
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创教学材料与合成数据，2027-01-01，授权待维护者确认。方法参考 CMS Open Data, Sideband subtraction https://cms-opendata-workshop.github.io/workshop-lesson-tagandprobe/03-sidebandsubtraction/index.html · NIST, Poisson Distribution https://www.itl.nist.gov/div898/handbook/eda/section3/eda366j.htm"
+    }
+  ]
+}

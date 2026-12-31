@@ -1,0 +1,246 @@
+.spectrum-lab {
+  --signal: #15705e;
+  --side: #bdcfdf;
+  --estimate: #a44316;
+  --rule: #c2d6ca;
+  container-type: inline-size;
+  margin: 24px 0;
+  padding: clamp(12px, 3vw, 26px);
+  background: #edf5ef;
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  color: #18362f;
+  font:
+    15px/1.6 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.spectrum-lab *,
+.spectrum-lab {
+  box-sizing: border-box;
+}
+.spectrum-lab h2 {
+  margin: 0;
+  font:
+    700 1.3rem/1.35 system-ui,
+    sans-serif;
+}
+.spectrum-lab p {
+  margin: 12px 0;
+}
+.spectrum-presets,
+.spectrum-key,
+.spectrum-result,
+.spectrum-work > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.spectrum-presets {
+  gap: 8px;
+}
+.spectrum-lab :is(button, select) {
+  border-radius: 8px;
+  border: 1px solid #a7bfb4;
+  color: inherit;
+  background: #fff;
+  padding: 6px 12px;
+  min-height: 42px;
+  cursor: pointer;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+}
+.spectrum-lab button[aria-pressed="true"] {
+  background: var(--signal);
+  color: white;
+  border-color: var(--signal);
+}
+.spectrum-edges,
+.spectrum-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.spectrum-edges label {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 14px;
+}
+.spectrum-edges select {
+  width: 100%;
+  min-width: 0;
+}
+.spectrum-lab figure {
+  margin: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: white;
+  font-size: 14px;
+}
+.spectrum-lab figcaption {
+  font-weight: 600;
+}
+.spectrum-lab svg {
+  display: block;
+  width: 100%;
+}
+.spectrum-lab svg text {
+  fill: #18362f;
+  text-anchor: middle;
+  font-size: 16px;
+}
+.spectrum-lab [data-grid] line {
+  stroke: #d4e2df;
+}
+.spectrum-lab [data-histogram] text {
+  font-weight: 700;
+  font-size: 19px;
+}
+.spectrum-lab rect {
+  fill: var(--side);
+  stroke: white;
+}
+.spectrum-lab rect.inside {
+  fill: var(--signal);
+}
+.spectrum-lab [data-halo] {
+  stroke: #ffe3ad;
+  stroke-width: 7;
+}
+.spectrum-lab [data-background-line] {
+  stroke: var(--estimate);
+  stroke-dasharray: 8 4;
+  stroke-width: 4;
+}
+.spectrum-key {
+  margin-top: 8px;
+}
+.spectrum-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.spectrum-key span::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--signal);
+}
+.spectrum-key span:nth-child(2)::before {
+  background: var(--side);
+}
+.spectrum-key span:last-child::before {
+  width: 20px;
+  height: 0;
+  border-bottom: 3px dashed var(--estimate);
+  background: transparent;
+}
+.spectrum-lab figure p {
+  margin: 8px 0 0;
+  color: #425f55;
+}
+.spectrum-counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.spectrum-lab dd {
+  margin: 0;
+  font-weight: 650;
+}
+.spectrum-counts dd {
+  font-size: 1.2rem;
+}
+.spectrum-result {
+  border-block: 1px solid var(--rule);
+  padding: 10px 0;
+  justify-content: space-between;
+  font-weight: 650;
+}
+.spectrum-result strong {
+  font-size: 1.35rem;
+  color: #0b594c;
+  white-space: nowrap;
+}
+.spectrum-lab summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 650;
+}
+.spectrum-work {
+  margin: 0;
+}
+.spectrum-work > div {
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  padding: 8px 0;
+}
+.spectrum-lab table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 12px 0;
+  font-size: 14px;
+  background: white;
+}
+.spectrum-lab :is(td, th) {
+  text-align: left;
+  padding: 6px;
+  border-bottom: 1px solid var(--rule);
+  overflow-wrap: anywhere;
+}
+.spectrum-lab th:first-child {
+  width: 40%;
+}
+.spectrum-lab th:nth-child(2) {
+  width: 22%;
+}
+@container (max-width: 460px) {
+  .spectrum-lab button {
+    padding-inline: 8px;
+  }
+  .spectrum-lab select {
+    padding-inline: 4px;
+  }
+  .spectrum-lab figure {
+    padding: 12px 8px;
+  }
+  .spectrum-lab svg text {
+    font-size: 24px;
+  }
+  .spectrum-lab [data-histogram] text {
+    font-size: 26px;
+  }
+  .spectrum-counts {
+    display: block;
+  }
+  .spectrum-counts > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .spectrum-lab table {
+    font-size: 13px;
+  }
+  .spectrum-lab :is(td, th) {
+    padding: 5px 3px;
+  }
+}
+
+.spectrum-handout {
+  margin: 12px 0 20px;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.spectrum-handout a {
+  display: block;
+  color: #145d4b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 650;
+  padding-block: 8px;
+}

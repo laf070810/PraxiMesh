@@ -49,6 +49,8 @@
 
 ### 导入和发布题库
 
+- [双光子质量谱](docs/diphoton.md)的样本在 `static/diphoton-pairs-v1.csv`，每行一个合成事例。用 `tests/test_diphoton.py` 核对四动量、分箱边界、计数误差和数据下载。沿用点积题热身。用 `scripts/browser_acceptance.py --diphoton` 走新站学习路径，增加 `--extend-lessons` 核对旧站增补。互动图按质量密度画柱子，面积与计数成正比。用 `--interface` 检查离线下载和十种信号区。
+
 - [小型神经网络](docs/tiny-network.md)复用原来的 `gradient-step` 热身。用 `tests/test_tiny_network.py` 核对固定激活状态下的逐参数导数，在 WASI 中运行三份参考解和十份错解。修改 `static/xor-lab.js` 或异或教程后，用 `scripts/browser_acceptance.py --tiny-network` 检查两组输出权重、四种输入和报名之前的成绩。加 `--extend-lessons` 验证在旧目录单独增补。[题库证据](docs/content.md#network-review)
 - [增量发布](docs/deployment/README.md#add-lessons)由 `core/lesson_packs.py` 选择已核对的内容。只新增缺少的 ID，沿用发布锁和原角色。用 `tests/test_lesson_packs.py` 覆盖预览无写入、同名改版、下线、组织归属、译文和整批回滚。用 `scripts/postgres_tests.py` 复查并发与 `tests/test_compose_bootstrap_postgres.py` 中的现有安装。用 `scripts/browser_acceptance.py --observatory --extend-lessons` 从旧目录开始验证练习和挑战。
 - [观测站里的动态规划](docs/observatory.md)使用 `content/candidates/observatory.json` 和配套英文包。`tests/test_observatory.py` 用子集枚举、路线枚举和大用例的闭式结果核对答案。修改时用[真实 WASI](docs/content.md#reference-review)检查参考解和九份典型错解，再跑 `scripts/browser_acceptance.py --observatory`，核对中英文、手机布局、跳题、正式进度与游客隔离。已有安装保留原来的题目和路径。

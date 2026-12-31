@@ -3,6 +3,7 @@
 import os
 import secrets
 from pathlib import Path
+from urllib.parse import quote_from_bytes
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -60,6 +61,9 @@ def render_preview(language):
                 "template": example.template,
             }
         )
+        if example.component == "spectrum":
+            events = (static / "diphoton-pairs-v1.csv").read_bytes()
+            lessons[-1]["csv_url"] = "data:text/csv;charset=utf-8," + quote_from_bytes(events)
         # Only application-owned files are inserted as raw CSS and JavaScript.
         styles.append((static / f"{example.asset}.css").read_text(encoding="utf-8"))
         scripts.append((static / f"{example.asset}.js").read_text(encoding="utf-8"))

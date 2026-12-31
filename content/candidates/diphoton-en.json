@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "high-energy-physics",
+      "revision": 1,
+      "fields": {
+        "title": "High-energy physics data analysis",
+        "summary": "Turn measurements from collisions into physical quantities you can compare.",
+        "body": "Start with photon energies and directions. Build a mass spectrum from many events and estimate the signal yield. All measurements here are synthetic.",
+        "outcomes": [],
+        "aliases": [
+          "Particle physics",
+          "HEP"
+        ]
+      },
+      "source_digest": "6fd4d0d1ed8dbb78ee7a90fdb5e09c4ce95141876b6fe6b6f9a3cc595aa07653"
+    },
+    {
+      "id": "mass-spectra",
+      "revision": 1,
+      "fields": {
+        "title": "Mass spectra",
+        "summary": "One event contributes one mass. Many events make a spectrum.",
+        "body": "Reconstruct each pair's invariant mass and decide where to place the bin edges. Counts on either side of a peak can help estimate the background underneath it.",
+        "outcomes": [],
+        "aliases": [
+          "Mass distribution",
+          "Diphotons"
+        ]
+      },
+      "source_digest": "3a0bc9d62f9747b9f88819a773bca4b9d54b933865aba05ed480940462969b34"
+    },
+    {
+      "id": "invariant-mass",
+      "revision": 1,
+      "fields": {
+        "title": "Invariant mass",
+        "summary": "Add energies and momentum components before finding the mass of a system.",
+        "body": "Use natural units with c = 1. For four-momentum (E, px, py, pz), the squared mass is m² = E² − px² − py² − pz². Energy and momentum can change between inertial frames, but this combination stays fixed.\n\nFor a pair, add the four-momenta component by component first. Each photon is massless, yet two photons travelling in different directions can form a system with nonzero mass.",
+        "outcomes": [
+          "Compute an invariant mass from two four-momenta."
+        ],
+        "aliases": [
+          "Four-momentum",
+          "Diphoton mass"
+        ]
+      },
+      "source_digest": "b6ac22e41ce8035bd7cb2dc7e1d4b23309f04dcdee5db5efcbd63fa71beeed0e"
+    },
+    {
+      "id": "histogram-bins",
+      "revision": 1,
+      "fields": {
+        "title": "Histogram bins and count density",
+        "summary": "The height of a bar depends on whether you plot counts or density.",
+        "body": "With strictly increasing edges e, use e[i] ≤ m < e[i+1] for bin i. A value on an internal edge belongs only to the bin on its right. Record values below the first edge and at or beyond the last edge separately.\n\nFor unequal widths, divide the count by the bin width. With counts per unit mass on the vertical axis, each bar's area equals the number of events in that bin.",
+        "outcomes": [
+          "Assign edge values and distinguish counts per bin from counts per unit mass."
+        ],
+        "aliases": [
+          "Variable bin widths",
+          "Mass histogram"
+        ]
+      },
+      "source_digest": "c950c44f82e156a8e0a2ef3d7e325a4de865beda2b181a995c527bc872aef6cc"
+    },
+    {
+      "id": "sideband-subtraction",
+      "revision": 1,
+      "fields": {
+        "title": "Sideband subtraction",
+        "summary": "Use the counts on both sides of a peak to estimate the background underneath it.",
+        "body": "Fix a signal window. The adjacent regions on either side are the sidebands. Assume they contain no signal and the expected background per MeV is constant across the range. Scale the sideband count by α, the window width divided by the combined sideband width.\n\nLet A and B be the window and sideband counts. The net yield is A − αB. For fixed α and independent counts, variances add and the scale factor enters squared. Estimating each Poisson variance with its observed count gives a statistical error of √(A + α²B). This leaves out uncertainty in the background shape.",
+        "outcomes": [
+          "Scale a background estimate by width and propagate both counting errors."
+        ],
+        "aliases": [
+          "Background estimate",
+          "Signal yield"
+        ]
+      },
+      "source_digest": "850fb146e2e7ea1266b7f2d8f0f1af20afc63b6e328ae67c1a6893ec88f75f21"
+    },
+    {
+      "id": "tutorial-photon-pair",
+      "revision": 1,
+      "fields": {
+        "title": "How can two massless photons have mass?",
+        "summary": "Keep both photon energies at 100 MeV and change only their directions.",
+        "body": "A synthetic event contains two photons. In units with c = 1, write (E, px, py, pz) as (100, 80, 60, 0) and (100, 80, −60, 0). Each momentum has magnitude √(80² + 60²) = 100, so each photon has zero mass.\n\nAdd the two rows. The energies sum to 200, the y components cancel and the x components add to 160. The mass is √(200² − 160²) = 120 MeV.\n\nTurn the second photon parallel to the first. The total momentum now has magnitude 200 and the mass drops to zero. Reverse it instead and the total momentum vanishes. All 200 MeV of energy now contribute to mass. Try changing just one sign and predict the result.",
+        "outcomes": [
+          "Explain the parallel and back-to-back limits using total momentum."
+        ],
+        "aliases": [
+          "Photon pair"
+        ]
+      },
+      "source_digest": "4a93ff5fb6771933197c5152fd0306eb19309fcc9a522dc1ec60b88b21a43788"
+    },
+    {
+      "id": "tutorial-mass-bins",
+      "revision": 1,
+      "fields": {
+        "title": "Which bin gets 120 MeV?",
+        "summary": "Fill six unequal bins with a small set of diphoton masses.",
+        "body": "Use edges of 80, 110, 120, 130, 140, 150 and 180 MeV. Each event contributes one photon pair. The value 120 lands on an edge. Include the left endpoint and exclude the right, so it goes into [120, 130). A value of exactly 180 goes into overflow.\n\nBin these 22 masses in MeV by hand. They are 80, 90, 100, 110, 120, 122, 124, 126, 128, 128, 130, 132, 134, 134, 136, 136, 138, 138, 140, 150, 160 and 178. Equal masses come from distinct events. Keep every occurrence.\n\nThe counts are [3, 1, 6, 8, 1, 3]. The first bin has two more entries than the second, but spans 30 MeV instead of 10. Both densities are 0.1 events per MeV. On a density plot those bars have equal heights.",
+        "outcomes": [
+          "Fill all six bins and check the total."
+        ],
+        "aliases": [
+          "Underflow",
+          "Overflow"
+        ]
+      },
+      "source_digest": "b3546aa95d116523698e432c180412d36a54b66a4277bcd2063d21be220567ff"
+    },
+    {
+      "id": "tutorial-mass-window",
+      "revision": 1,
+      "fields": {
+        "title": "Are all 14 events under the peak signal?",
+        "summary": "Change the window width and watch the background estimate and statistical error.",
+        "body": "Take a synthetic mass spectrum with edges [80, 110, 120, 130, 140, 150, 180] MeV and counts [3, 1, 6, 8, 1, 3]. Start with the fixed signal window [120, 140). It contains A = 6 + 8 = 14 events. The sidebands contain B = 8 over a combined width of 80 MeV.\n\nAssume no signal in the sidebands and a flat background density. The window spans 20 MeV, so the expected background there is estimated as 8 × 20/80 = 2 events. Subtracting gives 12. The sideband counts also fluctuate, so the statistical error is √(14 + 0.25² × 8) ≈ 3.81.\n\nWiden the window to [110, 150). It gains two events, but the estimated background also increases from 2 to 4. The net yield stays at 12 while its statistical error rises to about 4.32. Why? Narrower sidebands give each remaining sideband event more weight.\n\nMoving the window is a teaching exercise. If the window misses the peak, signal may enter the sidebands. The fixed-window error alone cannot establish a discovery after choosing a window on the same data.",
+        "outcomes": [
+          "Explain how two windows can give the same net yield with different errors."
+        ],
+        "aliases": [
+          "Signal window",
+          "Sidebands"
+        ]
+      },
+      "source_digest": "5d49caacf4824b54e03165b835f853b7d211748c8fef2d5254f44712fce58428"
+    },
+    {
+      "id": "diphoton-spectrum",
+      "revision": 1,
+      "fields": {
+        "title": "From two photons to a mass spectrum",
+        "summary": "Reconstruct masses, build a histogram and use the sidebands to estimate the background under the peak.",
+        "body": "Warm up with a dot product, then analyse a synthetic sample. Feel free to jump straight to binning or the signal window.",
+        "outcomes": [
+          "Go from four-momenta to a net yield with a statistical error."
+        ],
+        "aliases": [
+          "Diphoton analysis"
+        ]
+      },
+      "source_digest": "c64814594a09a63779df2a276f4ff66f46c8ec726bee694d866c8dac534d387e"
+    }
+  ],
+  "problems": [
+    {
+      "id": "diphoton-mass",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "2e728154a35045aa4cfe9607e3afa180ab36d6102ac05c5192ee3de9ce69f2c2",
+      "fields": {
+        "title": "Reconstruct the diphoton invariant mass",
+        "summary": "What can two photons from the same event tell us?",
+        "statement": "Implement solve(a, b). Each list gives a photon's four-momentum [E, px, py, pz]. Use natural units with c = 1 and measure every component in MeV. Return the pair's invariant mass in MeV.\n\nAdd matching components to get [Et, x, y, z], then take the nonnegative square root of Et² − x² − y² − z². In the first example each photon has energy 100. The y components cancel and x = 160 remains. The mass is √(200² − 160²) = 120.",
+        "constraints": "Both lists contain exactly four integers. 1 ≤ E ≤ 1000000 and E² = px² + py² + pz². Momentum components may be negative. The photons may be parallel. Return a finite number without intermediate rounding.",
+        "outcomes": [
+          "Add four-momenta and distinguish energy, mass and squared mass."
+        ],
+        "hints": [
+          "Parallel photons give a pair mass of zero.",
+          "Add signed components before squaring. Squaring first would lose the cross terms.",
+          "All inputs are integers. You can keep the calculation exact until the final square root."
+        ],
+        "tags": [
+          "HEP",
+          "Diphotons",
+          "Four-momentum"
+        ],
+        "changelog": "First edition with synthetic events, worked examples and boundary cases.",
+        "examples": [
+          "Partial cancellation",
+          "Parallel with unequal energies",
+          "Equal energies, opposite directions"
+        ]
+      }
+    },
+    {
+      "id": "mass-histogram",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "100ab21c942c8544775706ec6c7c2a81771e97ec39158e25e8a3f8e592630199",
+      "fields": {
+        "title": "Fill a mass histogram",
+        "summary": "Count each event exactly once, even when it lies on an edge.",
+        "statement": "Implement solve(masses, edges). Each value in masses is the diphoton mass of a separate event in MeV. The increasing bin edges can have unequal spacing.\n\nReturn a dictionary with three keys. underflow counts entries below the first edge. Entry i of the list counts gives the number with edges[i] ≤ m < edges[i+1]. overflow counts values at or above the final edge.\n\nFor edges [80, 110, 120], a mass of 110 belongs in the second bin and 120 goes into overflow. Count repeated values individually and keep empty bins.",
+        "constraints": "There are 0 to 256 masses in arbitrary order and 2 to 33 strictly increasing edges. All inputs are finite numbers from 0 to 1000000 inclusive. Compare values as given. Use integer counts and one fewer bin than edges.",
+        "outcomes": [
+          "Bin data with unequal widths and check that each value goes to exactly one region."
+        ],
+        "hints": [
+          "Set up every bin with a zero count first.",
+          "Handle values below the first edge and at or above the last edge separately.",
+          "The bin counts plus underflow and overflow should equal the number of events."
+        ],
+        "tags": [
+          "HEP",
+          "Histograms",
+          "Intervals"
+        ],
+        "changelog": "First edition with synthetic events, worked examples and boundary cases.",
+        "examples": [
+          "All three edges",
+          "Repeated masses and an empty bin",
+          "A diphoton spectrum"
+        ]
+      }
+    },
+    {
+      "id": "sideband-yield",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "77bb9baee2acdab7f07ededfbc7629d211f1c1a186ac082c34b2c7174cd3764e",
+      "fields": {
+        "title": "Estimate a signal yield from sidebands",
+        "summary": "Estimate the net yield under a peak and the statistical error from counting.",
+        "statement": "Implement solve(edges, counts, lo, hi). Bin i covers [edges[i], edges[i+1]) and contains counts[i] events. The window spans bins lo through hi−1. All other bins form the sidebands. lo and hi are zero-based edge indices. Underflow and overflow are excluded.\n\nAssume a fixed window, no signal in the sidebands, constant expected background per MeV and independent Poisson counts in the bins. Let A and B denote the window and sideband counts. Define α as the window width divided by the combined width of both sidebands. Return a dictionary with background = αB, signal = A − αB and sigma = √(A + α²B). Keep negative signal estimates and do not round.\n\nFor example, [120, 140) spans 20 MeV and the sidebands span 80 MeV in total. With A = 14 and B = 8 the estimated background is 2, the net yield is 12 and the statistical error is √14.5.",
+        "constraints": "3 ≤ n = len(counts) ≤ 32. edges contains n+1 strictly increasing integers between 0 and 1000000 MeV. Each count is an integer from 0 to 1000000. 1 ≤ lo < hi ≤ n−1, leaving at least one bin on each side. Return finite numbers.",
+        "outcomes": [
+          "Scale the background by width and propagate the statistical errors from both regions."
+        ],
+        "hints": [
+          "Slice the counts to get A. Every other bin contributes to B.",
+          "Bins may have unequal widths. Subtract two edges to find the width of the window.",
+          "Multiplying a random variable by a fixed factor scales its variance by the square of the factor."
+        ],
+        "tags": [
+          "HEP",
+          "Sideband subtraction",
+          "Poisson counts"
+        ],
+        "changelog": "First edition with synthetic events, worked examples and boundary cases.",
+        "examples": [
+          "The two central bins",
+          "A wider window",
+          "A negative net yield"
+        ]
+      }
+    }
+  ]
+}

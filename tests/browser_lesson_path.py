@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from browser_community import delete_account, expect_login_redirect, register
 from browser_editor import fill
 from browser_runtime import launch_chromium
+from browser_spectrum import exercise_spectrum
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,7 +97,7 @@ def explore_routes(tab, output, language):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pack", choices=["observatory", "tiny-network"])
+    parser.add_argument("pack", choices=["observatory", "tiny-network", "diphoton"])
     parser.add_argument("--temporary-site", type=Path, required=True)
     parser.add_argument("--extended", action="store_true")
     options = parser.parse_args()
@@ -113,7 +114,7 @@ def main():
     assert base == f"http://127.0.0.1:{urlsplit(base).port}"
     output = Path(os.environ["BROWSER_ARTIFACTS"])
     pack = options.pack
-    network = pack == "tiny-network"
+    warmup = {"tiny-network": "gradient-step", "diphoton": "dot-product"}.get(pack)
     result = output / f"{pack}-browser.json"
     result.unlink(missing_ok=True)
     content = json.loads((ROOT / f"content/candidates/{pack}.json").read_bytes())
@@ -121,9 +122,9 @@ def main():
     slug = node["id"]
     path = f"/learn/{slug}/"
     problems = content["problems"]
-    if network:
+    if warmup:
         base_problems = json.loads((ROOT / "content/starter.json").read_bytes())["problems"]
-        problems.insert(0, next(p for p in base_problems if p["id"] == "gradient-step"))
+        problems.insert(0, next(p for p in base_problems if p["id"] == warmup))
     variants = pack.replace("-", "_") + "_incorrect_solutions.json"
     solutions = json.loads((ROOT / "tests" / variants).read_bytes())
     paths = [f"/problems/{p['id']}/" for p in problems]
@@ -161,9 +162,11 @@ def main():
                 (page, node["title"], "zh"),
                 (
                     mobile,
-                    "Train a small neural network from scratch"
-                    if network
-                    else "Dynamic programming at the observatory",
+                    {
+                        "tiny-network": "Train a small neural network from scratch",
+                        "observatory": "Dynamic programming at the observatory",
+                        "diphoton": "From two photons to a mass spectrum",
+                    }[pack],
                     "en",
                 ),
             ):
@@ -184,16 +187,22 @@ def main():
                         explore_routes(tab, output, language)
                     if step["target"] == "tutorial-xor-lights":
                         explore_switches(tab, output, language)
+                    if step["target"] == "tutorial-mass-window":
+                        exercise_spectrum(tab, output, language)
                     tab.locator(f'a[href="{paths[i]}"]').first.click()
                     expect(tab.locator(f'a[href="{lesson}"]').first).to_be_visible()
                     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
             register(account, base)
-            if network:
+            if warmup:
                 plain = browser.new_page(locale="en-US", java_script_enabled=False)
-                plain.goto(base + "/learn/tutorial-xor-lights/")
-                expect(plain.locator(".xor-lab")).to_be_hidden()
-                expect(plain.locator(".article-body")).to_contain_text("|A − B|")
+                slug_id, lab, text = {
+                    "tiny-network": ("tutorial-xor-lights", ".xor-lab", "|A − B|"),
+                    "diphoton": ("tutorial-mass-window", ".spectrum-lab", "3.81"),
+                }[pack]
+                plain.goto(base + f"/learn/{slug_id}/")
+                expect(plain.locator(lab)).to_be_hidden()
+                expect(plain.locator(".article-body")).to_contain_text(text)
                 plain.close()
                 # A pass earned before enrollment counts toward this path.
                 grade(0, problems[0]["reference"], "submit", "通过")
@@ -211,7 +220,7 @@ def main():
                 page.screenshot(path=output / "extended-regression.png", full_page=True)
             page.goto(base + path)
             page.get_by_role("button", name="加入我的路径").click()
-            start = 1 if network else 0
+            start = 1 if warmup else 0
             progress(start)
             first = problems[start]
             grade(start, first["reference"], "run", "通过")

@@ -144,6 +144,9 @@ def reviewed_problem_digests():
             "relu-layer": "6d4536926ccf9ff5c3844cda6a94c61826ef50f103b91bd56519bf9c4960ae5c",
             "two-layer-prediction": "44dd815cbb44da8f6dbd075189fcd8bf36998d3f75b5a04b0cdb43001acf6f17",
             "minibatch-update": "2c842668647849b1e4f6f96ad9648796c7e001071dc17818341026fd1d7cd6a0",
+            "diphoton-mass": "2e728154a35045aa4cfe9607e3afa180ab36d6102ac05c5192ee3de9ce69f2c2",
+            "mass-histogram": "100ab21c942c8544775706ec6c7c2a81771e97ec39158e25e8a3f8e592630199",
+            "sideband-yield": "77bb9baee2acdab7f07ededfbc7629d211f1c1a186ac082c34b2c7174cd3764e",
         }
     )
     return expected
