@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build:editor": "node scripts/build_editor.mjs",
-    "test:editor": "node --test tests/editor_worker.test.mjs"
+    "test:editor": "node --test tests/editor_worker.test.mjs tests/editor_files.test.mjs"
   },
   "dependencies": {
     "@astral-sh/ruff-wasm-web": "0.17.3",
@@ -21,6 +21,7 @@
     "@lezer/highlight": "1.2.3",
     "@wasm-fmt/clang-format": "23.1.1",
     "codemirror": "6.0.2",
+    "fflate": "0.8.4",
     "prettier": "3.9.10"
   },
   "devDependencies": {

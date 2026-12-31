@@ -1,10 +1,11 @@
 import { basicSetup } from "codemirror";
 import { Compartment, EditorState, Prec, Transaction } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { indentWithTab, isolateHistory } from "@codemirror/commands";
+import { indentWithTab, isolateHistory, redo } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { cuda } from "./cuda-language.js";
+import { setupFiles } from "./editor-files.js";
 import {
   exceedsCharacterLimit,
   SOURCE_CHARACTER_LIMIT,
@@ -152,6 +153,7 @@ function enhance() {
         }),
         Prec.highest(
           keymap.of([
+            { key: "Mod-Shift-z", run: redo, preventDefault: true },
             {
               key: "Mod-s",
               run: () => action('[data-action="draft"]'),
@@ -471,6 +473,22 @@ function enhance() {
   tools.hidden = false;
   document.querySelector("#editor-keyboard-help").hidden = false;
   document.querySelector("#editor-fallback-help").hidden = true;
+  setupFiles({
+    language,
+    snapshot: () => ({ text: view.state.doc.toString(), revision }),
+    replace(text) {
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+        selection: { anchor: 0 },
+        scrollIntoView: true,
+        annotations: [
+          Transaction.userEvent.of("input.file"),
+          isolateHistory.of("full"),
+        ],
+      });
+      view.focus();
+    },
+  });
   cursor(view);
   request("check");
 }

@@ -4862,3 +4862,39 @@ msgstr "Constraints"
 
 msgid "道题"
 msgstr "exercises"
+
+msgid "文件"
+msgstr "Files"
+
+msgid "本地文件"
+msgstr "Local files"
+
+msgid "关闭"
+msgstr "Close"
+
+msgid "带到本地"
+msgstr "Download"
+
+msgid "下载会带上未保存的修改。练习包还附有同版题面和公开样例。"
+msgstr "Downloads include unsaved edits. The pack adds the matching task and public examples."
+
+msgid "下载练习包"
+msgstr "Practice pack"
+
+msgid "只下载代码"
+msgstr "Code only"
+
+msgid "从本地打开"
+msgstr "Open a local file"
+
+msgid "选择文件"
+msgstr "Choose file"
+
+msgid "请选择 UTF-8 文件。先预览，再替换。可撤销，不会自动保存或提交。"
+msgstr "Use UTF-8. Preview before replacing. You can undo the change. Nothing is saved or submitted automatically."
+
+msgid "待替换的代码"
+msgstr "Code to import"
+
+msgid "替换编辑区的代码"
+msgstr "Replace code in editor"

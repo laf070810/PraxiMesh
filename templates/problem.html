@@ -75,6 +75,7 @@
       <span>{{ problem.language|language_text }}<span class="editor-kind"> · {% if problem.evaluator == "python-stdio-v1" %}{% translate "完整程序" %}{% elif problem.evaluator == "python-object-api-v1" %}{% translate "库/API 类" %}{% elif problem.evaluator == "cuda-kernel-v1" %}{% translate "设备内核" %}{% else %}{% translate "函数" %}{% endif %}</span></span>
       <button type="button" class="secondary" id="editor-compact-tools" aria-controls="editor-tools editor-help editor-keyboard-help" aria-expanded="false">{% translate "工具" %}</button>
       <div id="editor-tools" class="editor-tools" hidden>
+        <button type="button" class="secondary" data-command="files" aria-haspopup="dialog" aria-controls="editor-files" hidden>{% translate "文件" %}</button>
         <button type="button" class="secondary" data-command="check">{% translate "检查代码" %}</button>
         <button type="button" class="secondary" data-command="format">{% translate "格式化" %}</button>
         <button type="button" class="secondary" data-command="search">{% translate "查找 / 替换" %}</button>
@@ -187,5 +188,6 @@
     </form>
   </section>
 </div>
+{% include "editor_files.html" %}
 {% if not user.is_authenticated %}{% include "guest_draft.html" %}{% endif %}
 {% endblock %}

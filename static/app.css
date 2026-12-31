@@ -1901,6 +1901,103 @@ form.card > p,
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
+#editor-tools [data-command="files"][hidden],
+#editor-files:not([open]) {
+  display: none;
+}
+#editor-files {
+  width: min(560px, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 36px);
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: clamp(16px, 4vw, 28px);
+  color: var(--ink);
+  line-height: 1.55;
+}
+#editor-files::backdrop {
+  background: rgb(13 33 25 / 45%);
+}
+#editor-files header,
+#editor-files .file-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#editor-files header {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+#editor-files h2 {
+  margin: 0;
+  font-size: 21px;
+}
+#editor-files h3 {
+  margin: 16px 0 8px;
+  font-size: 17px;
+}
+#editor-files p {
+  margin: 8px 0 14px;
+  font-size: 14px;
+}
+#editor-files .file-problem {
+  color: var(--green);
+  font-weight: 600;
+}
+#editor-files [role="status"] {
+  margin: 10px 0 0;
+  color: #374f42;
+  font-weight: 550;
+}
+#editor-files [role="status"]:empty {
+  margin: 0;
+}
+#editor-files button {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 8px 13px;
+}
+#editor-files [data-close] {
+  flex: none;
+}
+#editor-files [data-extension] {
+  flex: none;
+  white-space: nowrap;
+}
+#editor-files pre {
+  max-height: min(220px, 26dvh);
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: auto;
+  white-space: pre;
+  tab-size: 4;
+}
+@media (max-width: 420px) {
+  #editor-files h3 {
+    margin-top: 10px;
+  }
+  #editor-files hr {
+    margin-block: 14px;
+  }
+  #editor-files p {
+    margin: 6px 0 10px;
+  }
+  #editor-files .file-actions {
+    gap: 6px;
+  }
+  #editor-files .file-actions button {
+    font-size: 13px;
+    padding-inline: 8px;
+  }
+  #editor-files pre {
+    max-height: 18dvh;
+  }
+}
 .editor-extras,
 .editor-feedback,
 .editor-help {

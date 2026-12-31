@@ -449,6 +449,7 @@ def render_problem(
         {
             "problem": data,
             "version_id": problem.current_id,
+            "version_digest": problem.current.digest,
             "source": source,
             "source_error": source_error,
             "draft_revision": revision,

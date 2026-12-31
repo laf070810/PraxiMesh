@@ -86,6 +86,7 @@ for (const name of [
   "package.json",
   "package-lock.json",
   "frontend/editor.js",
+  "frontend/editor-files.js",
   "frontend/editor-worker.js",
   "frontend/source-length.js",
   "frontend/cuda-language.js",

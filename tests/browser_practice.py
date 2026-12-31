@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 from browser_community import delete_account, export_account, launch_arguments, register
+from browser_editor_files import export_directory
 from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_smoke import editor
@@ -342,6 +343,10 @@ def main():
                 ) + "\n"
                 source_bytes = source.encode("utf-8")
                 source_file.write_bytes(source_bytes)
+                if os.environ.get("BROWSER_EDITOR_FILES") == "1":
+                    directory = export_directory(page, base, slug, directory, package["solution"])
+                    source_file = directory / package["solution"]
+                    receipt.setdefault("editor_packs", []).append(slug)
                 local = cli(
                     "test",
                     str(directory),

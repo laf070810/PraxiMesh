@@ -412,6 +412,10 @@ def main(*, reviewed_catalog=False):
         try:
             if reviewed_catalog and not baseline:
                 mobile_navigation(page, base, artifacts, signed_in=False)
+                if os.environ.get("BROWSER_EDITOR_FILES") == "1":
+                    from browser_editor_files import check_files
+
+                    check_files(browser, base, artifacts)
             page.goto(base + "/accounts/register/")
             page.locator("#id_username").fill("editor-" + uuid.uuid4().hex[:12])
             page.locator("#id_password1").fill(password)

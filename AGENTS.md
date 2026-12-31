@@ -105,6 +105,8 @@
 - CUDA 编辑器在构建时扩展锁定的 Lezer C++ 语法，保留上游字符串/注释解析与独立生成的 token ID。不得靠删除或改写用户文本消除误报。结构提示不能代替 NVRTC。
   修改后运行 `npm run test:editor` 及 `scripts/browser_acceptance.py --gpu-results`。后者只操作自有临时数据库，不执行 GPU。题库 CPU 调用单位与 GPU 整卡秒数分别筛选。公开 `.cu` 包不得走本地 WASI 或宿主执行回退。
 
+- [文件导入与导出](docs/adr/175-editor-files.md)由 `frontend/editor-files.js` 在浏览器里完成。保持公开包的 JSON 原文和版本检查，预览过期时保留编辑区内容。用 `npm run test:editor`、`scripts/browser_acceptance.py --interface` 和 `--project` 检查中英文、撤销、手机预览及下载后的本地运行与正式提交。旧包按 `templates/editor_files.html` 选择检查。
+
 ### 源码长度、提交和历史记录
 
 - 从正式错解进入的[复查建议](docs/adr/169-review-next-step.md)在 `coaching/review_steps.py`。与练习回顾共用 `recent_versions()`，成绩页和复查页共用 `safe_result()` 与公开样例投影。用 `tests/test_review_steps.py` 核对同版通过、前置题改版、跨账号访问、译文撤回和原草稿。用 `scripts/browser_acceptance.py --numpy` 检查形状差异、热身题、对比和重新编辑。旧包按 `templates/coaching/review_steps.html` 选择检查。

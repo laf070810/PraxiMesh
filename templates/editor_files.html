@@ -1,0 +1,29 @@
+{% load i18n l10n %}
+<dialog id="editor-files" aria-labelledby="editor-files-title"
+        data-package="{% url 'practice_api:problem' problem.id %}"
+        data-problem="{{ problem.id }}" data-version="{{ version_id|unlocalize }}"
+        data-revision="{{ problem.revision|unlocalize }}" data-digest="{{ version_digest }}"
+        data-cuda-limit="{{ cuda_source_bytes|unlocalize }}">
+  <header>
+    <h2 id="editor-files-title">{% translate "本地文件" %}</h2>
+    <button type="button" class="secondary" data-close autofocus>{% translate "关闭" %}</button>
+  </header>
+  <p class="file-problem">{{ problem.title }} · v{{ problem.revision }}</p>
+  <h3>{% translate "带到本地" %}</h3>
+  <p>{% translate "下载会带上未保存的修改。练习包还附有同版题面和公开样例。" %}</p>
+  <div class="file-actions">
+    <button type="button" class="button" data-archive>{% translate "下载练习包" %} · ZIP</button>
+    <button type="button" class="secondary" data-code>{% translate "只下载代码" %}</button>
+  </div>
+  <p role="status" data-download-status></p>
+  <hr>
+  <h3>{% translate "从本地打开" %}</h3>
+  <button type="button" class="secondary" data-choose>{% translate "选择文件" %} <code data-extension></code></button>
+  <input id="solution-file" type="file" hidden>
+  <p>{% translate "请选择 UTF-8 文件。先预览，再替换。可撤销，不会自动保存或提交。" %}</p>
+  <p role="status" data-import-status></p>
+  <div data-preview hidden>
+    <pre tabindex="0" aria-label="{% translate '待替换的代码' %}"></pre>
+    <button type="button" class="button" data-replace>{% translate "替换编辑区的代码" %}</button>
+  </div>
+</dialog>

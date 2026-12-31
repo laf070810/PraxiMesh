@@ -20,6 +20,8 @@ export PRAXIMESH_API_TOKEN
 
 ## 下载与编辑
 
+如果已经在网页上写了一部分，用[「文件 → 下载练习包」](editor.md#files)保留当前代码。解压到自己的目录，把下文的 `./sum-positive-work` 换成解压得到的目录，例如 `./sum-positive-v1`，跳过下载命令。解法可以离线修改和测试。向站点提交时仍需指定包内记录的站点地址，使用 HTTPS 或显式允许的本机回环 HTTP。
+
 在仓库根目录执行。下方的 `python` 使用项目声明的 Python 3.11–3.13，仓库默认 3.11。下载题目、提交源码和查询成绩只需要标准库，可以先运行 `python --version` 核对版本。
 
 ```sh
@@ -35,6 +37,8 @@ Python 和 JavaScript 解答使用 UTF-8，最多 20,000 个 Unicode 码点。�
 类/API 题（例如 `bounded-queue-api`）也使用 `solution.py`，实现题目声明的类和方法。公开包含构造与方法调用序列；同一场景保留状态，场景之间重置。无需编写 `solve` 函数或宿主测试脚本。语义与异常规则见[类/API 契约](object-api-contract.md)。
 
 新安装的默认题库提供 `cuda-vector-add` 和 `cuda-matrix-product`。将下载命令中的题目 ID 和工作目录换成对应值，即可编辑 `solution.cu`。公开包提供指定操作、内核入口、浮点容差及公开输入和答案。正式提交需要站点的 GPU 评测就绪。[CUDA 内容契约](cuda-contract.md)、[GPU 部署指南](deployment/gpu.md)。
+
+<a id="local-test"></a>
 
 ## 在本地沙箱运行公开样例
 

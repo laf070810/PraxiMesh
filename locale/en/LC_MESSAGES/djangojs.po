@@ -202,3 +202,42 @@ msgstr "Sign in again to see the result."
 
 msgid "正在读取结果…"
 msgstr "Checking result…"
+
+msgid "请选择非空的 UTF-8 源码，文件中不能有空字符。"
+msgstr "Choose a nonempty UTF-8 source file without NUL characters."
+
+msgid "代码超过 20,000 个字符，请缩短后再试。"
+msgstr "Shorten the code to at most 20,000 characters."
+
+msgid "CUDA 源码超过 20,000 个 UTF-8 字节，请缩短后再试。"
+msgstr "Shorten the CUDA source to at most 20,000 UTF-8 bytes."
+
+msgid "编辑区的代码已改变。请重新选择文件。"
+msgstr "The editor changed. Choose the file again."
+
+msgid "无法取得匹配的公开题目。可以先下载代码，稍后再试。"
+msgstr "The matching public exercise is unavailable. You can download the code only and try again later."
+
+msgid "已请求下载当前代码。"
+msgstr "Requested a download of the current code."
+
+msgid "正在读取同一版本的公开题目…"
+msgstr "Loading the matching public exercise…"
+
+msgid "已请求下载练习包，包含点击下载时的代码。"
+msgstr "Requested a practice pack with your code as it was when you clicked download."
+
+msgid "请为这道题选择 %s 文件。"
+msgstr "Choose a %s file for this exercise."
+
+msgid "文件太大。请只选择一份解法源码。"
+msgstr "This file is too large. Choose a single solution file."
+
+msgid "正在本机读取文件…"
+msgstr "Reading the file on your device…"
+
+msgid "这份文件和编辑区里的代码相同。"
+msgstr "This file matches the code in the editor."
+
+msgid "%(file)s · %(count)s 个字符"
+msgstr "%(file)s · Characters: %(count)s"

@@ -141,6 +141,8 @@ R-07、R-11 和 AC-05 的[私有代码对比](editor.md#source-diff)已在源码
 
 R-07、R-11 和 R-14 的[个人练习记录](acceptance-editor.md#subject-records)在 HTTPS 测试站点用六个账号核对了原成绩链接、跨账号隔离和评测离线时的访问。英文统计从 285 次 SQL 查询减到 5 次。手机上可以用键盘展开[更多导航](acceptance-editor.md#mobile-navigation)。`e1941ee` 还修复了页面加载时的跳动。早期发布包保留各自的界面。
 
+R-07 和 R-15 支持把网页里正在写的代码连同同版公开题目[下载到本机](editor.md#files)，再从本地解法预览并替换代码。默认目录 50 份练习包均可读，三份浏览器下载的练习已在本地和临时站点运行。[编辑器与命令行联用](acceptance-editor.md#files)
+
 R-15 的本地工具已在自部署 PostgreSQL 站点提交三份各 20,000 字符的 UTF-8 解答，覆盖 Python 函数、JavaScript 函数和 Python 完整程序。三份解答均通过本地公开样例和正式评测，私有导出逐字一致。同一份含中文注释的 Python 解答从网页和 CLI 分别提交，均通过 6/6。[本地练习与提交](local-practice.md#下载与编辑)
 
 R-07 与 R-15 共用 20,000 个 Unicode 码点的源码上限。JavaScript 评测已覆盖从 CLI 提交、从成绩页修改后再提交，以及关闭 JavaScript 后粘贴中文源码并提交。三份源码均从私有导出逐字核对。CUDA 运行和提交另限 20,000 个 UTF-8 字节，只超出字节上限的代码可先存私有草稿。[跨端编辑与提交](acceptance-editor.md#unicode-source) · [字符与换行](acceptance-editor.md#multiline-limit) · [CUDA 字节限制](acceptance-editor.md#cuda-source-bytes)
