@@ -4,15 +4,19 @@ import json
 import os
 import re
 from collections import defaultdict
+from html import unescape
 from pathlib import Path
 
 import pytest
 from django.conf import settings
 
 from core.content import compose_package, digest
+from core.lesson_packs import HTTP_NOTES, extend
+from core.models import KnowledgeNode, Problem
 from judge.backends import configured_sandbox
 from judge.evaluator import evaluate
 from localization.packages import translated_fields
+from scripts.browser_acceptance import frozen_browser_features
 
 KEYS = ("note-route", "read-note", "conditional-save", "note-service")
 ROUTE = re.compile(r"/notes/([a-z][a-z0-9-]{0,11})(?:\?.*)?")
@@ -145,3 +149,69 @@ def test_service_responses_from_each_names_ordered_write_history(exercises):
     assert outcomes == {200, 201, 204, 404, 405, 412}
     assert max(n for n, _ in sizes) == 8
     assert max(length for _, length in sizes) == 64
+
+
+def test_extension_project_and_standalone_tasks_share_only_the_public_examples(
+    catalog, client, exercises
+):
+    original = dict(Problem.objects.values_list("pk", "current_id"))
+    plan = extend([HTTP_NOTES], apply=True)[HTTP_NOTES]
+    translated = json.loads((settings.CONTENT_ROOT / "candidates/http-notes-en.json").read_bytes())
+    labels = {row["id"]: row["fields"]["examples"] for row in translated["problems"]}
+    assert set(plan["problems"]["add"]) == set(KEYS)
+    assert dict(Problem.objects.filter(pk__in=original).values_list("pk", "current_id")) == original
+    detail = "/projects/http-notes/revisions/1/"
+    for language in ("zh-hans", "en"):
+        client.defaults["HTTP_ACCEPT_LANGUAGE"] = language
+        for filters in (
+            {"domain": "web-development"},
+            {"path": "http-notes-lab"},
+            {"project": HTTP_NOTES},
+            {"topic": "http-resources"},
+        ):
+            page = client.get("/practice/", filters).context["page"]
+            assert {card["id"] for card in page} == set(KEYS)
+        project = client.get(detail)
+        assert project.context["project"]["content_language"] == language
+        for stage, task in zip(project.context["stages"], exercises, strict=True):
+            slug = task["id"]
+            stage_page = client.get(detail + f"stages/{stage['key']}/")
+            problem = client.get(f"/problems/{slug}/")
+            api = client.get(f"/api/v1/problems/{slug}/").json()
+            assert api["source_digest"] == digest(task)
+            public = [t for t in task["tests"] if t["public"]]
+            assert api["public_tests"] == [
+                {k: v for k, v in case.items() if k != "public"} for case in public
+            ]
+            assert "reference" not in api and "reference" not in api["problem"]
+            assert [row["name"] for row in api["problem"]["examples"]] == [
+                t["name"] for t in public
+            ]
+            for page in (stage_page, problem):
+                card = page.context["problem"]
+                assert card["content_language"] == language
+                assert "reference" not in card and "tests" not in card
+                # A case name such as 双引号 also occurs in the statement.
+                # Compare the examples themselves, including all operations and expected replies.
+                for index, (row, case) in enumerate(zip(card["examples"], public, strict=True)):
+                    name = labels[slug][index] if language == "en" else case["name"]
+                    assert row["name"] == name
+                    assert row["expected"] == case["expected"]
+                    field = "operations" if "operations" in case else "args"
+                    assert row[field] == case[field]
+            for body in (str(api), stage_page.content.decode(), problem.content.decode()):
+                assert task["reference"].strip() not in unescape(body)
+
+
+def test_conflict_demo_is_bound_to_the_reviewed_tutorial(catalog, client):
+    assert frozen_browser_features({})["BROWSER_HTTP_NOTES"] == "0"
+    files = {"templates/learning/notes_lab.html": "a" * 64}
+    assert frozen_browser_features(files)["BROWSER_HTTP_NOTES"] == "1"
+    extend([HTTP_NOTES], apply=True)
+    node = KnowledgeNode.objects.get(pk="tutorial-stale-edit")
+    url = f"/learn/{node.pk}/"
+    assert b'class="notes-lab" hidden' in client.get(url).content
+    node.data = {**node.data, "body": "Different example"}
+    node.save()
+    assert b"notes-lab" not in client.get(url).content
+    assert client.get(url, {"download": "html"}).status_code == 404

@@ -74,8 +74,8 @@ if sys.argv[1] == 'overdue':
     print(json.dumps(dict(id=str(job.pk), session_key=session_key)))
     sys.exit(0)
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=111, problems=46, paths=14, projects=3, stages=12,
-        challenges=2, translated_nodes=111, translated_problems=46), counts
+    assert counts == dict(nodes=122, problems=50, paths=15, projects=4, stages=16,
+        challenges=2, translated_nodes=122, translated_problems=50), counts
     user, session_key = learner('compose-preview-learner')
     if 'restore' in sys.argv[2:]:
         _, restore_session = learner('compose-restore-learner')
@@ -588,6 +588,7 @@ def main():
                 "mini-transformer",
                 "mini-git",
                 "fit-weights",
+                "http-notes",
                 "first-regression-2027",
             )
         )
@@ -604,6 +605,8 @@ def main():
         assert len(plan["mini-transformer"]["problems"]["keep"]) == 4
         assert plan["mini-transformer"]["projects"] == {"add": [], "keep": ["mini-transformer"]}
         assert len(plan["mini-git"]["problems"]["keep"]) == 4
+        assert len(plan["http-notes"]["problems"]["keep"]) == 4
+        assert plan["http-notes"]["projects"] == {"add": [], "keep": ["http-notes"]}
         assert plan["mini-git"]["projects"] == {"add": [], "keep": ["mini-git"]}
         assert plan["fit-weights"]["nodes"] == {"add": [], "keep": ["tutorial-fit-weights"]}
         assert plan["first-regression-2027"]["challenges"] == {

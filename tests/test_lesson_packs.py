@@ -20,6 +20,7 @@ from core.lesson_packs import (
     DECODER,
     DIPHOTON,
     FIT_WEIGHTS,
+    HTTP_NOTES,
     MINI_GIT,
     OBSERVATORY,
     PACKS,
@@ -120,15 +121,18 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert plan[MINI_GIT]["projects"] == {"add": [MINI_GIT], "keep": []}
     assert len(plan[MINI_GIT]["problems"]["add"]) == 4
     assert len(plan[MINI_GIT]["nodes"]["add"]) == 11
+    assert plan[HTTP_NOTES]["projects"] == {"add": [HTTP_NOTES], "keep": []}
+    assert len(plan[HTTP_NOTES]["problems"]["add"]) == 4
+    assert len(plan[HTTP_NOTES]["nodes"]["add"]) == 11
     assert plan[FIT_WEIGHTS]["nodes"]["add"] == ["tutorial-fit-weights"]
     assert plan[FIT_WEIGHTS]["problems"] == {"add": [], "keep": []}
     assert not Project.objects.exists()
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
-    assert Problem.objects.filter(published=True).count() == 47
-    assert KnowledgeNode.objects.filter(published=True).count() == 111
-    assert ProblemTranslation.objects.filter(published=True).count() == 17
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 48
+    assert Problem.objects.filter(published=True).count() == 51
+    assert KnowledgeNode.objects.filter(published=True).count() == 122
+    assert ProblemTranslation.objects.filter(published=True).count() == 21
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 59
     project = Project.objects.get(pk=DECODER, published=True)
     assert project.current.stages.count() == 4
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at
@@ -155,6 +159,7 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
         next_plan = run_command(*PACKS, "--apply")
     assert_no_writes(repeat)
     assert next_plan[DECODER]["projects"] == {"add": [], "keep": [DECODER]}
+    assert next_plan[HTTP_NOTES]["projects"] == {"add": [], "keep": [HTTP_NOTES]}
     assert next_plan[MINI_GIT]["projects"] == {"add": [], "keep": [MINI_GIT]}
     assert next_plan[OBSERVATORY]["problems"]["keep"] == plan[OBSERVATORY]["problems"]["add"]
     assert next_plan[TINY_NETWORK]["problems"]["keep"] == plan[TINY_NETWORK]["problems"]["add"]
@@ -211,6 +216,7 @@ def test_collision_or_late_failure_never_leaves_half_a_lesson(
     [
         (DECODER, "decoder-inference", "increment", "DECODER"),
         (MINI_GIT, "version-control-lab", "replay", "GIT"),
+        (HTTP_NOTES, "http-notes-lab", "serve", "NOTES"),
     ],
 )
 @pytest.mark.parametrize("conflict", ["withdrawn", "occupied", "pin", "translation", "binding"])
@@ -298,10 +304,14 @@ def test_concurrent_publishers_add_each_lesson_only_once(previous_catalog):
     assert sorted(len(p[OBSERVATORY]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[TINY_NETWORK]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[DIPHOTON]["problems"]["add"]) for p in plans) == [0, 3]
-    assert sorted(len(p[DECODER]["problems"]["add"]) for p in plans) == [0, 4]
-    assert sorted(len(p[DECODER]["projects"]["add"]) for p in plans) == [0, 1]
-    assert sorted(len(p[MINI_GIT]["problems"]["add"]) for p in plans) == [0, 4]
-    assert sorted(len(p[MINI_GIT]["projects"]["add"]) for p in plans) == [0, 1]
-    assert ProjectRevision.objects.count() == 2 and ProjectStage.objects.count() == 8
+    projects = (DECODER, MINI_GIT, HTTP_NOTES)
+    assert ProjectRevision.objects.count() == len(projects)
+    for name in projects:
+        published = sorted(
+            (len(p[name]["problems"]["add"]), p[name]["projects"]["add"]) for p in plans
+        )
+        assert published == [(0, []), (4, [name])]
+        revision = ProjectRevision.objects.get(project_id=name)
+        assert ProjectStage.objects.filter(revision=revision).count() == 4
     assert sorted(len(p[REGRESSION]["challenges"]["add"]) for p in plans) == [0, 1]
     assert ChallengeTask.objects.count() == 3

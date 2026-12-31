@@ -5,6 +5,7 @@ from core.models import KnowledgeNode
 from scripts.browser_acceptance import frozen_browser_features
 
 TUTORIALS = {
+    "tutorial-stale-edit",
     "tutorial-staging",
     "tutorial-fit-weights",
     "tutorial-causal-mask",

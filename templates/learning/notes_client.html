@@ -1,0 +1,13 @@
+{% load i18n %}
+<div class="notes-client" data-client="{{ client }}">
+  <label for="note-{{ client }}">{% blocktranslate %}{{ owner }}的草稿{% endblocktranslate %}</label>
+  <input id="note-{{ client }}" value="{{ initial }}" type="text" maxlength="72" autocomplete="off" spellcheck="false">
+  <code>If-Match: <b data-tag></b></code>
+  <div>
+    <button type="button" data-save>{% translate "保存草稿" %}</button>
+    <button type="button" data-fetch>{% translate "读取新版" %}</button>
+  </div>
+  <p hidden data-review>
+    {% translate "上次读取" %} <span></span>
+  </p>
+</div>

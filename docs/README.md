@@ -6,7 +6,8 @@
 
 | 我想做什么 | 读哪一页 |
 | --- | --- |
-| 试试反向传播、注意力和路线选择，或把教程带到没有网络的教室 | [九篇互动教程](interactive.md) · [生成离线课堂](interactive.md#offline) |
+| 试试反向传播、注意力和路线选择，或把教程带到没有网络的教室 | [十篇互动教程](interactive.md) · [生成离线课堂](interactive.md#offline) |
+| 试着用旧版本保存便签，再实现能识别冲突的服务 | [HTTP 便签项目](http-notes.md) |
 | 学会暂存、提交和三方合并，再动手写一个版本管理工具 | [用 Python 写一个 Mini Git](mini-git.md) |
 | 找合适的题，参加挑战，或做一个完整项目 | [题库筛选与挑战](challenges.md) · [工程项目](../projects/README.md) |
 | 加入学习路径，查看进度或接着做下一题 | [继续学习路径](editor.md#continuing-paths) |

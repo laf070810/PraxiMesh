@@ -32,7 +32,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 在首页打开[互动教程](docs/interactive.md)，搜「卡方」，不用注册就能开始。把「标准差之比」从 1 调到 2，观察拟合直线怎样移动。再勾选「把所有标准差都翻倍」。这次直线没动，为什么斜率的标准误却变了？[对照推导](docs/interactive.md#fit)
 
-用当前源码新建的站点有 46 道中英双语题目、111 个知识节点和 14 条学习路径。九个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
+用当前源码新建的站点有 50 道中英双语题目、122 个知识节点和 15 条学习路径。十个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
 | 想试什么 | 从这里开始 |
 | --- | --- |
@@ -41,6 +41,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | 数据分析 | 用[两个光子重建质量谱](docs/diphoton.md)。扩大信号区，多收了两个事例，净产额为什么没变？ |
 | 机器学习 | 在[回归模型挑战](docs/challenges.md#first-regression)里试试不同的学习率，再给[两层神经网络](docs/tiny-network.md)写反向传播。 |
 | 版本管理 | 在 [Mini Git](docs/mini-git.md) 里暂存版本 B，再把文件改成 C。提交时会保存哪一版？ |
+| Web 开发 | 在 [HTTP 便签服务](docs/http-notes.md)里让两位同学同时修改值班表，再用 Python 写出能防止旧草稿覆盖新内容的服务。 |
 | 模型推理 | 先[看注意力权重如何变化](docs/acceptance-numpy-attention.md#weights)，再用 Python 列表[写一个带 KV 缓存的 Mini Transformer](docs/mini-transformer.md)。 |
 | CUDA 优化 | 分别用直接累加和共享内存分块实现矩阵乘法。在相同环境下提交两份正确解，[逐批比较计时](docs/editor.md#practice-history)。 |
 

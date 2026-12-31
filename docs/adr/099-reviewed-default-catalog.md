@@ -25,3 +25,5 @@
 [Mini Git](168-mini-git.md) 增加软件工程领域、四道 Python 题和对应的四阶段项目。源码默认目录共有 110 个知识节点、46 道练习和 14 条路径，完整摘要为 `e6d4ec33fe4706cb0275bef4da574f9db895c3a9a5d2c94134660ef016deeda4`。[用例与错解](../content.md#mini-git-review)
 
 [加权拟合教程](170-weighted-fit.md)追加一个双语节点，复用原有拟合题。默认目录共有 111 个双语知识节点，46 道题保持原版本。目录摘要为 `5fb3e40375e4f4ed3a85f19fb014e7dd3e37eeb947ccf4c5afbc5cae97a0a7ac`。
+
+[HTTP 便签服务](172-http-notes.md)新增 11 个中英节点和 4 道题。目录共 122 个知识节点和 50 道题，摘要为 `49fc61abb9a79db8bf387720bfa2d8d71340771e4cc9de02e9754a355c16b100`。[运行和安装检查](../content.md#http-notes-review)

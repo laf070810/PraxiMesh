@@ -32,7 +32,7 @@ def test_default_publication_promotes_reviewed_cuda_without_changing_cpu_revisio
     previous = dict(Problem.objects.values_list("id", "current_id"))
     output = io.StringIO()
     call_command("content_check", stdout=output)
-    assert "111 nodes, 46 problems" in output.getvalue()
+    assert "122 nodes, 50 problems" in output.getvalue()
     call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
     assert dict(Problem.objects.filter(pk__in=previous).values_list("id", "current_id")) == previous
     expected = {
@@ -95,6 +95,7 @@ def test_default_publication_rejects_unreviewed_changes(tmp_path, settings):
     copyfile(root / "candidates/diphoton.json", additions / "diphoton.json")
     copyfile(root / "candidates/mini-transformer.json", additions / "mini-transformer.json")
     copyfile(root / "candidates/mini-git.json", additions / "mini-git.json")
+    copyfile(root / "candidates/http-notes.json", additions / "http-notes.json")
     copyfile(root / "candidates/fit-weights.json", additions / "fit-weights.json")
     cuda = json.loads((root / "candidates/cuda.json").read_text())
     cuda["problems"][0]["summary"] += " Unreviewed."

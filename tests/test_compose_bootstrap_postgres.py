@@ -154,6 +154,10 @@ def reviewed_problem_digests():
             "stage-files": "4dd8ff47846fb634df49260b670085f700400c3f43c791ebc5887322b560f1b2",
             "file-status": "3db18201d16af6bf9847b9139b490e5bd31c89e511502666b817aec5cf19f5ec",
             "merge-snapshots": "b62738bf5f1dafebaa7a5b8ba9083912c555906a165c3e7baa69d3198d11c617",
+            "note-route": "8fd2f1ed9b9e5fae571d32390bad967a55b2cf8697379dfa435341c2b2bca461",
+            "read-note": "489dff4e77447a82f8f135591cddacd27766ed0a6cb8fdad388cee0549378b2a",
+            "conditional-save": "a27aace4609da0b7d255293e9000dc98612c8e4023c1271d449b47133972451a",
+            "note-service": "c8010f07cbe03a98405af7b708e4374916c826e883986368c35abbb7d94a2dc2",
             "replay-repository": "642b91873622cec5381917bdfe1541f45c78f6384780b1986d20160beb1ad2fd",
         }
     )
@@ -179,6 +183,12 @@ def assert_reviewed_problems(connection):
             ("normalization", "token-layer-norm"),
             ("block", "decoder-block"),
             ("increment", "cached-decoder-step"),
+        ],
+        "http-notes": [
+            ("route", "note-route"),
+            ("read", "read-note"),
+            ("guard", "conditional-save"),
+            ("serve", "note-service"),
         ],
         "mini-git": [
             ("stage", "stage-files"),

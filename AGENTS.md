@@ -52,6 +52,7 @@
 
 ### 导入和发布题库
 
+- [HTTP 便签服务](docs/http-notes.md)的集成题使用已有对象评测。用 `tests/test_http_notes.py` 按写入历史独立核对响应，再在[真实 WASI](docs/content.md#http-notes-review)下验证四份参考解和 20 份错解。`scripts/browser_acceptance.py --http-notes --extend-lessons` 检查原目录增补、双语冲突演示和四阶段进度。`--interface` 另查离线版和题库跨页项目筛选。冻结包按 `templates/learning/notes_lab.html` 判断是否包含该课程。
 - [Mini Git](docs/mini-git.md) 用 `content/candidates/mini-git.json` 和配套英文包。用 `tests/test_mini_git.py` 按路径倒查每次暂存和提交，再用[真实 WASI](docs/content.md#reference-review)核对四份参考解和 19 份错解。用 `scripts/browser_acceptance.py --mini-git --extend-lessons` 检查已有题库、跳题和两处进度。`--interface` 还会离线检查暂存区演示。空文件和删除必须能区分，未提交的编辑不进入合并预览。
 
 - [手写 Mini Transformer](docs/mini-transformer.md)的四题同时属于学习路径和固定版本项目。修改时用 `tests/test_mini_transformer.py` 独立核对数值，在 WASI 中逐次传递真实缓存。用 `tests/test_decoder_project.py` 和 `tests/test_lesson_packs.py` 检查增补、改版、项目撤回、译文和旧成绩。课程与项目必须同时发布或同时回滚。

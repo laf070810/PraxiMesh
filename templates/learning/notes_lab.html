@@ -1,0 +1,30 @@
+{% load i18n %}
+<section class="notes-lab" hidden aria-labelledby="notes-heading">
+  <h2 id="notes-heading">{% translate "这次保存会覆盖谁的改动？" %}</h2>
+  <p>{% translate "两人都读到 14:00。小林改了时间，阿宁加了地点。先保存小林的草稿，再保存阿宁的。服务器上会留下什么？" %}</p>
+  <div class="notes-server">
+    <strong>{% translate "服务器上的便签" %}</strong>
+    <code>ETag: <b data-current></b></code>
+    <output data-note></output>
+  </div>
+  {% translate "小林" as lin %}
+  {% translate "阿宁" as ning %}
+  {% translate "14:00 · B 室" as room %}
+  <div class="notes-clients">
+    {% include "learning/notes_client.html" with client="lin" owner=lin initial="15:00" only %}
+    {% include "learning/notes_client.html" with client="ning" owner=ning initial=room only %}
+  </div>
+  <div class="notes-exchange" role="status" aria-atomic="true">
+    <code data-request></code>
+    <strong data-response></strong>
+    <span data-hint></span>
+  </div>
+  <template data-conflict>{% translate "服务器已更新。这份草稿还在。点「读取新版」，对照两份文字，把想保留的改动写进草稿再保存。" %}</template>
+  <template data-read>{% translate "已读到新的标签，草稿没有变。先把两边的改动合到一起。只更新标签就保存，仍会覆盖对方的内容。" %}</template>
+  <template data-saved>{% translate "保存成功。另一边的草稿和标签保持原样。" %}</template>
+  <template data-empty>{% translate "（空白便签）" %}</template>
+  <div class="notes-footer">
+    <span>{% translate "这是浏览器里的演示，编辑的文字只留在本页。" %}</span>
+    <button type="button" data-reset>{% translate "回到两人刚读完的状态" %}</button>
+  </div>
+</section>

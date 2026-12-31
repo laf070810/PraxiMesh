@@ -77,6 +77,32 @@
           "description": "Connect the three components. Check that later edits preserve earlier commits, then stage a file without committing it."
         }
       }
+    },
+    {
+      "id": "http-notes",
+      "source_revision": 1,
+      "source_digest": "ff32e47868d45441a1d828112585f7c2cd13add0bf5bab9ee1420f2042620d45",
+      "title": "Build an HTTP notes service in Python",
+      "summary": "Can two classmates edit a shared rota without losing an update?",
+      "integration_goal": "Implement a NoteService request handler. The caller supplies a method, request target, fields and body. Return the status, response fields and body, and reject stale writes. Each instance remembers its own version numbers for multiple notes. The judge calls it repeatedly without opening a socket. You can start at the last stage.",
+      "stages": {
+        "route": {
+          "title": "Route a request",
+          "description": "Separate the query from the path so both print and edit views find the same note."
+        },
+        "read": {
+          "title": "Return a version to the reader",
+          "description": "Send the text and its entity tag. Distinguish blank and deleted notes."
+        },
+        "guard": {
+          "title": "Detect stale edits",
+          "description": "Use the supplied condition and current tag to decide whether a write or deletion can proceed."
+        },
+        "serve": {
+          "title": "Handle interleaved requests",
+          "description": "Implement NoteService. Delete a note, create another under the same name, then retry the earlier deletion."
+        }
+      }
     }
   ],
   "challenges": [

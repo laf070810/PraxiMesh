@@ -13,6 +13,14 @@ each incremental prediction to the corresponding row of the full output.
 The project checks numerical results and cache contents. It does not rank
 solutions by speed.
 
+**Build an HTTP notes service in Python** follows two people editing the
+same rota. After routing, reading and checking preconditions, learners
+implement a request handler. The judge sends a sequence of parsed requests
+to each instance. The [two-editor demo](../docs/http-notes.md) shows how an
+old draft can conflict with a later change. Run
+`scripts/browser_acceptance.py --http-notes --extend-lessons` to try the
+project on a temporary site with the original catalog.
+
 **Build a Mini Git in Python** models a repository as dictionaries of file
 contents. Learners stage selected files, report two sets of changes and
 merge two snapshots against a common base. In the final stage they replay
@@ -44,9 +52,9 @@ in the total.
 
 ## Publishing a project
 
-The current `content/projects.json` pins the exercises for all three projects.
+The current `content/projects.json` pins the exercises for all four projects.
 On an older installation, [add a course](../docs/deployment/README.md#add-lessons)
-with its project in a single transaction. Select `mini-transformer` or `mini-git`
+with its project in a single transaction. Select `mini-transformer`, `mini-git` or `http-notes`
 to keep your other projects and exercises intact.
 
 Publish the reviewed problem catalog first. The database owner can check a

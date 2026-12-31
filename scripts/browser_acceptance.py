@@ -27,6 +27,7 @@ def frozen_browser_features(files):
         "BROWSER_DECODER_PROJECT": "tests/test_decoder_project.py",
         "BROWSER_MINI_GIT": "templates/learning/staging_lab.html",
         "BROWSER_FIT_LAB": "templates/learning/fit_lab.html",
+        "BROWSER_HTTP_NOTES": "templates/learning/notes_lab.html",
         "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
@@ -193,6 +194,13 @@ def main():
         const="mini-git",
         help="Replay commits in the Mini Git project with a real CPU worker",
     )
+    path.add_argument(
+        "--http-notes",
+        action="store_const",
+        dest="lesson",
+        const="http-notes",
+        help="Handle conditional HTTP writes with a real CPU worker",
+    )
     parser.add_argument(
         "--extend-lessons",
         action="store_true",
@@ -202,7 +210,8 @@ def main():
     lesson = options.lesson
     if options.extend_lessons and not lesson:
         parser.error(
-            "--extend-lessons requires --observatory, --tiny-network, --diphoton, --mini-transformer or --mini-git"
+            "--extend-lessons requires --observatory, --tiny-network, --diphoton, "
+            "--mini-transformer, --mini-git or --http-notes"
         )
     if lesson:
         if options.interface or options.gpu_results or options.project or options.numpy:
@@ -246,6 +255,7 @@ def main():
                 "BROWSER_DECODER_PROJECT": "1",
                 "BROWSER_MINI_GIT": "1",
                 "BROWSER_FIT_LAB": "1",
+                "BROWSER_HTTP_NOTES": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_PROJECT_PROGRESS": "1",

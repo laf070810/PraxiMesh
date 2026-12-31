@@ -103,9 +103,34 @@ def project_stages(page, base, language, width, artifacts):
         if os.environ.get("BROWSER_MINI_GIT") == "1"
         else []
     )
-    expect(rows).to_have_count(len(sensor) + len(decoder) + len(repository))
-    links = sorted(rows.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))"))
-    assert links == sorted(sensor + decoder + repository)
+    notes = (
+        [
+            f"/problems/{slug}/"
+            for slug in ("conditional-save", "note-route", "note-service", "read-note")
+        ]
+        if os.environ.get("BROWSER_HTTP_NOTES") == "1"
+        else []
+    )
+    expected = sorted(sensor + decoder + repository + notes)
+    links = []
+    for offset in range(0, len(expected), 12):
+        if offset:
+            page.locator(f'.pagination a[href$="page={1 + offset // 12}"]').press("Enter")
+            expect(projects).to_have_value("*")
+        expect(rows).to_have_count(min(12, len(expected) - offset))
+        links.extend(rows.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))"))
+    assert sorted(links) == expected
+    if notes:
+        projects.select_option("http-notes")
+        form.get_by_role("button").click()
+        expect(rows).to_have_count(4)
+        assert sorted(item.get_attribute("href") for item in rows.all()) == notes
+        expect(projects.locator("option:checked")).to_have_text(
+            "Build an HTTP notes service in Python"
+            if language == "en"
+            else "用 Python 写一个 HTTP 便签服务"
+        )
+        expect(page.locator('main a[href="/projects/http-notes/revisions/1/"]')).to_be_visible()
     if repository:
         projects.select_option("mini-git")
         form.get_by_role("button").click()
@@ -272,6 +297,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
         + int(has_mask)
         + int(os.environ.get("BROWSER_MINI_GIT") == "1")
         + int(os.environ.get("BROWSER_FIT_LAB") == "1")
+        + int(os.environ.get("BROWSER_HTTP_NOTES") == "1")
     )
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")
@@ -293,7 +319,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
     if width == 1440:
         card_tops = cards.evaluate_all("(items) => items.map(c => c.getBoundingClientRect().top)")
         assert len(card_tops) == count
-        assert len(set(card_tops)) == (3 if count == 9 else 2 if count > 4 else 1)
+        assert len(set(card_tops)) == math.ceil(count / 4)
         for selector in ("h3", "p:first-of-type", ".example-prompt"):
             tops = cards.locator(selector).evaluate_all(
                 "(items) => items.map(c => c.getBoundingClientRect().top)"

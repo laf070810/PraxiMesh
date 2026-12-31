@@ -4676,3 +4676,51 @@ msgstr "Choose a few concepts for your next set of exercises. Only you can see y
 
 msgid "我的学习计划"
 msgstr "My learning plans"
+
+msgid "这次保存会覆盖谁的改动？"
+msgstr "Whose edit would this save overwrite?"
+
+msgid "两人都读到 14:00。小林改了时间，阿宁加了地点。先保存小林的草稿，再保存阿宁的。服务器上会留下什么？"
+msgstr "Both read 14:00. Lin changed the time and Ning added a room. Save Lin’s draft first, then Ning’s. What will the server keep?"
+
+msgid "服务器上的便签"
+msgstr "Note on the server"
+
+msgid "小林"
+msgstr "Lin"
+
+msgid "阿宁"
+msgstr "Ning"
+
+msgid "14:00 · B 室"
+msgstr "14:00 · Room B"
+
+msgid "服务器已更新。这份草稿还在。点「读取新版」，对照两份文字，把想保留的改动写进草稿再保存。"
+msgstr "The server has a newer version. Your draft is intact. Select “Read latest”, compare both texts and combine the edits before saving."
+
+msgid "已读到新的标签，草稿没有变。先把两边的改动合到一起。只更新标签就保存，仍会覆盖对方的内容。"
+msgstr "You have the latest tag. Your draft is unchanged. Merge both edits before saving or you could still overwrite the other person’s work."
+
+msgid "保存成功。另一边的草稿和标签保持原样。"
+msgstr "Saved. The other editor still has the same draft and tag."
+
+msgid "（空白便签）"
+msgstr "(blank note)"
+
+msgid "这是浏览器里的演示，编辑的文字只留在本页。"
+msgstr "This demo runs in your browser. Your text stays on this page."
+
+msgid "回到两人刚读完的状态"
+msgstr "Reset both editors"
+
+msgid "%(owner)s的草稿"
+msgstr "%(owner)s’s draft"
+
+msgid "读取新版"
+msgstr "Read latest"
+
+msgid "上次读取"
+msgstr "Last read"
+
+msgid "两人同时编辑一条便签。先改时间，再加地点，想办法把两处修改都留下。"
+msgstr "Edit a shared note. Change the time in one draft and add a room in the other. Can you keep both changes?"

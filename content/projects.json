@@ -164,6 +164,61 @@
           "final": true
         }
       ]
+    },
+    {
+      "id": "http-notes",
+      "revision": 1,
+      "title": "用 Python 写一个 HTTP 便签服务",
+      "summary": "两位同学一起改值班表，怎样保留两边的修改？",
+      "integration_goal": "实现应用层请求处理程序 NoteService。调用方提供方法、请求目标、字段和正文。返回状态码、响应字段和正文，拒绝过期写入。每个实例单独记住多条便签的历史编号。评测会连续调用它，不需要启动网络服务器。可以直接从最后一题开始。",
+      "stages": [
+        {
+          "id": "route",
+          "title": "找到请求的便签",
+          "description": "把路径和查询分开。确认打印预览与编辑页能找到同一条便签。",
+          "problem": "note-route",
+          "problem_revision": 1,
+          "problem_digest": "8fd2f1ed9b9e5fae571d32390bad967a55b2cf8697379dfa435341c2b2bca461",
+          "recommended": [],
+          "final": false
+        },
+        {
+          "id": "read",
+          "title": "把版本交给读者",
+          "description": "返回正文和实体标签。区分空白便签和已经删除的便签。",
+          "problem": "read-note",
+          "problem_revision": 1,
+          "problem_digest": "489dff4e77447a82f8f135591cddacd27766ed0a6cb8fdad388cee0549378b2a",
+          "recommended": [
+            "route"
+          ],
+          "final": false
+        },
+        {
+          "id": "guard",
+          "title": "发现过期的修改",
+          "description": "比较客户端带来的条件和当前标签，判断能否写入或删除。",
+          "problem": "conditional-save",
+          "problem_revision": 1,
+          "problem_digest": "a27aace4609da0b7d255293e9000dc98612c8e4023c1271d449b47133972451a",
+          "recommended": [
+            "read"
+          ],
+          "final": false
+        },
+        {
+          "id": "serve",
+          "title": "处理交错到达的请求",
+          "description": "交付一个 NoteService。试着先删除便签，重建同名便签，再让上一次删除请求重试。",
+          "problem": "note-service",
+          "problem_revision": 1,
+          "problem_digest": "c8010f07cbe03a98405af7b708e4374916c826e883986368c35abbb7d94a2dc2",
+          "recommended": [
+            "guard"
+          ],
+          "final": true
+        }
+      ]
     }
   ]
 }

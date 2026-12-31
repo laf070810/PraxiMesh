@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from browser_community import delete_account, expect_login_redirect, register
 from browser_editor import fill
+from browser_notes import exercise_notes
 from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_spectrum import exercise_spectrum
@@ -100,7 +101,15 @@ def explore_routes(tab, output, language):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "pack", choices=["observatory", "tiny-network", "diphoton", "mini-transformer", "mini-git"]
+        "pack",
+        choices=[
+            "observatory",
+            "tiny-network",
+            "diphoton",
+            "mini-transformer",
+            "mini-git",
+            "http-notes",
+        ],
     )
     parser.add_argument("--temporary-site", type=Path, required=True)
     parser.add_argument("--extended", action="store_true")
@@ -122,6 +131,7 @@ def main():
     stages = {
         "mini-transformer": ("attention", "normalization", "block", "increment"),
         "mini-git": ("stage", "status", "merge", "replay"),
+        "http-notes": ("route", "read", "guard", "serve"),
     }.get(pack)
     if stages:
         project_path = f"/projects/{pack}/revisions/1/"
@@ -132,6 +142,11 @@ def main():
                 "decoder",
             ),
             "mini-git": ("Build a Mini Git in Python", "Stage selected changes", "mini-git"),
+            "http-notes": (
+                "Build an HTTP notes service in Python",
+                "Route a request",
+                "http-notes",
+            ),
         }[pack]
     accepted = {}
     result = output / f"{pack}-browser.json"
@@ -228,6 +243,7 @@ def main():
                         "diphoton": "From two photons to a mass spectrum",
                         "mini-transformer": "Build a Mini Transformer from scratch",
                         "mini-git": "Build a Mini Git",
+                        "http-notes": "Build an HTTP notes service in Python",
                     }[pack],
                     "en",
                 ),
@@ -245,6 +261,8 @@ def main():
                 for i, step in enumerate(node["steps"][::2]):
                     lesson = f"/learn/{step['target']}/"
                     tab.goto(base + lesson)
+                    if step["target"] == "tutorial-stale-edit":
+                        exercise_notes(tab, output, language)
                     if step["target"] == "tutorial-staging":
                         exercise_staging(tab, output, language)
                     if step["target"] == "tutorial-route-ties":
@@ -330,6 +348,10 @@ def main():
                             plain.goto(base + "/learn/tutorial-staging/")
                             expect(plain.locator(".staging-lab")).to_be_hidden()
                             expect(plain.locator(".article-body")).to_contain_text("A, B, C")
+                        if pack == "http-notes":
+                            plain.goto(base + "/learn/tutorial-stale-edit/")
+                            expect(plain.locator(".notes-lab")).to_be_hidden()
+                            expect(plain.locator(".article-body")).to_contain_text("If-Match")
                         plain.close()
                     elif count == len(stages):
                         expect(project.locator(".project-result")).to_have_attribute(
