@@ -68,6 +68,7 @@ from showcase.services import export_user_data as export_showcase
 # Interactive examples belong to the specific tutorial text they illustrate.
 ROUTE_MAP_DIGEST = "9cfff4f25927f71cf222fefed3b284cdfafeb7f31bbd94169d44a6c25932b5b2"
 GRADIENT_LESSON_DIGEST = "09c818f14249093eab626c73e826c0cc7978ab48ff20bf93c0bcc660dba1be6a"
+ATTENTION_LESSON_DIGEST = "e25afbdf7180c7cdd7007661d2238904b84e22f8620b4b4e064582c2bd30052b"
 
 
 def has_node(nodes, target, kind):
@@ -208,6 +209,8 @@ def node_detail(request, slug):
             and data["source_digest"] == ROUTE_MAP_DIGEST,
             "gradient_lab": slug == "tutorial-statistics-to-gradient"
             and data["source_digest"] == GRADIENT_LESSON_DIGEST,
+            "attention_lab": slug == "tutorial-attention-shapes"
+            and data["source_digest"] == ATTENTION_LESSON_DIGEST,
             "related": related_nodes,
             "linked_concepts": [nodes[c] for c in data["concepts"]],
             "problems": problems,

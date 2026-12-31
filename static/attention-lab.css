@@ -1,0 +1,131 @@
+.attention-lab {
+  --left-key: #146153;
+  --right-key: #9e4a15;
+  container-type: inline-size;
+  margin: 28px 0;
+  padding: clamp(12px, 3.6vw, 28px);
+  border: 1px solid #bfd4cb;
+  border-radius: 16px;
+  background: #edf5ef;
+  color: #163a2d;
+  font: 15px/1.6 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.attention-lab header,
+.attention-pair,
+.attention-result,
+.attention-lab dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.attention-lab h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.attention-lab button {
+  min-height: 40px;
+  padding: 4px 14px;
+  color: inherit;
+  border: 1px solid #abc4ba;
+  border-radius: 24px;
+  background: white;
+  font-size: 14px;
+}
+.attention-lab p {
+  margin: 14px 0;
+}
+.attention-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 28px;
+}
+.attention-inputs label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 4ch;
+  align-items: center;
+  text-align: right;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.attention-inputs input {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  height: 40px;
+  background: transparent;
+  color: inherit;
+  accent-color: currentColor;
+  cursor: pointer;
+}
+.attention-shift,
+.attention-lab summary {
+  padding-block: 10px;
+  cursor: pointer;
+}
+.attention-weights {
+  padding: 16px;
+  background: white;
+  border-radius: 12px;
+}
+.attention-pair {
+  flex-wrap: nowrap;
+}
+.attention-pair > :first-child,
+.attention-inputs label:first-child {
+  color: var(--left-key);
+}
+.attention-pair > :last-child,
+.attention-inputs label:last-child {
+  color: var(--right-key);
+}
+.attention-pair > :last-child {
+  text-align: right;
+}
+.attention-weights svg {
+  display: block;
+  height: 18px;
+  width: 100%;
+  margin: 10px 0;
+  border-radius: 5px;
+  background: var(--right-key);
+  fill: var(--left-key);
+}
+.attention-result {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #dce8e2;
+}
+.attention-result strong {
+  font-size: 1.5rem;
+}
+.attention-lab summary {
+  font-weight: 650;
+}
+.attention-lab dl,
+.attention-lab dd {
+  margin: 0;
+}
+.attention-lab dl > div {
+  padding-block: 7px;
+  border-top: 1px solid #cadbd1;
+}
+@container (max-width: 470px) {
+  .attention-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .attention-weights {
+    padding: 12px;
+    font-size: 14px;
+  }
+  .attention-pair span > * {
+    display: block;
+  }
+  .attention-result > :nth-child(2) {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

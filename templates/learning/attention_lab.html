@@ -1,0 +1,44 @@
+{% load i18n %}
+<section class="attention-lab" hidden aria-labelledby="attention-title">
+  <header>
+    <h2 id="attention-title">{% translate "更偏向 2，还是 6？" %}</h2>
+    <button type="button" data-reset>{% translate "重置" %}</button>
+  </header>
+  <p>{% translate "拖动查询 A 的两个分量。先把 y 调大，再让 x 追上它，观察输出什么时候回到 4。" %}</p>
+  <div class="attention-inputs" role="group" aria-label="{% translate "查询 A 的分量" %}">
+    <label>x <input type="range" min="-4" max="4" step="0.5" value="0" aria-label="x"><span aria-hidden="true"></span></label>
+    <label>y <input type="range" min="-4" max="4" step="0.5" value="0" aria-label="y"><span aria-hidden="true"></span></label>
+  </div>
+  <label class="attention-shift"><input type="checkbox"> {% translate "给 A 的两个分数都加上 1000" %}</label>
+  <div class="attention-weights">
+    <div class="attention-pair"><b>{% translate "键" %} (1, 0)</b><b>{% translate "键" %} (0, 1)</b></div>
+    <div class="attention-pair">
+      <span>{% translate "分数" %} <span data-score></span></span>
+      <span>{% translate "分数" %} <span data-score></span></span>
+    </div>
+    <svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+      <rect height="4" width="50" />
+    </svg>
+    <div class="attention-pair">
+      <span>{% translate "权重" %} <b data-weight></b></span>
+      <span>{% translate "权重" %} <b data-weight></b></span>
+    </div>
+    <div class="attention-result" role="status" aria-atomic="true">
+      <span>{% translate "输出 A" %}</span>
+      <span>2 × <span data-factor></span> + 6 × <span data-factor></span></span>
+      <strong data-output></strong>
+    </div>
+  </div>
+  <p>{% translate "查询 B 始终为 (0, 0)。它的两个权重各为 ½，输出为 4。每个查询单独分配权重。" %}</p>
+  <details>
+    <summary>{% translate "为什么同时加 1000，输出却不变？" %}</summary>
+    <p>{% translate "键分别取 (1, 0) 和 (0, 1)，因此两个点积恰好是 x 和 y。每个点积除以 √2 得到分数。" %}</p>
+    <p>{% translate "同时加上的 1000 在第一步就抵消了。最后把两个权重分别乘以 2 和 6，再把结果相加。下方的数字只在显示时取近似值。" %}</p>
+    <dl>
+      <div><dt>{% translate "先减去这行的最大分数" %}</dt><dd data-shifted></dd></div>
+      <div><dt>{% translate "分别取指数" %}</dt><dd data-exp></dd></div>
+      <div><dt>{% translate "除以两项之和" %}</dt><dd data-normalized></dd></div>
+      <div><dt>{% translate "加权求和" %}</dt><dd data-sum></dd></div>
+    </dl>
+  </details>
+</section>

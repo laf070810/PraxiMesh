@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 from itertools import pairwise
 from pathlib import Path
@@ -234,6 +235,63 @@ def journey(page, base, language, width, artifacts):
     expect(page.locator("a.problem-row")).to_have_attribute("href", "/problems/transpose/")
 
 
+def attention_lesson(browser, base, language, width, artifacts, plain):
+    url = base + "/learn/tutorial-attention-shapes/"
+    exercise = 'a[href="/problems/numpy-scaled-dot-product-attention/"]'
+    plain.goto(url)
+    expect(plain.locator(".attention-lab")).to_be_hidden()
+    expect(plain.locator(".article-body")).to_contain_text("1001")
+    expect(plain.locator(exercise)).to_be_visible()
+    with browser.new_page(locale=language, viewport={"width": width, "height": 900}) as page:
+        page.goto(url)
+        lab = page.locator(".attention-lab")
+        expect(lab).to_be_visible()
+        expect(lab.locator("h2")).to_have_text(
+            "Closer to 2 or 6?" if language == "en" else "更偏向 2，还是 6？"
+        )
+        requests = []
+        page.on("request", lambda request: requests.append(request.method))
+        sliders = lab.get_by_role("slider")
+
+        def check(x, y):
+            # The two-key case also has a closed form in terms of the score gap.
+            left = 1 / (1 + math.exp((y - x) / math.sqrt(2)))
+            expect(lab.locator("[data-weight]")).to_have_text([f"{left:.4f}", f"{1 - left:.4f}"])
+            expect(lab.locator("[data-output]")).to_have_text(f"{6 - 4 * left:.4f}")
+            bar = float(lab.locator("rect").get_attribute("width"))
+            assert math.isclose(bar, 100 * left)
+
+        check(0, 0)
+        sliders.last.press("ArrowRight")
+        check(0, 0.5)
+        sliders.last.press("End")
+        sliders.first.press("Home")
+        check(-4, 4)
+        lab.get_by_role("checkbox").press("Space")
+        check(-4, 4)
+        expect(lab.locator("[data-score]")).to_have_text(["997.17", "1002.83"])
+        lab.locator("summary").press("Enter")
+        expect(lab.locator("[data-shifted]")).to_have_text("[-5.6569, 0.0000]")
+        expect(lab.locator("[data-exp]")).to_have_text("[0.0035, 1.0000]")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        sliders.first.press("End")
+        check(4, 4)
+        sliders.last.press("Home")
+        check(4, -4)
+        lab.get_by_role("button").press("Enter")
+        check(0, 0)
+        expect(lab.get_by_role("checkbox")).not_to_be_checked()
+        expect(lab.locator("[data-score]")).to_have_text(["0.00", "0.00"])
+        for _ in range(4):
+            sliders.last.press("ArrowRight")
+        check(0, 2)
+        lab.screenshot(path=artifacts / f"attention-{language}-{width}.png")
+        assert "POST" not in requests
+        page.locator(exercise).press("Enter")
+        assert urlsplit(page.url).path == "/problems/numpy-scaled-dot-product-attention/"
+        return True
+
+
 def gradient_lesson(browser, base, language, width, artifacts):
     english = language == "en"
     with browser.new_page(locale=language, viewport={"width": width, "height": 900}) as page:
@@ -309,6 +367,10 @@ def main():
                     ) as context:
                         page = context.new_page()
                         check = {"language": language, "width": width}
+                        if os.environ.get("BROWSER_ATTENTION_LAB") == "1":
+                            check["attention"] = attention_lesson(
+                                browser, base, language, width, artifacts, page
+                            )
                         if options.gradient:
                             check["gradient"] = gradient_lesson(
                                 browser, base, language, width, artifacts

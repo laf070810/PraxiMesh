@@ -4037,3 +4037,51 @@ msgstr "Final integration task"
 
 msgid "可以先练这些阶段，也可以直接开始本阶段。"
 msgstr "Try these stages first or start this one right away."
+
+msgid "更偏向 2，还是 6？"
+msgstr "Closer to 2 or 6?"
+
+msgid "拖动查询 A 的两个分量。先把 y 调大，再让 x 追上它，观察输出什么时候回到 4。"
+msgstr "Move the two components of query A. Increase y first, then bring x up to match it. When does the output return to 4?"
+
+msgid "查询 A 的分量"
+msgstr "Components of query A"
+
+msgid "给 A 的两个分数都加上 1000"
+msgstr "Add 1000 to both scores for A"
+
+msgid "键"
+msgstr "Key"
+
+msgid "分数"
+msgstr "Score"
+
+msgid "权重"
+msgstr "Weight"
+
+msgid "输出 A"
+msgstr "Output A"
+
+msgid "查询 B 始终为 (0, 0)。它的两个权重各为 ½，输出为 4。每个查询单独分配权重。"
+msgstr "Query B stays at (0, 0). Its weights stay at ½ each and its output stays at 4. Each query distributes its own weights."
+
+msgid "为什么同时加 1000，输出却不变？"
+msgstr "Why does adding 1000 leave the output unchanged?"
+
+msgid "键分别取 (1, 0) 和 (0, 1)，因此两个点积恰好是 x 和 y。每个点积除以 √2 得到分数。"
+msgstr "The keys are (1, 0) and (0, 1), so the dot products are just x and y. Divide each by √2 to get the scores."
+
+msgid "先减去这行的最大分数"
+msgstr "Subtract the largest score in this row"
+
+msgid "分别取指数"
+msgstr "Exponentiate each difference"
+
+msgid "除以两项之和"
+msgstr "Divide by their sum"
+
+msgid "同时加上的 1000 在第一步就抵消了。最后把两个权重分别乘以 2 和 6，再把结果相加。下方的数字只在显示时取近似值。"
+msgstr "The extra 1000 cancels in the first step. Multiply the two weights by 2 and 6 and add the results. The numbers below are rounded for display."
+
+msgid "加权求和"
+msgstr "Weighted sum"
