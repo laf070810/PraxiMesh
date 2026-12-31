@@ -1,0 +1,97 @@
+{% load i18n localized %}<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-{{ nonce }}'; script-src 'nonce-{{ nonce }}'">
+  <title>PraxiMesh · {% translate '练习手册' %}</title>
+  <style nonce="{{ nonce }}">{{ css|safe }}</style>
+</head>
+<body>
+  <header id="top">
+    <span class="brand"><span class="mark" aria-hidden="true">⌘</span> PraxiMesh</span>
+    <nav class="languages">
+      {% if language == "en" %}
+        <a href="index.html" lang="zh-hans">简体中文</a>
+      {% else %}
+        <a href="index-en.html" lang="en">English</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="over">
+        <span><b>{{ lessons|length }}</b> {% translate "节互动课" %}</span>
+        <span><b>{{ concept_count }}</b> {% translate "个概念" %}</span>
+        <span><b>{{ cards|length }}</b> {% translate "道题" %}</span>
+      </p>
+      <h1>{% translate "练习手册" %}</h1>
+      <p>{% translate "断网也能读题、查知识图、动手做实验。" %}
+        {% if site %}{% translate "联网后，展开一道题，点「在线写代码」进入编辑器。" %}{% endif %}
+      </p>
+      <nav>
+        <a href="#problems">{% translate "查找题目" %} ↓</a>
+        <a href="map-{{ language }}.html">{% translate "打开知识图" %} →</a>
+        <a href="lessons-{{ language }}.html">{% translate "互动课堂" %} →</a>
+      </nav>
+      <svg aria-hidden="true" viewBox="0 0 360 300"><g stroke="#53796a" fill="none"><path d="M20 24V263H342M20 194H342M20 125H342M20 56H342" opacity=".65"/></g>
+        <path d="M28 253.4L320 67.8" stroke="#d8f198" stroke-width="3" fill="none"/>
+        <path d="M28 243.91L320 96.27" stroke="#ceead7" stroke-width="2" fill="none" stroke-dasharray="6 7"/>
+        <g fill="#fffdf2" stroke="#fffdf2" stroke-width="2"><path d="M28 207v58M101 178v58M174 149v58M247 120v58"/><circle cx="28" cy="236" r="5"/><circle cx="101" cy="207" r="5"/><circle cx="174" cy="178" r="5"/><circle cx="247" cy="149" r="5"/></g>
+        <g stroke="#fdad65" fill="#fdad65" stroke-width="3"><path d="M320 4v58M310 4h20M310 62h20"/><circle cx="320" cy="33" r="7"/></g></svg>
+    </section>
+    <div class="row">
+      <h2>{% translate "动手试一试" %}</h2>
+      <a href="lessons-{{ language }}.html">{% translate "所有互动课" %} →</a>
+    </div>
+    <nav class="jumps">
+      {% for lesson in lessons %}
+        <a href="lessons-{{ language }}.html#{{ lesson.id }}"><b>{{ forloop.counter|stringformat:"02d" }}</b><span>{{ lesson.title }}</span></a>
+      {% endfor %}
+    </nav>
+    <div class="row">
+      <h2 id="problems" tabindex="-1">{% translate "练习题" %}</h2>
+      <span class="quiet" aria-live="polite" id="total">{{ cards|length }} / {{ cards|length }}</span>
+    </div>
+    <div class="filters" id="filters" hidden>
+      <input type="search" aria-label="{% translate '搜索题面和知识点' %}" placeholder="{% translate '搜索题面和知识点' %}" id="q">
+      <select id="language" aria-label="{% translate '编程语言' %}">
+        <option value="">{% translate "全部语言" %}</option>
+        {% for value in languages %}<option value="{{ value }}">{{ value|language_text }}</option>{% endfor %}
+      </select>
+      <select id="level" aria-label="{% translate '难度' %}">
+        <option value="">{% translate "全部难度" %}</option>
+        {% for value in levels %}<option value="{{ value }}">{{ value|difficulty_text }}</option>{% endfor %}
+      </select>
+      <button id="clear" type="button">{% translate "清空筛选" %}</button>
+    </div>
+    <noscript>{% translate "用浏览器查找标题，展开题目就能读题。" %}</noscript>
+    <p id="empty" hidden>{% translate "没有符合条件的题。试试更短的关键词，或清空筛选。" %}</p>
+    {% for card in cards %}
+      <details data-exercise="{{ card.id }}" data-lang="{{ card.language }}" data-level="{{ card.difficulty }}">
+        <summary>
+          <span class="number">{{ forloop.counter|stringformat:"02d" }}</span>
+          <strong>{{ card.title }}</strong>
+          <small>{{ card.language|language_text }}</small>
+          <small>{{ card.difficulty|difficulty_text }}</small>
+        </summary>
+        <div class="description">
+          <p>{{ card.statement }}</p>
+          <h3>{% translate "输入与限制" %}</h3>
+          <p>{{ card.constraints }}</p>
+          {% if card.topics %}
+            <h3>{% translate "从知识图复习" %}</h3>
+            <nav>{% for topic in card.topics %}<a href="map-{{ language }}.html#route-{{ topic.id }}">{{ topic.title }}</a>{% endfor %}</nav>
+          {% endif %}
+          {% if site %}
+            <a class="code" target="_blank" rel="noreferrer noopener" href="{{ site }}{% url 'problem' card.id %}">{% translate "在线写代码" %} ↗</a>
+          {% endif %}
+        </div>
+      </details>
+    {% endfor %}
+  </main>
+  <footer><span>PraxiMesh{% if site %} · {{ site }}{% endif %}</span><a href="#top">{% translate "回到顶部" %} ↑</a></footer>
+  <script nonce="{{ nonce }}">{{ js|safe }}</script>
+</body>
+</html>

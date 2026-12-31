@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增 [`practice_book`](docs/concept-map.md#practice-book) 命令，一次导出中英文练习目录、知识图和互动课堂。离线也能搜索题面，生成时可选填在线做题的站点地址。
 - [知识图](docs/concept-map.md)从一个学习目标展开必要前置。可以沿不同分支找教程、挑练习，查看自己的通过记录，或把当前知识点选作学习计划的目标。新命令 `concept_preview` 可以[生成中英文离线知识图](docs/concept-map.md#offline)，断网也能阅读教程和题面。
 - 新增中英文课程和工程项目[用 Python 写一个 HTTP 便签服务](docs/http-notes.md)。先在两个草稿窗口体验保存冲突，再分四步实现路由、读取、条件写入和连续请求。已有站点可以单独添加 `http-notes`。
 - [学习计划](docs/coaching.md#plan-progress)支持搜索目标，在「我的学习」和成绩页继续下一题。计划里能打开通过记录，也能从错解回到复查建议。

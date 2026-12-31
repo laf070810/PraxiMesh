@@ -29,12 +29,12 @@ def _english():
     return english
 
 
-def _public_catalog(language):
+def public_catalog(language):
     catalog = load_catalog()
     english = _english() if language == "en" else {}
     nodes, cards = {}, []
     for section, fields in (
-        ("nodes", ("kind", "relations", "body")),
+        ("nodes", ("kind", "relations", "body", "license", "attribution")),
         ("problems", ("statement", "constraints", "difficulty", "language")),
     ):
         for source in catalog[section]:
@@ -62,7 +62,10 @@ def _public_catalog(language):
 
 
 def render_preview(language, goal=""):
-    nodes, cards = _public_catalog(language)
+    return render_map(language, *public_catalog(language), goal=goal)
+
+
+def render_map(language, nodes, cards, goal=""):
     if goal and (goal not in nodes or nodes[goal]["kind"] != "concept"):
         raise ContentError("Choose a published concept ID for --goal.")
     initial = build(nodes, cards, goal=goal)

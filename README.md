@@ -34,7 +34,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 用当前源码新建的站点有 50 道中英双语题目、122 个知识节点和 15 条学习路径。十个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
-想先浏览所有知识点和题面，可以从源码[生成一份离线知识图](docs/concept-map.md#offline)。生成后只要有浏览器就能打开。
+在源码目录运行 `python manage.py practice_book --output practice.zip`，即可生成[中英文练习手册](docs/concept-map.md#practice-book)。解压后打开 `index.html`，可以按语言、难度和关键词找题，点开[知识图](docs/concept-map.md#offline)复习前置概念。
 
 | 想试什么 | 从这里开始 |
 | --- | --- |

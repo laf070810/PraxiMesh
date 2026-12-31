@@ -4793,3 +4793,72 @@ msgstr "Offline concept map"
 
 msgid "选一个目标，沿必要前置找到想练的知识点。展开教程或题面就能阅读。写代码、提交和记录进度请回到站点。"
 msgstr "Pick a goal and follow its prerequisites. Expand a tutorial or an exercise to read it here. Return to the site to write code, submit and track progress."
+
+msgid "个概念"
+msgstr "concepts"
+
+msgid "互动课堂"
+msgstr "Interactive lessons"
+
+msgid "从知识图复习"
+msgstr "Review on the concept map"
+
+msgid "全部语言"
+msgstr "All languages"
+
+msgid "全部难度"
+msgstr "All levels"
+
+msgid "动手试一试"
+msgstr "Try an experiment"
+
+msgid "回到顶部"
+msgstr "Back to top"
+
+msgid "在线写代码"
+msgstr "Code online"
+
+msgid "所有互动课"
+msgstr "All lessons"
+
+msgid "打开知识图"
+msgstr "Concept maps"
+
+msgid "搜索题面和知识点"
+msgstr "Search exercises and concepts"
+
+msgid "断网也能读题、查知识图、动手做实验。"
+msgstr "Explore the maps and try the lessons offline."
+
+msgid "查找题目"
+msgstr "Find an exercise"
+
+msgid "没有符合条件的题。试试更短的关键词，或清空筛选。"
+msgstr "No matches. Try a shorter query or reset the filters."
+
+msgid "清空筛选"
+msgstr "Reset filters"
+
+msgid "用浏览器查找标题，展开题目就能读题。"
+msgstr "Use Find in your browser to look up a title, then expand the exercise."
+
+msgid "练习手册"
+msgstr "Practice handbook"
+
+msgid "练习题"
+msgstr "Exercises"
+
+msgid "编程语言"
+msgstr "Programming language"
+
+msgid "联网后，展开一道题，点「在线写代码」进入编辑器。"
+msgstr "Once connected, expand an exercise and choose “Code online” to open the editor."
+
+msgid "节互动课"
+msgstr "lessons"
+
+msgid "输入与限制"
+msgstr "Constraints"
+
+msgid "道题"
+msgstr "exercises"

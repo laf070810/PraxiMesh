@@ -73,6 +73,7 @@
 
 ### 翻译、搜索与知识导航
 
+- [中英文练习手册](docs/concept-map.md#practice-book)由 `practice_book` 生成，复用知识图的公开字段和课堂渲染。默认不生成站点链接。用 `tests/test_practice_book.py` 核对打包范围、链接、译文修订和文件保护。用 `scripts/browser_acceptance.py --interface` 检查中英筛选、离线跳转、键盘和无脚本阅读。新增练习或互动课后同步核对 `tests/browser_practice_book.py` 里的题数和课程数。
 - `concept_preview` 复用在线知识图的分层、卡片和连线。限制导出字段，译文同时核对修订和源摘要。用 `tests/test_concept_preview.py` 检查内容覆盖、转义、文件保护和无数据库生成。`scripts/browser_acceptance.py --interface` 在建库前打开中英文离线文件，验证断网、后退、键盘和无脚本阅读。
 - [知识图](docs/adr/173-concept-map.md)在 `learning/concept_map.py` 复用 `graph()` 过滤后的公开关系和 `problem_cards()` 的当前版本统计。只用必要前置分层，保留跨层的直接边。用 `tests/test_concept_map.py` 核对改版、跨账号、下线和缺译。`scripts/browser_acceptance.py --interface` 核对两种语言、连线、缩窄后回到文字、无脚本跳转和题面新标签页。`--numpy` 用真实提交核对进度及预选目标。冻结包用 `templates/learning/concept_map.html` 判断能否运行这些检查。
 

@@ -311,7 +311,10 @@ def main():
                     "--output",
                     str(Path(temporary) / f"map-{language}.html"),
                 )
+            book = str(Path(temporary) / "practice.zip")
+            run("manage.py", "practice_book", "--site", "http://127.0.0.1:8010", "--output", book)
             assert not Path(env["SQLITE_PATH"]).exists()
+            run("tests/browser_practice_book.py", book, timeout=90)
             run("tests/browser_lesson_preview.py", temporary, timeout=90)
         run("manage.py", "migrate", "--noinput", "--verbosity=0")
         if options.extend_lessons:
