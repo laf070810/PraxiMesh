@@ -80,6 +80,7 @@
 
 ### 源码长度、提交和历史记录
 
+- 题目页的[评测状态重查](docs/editor.md#recheck)在 `templates/problem_readiness.html` 和 `static/app.js`。游客和登录用户共用公开 GET，保留输入、撤销记录和登录边界。用 `tests/test_guest_draft.py` 和 `tests/test_acceptance_harness.py` 核对匿名表单及按发布清单选择的检查，用 `scripts/browser_acceptance.py --interface` 检查断线、改版和无脚本新标签页，用 `--judge` 在真实 NumPy 暂停和恢复时验证两种身份。
 - 游客登录后保存草稿在 `core/views.py` 的 `guest_draft` 和 `static/app.js`。账号确认的 GET 不读草稿内容。首次 POST 也要校验账号和题目版本，再复用原草稿冲突、限流和长度规则。用 `tests/test_guest_draft.py` 检查跨账号、改版和撤回，用 `scripts/browser_acceptance.py --interface` 和 `--judge` 检查新标签页登录、注册、超时重试和正式提交。冻结包按 `templates/guest_draft.html` 选择浏览器流程。[决定和隐私边界](docs/adr/150-guest-editor-login.md)
 - 编辑器的 15 秒超时覆盖响应头和 JSON 正文。保留输入、撤销和请求键，不能自动重发、取消已入队的评测或用迟到的回复更新页面。用 `scripts/browser_acceptance.py --interface` 和 `--judge` 核对草稿、评测和按钮状态。冻结包按清单中的 `tests/browser_editor_timeout.py` 选择检查。[等待提交确认](docs/adr/145-editor-submission-retry.md)
 - 网页提交在 `core/editor_submissions.py` 复用 `SubmissionRequest`。保留原 API 的请求摘要和旧表单行为。重试已送达的请求时不得重新入队、改写草稿或预留额度。用 `tests/test_editor_retry.py` 和 PostgreSQL 上的 `tests/test_gpu_admission_postgres.py` 检查并发、回滚与受限角色。用 `scripts/browser_acceptance.py --judge` 检查丢失响应后重试、继续输入、额度显示和私有导出。冻结包按清单中是否含 `core/editor_submissions.py` 选择检查。[重试规则](docs/adr/145-editor-submission-retry.md)

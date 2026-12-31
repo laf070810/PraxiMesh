@@ -3580,6 +3580,9 @@ msgstr "Recheck status"
 msgid "保存草稿后刷新本页可重新检查评测状态。"
 msgstr "Save your draft and reload this page to check evaluation status again."
 
+msgid "在新标签页查看评测状态"
+msgstr "Check status in a new tab"
+
 msgid "编辑这次提交的代码"
 msgstr "Edit code from this submission"
 

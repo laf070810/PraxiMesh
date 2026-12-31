@@ -18,6 +18,72 @@ FIRST = "# GUEST_UNSAVED 🧮 </code><script>window.leak=true</script>\n"
 SOLUTION = "def solve(values):\n    return sum(x for x in values if x > 0)\n# GUEST_UNSAVED"
 
 
+def check_unavailable_guest(browser, origin):
+    """No login, draft, source transfer or navigation when checking a public problem."""
+    url = origin + "/problems/cuda-vector-add/"
+    check = url + "readiness/"
+    with browser.new_page(locale="en-US", viewport={"width": 320, "height": 740}) as page:
+        page.goto(url)
+        fill(page, FIRST)
+        button = page.get_by_role("button", name="Recheck status")
+        message = page.locator("#judge-message")
+        source = page.locator("#source")
+        expect(button).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        requests = []
+        page.on("request", lambda r: requests.append((r.method, r.url, r.post_data)))
+        page.route(check, lambda route: route.abort(), times=1)
+        button.press("Enter")
+        expect(message).to_contain_text("Could not check evaluation status")
+        expect(source).to_have_value(FIRST)
+        # On narrow screens the secondary hint lives under Tools.
+        tools = page.locator("#editor-compact-tools")
+        tools.press("Enter")
+        expect(page.locator("#judge-draft-hint")).to_be_visible()
+
+        # A delayed response from another revision must not report readiness here.
+        page.route(
+            check,
+            lambda route: route.fulfill(
+                json={"version_id": -1, "available": True, "message": "wrong revision"}
+            ),
+            times=1,
+        )
+        button.press("Enter")
+        expect(message).to_contain_text("This problem has changed")
+        expect(page.locator("#judge-draft-hint")).to_be_hidden()
+        page.route(check, lambda route: route.fulfill(status=404), times=1)
+        with page.expect_response(check) as missing:
+            button.press("Enter")
+        assert missing.value.status == 404
+        expect(message).to_contain_text("This problem has changed")
+        with page.expect_response(check) as result:
+            button.press("Enter")
+        assert result.value.status == 200 and result.value.json()["available"] is False
+        expect(message).to_have_text(result.value.json()["message"])
+        expect(page.locator("#judge-draft-hint")).to_be_visible()
+        tools.press("Enter")
+        expect(message).to_be_visible()
+        expect(page.locator("#editor-status")).to_have_text("Unsaved changes")
+        expect(page.locator("#guest-draft")).to_be_hidden()
+        expect(page.locator('button[name="mode"]')).to_have_count(0)
+        expect(source).to_have_value(FIRST)
+        expect(page).to_have_url(url)
+        assert requests == [("GET", check, None)] * 4
+
+    with browser.new_page(java_script_enabled=False, locale="zh-CN") as plain:
+        plain.goto(url)
+        plain.locator("#source").fill(FIRST)
+        with plain.context.expect_page() as opened:
+            plain.get_by_role("link", name="在新标签页查看评测状态").press("Enter")
+        with opened.value as other:
+            expect(other).to_have_url(url + "#editor-panel")
+            expect(other.locator("#judge-message")).to_be_visible()
+            assert MARKER not in other.locator("#source").input_value()
+            assert other.evaluate("window.opener === null")
+        expect(plain.locator("#source")).to_have_value(FIRST)
+
+
 def check_guest(page, origin, text):
     requests = []
 
@@ -147,6 +213,7 @@ def main():
     folder = Path(os.environ.get("BROWSER_ARTIFACTS", "test-results"))
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     judge = os.environ.get("BROWSER_JUDGE") == "1"
+    recheck = os.environ.get("BROWSER_GUEST_READINESS") == "1"
     account = {
         "username": "guest-" + uuid.uuid4().hex[:12],
         "password": secrets.token_urlsafe(32),
@@ -162,6 +229,8 @@ def main():
         editor = mobile.new_page()
         account["page"] = editor
         try:
+            if recheck:
+                check_unavailable_guest(browser, origin)
             check_registration(editor, origin, account, folder)
             guest = browser.new_page(locale="en-US", viewport={"width": 320, "height": 740})
             check_login(guest, editor, origin, account, folder, judge)
@@ -179,7 +248,15 @@ def main():
             finally:
                 browser.close()
     (folder / "guest-editor.json").write_text(
-        json.dumps({"registration": True, "login": True, "deleted": True, "graded": judge})
+        json.dumps(
+            {
+                "registration": True,
+                "login": True,
+                "deleted": True,
+                "graded": judge,
+                "guest_recheck": recheck,
+            }
+        )
     )
     print(
         "Guest sign-in, private drafts, retry, conflict and no-script input passed. Judge:", judge

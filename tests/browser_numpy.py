@@ -23,7 +23,24 @@ sys.path.insert(0, str(ROOT))
 from scripts.practice import Client, download, local_test  # noqa: E402
 
 
-def check_readiness(page, base, path, directory, source):
+def check_guest_readiness(visitor, url, source, available):
+    with visitor.expect_response(url + "readiness/") as result:
+        visitor.get_by_role("button", name="Recheck status").press("Enter")
+    response = result.value
+    assert response.request.method == "GET" and response.request.post_data is None
+    assert response.status == 200 and response.json()["available"] is available
+    expected = (
+        "Evaluation is ready." if available else "NumPy evaluation is temporarily unavailable."
+    )
+    expect(visitor.locator("#judge-message")).to_have_text(expected)
+    expect(visitor).to_have_url(url)
+    expect(visitor.locator("#source")).to_have_value(source)
+    expect(visitor.locator("#editor-status")).to_have_text("Unsaved changes")
+    expect(visitor.locator('button[name="mode"]')).to_have_count(0)
+    expect(visitor.locator(".editor-actions [data-editor-auth]")).to_be_visible()
+
+
+def check_readiness(page, visitor, base, path, directory, source):
     directory = directory.resolve(strict=True)
     assert directory.parent == Path(tempfile.gettempdir()).resolve()
     assert (
@@ -59,6 +76,12 @@ def check_readiness(page, base, path, directory, source):
     expect(native_submit).to_be_enabled()
     assert admission("pause") == "paused"
     try:
+        visitor.goto(base + path)
+        guest_source = "# Unsaved guest work 🧮"
+        fill(visitor, guest_source)
+        check_guest_readiness(visitor, base + path, guest_source, False)
+        visitor.locator(".cm-content").press("Control+End")
+        visitor.keyboard.insert_text(" more")
         with native.expect_response(base + path + "submit/") as declined:
             native_submit.press("Enter")
         assert declined.value.status == 503
@@ -99,6 +122,9 @@ def check_readiness(page, base, path, directory, source):
     finally:
         assert admission("resume") == "open"
         native.close()
+    check_guest_readiness(visitor, base + path, guest_source + " more", True)
+    visitor.locator(".cm-content").press("ControlOrMeta+z")
+    expect(visitor.locator("#source")).to_have_value(guest_source)
     button.press("Enter")
     expect(submit).to_be_enabled()
     expect(page.locator("#judge-message")).to_have_text("评测已就绪。")
@@ -198,7 +224,8 @@ def main():
             report["direct_filter"] = True
             report["english_mobile"] = True
             if options.temporary_site:
-                check_readiness(page, base, path, options.temporary_site, answer)
+                check_readiness(page, visitor, base, path, options.temporary_site, answer)
+                report["guest_readiness_pause_resume"] = True
                 report["readiness_preserved_unsaved_source"] = True
                 report["practice_readiness_pause_resume"] = True
                 report["native_rejection_and_draft"] = True

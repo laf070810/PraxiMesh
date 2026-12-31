@@ -24,6 +24,29 @@ def fields(client):
     }
 
 
+def test_guest_can_check_readiness_without_a_draft_or_submission(catalog, client, settings):
+    settings.JUDGE_ENABLED = False
+    page = client.get(PAGE, HTTP_ACCEPT_LANGUAGE="en")
+    assert page.status_code == 200
+    assert f'data-readiness-url="{PAGE}readiness/"'.encode() in page.content
+    assert b"Recheck status" in page.content
+    assert f'href="{PAGE}#editor-panel" target="_blank" rel="noopener"'.encode() in page.content
+    assert b"Check status in a new tab" in page.content
+    assert b'name="mode"' not in page.content
+    assert b'name="submission_key"' not in page.content
+    assert b'name="draft_revision"' not in page.content
+
+    response = client.get(PAGE + "readiness/", HTTP_ACCEPT_LANGUAGE="en")
+    assert "no-store" in response["Cache-Control"]
+    assert response.json() == {
+        "version_id": Problem.objects.get(pk="sum-positive").current_id,
+        "available": False,
+        "message": page.context["judge_message"],
+    }
+    assert not Draft.objects.exists()
+    assert not Submission.objects.exists()
+
+
 def test_sign_in_does_not_save_or_include_guest_code(catalog, user):
     client = Client(enforce_csrf_checks=True)
     page = client.get(PAGE)

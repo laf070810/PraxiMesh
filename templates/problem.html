@@ -88,16 +88,7 @@
         <span hidden>{% translate "还原布局" %}</span>
       </button>
     </div>
-    <div id="judge-notice" class="notice warning"{% if judge_available %} hidden{% endif %}>
-      <div class="judge-state">
-        <span id="judge-message" role="status">{{ judge_message }}</span>
-        <span id="judge-draft-hint">{% if user.is_authenticated %}{% translate "你可以继续编辑和保存草稿。" %}{% else %}{% translate "你可以继续编辑，登录后可保存草稿。" %}{% endif %}</span>
-      </div>
-      {% if user.is_authenticated %}
-        <div class="judge-check-action" hidden><button type="button" class="secondary" data-readiness-url="{% url 'problem_readiness' problem.id %}">{% translate "重新检查评测状态" %}</button></div>
-        <noscript>{% translate "保存草稿后刷新本页可重新检查评测状态。" %}</noscript>
-      {% endif %}
-    </div>
+    {% include "problem_readiness.html" %}
     {% if editing_submission %}
       <p class="notice">{% translate "已打开这次提交的代码。保存草稿、运行样例或提交评测时会更新当前草稿。" %} <a href="{% url 'problem' problem.id %}">{% translate "返回题目" %}</a></p>
     {% endif %}

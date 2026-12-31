@@ -1,0 +1,23 @@
+{% load i18n %}
+<div id="judge-notice" class="notice warning"{% if judge_available %} hidden{% endif %}>
+  <div class="judge-state">
+    <span id="judge-message" role="status">{{ judge_message }}</span>
+    <span id="judge-draft-hint">
+      {% if user.is_authenticated %}
+        {% translate "你可以继续编辑和保存草稿。" %}
+      {% else %}
+        {% translate "你可以继续编辑，登录后可保存草稿。" %}
+      {% endif %}
+    </span>
+  </div>
+  <div class="judge-check-action" hidden>
+    <button type="button" class="secondary" data-readiness-url="{% url 'problem_readiness' problem.id %}">{% translate "重新检查评测状态" %}</button>
+  </div>
+  <noscript>
+    {% if user.is_authenticated %}
+      {% translate "保存草稿后刷新本页可重新检查评测状态。" %}
+    {% else %}
+      <a href="{% url 'problem' problem.id %}#editor-panel" target="_blank" rel="noopener">{% translate "在新标签页查看评测状态" %}</a>
+    {% endif %}
+  </noscript>
+</div>

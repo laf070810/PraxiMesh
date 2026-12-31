@@ -90,12 +90,21 @@ def test_packaged_browser_uses_only_the_verified_editor_features(drafts, timing,
         assert old[key] == "0"
 
 
-@pytest.mark.parametrize("present", [False, True])
-def test_release_readiness_checks_follow_the_practice_template(present):
-    files = {"templates/practice_results.html": "a" * 64} if present else {}
-    flag = "BROWSER_PRACTICE_READINESS"
-    result = browser_environment({flag: "0" if present else "1"}, "http://127.0.0.1:1234", files)
-    assert result[flag] == ("1" if present else "0")
+@pytest.mark.parametrize("practice", [False, True])
+@pytest.mark.parametrize("guest", [False, True])
+def test_release_readiness_checks_follow_each_template(practice, guest):
+    files = {"templates/guest_draft.html": "d" * 64}
+    if practice:
+        files["templates/practice_results.html"] = "a" * 64
+    if guest:
+        files["templates/problem_readiness.html"] = "b" * 64
+    inherited = {
+        "BROWSER_PRACTICE_READINESS": "0" if practice else "1",
+        "BROWSER_GUEST_READINESS": "0" if guest else "1",
+    }
+    result = browser_environment(inherited, "http://127.0.0.1:1234", files)
+    assert result["BROWSER_PRACTICE_READINESS"] == ("1" if practice else "0")
+    assert result["BROWSER_GUEST_READINESS"] == ("1" if guest else "0")
 
 
 def test_release_rendering_failure_invalidates_old_success_before_docker(tmp_path, monkeypatch):
