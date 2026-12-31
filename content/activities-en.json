@@ -51,6 +51,32 @@
           "description": "Combine the components with the key-value cache from the previous step. Match the corresponding full-sequence scores and keep every earlier cache row."
         }
       }
+    },
+    {
+      "id": "mini-git",
+      "source_revision": 1,
+      "source_digest": "b46611f1d66fde95d04fca990c020c76594911b413afdeba8e255a46c92cdea3",
+      "title": "Build a Mini Git in Python",
+      "summary": "Replay an editing session and recover each commit.",
+      "integration_goal": "Given a starting snapshot, local operations and a teammate’s version, write a function that reconstructs each commit, reports pending edits and flags files that need a decision during a merge. You can start at the last stage. All files are supplied as dictionary entries.",
+      "stages": {
+        "stage": {
+          "title": "Stage selected changes",
+          "description": "Update the index. Empty one file and delete another, then compare the two results."
+        },
+        "status": {
+          "title": "Compare three snapshots",
+          "description": "Report what will be committed and what is still being edited. One path can appear twice."
+        },
+        "merge": {
+          "title": "Preview a merge",
+          "description": "Compare each branch with the base to identify changes that need a decision."
+        },
+        "replay": {
+          "title": "Reconstruct the repository",
+          "description": "Connect the three components. Check that later edits preserve earlier commits, then stage a file without committing it."
+        }
+      }
     }
   ],
   "challenges": [

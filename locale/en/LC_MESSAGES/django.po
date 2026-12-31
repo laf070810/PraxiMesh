@@ -4406,3 +4406,72 @@ msgstr "Refresh result"
 
 msgid "完整结果 ↗"
 msgstr "Full result ↗"
+
+msgid "把报告暂存为 B，再改成 C。猜猜这次提交保存了哪一版。"
+msgstr "Stage B, then change the report to C. Which version will you commit?"
+
+msgid "文件不存在"
+msgstr "No file"
+
+msgid "无变化"
+msgstr "Unchanged"
+
+msgid "已修改"
+msgstr "Modified"
+
+msgid "新增"
+msgstr "Added"
+
+msgid "已删除"
+msgstr "Deleted"
+
+msgid "未跟踪"
+msgstr "Untracked"
+
+msgid "这次提交会保存 B 还是 C？"
+msgstr "Will you commit B or C?"
+
+msgid "report 原来是 A。你把它改成 B 并暂存，又改成了 C。先点一次「提交快照」，看看哪一列变了。"
+msgstr "The file report started at A. You staged B and then wrote C. Choose “Commit snapshot” and watch which column changes."
+
+msgid "上次提交"
+msgstr "Last commit"
+
+msgid "暂存区"
+msgstr "Index"
+
+msgid "工作区"
+msgstr "Working tree"
+
+msgid "已暂存"
+msgstr "Staged"
+
+msgid "未暂存"
+msgstr "Unstaged"
+
+msgid "编辑工作区里的 report"
+msgstr "Edit report in the working tree"
+
+msgid "清空内容"
+msgstr "Empty file"
+
+msgid "删除文件"
+msgstr "Delete file"
+
+msgid "暂存 report"
+msgstr "Stage report"
+
+msgid "提交快照"
+msgstr "Commit snapshot"
+
+msgid "回到 A、B、C"
+msgstr "Reset to A, B, C"
+
+msgid "最近六次提交"
+msgstr "Last six commits"
+
+msgid "暂存区和上次提交相同，没有新增记录。"
+msgstr "The index matches your last commit. No snapshot was added."
+
+msgid "再试试清空内容和删除文件。空文件显示为两个引号。这里只改动页面里的示例，离开后不保留。"
+msgstr "Try emptying the file, then deleting it. An empty file appears as two quotes. Edits stay in this example until you leave the page."

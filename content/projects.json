@@ -107,6 +107,63 @@
           "final": true
         }
       ]
+    },
+    {
+      "id": "mini-git",
+      "revision": 1,
+      "title": "用 Python 写一个 Mini Git",
+      "summary": "把编辑记录重放成一段可以逐次回看的提交历史。",
+      "integration_goal": "输入一份起始快照、一串本地操作和同伴的版本。交付一个函数，重建每次本地提交，报告还没交出去的改动，再列出合并时需要人来决定的文件。可以从最后一题开始，所有文件都由题目用字典提供。",
+      "stages": [
+        {
+          "id": "stage",
+          "title": "选中要交的改动",
+          "description": "更新暂存区。试着清空一个文件、删除另一个文件，再看看两者有何区别。",
+          "problem": "stage-files",
+          "problem_revision": 1,
+          "problem_digest": "4dd8ff47846fb634df49260b670085f700400c3f43c791ebc5887322b560f1b2",
+          "recommended": [],
+          "final": false
+        },
+        {
+          "id": "status",
+          "title": "比较三份快照",
+          "description": "分别列出准备提交和还在编辑的改动。同一个文件可能出现两次。",
+          "problem": "file-status",
+          "problem_revision": 1,
+          "problem_digest": "3db18201d16af6bf9847b9139b490e5bd31c89e511502666b817aec5cf19f5ec",
+          "recommended": [
+            "stage"
+          ],
+          "final": false
+        },
+        {
+          "id": "merge",
+          "title": "预览一次合并",
+          "description": "从共同起点判断哪些改动可以保留，哪些需要人来取舍。",
+          "problem": "merge-snapshots",
+          "problem_revision": 1,
+          "problem_digest": "b62738bf5f1dafebaa7a5b8ba9083912c555906a165c3e7baa69d3198d11c617",
+          "recommended": [
+            "status"
+          ],
+          "final": false
+        },
+        {
+          "id": "replay",
+          "title": "重建整个仓库",
+          "description": "把三个组件接起来。检查早先的提交有没有被后来的编辑改写，再试试只暂存、不提交会怎样。",
+          "problem": "replay-repository",
+          "problem_revision": 1,
+          "problem_digest": "642b91873622cec5381917bdfe1541f45c78f6384780b1986d20160beb1ad2fd",
+          "recommended": [
+            "stage",
+            "status",
+            "merge"
+          ],
+          "final": true
+        }
+      ]
     }
   ]
 }

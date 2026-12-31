@@ -19,3 +19,7 @@
 ## 2027 年 1 月 1 日的解码器课程
 
 在双光子课程之后追加 [Mini Transformer](164-mini-transformer.md) 的原文和英文包。目录含 99 个知识节点、42 道题和 13 条路径，完整摘要为 `76eda130849c4b822fdd62ea0b8d35e702f234dee6357634ff7e23e9b67f011f`。第二个工程项目使用同一批题的固定版本。见[验收记录](../content.md#decoder-review)。
+
+## 2027 年 1 月 1 日的版本管理项目
+
+[Mini Git](168-mini-git.md) 增加软件工程领域、四道 Python 题和对应的四阶段项目。源码默认目录共有 110 个知识节点、46 道练习和 14 条路径，完整摘要为 `e6d4ec33fe4706cb0275bef4da574f9db895c3a9a5d2c94134660ef016deeda4`。[用例与错解](../content.md#mini-git-review)

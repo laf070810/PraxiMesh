@@ -20,7 +20,7 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-当前源码的默认目录含 99 个知识节点（其中 13 条学习路径）和 42 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+当前源码的默认目录含 110 个知识节点（其中 14 条学习路径）和 46 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
 
 | 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
 | --- | --- | ---: | ---: |
@@ -33,9 +33,10 @@ python -m pytest tests/test_localization.py
 | `candidates/tiny-network-en.json` | 从零训练一个小型神经网络 | 8 | 3 |
 | `candidates/diphoton-en.json` | 从两束光子到一张质量谱 | 9 | 3 |
 | `candidates/mini-transformer-en.json` | 从零实现 Mini Transformer | 11 | 4 |
+| `candidates/mini-git-en.json` | 用 Python 写一个 Mini Git | 11 | 4 |
 
 ```sh
-# 在新建空库发布当前默认目录及九份英文包
+# 在新建空库发布当前默认目录及十份英文包
 python manage.py migrate
 python manage.py content_import --translations content/en.json
 ```
@@ -64,7 +65,7 @@ python manage.py content_import --translations content/en.json
 
 ## 项目与挑战的英文说明
 
-在英文界面的 **Engineering projects** 可以选择 **Sensor data report** 或 **A Mini Transformer in plain Python**。两个项目各有四个阶段，都提供英文说明、最终交付要求和建议先练的组件。题库筛选使用同一个项目名。在 **Challenges** 里可以读到 2026 年入门挑战和 2027 年回归模型挑战的规则和任务说明。「我的挑战」按报名时的修订显示。
+在英文界面的 **Engineering projects** 可以选择 **Sensor data report**、**A Mini Transformer in plain Python** 或 **Build a Mini Git in Python**。三个项目各有四个阶段，都提供英文说明、最终交付要求和建议先练的组件。题库筛选使用同一个项目名。在 **Challenges** 里可以读到 2026 年入门挑战和 2027 年回归模型挑战的规则和任务说明。「我的挑战」按报名时的修订显示。
 
 这些文字在 [`content/activities-en.json`](../content/activities-en.json) 里，随应用发布。已有站点使用新版应用后，原来发布过的匹配项目和挑战就能显示英文，**无需重新导入题库**。应用升级不会替你发布新活动。如果还没有 2027 年回归模型挑战，可以[单独添加这一项](deployment/README.md#add-lessons)。
 

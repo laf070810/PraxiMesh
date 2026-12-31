@@ -50,8 +50,10 @@
 
 ### 导入和发布题库
 
+- [Mini Git](docs/mini-git.md) 用 `content/candidates/mini-git.json` 和配套英文包。用 `tests/test_mini_git.py` 按路径倒查每次暂存和提交，再用[真实 WASI](docs/content.md#reference-review)核对四份参考解和 19 份错解。用 `scripts/browser_acceptance.py --mini-git --extend-lessons` 检查已有题库、跳题和两处进度。`--interface` 还会离线检查暂存区演示。空文件和删除必须能区分，未提交的编辑不进入合并预览。
+
 - [手写 Mini Transformer](docs/mini-transformer.md)的四题同时属于学习路径和固定版本项目。修改时用 `tests/test_mini_transformer.py` 独立核对数值，在 WASI 中逐次传递真实缓存。用 `tests/test_decoder_project.py` 和 `tests/test_lesson_packs.py` 检查增补、改版、项目撤回、译文和旧成绩。课程与项目必须同时发布或同时回滚。
-  用 `scripts/browser_acceptance.py --mini-transformer` 检查从最后一题开始时的四份成绩。加 `--extend-lessons` 从原有 29 题和传感器项目开始。`--interface` 对照站内及离线的因果掩码，检查两种项目筛选。旧发布包沿用清单中已有内容的检查。[评测范围](docs/content.md#decoder-review)
+  用 `scripts/browser_acceptance.py --mini-transformer` 检查从最后一题开始时的四份成绩。加 `--extend-lessons` 从原有 29 题和传感器项目开始。`--interface` 对照站内及离线的因果掩码，检查新站的三个项目筛选。旧发布包沿用清单中已有内容的检查。[评测范围](docs/content.md#decoder-review)
 - [双光子质量谱](docs/diphoton.md)的样本在 `static/diphoton-pairs-v1.csv`，每行一个合成事例。用 `tests/test_diphoton.py` 核对四动量、分箱边界、计数误差和数据下载。沿用点积题热身。用 `scripts/browser_acceptance.py --diphoton` 走新站学习路径，增加 `--extend-lessons` 核对旧站增补。互动图按质量密度画柱子，面积与计数成正比。用 `--interface` 检查离线下载和十种信号区。
 
 - [小型神经网络](docs/tiny-network.md)复用原来的 `gradient-step` 热身。用 `tests/test_tiny_network.py` 核对固定激活状态下的逐参数导数，在 WASI 中运行三份参考解和十份错解。修改 `static/xor-lab.js` 或异或教程后，用 `scripts/browser_acceptance.py --tiny-network` 检查两组输出权重、四种输入和报名之前的成绩。加 `--extend-lessons` 验证在旧目录单独增补。[题库证据](docs/content.md#network-review)

@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)和[Mini Transformer](mini-transformer.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)和[Mini Git](mini-git.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -58,7 +58,7 @@
 
 ### 给已有目录补充课程和挑战
 
-已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton` 或 `mini-transformer`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
+已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer` 或 `mini-git`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
 
 2027 年 1 月 1 日，在独立 SQLite 数据库中还原与 `7f0d408` 摘要一致的 63 个知识节点和 29 道题。补入观测站课程、英文译文和新活动后，共有 71 个节点、32 道题和两项活动。预览前后数据库文件的 SHA-256 一致。首次发布后重复执行，文件摘要也没有再变。
 
@@ -84,10 +84,23 @@ export JUDGE_BACKEND=wasi
     tests/test_observatory.py::test_real_observatory_solutions \
     tests/test_tiny_network.py::test_real_network_solutions \
     tests/test_diphoton.py::test_real_diphoton_solutions \
-    tests/test_mini_transformer.py::test_real_decoder_solutions
+    tests/test_mini_transformer.py::test_real_decoder_solutions \
+    tests/test_mini_git.py::test_real_mini_git_solutions
 ```
 
-前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。第八项检查 Mini Git 的四个阶段和十九份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+
+<a id="mini-git-review"></a>
+
+### 暂存与提交到底保存了什么？
+
+[Mini Git](mini-git.md) 用一个文件名到文本的字典表示快照。四道题各有 3 个公开样例，正式评测分别有 10、10、12、12 个用例。最后一题要求保存每次提交的独立副本。若所有历史记录都指向会继续修改的字典，连续两次提交就能看出问题。
+
+复核时按每个路径回看最近一次暂存，再找这次暂存之前最后一次写入或删除。用这份记录独立重建每次提交，对照操作顺序、快照内容和未提交的改动。合并用例还交换了两个分支的位置，检查结果和冲突顺序是否一致。
+
+2027 年 1 月 1 日，独立 CPU 运行包通过 140 项 WASI 启动检查。四份参考解均通过公开 Run 和正式 Submit，44 个用例的结果都与预期一致。分别针对漏掉删除、比较方向弄反、合并空文件、让新改动污染历史等问题准备了 4、4、5、6 份错解。19 份都判为答案有误。
+
+用 `scripts/browser_acceptance.py --mini-git --extend-lessons` 在原有 29 道题和传感器项目的测试站点增补课程。打开中英文教程，依次试过暂存、清空、删除和重建同名文件。样例通过和正式答错后两处进度都为 0/4，先通过回放任务后都显示 1/4。关闭 JavaScript，在 320 像素宽的英文页面从「我的项目」返回第一阶段。完成剩余三题后两处进度都达到 4/4，六次评测分别有独立的任务编号。另在临时 PostgreSQL 数据库验证全新安装、初始化中断后恢复和两个发布者同时添加同一课程。新站的 46 道题和两个新增项目的阶段均按完整版本摘要核对。
 
 <a id="decoder-review"></a>
 

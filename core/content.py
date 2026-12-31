@@ -128,10 +128,11 @@ def load_catalog(path=None):
             root / "candidates/tiny-network.json",
             root / "candidates/diphoton.json",
             root / "candidates/mini-transformer.json",
+            root / "candidates/mini-git.json",
         ],
     )
     # Pin the reviewed exercises, their tests and the learning graph together.
-    if digest(catalog) != "76eda130849c4b822fdd62ea0b8d35e702f234dee6357634ff7e23e9b67f011f":
+    if digest(catalog) != "e6d4ec33fe4706cb0275bef4da574f9db895c3a9a5d2c94134660ef016deeda4":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 

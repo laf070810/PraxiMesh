@@ -16,6 +16,7 @@ from browser_editor import fill
 from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_spectrum import exercise_spectrum
+from browser_staging import exercise_staging
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -99,7 +100,7 @@ def explore_routes(tab, output, language):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "pack", choices=["observatory", "tiny-network", "diphoton", "mini-transformer"]
+        "pack", choices=["observatory", "tiny-network", "diphoton", "mini-transformer", "mini-git"]
     )
     parser.add_argument("--temporary-site", type=Path, required=True)
     parser.add_argument("--extended", action="store_true")
@@ -118,9 +119,20 @@ def main():
     output = Path(os.environ["BROWSER_ARTIFACTS"])
     pack = options.pack
     warmup = {"tiny-network": "gradient-step", "diphoton": "dot-product"}.get(pack)
-    decoder = pack == "mini-transformer"
-    project_path = "/projects/mini-transformer/revisions/1/"
-    stages = ("attention", "normalization", "block", "increment")
+    stages = {
+        "mini-transformer": ("attention", "normalization", "block", "increment"),
+        "mini-git": ("stage", "status", "merge", "replay"),
+    }.get(pack)
+    if stages:
+        project_path = f"/projects/{pack}/revisions/1/"
+        project_title, first_stage, prefix = {
+            "mini-transformer": (
+                "A Mini Transformer in plain Python",
+                "Attend to a prefix",
+                "decoder",
+            ),
+            "mini-git": ("Build a Mini Git in Python", "Stage selected changes", "mini-git"),
+        }[pack]
     accepted = {}
     result = output / f"{pack}-browser.json"
     result.unlink(missing_ok=True)
@@ -149,8 +161,8 @@ def main():
             "deleted": False,
         }
 
-        def check_decoder(tab):
-            project = tab.locator('[data-project-progress="mini-transformer"]')
+        def check_project(tab):
+            project = tab.locator(f'[data-project-progress="{pack}"]')
             expect(project.locator("progress")).to_have_attribute("max", "4")
             expect(project.locator("progress")).to_have_attribute("value", str(len(accepted)))
             step = project.locator("[data-next-stage]")
@@ -166,11 +178,11 @@ def main():
             bar = page.locator(".path-progress progress")
             expect(bar).to_have_attribute("max", str(len(paths)))
             expect(bar).to_have_attribute("value", str(count))
-            if decoder:
-                page.goto(base + "/practice/?project=mini-transformer&state=completed")
+            if stages:
+                page.goto(base + f"/practice/?project={pack}&state=completed")
                 expect(page.locator("a.problem-row")).to_have_count(count)
                 page.locator(f'main a[href="{project_path}"]').click()
-                check_decoder(page)
+                check_project(page)
                 expect(page.locator("main")).to_contain_text(f"已通过 {count} / 4 个阶段")
                 cards = page.locator("main article.card")
                 expect(cards).to_have_count(4)
@@ -182,7 +194,7 @@ def main():
                         expect(evidence).to_have_count(0)
 
         def grade(index, source, mode, title):
-            if decoder:
+            if stages:
                 page.goto(base + project_path + "stages/" + stages[index] + "/")
                 page.locator(f'a.button[href="{paths[index]}"]').click()
             else:
@@ -197,12 +209,12 @@ def main():
             jobs.append(identity)
             if mode == "submit" and title == "通过":
                 accepted[index] = identity
-                if decoder:
-                    project = check_decoder(page)
+                if stages:
+                    project = check_project(page)
                     if len(accepted) == 1:
                         project.locator("h3 a").click()
                         assert page.url == base + project_path
-            elif decoder:
+            elif stages:
                 expect(page.locator("[data-project-progress]")).to_have_count(0)
 
         try:
@@ -215,6 +227,7 @@ def main():
                         "observatory": "Dynamic programming at the observatory",
                         "diphoton": "From two photons to a mass spectrum",
                         "mini-transformer": "Build a Mini Transformer from scratch",
+                        "mini-git": "Build a Mini Git",
                     }[pack],
                     "en",
                 ),
@@ -232,6 +245,8 @@ def main():
                 for i, step in enumerate(node["steps"][::2]):
                     lesson = f"/learn/{step['target']}/"
                     tab.goto(base + lesson)
+                    if step["target"] == "tutorial-staging":
+                        exercise_staging(tab, output, language)
                     if step["target"] == "tutorial-route-ties":
                         explore_routes(tab, output, language)
                     if step["target"] == "tutorial-xor-lights":
@@ -242,13 +257,13 @@ def main():
                     expect(tab.locator(f'a[href="{lesson}"]').first).to_be_visible()
                     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
-            if decoder:
+            if stages:
                 mobile.goto(base + project_path)
-                expect(mobile.locator("h1")).to_contain_text("A Mini Transformer in plain Python")
+                expect(mobile.locator("h1")).to_contain_text(project_title)
                 for key in stages:
                     mobile.goto(base + project_path + f"stages/{key}/")
                     assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-                mobile.screenshot(path=output / "decoder-increment-en.png", full_page=True)
+                mobile.screenshot(path=output / f"{prefix}-{stages[-1]}-en.png", full_page=True)
             register(account, base)
             if warmup:
                 plain = browser.new_page(locale="en-US", java_script_enabled=False)
@@ -289,11 +304,11 @@ def main():
                 grade(index, problems[index]["reference"], "submit", "通过")
                 progress(count)
                 page.goto(base + "/me/")
-                if decoder:
-                    project = check_decoder(page)
+                if stages:
+                    project = check_project(page)
                     if count == 1:
                         page.locator("main .learner-projects").screenshot(
-                            path=output / "decoder-resume-zh.png"
+                            path=output / f"{prefix}-resume-zh.png"
                         )
                         plain = browser.new_page(
                             locale="en-US",
@@ -302,15 +317,19 @@ def main():
                             viewport={"width": 320, "height": 740},
                         )
                         plain.goto(base + "/me/")
-                        step = check_decoder(plain).locator("[data-next-stage]")
-                        expect(step).to_contain_text("Attend to a prefix")
+                        step = check_project(plain).locator("[data-next-stage]")
+                        expect(step).to_contain_text(first_stage)
                         assert plain.evaluate("document.documentElement.scrollWidth <= innerWidth")
                         plain.locator(".learner-projects").screenshot(
-                            path=output / "decoder-resume-en-mobile.png"
+                            path=output / f"{prefix}-resume-en-mobile.png"
                         )
                         step.focus()
                         step.press("Enter")
-                        expect(plain).to_have_url(base + project_path + "stages/attention/")
+                        expect(plain).to_have_url(base + project_path + f"stages/{stages[0]}/")
+                        if pack == "mini-git":
+                            plain.goto(base + "/learn/tutorial-staging/")
+                            expect(plain.locator(".staging-lab")).to_be_hidden()
+                            expect(plain.locator(".article-body")).to_contain_text("A, B, C")
                         plain.close()
                     elif count == len(stages):
                         expect(project.locator(".project-result")).to_have_attribute(
@@ -324,9 +343,9 @@ def main():
                     )
                 else:
                     expect(summary.locator("[data-next-exercise]")).to_have_count(0)
-            if decoder:
+            if stages:
                 page.goto(base + project_path)
-                page.screenshot(path=output / "decoder-complete-zh.png", full_page=True)
+                page.screenshot(path=output / f"{prefix}-complete-zh.png", full_page=True)
             page.goto(base + f"/practice/?path={slug}&state=completed")
             expect(page.locator("a.problem-row")).to_have_count(len(paths))
             expect_login_redirect(mobile, base, base + f"/submissions/{jobs[-1]}/")

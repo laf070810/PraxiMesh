@@ -7,8 +7,11 @@ from pathlib import Path
 import pytest
 from django.conf import settings
 
+from core.lesson_packs import MINI_GIT, extend
+from core.models import KnowledgeNode, Problem
 from judge.backends import configured_sandbox
 from judge.evaluator import evaluate
+from scripts.browser_acceptance import frozen_browser_features
 
 EXERCISES = ("stage-files", "file-status", "merge-snapshots", "replay-repository")
 
@@ -133,3 +136,45 @@ def test_all_snapshots(exercises):
             if problem is merge:
                 base, left, right = case["args"]
                 assert case["expected"] == combine(base, right, left)
+
+
+def test_lesson_pack_alone_is_bilingual_and_keeps_private_tests_private(catalog, client):
+    original = dict(Problem.objects.values_list("pk", "current_id"))
+    plan = extend([MINI_GIT], apply=True)[MINI_GIT]
+    assert set(plan["problems"]["add"]) == set(EXERCISES)
+    assert plan["projects"]["add"] == [MINI_GIT]
+    assert dict(Problem.objects.filter(pk__in=original).values_list("pk", "current_id")) == original
+    for language in ("zh-hans", "en"):
+        client.defaults["HTTP_ACCEPT_LANGUAGE"] = language
+        for filters in (
+            {"domain": "software-engineering"},
+            {"project": MINI_GIT},
+            {"path": "version-control-lab"},
+        ):
+            page = client.get("/practice/", filters).context["page"]
+            assert {card["id"] for card in page} == set(EXERCISES)
+        detail = "/projects/mini-git/revisions/1/"
+        project = client.get(detail)
+        assert project.context["project"]["content_language"] == language
+        for stage, slug in zip(project.context["stages"], EXERCISES, strict=True):
+            url = detail + f"stages/{stage['key']}/"
+            stage_page = client.get(url)
+            assert stage_page.context["problem"]["content_language"] == language
+            exercise = client.get(f"/problems/{slug}/")
+            assert exercise.context["problem"]["content_language"] == language
+            api = client.get(f"/api/v1/problems/{slug}/").json()
+            version = Problem.objects.get(pk=slug).current
+            assert api["source_digest"] == version.digest
+            assert len(api["public_tests"]) == 3
+            for text in (str(api), exercise.content.decode(), stage_page.content.decode()):
+                assert version.data["reference"] not in text
+                assert all(t["name"] not in text for t in version.data["tests"] if not t["public"])
+
+    node = KnowledgeNode.objects.get(pk="tutorial-staging")
+    assert b"staging-lab" in client.get("/learn/tutorial-staging/").content
+    node.data = {**node.data, "body": "A different tutorial"}
+    node.save()
+    assert b"staging-lab" not in client.get("/learn/tutorial-staging/").content
+    assert frozen_browser_features({})["BROWSER_MINI_GIT"] == "0"
+    files = {"templates/learning/staging_lab.html": "1" * 64}
+    assert frozen_browser_features(files)["BROWSER_MINI_GIT"] == "1"

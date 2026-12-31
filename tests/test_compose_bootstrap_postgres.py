@@ -151,6 +151,10 @@ def reviewed_problem_digests():
             "token-layer-norm": "9a56f6253946c175577869bd0c0550621cdf79985f51721c5b73b94e5f2fef4b",
             "decoder-block": "92a57a2dab109f18f3822b6ba5f03ed9c33154e0b4a4b35a92fab61a9d3ac746",
             "cached-decoder-step": "5da9164b76e9e3d99e6c32f6dd4a423bfd71722ef8a359e0a9b3603204da22f3",
+            "stage-files": "4dd8ff47846fb634df49260b670085f700400c3f43c791ebc5887322b560f1b2",
+            "file-status": "3db18201d16af6bf9847b9139b490e5bd31c89e511502666b817aec5cf19f5ec",
+            "merge-snapshots": "b62738bf5f1dafebaa7a5b8ba9083912c555906a165c3e7baa69d3198d11c617",
+            "replay-repository": "642b91873622cec5381917bdfe1541f45c78f6384780b1986d20160beb1ad2fd",
         }
     )
     return expected
@@ -168,22 +172,29 @@ def assert_reviewed_problems(connection):
         "ON v.id=p.current_id WHERE p.published"
     ).fetchall()
     assert dict(rows) == reviewed_problem_digests()
-    pins = connection.execute(
-        "SELECT s.key, v.problem_id, v.digest FROM projects_project p "
-        "JOIN projects_projectstage s ON s.revision_id=p.current_id "
-        "JOIN core_problemversion v ON v.id=s.problem_version_id "
-        "WHERE p.published AND p.id='mini-transformer' ORDER BY s.position"
-    ).fetchall()
     expected = reviewed_problem_digests()
-    assert pins == [
-        (key, slug, expected[slug])
-        for key, slug in (
+    for project, stages in {
+        "mini-transformer": [
             ("attention", "causal-attention"),
             ("normalization", "token-layer-norm"),
             ("block", "decoder-block"),
             ("increment", "cached-decoder-step"),
-        )
-    ]
+        ],
+        "mini-git": [
+            ("stage", "stage-files"),
+            ("status", "file-status"),
+            ("merge", "merge-snapshots"),
+            ("replay", "replay-repository"),
+        ],
+    }.items():
+        pins = connection.execute(
+            "SELECT s.key, v.problem_id, v.digest FROM projects_project p "
+            "JOIN projects_projectstage s ON s.revision_id=p.current_id "
+            "JOIN core_problemversion v ON v.id=s.problem_version_id "
+            "WHERE p.published AND p.id=%s ORDER BY s.position",
+            (project,),
+        ).fetchall()
+        assert pins == [(key, slug, expected[slug]) for key, slug in stages]
 
 
 def test_real_new_database_full_content_permissions_and_same_version_reopen(installation):

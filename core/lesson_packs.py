@@ -5,7 +5,8 @@ REGRESSION = "first-regression-2027"
 TINY_NETWORK = "tiny-network"
 DIPHOTON = "diphoton"
 DECODER = "mini-transformer"
-PACKS = (OBSERVATORY, REGRESSION, TINY_NETWORK, DIPHOTON, DECODER)
+MINI_GIT = "mini-git"
+PACKS = (OBSERVATORY, REGRESSION, TINY_NETWORK, DIPHOTON, DECODER, MINI_GIT)
 OBSERVATORY_DIGEST = "f2fa1d11233b9374d4645cd6a2cd8367b915087e4ffdc5120e2de5cab8d80d6f"
 OBSERVATORY_EN_DIGEST = "de41557f1a463156de108fbd602f7aea30476838cabb754e3adec82fbd9987e5"
 REGRESSION_DIGEST = "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d"
@@ -17,6 +18,10 @@ DECODER_DIGEST = "886b4e0a10ba1b94544f5f09eee67dc60054aff9503b86986092e7da954e60
 DECODER_EN_DIGEST = "70341cc2b6451ef59bc4c6ea8123ef5332676dbac942102d6fabcc3c42aaf242"
 DECODER_PROJECT = "0633ce1acc632218c4c12a852ad241b751cdf0a905a555b9019a6708acafe245"
 DECODER_PROJECT_EN = "7dfacc5fbeb8edbd13ca2b56c0d19de3289093583e4cc9d71479311f087ed906"
+GIT_DIGEST = "348dd0a17700674d488679abf0750403d97e8c693bc68656c9b0221425f0bf4a"
+GIT_EN_DIGEST = "334fd5ad953ffd60f775dc536e2d85cb18d2eea285b3009f1ad5e7dd22c7e174"
+GIT_PROJECT = "b46611f1d66fde95d04fca990c020c76594911b413afdeba8e255a46c92cdea3"
+GIT_PROJECT_EN = "9b34230e9451dfcb263c8e635d0bc36502b005d6fc54d201bf8266701ce09fec"
 
 
 def arguments(parser):
@@ -45,47 +50,49 @@ def _lessons(root, name, source_digest, translation_digest, *, apply):
         english[group] = [row for row in english[group] if row["id"] in added]
     if apply:
         import_translations(english)
-    if name == DECODER:
-        result["projects"] = _decoder_project(root, fragment, apply=apply)
+    projects = {
+        DECODER: (DECODER_PROJECT, DECODER_PROJECT_EN),
+        MINI_GIT: (GIT_PROJECT, GIT_PROJECT_EN),
+    }
+    if name in projects:
+        result["projects"] = _project(root, name, fragment, *projects[name], apply=apply)
     return result
 
 
-def _decoder_project(root, fragment, *, apply):
+def _project(root, name, fragment, plan_digest, english_digest, *, apply):
     from core.content import ContentError, digest
     from localization.activities import english_text
     from projects.catalog import import_package, load_package
     from projects.models import Project
 
     plans = load_package(root / "projects.json")["projects"]
-    plan = next((entry for entry in plans if entry["id"] == DECODER), None)
-    if not plan or digest(plan) != DECODER_PROJECT:
-        raise ContentError("The Mini Transformer project differs from the reviewed plan.")
-    english = english_text("projects", DECODER, plan["revision"], DECODER_PROJECT)
-    if not english or digest(english) != DECODER_PROJECT_EN:
-        raise ContentError(
-            "The Mini Transformer project translation differs from the reviewed text."
-        )
+    plan = next((entry for entry in plans if entry["id"] == name), None)
+    if not plan or digest(plan) != plan_digest:
+        raise ContentError(f"The {name} project differs from the reviewed plan.")
+    english = english_text("projects", name, plan["revision"], plan_digest)
+    if not english or digest(english) != english_digest:
+        raise ContentError(f"The {name} project translation differs from the reviewed text.")
     # In a preview the new problems have no database IDs yet. Check every pin
     # against the same fragment that passed the catalog collision checks.
     pins = [(p["id"], p["revision"], digest(p)) for p in fragment["problems"]]
     if pins != [(s["problem"], s["problem_revision"], s["problem_digest"]) for s in plan["stages"]]:
         raise ContentError("Project stages do not match the lesson exercises.")
     if apply:
-        project, new = Project.objects.select_for_update().get_or_create(pk=DECODER)
+        project, new = Project.objects.select_for_update().get_or_create(pk=name)
     else:
-        project = Project.objects.filter(pk=DECODER).first()
+        project = Project.objects.filter(pk=name).first()
         new = project is None
     if not new and (
         not project.published
         or not project.current
-        or project.current.project_id != DECODER
+        or project.current.project_id != name
         or project.current.revision != plan["revision"]
-        or project.current.digest != DECODER_PROJECT
+        or project.current.digest != plan_digest
     ):
-        raise ContentError("The Mini Transformer project has changed or was withdrawn.")
+        raise ContentError(f"The {name} project has changed or was withdrawn.")
     if apply or not new:
         import_package({"schema_version": 1, "projects": [plan]}, check_only=not new)
-    return {"add": [DECODER] if new else [], "keep": [] if new else [DECODER]}
+    return {"add": [name] if new else [], "keep": [] if new else [name]}
 
 
 def regression(root, *, apply):
@@ -150,6 +157,7 @@ def extend(packs, *, apply=False):
             (TINY_NETWORK, NETWORK_DIGEST, NETWORK_EN_DIGEST),
             (DIPHOTON, DIPHOTON_DIGEST, DIPHOTON_EN_DIGEST),
             (DECODER, DECODER_DIGEST, DECODER_EN_DIGEST),
+            (MINI_GIT, GIT_DIGEST, GIT_EN_DIGEST),
         ):
             if name in selected:
                 result[name] = _lessons(settings.CONTENT_ROOT, name, source, english, apply=apply)

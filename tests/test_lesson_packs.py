@@ -19,6 +19,7 @@ from core.content import ContentError, compose_package, digest, import_package
 from core.lesson_packs import (
     DECODER,
     DIPHOTON,
+    MINI_GIT,
     OBSERVATORY,
     PACKS,
     REGRESSION,
@@ -115,13 +116,16 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert plan[DECODER]["projects"] == {"add": [DECODER], "keep": []}
     assert len(plan[DECODER]["problems"]["add"]) == 4
     assert len(plan[DECODER]["nodes"]["add"]) == 11
+    assert plan[MINI_GIT]["projects"] == {"add": [MINI_GIT], "keep": []}
+    assert len(plan[MINI_GIT]["problems"]["add"]) == 4
+    assert len(plan[MINI_GIT]["nodes"]["add"]) == 11
     assert not Project.objects.exists()
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
-    assert Problem.objects.filter(published=True).count() == 43
-    assert KnowledgeNode.objects.filter(published=True).count() == 99
-    assert ProblemTranslation.objects.filter(published=True).count() == 13
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 36
+    assert Problem.objects.filter(published=True).count() == 47
+    assert KnowledgeNode.objects.filter(published=True).count() == 110
+    assert ProblemTranslation.objects.filter(published=True).count() == 17
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 47
     project = Project.objects.get(pk=DECODER, published=True)
     assert project.current.stages.count() == 4
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at
@@ -148,6 +152,7 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
         next_plan = run_command(*PACKS, "--apply")
     assert_no_writes(repeat)
     assert next_plan[DECODER]["projects"] == {"add": [], "keep": [DECODER]}
+    assert next_plan[MINI_GIT]["projects"] == {"add": [], "keep": [MINI_GIT]}
     assert next_plan[OBSERVATORY]["problems"]["keep"] == plan[OBSERVATORY]["problems"]["add"]
     assert next_plan[TINY_NETWORK]["problems"]["keep"] == plan[TINY_NETWORK]["problems"]["add"]
     assert next_plan[DIPHOTON]["problems"]["keep"] == plan[DIPHOTON]["problems"]["add"]
@@ -198,30 +203,39 @@ def test_collision_or_late_failure_never_leaves_half_a_lesson(
     assert not Challenge.objects.filter(published=True).exists()
 
 
+@pytest.mark.parametrize(
+    "pack, path, final, prefix",
+    [
+        (DECODER, "decoder-inference", "increment", "DECODER"),
+        (MINI_GIT, "version-control-lab", "replay", "GIT"),
+    ],
+)
 @pytest.mark.parametrize("conflict", ["withdrawn", "occupied", "pin", "translation", "binding"])
-def test_decoder_project_and_exercises_publish_together(previous_catalog, conflict, monkeypatch):
+def test_project_and_exercises_publish_together(
+    previous_catalog, conflict, monkeypatch, pack, path, final, prefix
+):
     if conflict in {"withdrawn", "binding"}:
-        extend([DECODER], apply=True)
+        extend([pack], apply=True)
         if conflict == "withdrawn":
-            Project.objects.filter(pk=DECODER).update(published=False)
+            Project.objects.filter(pk=pack).update(published=False)
         else:
-            ProjectStage.objects.filter(key="increment").update(data={})
+            ProjectStage.objects.filter(key=final).update(data={})
     elif conflict == "occupied":
-        Project.objects.create(pk=DECODER, published=False)
+        Project.objects.create(pk=pack, published=False)
     elif conflict == "pin":
-        monkeypatch.setattr(lesson_packs, "DECODER_PROJECT", "1" * 64)
+        monkeypatch.setattr(lesson_packs, prefix + "_PROJECT", "1" * 64)
     else:
-        monkeypatch.setattr(lesson_packs, "DECODER_PROJECT_EN", "2" * 64)
+        monkeypatch.setattr(lesson_packs, prefix + "_PROJECT_EN", "2" * 64)
     before = list(Project.objects.values_list("pk", "published", "current_id"))
     versions = dict(Problem.objects.values_list("pk", "current_id"))
     for apply in (False, True):
         with pytest.raises(ContentError):
-            extend([OBSERVATORY, DECODER], apply=apply)
+            extend([OBSERVATORY, pack], apply=apply)
         assert not KnowledgeNode.objects.filter(pk="observatory-planning").exists()
         assert dict(Problem.objects.values_list("pk", "current_id")) == versions
         assert list(Project.objects.values_list("pk", "published", "current_id")) == before
         if conflict not in {"withdrawn", "binding"}:
-            assert not KnowledgeNode.objects.filter(pk="decoder-inference").exists()
+            assert not KnowledgeNode.objects.filter(pk=path).exists()
             assert not ProblemTranslation.objects.exists()
 
 
@@ -283,6 +297,8 @@ def test_concurrent_publishers_add_each_lesson_only_once(previous_catalog):
     assert sorted(len(p[DIPHOTON]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[DECODER]["problems"]["add"]) for p in plans) == [0, 4]
     assert sorted(len(p[DECODER]["projects"]["add"]) for p in plans) == [0, 1]
-    assert ProjectRevision.objects.count() == 1 and ProjectStage.objects.count() == 4
+    assert sorted(len(p[MINI_GIT]["problems"]["add"]) for p in plans) == [0, 4]
+    assert sorted(len(p[MINI_GIT]["projects"]["add"]) for p in plans) == [0, 1]
+    assert ProjectRevision.objects.count() == 2 and ProjectStage.objects.count() == 8
     assert sorted(len(p[REGRESSION]["challenges"]["add"]) for p in plans) == [0, 1]
     assert ChallengeTask.objects.count() == 3

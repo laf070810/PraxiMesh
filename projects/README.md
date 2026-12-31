@@ -13,6 +13,13 @@ each incremental prediction to the corresponding row of the full output.
 The project checks numerical results and cache contents. It does not rank
 solutions by speed.
 
+**Build a Mini Git in Python** models a repository as dictionaries of file
+contents. Learners stage selected files, report two sets of changes and
+merge two snapshots against a common base. In the final stage they replay
+an editing session, preserve each commit and preview a merge that excludes
+pending edits. The [walkthrough](../docs/mini-git.md) uses one report to
+show how a staged deletion and an untracked file can have the same path.
+
 The English interface lists the first example as **Sensor data report**. Its four
 stage descriptions and suggested prerequisites follow the selected project
 revision. Each exercise uses its own pinned translation. See the
@@ -37,9 +44,10 @@ in the total.
 
 ## Publishing a project
 
-The current `content/projects.json` pins the exercises for both projects.
-On an older installation, [add the decoder course](../docs/deployment/README.md#add-lessons)
-with its project in a single transaction. This preserves existing project plans.
+The current `content/projects.json` pins the exercises for all three projects.
+On an older installation, [add a course](../docs/deployment/README.md#add-lessons)
+with its project in a single transaction. Select `mini-transformer` or `mini-git`
+to keep your other projects and exercises intact.
 
 Publish the reviewed problem catalog first. The database owner can check a
 plan, publish it or withdraw a project. The last command below **withdraws**
@@ -90,6 +98,10 @@ version counts. Withdrawing a problem hides the stage content and practice
 links while preserving the learner's private history.
 
 ## Check the complete learner journey
+
+Run `.venv/bin/python scripts/browser_acceptance.py --mini-git` to check
+staging, all four project stages and the matching learning path. Add
+`--extend-lessons` to install just this course on the earlier catalog.
 
 Run `.venv/bin/python scripts/browser_acceptance.py --mini-transformer` to
 check all four decoder stages and the learning path. Add `--extend-lessons`

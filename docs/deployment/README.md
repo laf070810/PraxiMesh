@@ -21,7 +21,7 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 99 / 13 | 40 / 2 | 和 CPU 推荐包使用同一套课程。另可[在编辑器中看运行结果](../editor.md#run-in-editor)，在网页上[下载互动课堂](../interactive.md#offline) |
+| 当前源码 | 110 / 14 | 44 / 2 | 包含 CPU 推荐包里的课程和[用 Python 写一个 Mini Git](../mini-git.md)。另可[在编辑器中看运行结果](../editor.md#run-in-editor)，在网页上[下载互动课堂](../interactive.md#offline) |
 | PostgreSQL Compose 的 CPU 推荐包 `bcbe7da` | 99 / 13 | 40 / 2 | 想做[动态规划](../observatory.md)、[手写神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)或[手写 Mini Transformer](../mini-transformer.md)。包含 7 个互动示例、两个项目和两项示例挑战 |
 | PostgreSQL Compose 的单卡推荐包 `7f0d408` | 63 / 9 | 27 / 2 | 需要在同一个站点提交 CPU 和 CUDA 题。包含 NumPy 注意力练习和 CUDA 矩阵优化实验 |
 
@@ -137,19 +137,21 @@ uv sync --frozen
 
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
-| 当前源码、CPU 推荐包 `bcbe7da` | 下表全部五项，可一次选择多项 |
+| 当前源码 | 下表全部六项，可一次选择多项 |
+| CPU 推荐包 `bcbe7da` | 除 `mini-git` 外的五项 |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡推荐包 `7f0d408` | 尚无增补命令。先[升级到支持它的单卡版](compose-postgres.md#apply-release) |
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
+| `mini-git` | [用 Python 写一个 Mini Git](../mini-git.md)，含 11 个双语知识节点、4 道 Python 题、暂存区演示和四阶段工程项目 | 编程语言与基础领域、字典与映射知识点。原基础包已包含 |
 | `mini-transformer` | [手写 Mini Transformer](../mini-transformer.md)，含 11 个双语知识节点和 4 道 Python 题，同时发布对应的四阶段工程项目 | 深度学习领域、缩放点积注意力及其基础知识。原 29 题默认目录已包含这些内容，无需 NumPy 评测进程 |
 | `diphoton` | [从两束光子到一张质量谱](../diphoton.md)，含 9 个中英知识节点、3 道 Python 题和互动图 | 数值计算、向量、序列、总体统计、二分查找及原点积热身题。基础包和旧版默认目录已具备 |
 | `tiny-network` | [从零训练一个小型神经网络](../tiny-network.md)，含 8 个中英知识节点和 3 道 Python 题 | 深度学习领域、原有梯度更新题及相关知识。`7f0d408` 的默认目录已包含这些内容，只有 `starter.json` 的站点缺少深度学习领域 |
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-以下示例选择全部五项。只想添加解码器项目时，把命令末尾的课程名换成 `mini-transformer`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
+下面的 PostgreSQL 命令选了 CPU 推荐包支持的五项。SQLite 和源码示例选了六项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
@@ -163,20 +165,20 @@ sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
 
 ```sh
 docker compose run --rm --no-deps -T web \
-  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer
+  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git
 ```
 
 **源码部署** 在原数据库 owner 的管理环境执行。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer
+python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。
 
 如果有同名改版、已下线的内容、组织保留的 ID 或缺失的前置，整批都不会发布。可以一次预览一项，找出冲突的内容。已有条目的译文会保持原样。需要单独补译文时，按[下一节](#catalog-translations)操作。
 
-添加解码器项目时，预览还会在 `projects` 下列出项目 ID。四个阶段和题目一起发布。添加后分别打开 `/projects/mini-transformer/` 和 `/learn/decoder-inference/`。已发布过同名项目且修订不同，或主动撤回过项目时，命令会取消整批操作。
+添加 Mini Git 或 Mini Transformer 时，预览还会在 `projects` 下列出项目 ID。四个阶段和题目一起发布。添加 Mini Git 后打开 `/projects/mini-git/` 和 `/learn/version-control-lab/`。解码器课程的入口是 `/projects/mini-transformer/` 和 `/learn/decoder-inference/`。已发布过同名项目且修订不同，或主动撤回过项目时，命令会取消整批操作。
 
 其他课程发布后在 Learn 打开 `/learn/tiny-neural-network/` 或 `/learn/observatory-planning/`，切换英文查看教程。挑战页在 `/challenges/first-regression-2027/`。活动开始前也能报名和练习。[验收范围](../content.md#add-lessons)
 

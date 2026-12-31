@@ -94,9 +94,26 @@ def project_stages(page, base, language, width, artifacts):
         if os.environ.get("BROWSER_DECODER_PROJECT") == "1"
         else []
     )
-    expect(rows).to_have_count(len(sensor) + len(decoder))
+    repository = (
+        [
+            f"/problems/{p}/"
+            for p in ("file-status", "merge-snapshots", "replay-repository", "stage-files")
+        ]
+        if os.environ.get("BROWSER_MINI_GIT") == "1"
+        else []
+    )
+    expect(rows).to_have_count(len(sensor) + len(decoder) + len(repository))
     links = sorted(rows.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))"))
-    assert links == sorted(sensor + decoder)
+    assert links == sorted(sensor + decoder + repository)
+    if repository:
+        projects.select_option("mini-git")
+        form.get_by_role("button").click()
+        expect(rows).to_have_count(4)
+        assert sorted(item.get_attribute("href") for item in rows.all()) == repository
+        expect(projects.locator("option:checked")).to_have_text(
+            "Build a Mini Git in Python" if language == "en" else "用 Python 写一个 Mini Git"
+        )
+        expect(page.locator('main a[href="/projects/mini-git/revisions/1/"]')).to_be_visible()
     if decoder:
         projects.select_option("mini-transformer")
         form.get_by_role("button").click()
@@ -248,7 +265,11 @@ def interactive_tutorials(page, base, language, width, artifacts):
     has_backward = os.environ.get("BROWSER_BACKWARD_LAB") == "1"
     has_mask = os.environ.get("BROWSER_CAUSAL_LAB") == "1"
     count = (
-        4 + int(has_backward) + int(os.environ.get("BROWSER_SPECTRUM_LAB") == "1") + int(has_mask)
+        4
+        + int(has_backward)
+        + int(os.environ.get("BROWSER_SPECTRUM_LAB") == "1")
+        + int(has_mask)
+        + int(os.environ.get("BROWSER_MINI_GIT") == "1")
     )
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")

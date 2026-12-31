@@ -1,0 +1,172 @@
+.staging-lab {
+  container-type: inline-size;
+  margin: 24px 0;
+  border: 1px solid #bdcebf;
+  border-radius: 16px;
+  padding: clamp(12px, 3.5vw, 24px);
+  background: #edf3ea;
+  color: #193d34;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.staging-lab h2 {
+  margin: 0;
+  font:
+    700 1.35rem/1.35 system-ui,
+    sans-serif;
+}
+.staging-lab p {
+  margin: 8px 0 14px;
+}
+.staging-lab > p:last-child {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: #436252;
+}
+.staging-snapshots {
+  margin: 16px 0 8px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.staging-snapshots div {
+  padding: 12px;
+  background: white;
+  border: 1px solid #c5d4c5;
+  border-radius: 10px;
+}
+.staging-snapshots div:nth-child(2) {
+  background: #dbf6a5;
+  border-color: #b2d685;
+}
+.staging-snapshots dt {
+  font-weight: 600;
+  font-size: 14px;
+}
+.staging-snapshots dd {
+  margin: 6px 0 0;
+  font:
+    600 18px/1.4 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+}
+.staging-state,
+.staging-actions,
+.staging-history ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.staging-state {
+  gap: 4px 20px;
+  font-size: 14px;
+}
+.staging-state b {
+  color: #205b46;
+}
+.staging-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  margin: 16px 0 8px;
+  gap: 6px;
+}
+.staging-edit label {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+.staging-lab button,
+.staging-lab input {
+  color: inherit;
+  background: #fff;
+  border: 1px solid #abc0ae;
+  border-radius: 7px;
+  padding: 8px 12px;
+  min-width: 0;
+  min-height: 42px;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+}
+.staging-lab input {
+  width: 100%;
+  font:
+    16px ui-monospace,
+    monospace;
+}
+.staging-lab button {
+  cursor: pointer;
+}
+.staging-lab button:hover {
+  border-color: #245c43;
+}
+.staging-lab [data-commit] {
+  background: #193d34;
+  color: #fff;
+}
+.staging-lab [data-reset] {
+  margin-left: auto;
+  background: transparent;
+}
+.staging-lab :focus-visible {
+  outline: 3px solid #ae5213;
+  outline-offset: 2px;
+}
+.staging-history {
+  border-top: 1px solid #bdcebf;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.staging-history ol {
+  padding: 0;
+  margin: 6px 0 0;
+  list-style: none;
+}
+.staging-history li {
+  margin: 0;
+  font:
+    600 14px/1.5 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+}
+.staging-history li + li::before {
+  content: "→ ";
+  color: #567763;
+}
+@container (max-width: 445px) {
+  .staging-lab h2 {
+    font-size: 1.15rem;
+    text-wrap: balance;
+  }
+  .staging-edit,
+  .staging-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .staging-edit input,
+  .staging-lab [data-reset] {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+  .staging-lab button {
+    padding: 6px;
+  }
+  .staging-snapshots {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .staging-snapshots div {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    align-items: center;
+    padding: 8px;
+    gap: 8px;
+  }
+  .staging-snapshots dd {
+    margin: 0;
+    font-size: 16px;
+  }
+}

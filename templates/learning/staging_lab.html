@@ -1,0 +1,34 @@
+{% load i18n %}
+<section class="staging-lab" hidden aria-labelledby="staging-title"
+         data-absent="{% translate '文件不存在' %}" data-clean="{% translate '无变化' %}"
+         data-modified="{% translate '已修改' %}" data-added="{% translate '新增' %}"
+         data-removed="{% translate '已删除' %}" data-new="{% translate '未跟踪' %}">
+  <h2 id="staging-title">{% translate "这次提交会保存 B 还是 C？" %}</h2>
+  <p>{% translate "report 原来是 A。你把它改成 B 并暂存，又改成了 C。先点一次「提交快照」，看看哪一列变了。" %}</p>
+  <dl class="staging-snapshots">
+    <div><dt>{% translate "上次提交" %}</dt><dd data-head></dd></div>
+    <div><dt>{% translate "暂存区" %}</dt><dd data-index></dd></div>
+    <div><dt>{% translate "工作区" %}</dt><dd data-work></dd></div>
+  </dl>
+  <div class="staging-state" role="status" aria-atomic="true">
+    <span>{% translate "已暂存" %} <b data-staged></b></span>
+    <span>{% translate "未暂存" %} <b data-unstaged></b></span>
+  </div>
+  <div class="staging-edit">
+    <label for="staging-text">{% translate "编辑工作区里的 report" %}</label>
+    <input id="staging-text" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+    <button type="button" data-empty>{% translate "清空内容" %}</button>
+    <button type="button" data-delete>{% translate "删除文件" %}</button>
+  </div>
+  <div class="staging-actions">
+    <button type="button" data-stage>{% translate "暂存 report" %}</button>
+    <button type="button" data-commit>{% translate "提交快照" %}</button>
+    <button type="button" data-reset>{% translate "回到 A、B、C" %}</button>
+  </div>
+  <div class="staging-history" aria-live="polite" aria-atomic="true">
+    <strong>{% translate "最近六次提交" %}</strong>
+    <ol></ol>
+    <p data-skip hidden>{% translate "暂存区和上次提交相同，没有新增记录。" %}</p>
+  </div>
+  <p>{% translate "再试试清空内容和删除文件。空文件显示为两个引号。这里只改动页面里的示例，离开后不保留。" %}</p>
+</section>
