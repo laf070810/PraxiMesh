@@ -26,38 +26,7 @@
       <div class="map-columns">
         <section class="map-board" aria-label="{% translate '必要前置关系' %}" id="map-board">
           {% if levels %}
-            <div class="map-canvas" data-map>
-              <svg class="map-lines" aria-hidden="true" focusable="false"></svg>
-              {% for level in levels %}
-                <div class="map-level">
-                  {% for item in level %}
-                    <a class="map-node{% if item.node.id == goal.id %} map-target{% endif %}" data-key="{{ item.node.id }}"
-                       data-requires="{% for parent in item.requires %}{{ parent.id }} {% endfor %}"
-                       href="?goal={{ goal.id }}&amp;focus={{ item.node.id }}#map-focus"
-                       {% if item.node.id == focus.id %}aria-current="true"{% endif %}>
-                      {% if item.node.id == goal.id %}<small>{% translate "学习目标" %}</small>{% endif %}
-                      <strong lang="{{ item.node.content_language }}">{{ item.node.title }}</strong>
-                      {% include "localization/badge.html" with content=item.node only %}
-                      <span class="map-score">
-                        {% if not item.total %}
-                          {% translate "暂无关联练习" %}
-                        {% elif user.is_authenticated %}
-                          {% blocktranslate with done=item.passed total=item.total %}已通过 {{ done }} / {{ total }}{% endblocktranslate %}
-                        {% else %}
-                          {% blocktranslate with total=item.total %}{{ total }} 道练习{% endblocktranslate %}
-                        {% endif %}
-                      </span>
-                      {% if item.requires %}
-                        <span class="map-parents">
-                          {% translate "必要前置" %}
-                          {% for parent in item.requires %}<span lang="{{ parent.content_language }}">{{ parent.title }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}
-                        </span>
-                      {% endif %}
-                    </a>
-                  {% endfor %}
-                </div>
-              {% endfor %}
-            </div>
+            {% include "learning/map_canvas.html" %}
             {% if user.is_authenticated %}
               <p class="map-note">{% translate "只统计当前版本的正式通过。一道题可能同时关联几个知识点，做对一次也不代表已经完全掌握。" %}</p>
             {% endif %}

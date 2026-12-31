@@ -301,6 +301,16 @@ def main():
                     "--output",
                     str(Path(temporary) / f"lessons-{language}.html"),
                 )
+                run(
+                    "manage.py",
+                    "concept_preview",
+                    "--goal",
+                    "scaled-dot-product-attention",
+                    "--language",
+                    language,
+                    "--output",
+                    str(Path(temporary) / f"map-{language}.html"),
+                )
             assert not Path(env["SQLITE_PATH"]).exists()
             run("tests/browser_lesson_preview.py", temporary, timeout=90)
         run("manage.py", "migrate", "--noinput", "--verbosity=0")

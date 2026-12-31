@@ -4787,3 +4787,9 @@ msgstr "There are no published concepts yet."
 
 msgid "切换目标"
 msgstr "Switch goal"
+
+msgid "离线知识图"
+msgstr "Offline concept map"
+
+msgid "选一个目标，沿必要前置找到想练的知识点。展开教程或题面就能阅读。写代码、提交和记录进度请回到站点。"
+msgstr "Pick a goal and follow its prerequisites. Expand a tutorial or an exercise to read it here. Return to the site to write code, submit and track progress."

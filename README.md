@@ -34,6 +34,8 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 用当前源码新建的站点有 50 道中英双语题目、122 个知识节点和 15 条学习路径。十个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
+想先浏览所有知识点和题面，可以从源码[生成一份离线知识图](docs/concept-map.md#offline)。生成后只要有浏览器就能打开。
+
 | 想试什么 | 从这里开始 |
 | --- | --- |
 | 想学 Attention，先练什么 | 在 Learn 打开[知识图](docs/concept-map.md)，选「缩放点积注意力」。沿矩阵乘法和 Softmax 两条线往回看，找到它们共用的基础。 |

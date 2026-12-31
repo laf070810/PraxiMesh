@@ -1,0 +1,74 @@
+{% load i18n localized %}<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-{{ nonce }}'; script-src 'nonce-{{ nonce }}'">
+  <title>PraxiMesh · {% translate "离线知识图" %}</title>
+  <style nonce="{{ nonce }}">{{ css|safe }}</style>
+</head>
+<body>
+  <header class="page-heading map-heading" id="top">
+    <p class="eyebrow">PraxiMesh</p>
+    <h1>{% translate "离线知识图" %}</h1>
+    <p>{% translate "选一个目标，沿必要前置找到想练的知识点。展开教程或题面就能阅读。写代码、提交和记录进度请回到站点。" %}</p>
+  </header>
+  <main class="section compact">
+    <div class="map-picker" hidden>
+      <label for="map-goal">{% translate "我想学" %}</label>
+      <select id="map-goal" autocomplete="off">
+        {% for route in routes %}
+          <option value="{{ route.goal.id }}"{% if route.goal.id == initial.id %} selected{% endif %}>{{ route.goal.title }}</option>
+        {% endfor %}
+      </select>
+      <button class="button" type="button">{% translate "查看知识图" %}</button>
+    </div>
+    <noscript>
+      <nav aria-label="{% translate '知识点' %}">
+        <ul>{% for route in routes %}<li><a href="#route-{{ route.goal.id }}">{{ route.goal.title }}</a></li>{% endfor %}</ul>
+      </nav>
+    </noscript>
+    <div class="map-columns" data-initial="{{ initial.id }}">
+      {% for route in routes %}
+        <section id="route-{{ route.goal.id }}" class="map-board" data-route="{{ route.goal.id }}" aria-label="{{ route.goal.title }}" tabindex="-1">
+          {% include "learning/map_canvas.html" with offline=True levels=route.levels goal=route.goal focus=route.goal only %}
+        </section>
+        <section class="map-detail" id="about-{{ route.goal.id }}" data-about="{{ route.goal.id }}" tabindex="-1">
+          <h2>{{ route.goal.title }}</h2>
+          <p>{{ route.goal.body|linebreaksbr }}</p>
+          <div class="map-jump">
+            <a href="#route-{{ route.goal.id }}">{% translate "以此为目标" %}</a>
+            <a href="#top" data-back>{% translate "回到图上" %} ↑</a>
+          </div>
+          {% if route.tutorials %}
+            <h3>{% translate "相关教程" %}</h3>
+            {% for t in route.tutorials %}
+              <details>
+                <summary>{{ t.node.title }}</summary>
+                <p>{{ t.node.body|linebreaksbr }}</p>
+              </details>
+            {% endfor %}
+          {% endif %}
+          <h3>{% translate "用练习验证理解" %}</h3>
+          {% for p in route.exercises %}
+            <details data-exercise="{{ p.id }}">
+              <summary>{{ p.title }} <small>{{ p.difficulty|difficulty_text }} · {{ p.language|language_text }}</small></summary>
+              <p>{{ p.statement|linebreaksbr }}</p>
+              <p>{{ p.constraints|linebreaksbr }}</p>
+            </details>
+          {% empty %}<p>{% translate "暂无关联练习" %}</p>{% endfor %}
+          {% translate "建议前置" as optional %}
+          {% translate "哪些概念需要它" as later %}
+          {% translate "哪些概念建议先学它" as useful %}
+          {% translate "相关概念" as related %}
+          {% include "learning/map_links.html" with links=route.recommended heading=optional offline=True only %}
+          {% include "learning/map_links.html" with links=route.required_by heading=later offline=True only %}
+          {% include "learning/map_links.html" with links=route.recommended_by heading=useful offline=True only %}
+          {% include "learning/map_links.html" with links=route.related heading=related offline=True only %}
+        </section>
+      {% endfor %}
+    </div>
+  </main>
+  <script nonce="{{ nonce }}">{{ js|safe }}</script>
+</body>
+</html>

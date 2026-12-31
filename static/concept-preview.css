@@ -1,0 +1,20 @@
+.map-picker[hidden] {
+  display: none;
+}
+.map-columns[data-enhanced] .map-detail {
+  order: 1;
+}
+.map-detail summary {
+  font-weight: 600;
+  line-height: 1.55;
+}
+.map-detail summary small {
+  display: block;
+  color: #42604e;
+  font-weight: 400;
+}
+.map-detail details p {
+  font-size: 15px;
+  margin: 10px 0;
+  white-space: pre-wrap;
+}

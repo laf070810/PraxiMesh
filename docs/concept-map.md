@@ -19,3 +19,20 @@
 在想练的知识点下点「用它制订计划」，这项会自动勾选。还可以加上其他知识点，检查完再创建[学习计划](coaching.md#plan-progress)。只打开页面不会关闭原来的计划。
 
 知识图使用当前公开的知识关系，题目或译文下线后按新目录显示。保存的链接里保留了学习目标和查看位置。如果原来的分支已经移走，页面会回到目标。
+
+<a id="offline"></a>
+
+## 把知识图带到教室
+
+在装好[项目 Python 依赖](deployment/README.md#development)的电脑上，进入仓库根目录。运行第一条命令生成中文版，第二条生成英文版。
+
+```sh
+python manage.py concept_preview --goal scaled-dot-product-attention --output map-zh.html
+python manage.py concept_preview --goal scaled-dot-product-attention --language en --output map-en.html
+```
+
+把生成的 HTML 文件复制到另一台电脑，直接用浏览器打开。选择一个知识点，展开相关教程或题目就能读正文。试试把目标换成「资源的生命周期」，再打开「实现有版本保护的便签服务」。关闭脚本时，文件开头的索引仍能带你找到每张图和相应的文字。
+
+`--goal` 只决定打开时先看哪张图，省略时自动挑选有练习的示例。也可以换成 `key-value-cache` 或 `resource-lifecycle`。每份文件都包含这份源码默认目录里的全部知识点。输出路径已有文件时请换个文件名。
+
+离线图不读取站点数据库，不包含个人成绩、学员代码或题目参考实现。要操作教程里的滑块和编辑窗口，可以另存一份[离线课堂](interactive.md#offline)。运行代码、提交评测和制订个人计划仍需登录站点。

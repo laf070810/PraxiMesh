@@ -6,6 +6,52 @@ GOAL = "scaled-dot-product-attention"
 URL = f"/concept-map/?goal={GOAL}"
 
 
+def check_offline(browser, directory, language, artifacts):
+    url = (directory / f"map-{language}.html").resolve(strict=True).as_uri()
+    for width in (320, 1366):
+        requests = []
+        errors = []
+        with browser.new_page(offline=True, viewport={"width": width, "height": 850}) as tab:
+            tab.on("request", lambda req, seen=requests: seen.append(req.url))
+            tab.on("pageerror", lambda exc, seen=errors: seen.append(type(exc).__name__))
+            tab.goto(url)
+            expect(tab.locator("html")).to_have_attribute("lang", language)
+            expect(tab.locator("[data-route]:visible")).to_have_count(1)
+            chart = tab.locator("[data-route]:visible")
+            panel = tab.locator("[data-about]:visible")
+            expect(chart).to_have_attribute("data-route", GOAL)
+            expect(chart.locator(".map-lines path")).to_have_count(8)
+            chart.locator("[data-key=softmax]").press("Enter")
+            expect(panel).to_have_attribute("data-about", "softmax")
+            expect(chart.locator("[aria-current]")).to_have_attribute("data-key", "softmax")
+            expect(chart.locator(".map-lines [data-highlight]")).to_have_count(4)
+            panel.locator("details summary").first.press("Enter")
+            expect(panel.locator("details[open] p").first).to_be_visible()
+            panel.locator("[data-back]").press("Enter")
+            expect(chart).to_be_in_viewport()
+            expect(panel).to_have_attribute("data-about", "softmax")
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            tab.locator(".map-columns").screenshot(
+                path=artifacts / f"offline-map-{language}-{width}.png"
+            )
+            tab.locator("#map-goal").select_option("resource-lifecycle")
+            tab.locator(".map-picker button").press("Enter")
+            expect(panel).to_have_attribute("data-about", "resource-lifecycle")
+            task = panel.locator('[data-exercise="note-service"]')
+            task.locator("summary").press("Enter")
+            expect(task.locator("p").first).to_contain_text("NoteService")
+            tab.go_back()
+            expect(panel).to_have_attribute("data-about", "softmax")
+            assert not errors and requests == [url], (errors, len(requests))
+    with browser.new_page(offline=True, java_script_enabled=False) as tab:
+        tab.goto(url)
+        tab.locator('nav a[href="#route-vectors"]').press("Enter")
+        expect(tab.locator("#route-vectors")).to_be_in_viewport()
+        tab.locator("#route-vectors [data-key=vectors]").press("Enter")
+        expect(tab.locator("#about-vectors")).to_be_in_viewport()
+        expect(tab.locator("#route-vectors .map-parents").first).to_be_visible()
+
+
 def check_discovery(browser, page, base, language, width, artifacts):
     english = language == "en"
     title = "Scaled dot-product attention" if english else "缩放点积注意力"

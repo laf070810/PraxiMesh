@@ -73,6 +73,7 @@
 
 ### 翻译、搜索与知识导航
 
+- `concept_preview` 复用在线知识图的分层、卡片和连线。限制导出字段，译文同时核对修订和源摘要。用 `tests/test_concept_preview.py` 检查内容覆盖、转义、文件保护和无数据库生成。`scripts/browser_acceptance.py --interface` 在建库前打开中英文离线文件，验证断网、后退、键盘和无脚本阅读。
 - [知识图](docs/adr/173-concept-map.md)在 `learning/concept_map.py` 复用 `graph()` 过滤后的公开关系和 `problem_cards()` 的当前版本统计。只用必要前置分层，保留跨层的直接边。用 `tests/test_concept_map.py` 核对改版、跨账号、下线和缺译。`scripts/browser_acceptance.py --interface` 核对两种语言、连线、缩窄后回到文字、无脚本跳转和题面新标签页。`--numpy` 用真实提交核对进度及预选目标。冻结包用 `templates/learning/concept_map.html` 判断能否运行这些检查。
 
 - [下载互动教程](docs/adr/167-download-lessons.md)只取当前公开的准确版本。列表复用 Learn 搜索结果，单篇在读取个人进度前返回。两种下载和命令行共用 `learning/offline.py`。用 `tests/test_download_lessons.py` 和 `tests/test_lesson_preview.py` 检查筛选、换版、撤回、转义和隐私。用 `scripts/browser_acceptance.py --interface` 验证实际下载，断网后分别操作示例和展开教程。旧包按 `learning/offline.py` 选择检查。

@@ -1,7 +1,6 @@
-(() => {
+document.querySelectorAll("[data-map]").forEach((board) => {
   "use strict";
-  const board = document.querySelector("[data-map]");
-  if (!board || !window.ResizeObserver) return;
+  if (!window.ResizeObserver) return;
   const svg = board.querySelector("svg");
   const nodes = new Map();
   const edges = [];
@@ -64,6 +63,7 @@
 
   function draw() {
     const box = board.getBoundingClientRect();
+    if (!box.width) return;
     const tops = new Map();
     let margin = box.width / 2;
     for (const node of nodes.values()) {
@@ -120,6 +120,7 @@
   }
 
   const observer = new ResizeObserver(draw);
+  board.addEventListener("mapchange", restore);
   observer.observe(board);
   for (const node of nodes.values()) {
     observer.observe(node.link);
@@ -130,4 +131,4 @@
   }
   restore();
   draw();
-})();
+});

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from browser_causal import exercise_causal_mask
+from browser_concept_map import check_offline
 from browser_fit import weighted_fit
 from browser_notes import exercise_notes
 from browser_runtime import launch_chromium
@@ -69,6 +70,7 @@ def main(directory):
         browser = launch_chromium(playwright)
         try:
             for language in ("zh-hans", "en"):
+                check_offline(browser, directory, language, artifacts)
                 file = (directory / f"lessons-{language}.html").resolve(strict=True)
                 for width in (320, 1366):
                     with browser.new_page(
@@ -84,7 +86,7 @@ def main(directory):
                     expect(article.locator("details")).to_contain_text("0.25")
         finally:
             browser.close()
-    print("Ten interactive tutorials worked offline in both languages")
+    print("Concept maps and ten interactive tutorials worked offline in both languages")
 
 
 if __name__ == "__main__":
