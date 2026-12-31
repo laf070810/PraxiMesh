@@ -127,22 +127,19 @@ def test_real_diphoton_solutions(lessons):
 def test_course_keeps_old_ids_and_translates_only_the_reviewed_versions(catalog, client, lessons):
     from django.core.management import call_command
 
-    from core.content import digest, import_package, load_catalog
+    from core.content import compose_package, digest, import_package
     from core.models import KnowledgeNode, Problem, ProblemVersion
 
-    full = load_catalog()
-    old = {
-        "schema_version": 1,
-        "nodes": full["nodes"][: -len(lessons["nodes"])],
-        "problems": full["problems"][: -len(lessons["problems"])],
-    }
+    root = settings.CONTENT_ROOT
+    parts = ("cuda", "numpy-attention", "cuda-optimization", "observatory", "tiny-network")
+    old = compose_package(root / "starter.json", [root / f"candidates/{p}.json" for p in parts])
     assert digest(old) == "b90e37c7c01dbd04ece8eb816360fe110cf8962b372758d695ede0d7f4374034"
     import_package(old)
     prior = dict(Problem.objects.values_list("pk", "current_id"))
     for _ in range(2):
         call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
     assert dict(Problem.objects.filter(pk__in=prior).values_list("pk", "current_id")) == prior
-    assert Problem.objects.count() == ProblemVersion.objects.count() == 38
+    assert Problem.objects.count() == ProblemVersion.objects.count() == 42
     path = KnowledgeNode.objects.get(pk="diphoton-spectrum")
     assert [s["target"] for s in path.data["steps"][1::2]] == ["dot-product", *SLUGS]
     for language, heading in [

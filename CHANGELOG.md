@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增[手写 Mini Transformer](docs/mini-transformer.md)双语路径和工程项目。四道 Python 题从因果注意力、层归一化讲到解码块和 KV 缓存。网页和离线课堂都可以切换因果掩码。已有站点可用 `mini-transformer` 单独增补这门课和项目。
 - 新增双语课程[从两束光子到一张质量谱](docs/diphoton.md)。三道 Python 题共用 22 个合成事例，可以下载 CSV、改变信号区，查看本底和统计误差。已有站点升级后可以单独添加 `diphoton`。
 - [反向传播实验](docs/tiny-network.md#batch)可以切换训练样本、逐项查看四个参数的梯度，并比较不同学习率下的预测和均方误差。
 - 首页和 Learn 可以直接打开[互动教程](docs/interactive.md)，按领域和关联知识点查找示例。从互动列表进入时先显示操作区，从学习路径进入时先读正文。

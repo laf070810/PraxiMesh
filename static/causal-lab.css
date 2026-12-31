@@ -1,0 +1,149 @@
+.causal-lab {
+  background: #eef4e9;
+  color: #173f32;
+  border: 1px solid #bdcfbd;
+  border-radius: 16px;
+  margin: 26px 0;
+  padding: clamp(12px, 3.5vw, 26px);
+  font:
+    15px/1.55 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.causal-lab h2 {
+  margin: 0;
+  font:
+    700 1.35rem/1.35 system-ui,
+    sans-serif;
+}
+.causal-lab p {
+  margin: 10px 0 14px;
+}
+.causal-input,
+.causal-presets,
+.causal-lab label.causal-switch {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  min-height: 42px;
+  font-weight: 600;
+}
+.causal-input,
+.causal-presets {
+  flex-wrap: wrap;
+}
+.causal-input b {
+  display: inline-block;
+  text-align: right;
+  min-width: 2.5em;
+  color: #0f6243;
+}
+.causal-lab input {
+  accent-color: #226347;
+  margin: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.causal-input input {
+  height: 32px;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+.causal-lab .causal-switch {
+  cursor: pointer;
+  margin: 10px 0;
+}
+.causal-lab .causal-switch input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.causal-presets button {
+  flex: 1 1 90px;
+  background: white;
+  border: 1px solid #92ac9d;
+  border-radius: 8px;
+  font:
+    600 14px/1.4 system-ui,
+    sans-serif;
+  color: #184636;
+  padding: 8px 4px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.causal-presets button:hover {
+  border-color: #184636;
+}
+.causal-lab :focus-visible {
+  outline: 3px solid #075cc3;
+  outline-offset: 2px;
+}
+.causal-lab table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 3px;
+  white-space: normal;
+  font-size: 15px;
+}
+.causal-lab caption {
+  text-align: left;
+  font-size: 14px;
+  padding-bottom: 8px;
+}
+.causal-lab :is(th, td) {
+  text-align: center;
+  padding: 9px 1px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 650;
+}
+.causal-lab th {
+  background: transparent;
+  color: #254c3c;
+  font-size: 14px;
+}
+.causal-lab th:first-child,
+.causal-lab th:last-child {
+  width: 23%;
+}
+.causal-lab td {
+  background: #d0e6d3;
+}
+.causal-lab td.blocked {
+  background: #fafbf8;
+  color: #63766e;
+}
+.causal-lab [data-last] {
+  background: #ffe09c;
+}
+.causal-lab [data-result] {
+  background: #216247;
+  color: white;
+}
+.causal-math {
+  margin-top: 14px;
+  border-radius: 10px;
+  padding: 14px;
+  background: #173e33;
+  color: white;
+}
+.causal-math strong {
+  display: block;
+  color: #ffdf93;
+  font-size: 1.12rem;
+  margin: 4px 0;
+}
+.causal-math p {
+  margin: 8px 0 0;
+}
+@container (width < 320px) {
+  .causal-lab th {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .causal-presets {
+    gap: 6px;
+  }
+}

@@ -1,0 +1,37 @@
+{% load i18n %}
+<section class="causal-lab" hidden aria-labelledby="causal-title">
+  <h2 id="causal-title">{% translate "最后一个词能改变前面吗？" %}</h2>
+  <p>{% translate "三个位置的值是 2、6 和一个可以调整的数。所有注意力分数都相同，所以每行把权重平分给它能看见的位置。" %}</p>
+  <label class="causal-input">
+    <span>{% translate "第三个值" %} <b data-current></b></span>
+    <input type="range" min="-8" max="100" step="3" value="100">
+  </label>
+  <div class="causal-presets">
+    <button type="button" data-set="-8">{% translate "换成 −8" %}</button>
+    <button type="button" data-set="100">{% translate "换成 100" %}</button>
+  </div>
+  <label class="causal-switch"><input type="checkbox" checked>{% translate "使用因果掩码，只看当前和更早的位置" %}</label>
+  <table>
+    <caption>{% translate "每行是一条查询。列标题是值，格子里是权重，横线表示不可见。" %}</caption>
+    <thead><tr>
+      <th scope="col">{% translate "位置" %}</th>
+      <th scope="col">2</th><th scope="col">6</th><th scope="col" data-last></th>
+      <th scope="col">{% translate "输出" %}</th>
+    </tr></thead>
+    <tbody>
+      {% for row in "123" %}
+        <tr>
+          <th scope="row">{{ row }}</th>
+          {% for column in "123" %}<td data-weight></td>{% endfor %}
+          <td data-result></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="causal-math" role="status" aria-atomic="true">
+    <span>{% translate "第二行怎么算" %}</span>
+    <strong data-sum></strong>
+    <p data-shielded>{% translate "第二行只读前两个值。拖动滑块，变的只有第三行。" %}</p>
+    <p data-exposed>{% translate "现在第二行也读到了第三个值。用这个结果预测第三个词，就提前看到了未来的信息。" %}</p>
+  </div>
+</section>

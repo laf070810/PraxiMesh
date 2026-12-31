@@ -21,7 +21,7 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 88 / 12 | 36 / 2 | 包含下列课程，还能[分析双光子质量谱](../diphoton.md)、[手写神经网络](../tiny-network.md)、[调整注意力权重](../acceptance-numpy-attention.md#weights) |
+| 当前源码 | 99 / 13 | 40 / 2 | 包含下列课程，还能[手写 Mini Transformer](../mini-transformer.md)、[分析双光子质量谱](../diphoton.md)、[手写神经网络](../tiny-network.md)、[调整注意力权重](../acceptance-numpy-attention.md#weights) |
 | PostgreSQL Compose 的 CPU 推荐包 `8d36fa2` | 71 / 10 | 30 / 2 | 想做[动态规划](../observatory.md)、参加[回归挑战](../challenges.md#first-regression)、[对比两次练习的代码](../editor.md#source-diff) |
 | PostgreSQL Compose 的单卡推荐包 `7f0d408` | 63 / 9 | 27 / 2 | 需要在同一个站点提交 CPU 和 CUDA 题。包含 NumPy 注意力练习和 CUDA 矩阵优化实验 |
 
@@ -133,16 +133,17 @@ uv sync --frozen
 
 ## 在已有站点添加课程或挑战
 
-用 `content_extend` 可以先看哪些内容会加到站点，再决定是否发布。CPU 推荐包 `8d36fa2` 支持观测站课程和回归挑战。手写神经网络和双光子课程需要分别包含 `tiny-network` 和 `diphoton` 的更新版本。单卡推荐包 `7f0d408` 尚无此命令，使用前需[升级到支持它的单卡版](compose-postgres.md#apply-release)。
+用 `content_extend` 可以先看哪些内容会加到站点，再决定是否发布。CPU 推荐包 `8d36fa2` 支持观测站课程和回归挑战。手写神经网络、双光子和解码器课程需要分别包含 `tiny-network`、`diphoton` 和 `mini-transformer` 的更新版本。单卡推荐包 `7f0d408` 尚无此命令，使用前需[升级到支持它的单卡版](compose-postgres.md#apply-release)。
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
+| `mini-transformer` | [手写 Mini Transformer](../mini-transformer.md)，含 11 个双语知识节点和 4 道 Python 题，同时发布对应的四阶段工程项目 | 深度学习领域、缩放点积注意力及其基础知识。原 29 题默认目录已包含这些内容，无需 NumPy 评测进程 |
 | `diphoton` | [从两束光子到一张质量谱](../diphoton.md)，含 9 个中英知识节点、3 道 Python 题和互动图 | 数值计算、向量、序列、总体统计、二分查找及原点积热身题。基础包和旧版默认目录已具备 |
 | `tiny-network` | [从零训练一个小型神经网络](../tiny-network.md)，含 8 个中英知识节点和 3 道 Python 题 | 深度学习领域、原有梯度更新题及相关知识。`7f0d408` 的默认目录已包含这些内容，只有 `starter.json` 的站点缺少深度学习领域 |
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-下面的 PostgreSQL 示例按 CPU 推荐包选择两项。SQLite 和源码示例选择四项。只想添加双光子课程时，在支持它的版本中只保留 `diphoton`。
+下面的 PostgreSQL 示例按 CPU 推荐包选择两项。SQLite 和源码示例选择五项。只想添加解码器项目时，先确认当前应用包含该课程，再把命令末尾的课程名换成 `mini-transformer`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
@@ -156,20 +157,22 @@ sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
 
 ```sh
 docker compose run --rm --no-deps -T web \
-  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton
+  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer
 ```
 
 **源码部署** 在原数据库 owner 的管理环境执行。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027 tiny-network diphoton
+python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。
 
 如果有同名改版、已下线的内容、组织保留的 ID 或缺失的前置，整批都不会发布。可以一次预览一项，找出冲突的内容。已有条目的译文会保持原样。需要单独补译文时，按[下一节](#catalog-translations)操作。
 
-发布后在 Learn 打开 `/learn/tiny-neural-network/` 或 `/learn/observatory-planning/`，切换英文查看教程。挑战页在 `/challenges/first-regression-2027/`。活动开始前也能报名和练习。[验收范围](../content.md#add-lessons)
+添加解码器项目时，预览还会在 `projects` 下列出项目 ID。四个阶段和题目一起发布。添加后分别打开 `/projects/mini-transformer/` 和 `/learn/decoder-inference/`。已发布过同名项目且修订不同，或主动撤回过项目时，命令会取消整批操作。
+
+其他课程发布后在 Learn 打开 `/learn/tiny-neural-network/` 或 `/learn/observatory-planning/`，切换英文查看教程。挑战页在 `/challenges/first-regression-2027/`。活动开始前也能报名和练习。[验收范围](../content.md#add-lessons)
 
 <a id="catalog-translations"></a>
 

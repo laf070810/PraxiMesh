@@ -15,3 +15,7 @@
 ## 2027 年 1 月 1 日补充
 
 在观测站片段之后追加[小型神经网络](160-tiny-network.md)及配套译文。源码默认目录现在有 79 个知识节点、35 道题和 11 条路径。完整目录摘要为 `b90e37c7c01dbd04ece8eb816360fe110cf8962b372758d695ede0d7f4374034`。[算例与学习进度](../content.md#network-review)
+
+## 2027 年 1 月 1 日的解码器课程
+
+在双光子课程之后追加 [Mini Transformer](164-mini-transformer.md) 的原文和英文包。目录含 99 个知识节点、42 道题和 13 条路径，完整摘要为 `76eda130849c4b822fdd62ea0b8d35e702f234dee6357634ff7e23e9b67f011f`。第二个工程项目使用同一批题的固定版本。见[验收记录](../content.md#decoder-review)。

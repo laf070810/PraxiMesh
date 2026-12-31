@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)和[双光子质量谱](diphoton.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)和[Mini Transformer](mini-transformer.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -58,7 +58,7 @@
 
 ### 给已有目录补充课程和挑战
 
-已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network` 或 `diphoton`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
+已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton` 或 `mini-transformer`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
 
 2027 年 1 月 1 日，在独立 SQLite 数据库中还原与 `7f0d408` 摘要一致的 63 个知识节点和 29 道题。补入观测站课程、英文译文和新活动后，共有 71 个节点、32 道题和两项活动。预览前后数据库文件的 SHA-256 一致。首次发布后重复执行，文件摘要也没有再变。
 
@@ -83,10 +83,23 @@ export JUDGE_BACKEND=wasi
     tests/test_numpy_attention.py::test_real_numpy_references_and_targeted_wrong_programs \
     tests/test_observatory.py::test_real_observatory_solutions \
     tests/test_tiny_network.py::test_real_network_solutions \
-    tests/test_diphoton.py::test_real_diphoton_solutions
+    tests/test_diphoton.py::test_real_diphoton_solutions \
+    tests/test_mini_transformer.py::test_real_decoder_solutions
 ```
 
-前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+
+<a id="decoder-review"></a>
+
+### 整段解码和逐步推理能对上吗？
+
+[手写 Mini Transformer](mini-transformer.md)包含 4 道题，每题 3 个公开样例。正式评测依次检查 10、10、11 和 11 个用例。因果注意力覆盖未来值改变、极端分数和不同的查询与值宽度。层归一化覆盖常量行、近常量行和单特征。后两题包含非对称投影、矩形前馈矩阵和七行旧缓存。
+
+预期结果用 64 位十进制有效数字计算。复核时用逐项更新的加权平均计算注意力，每次读到更大的分数时调整累计权重。每一行归一化用总体方差。42 个用例在绝对和相对容差 `1e-10` 下与复核结果一致。正式评测的两种容差均为 `1e-7`。
+
+通过 140 项启动检查后，在 WASI 中运行参考解，四道题的公开运行和正式提交都通过。17 份错解均被判为答案错误，包括提前读取未来位置、用样本方差、转置输出矩阵和丢掉旧缓存。对第三题的 11 条输入序列，另从空缓存开始逐步调用第四题的参考解，共处理 41 个位置。每一步都核对了当前行分数、保留下来的旧键值和追加的新行。
+
+在原有 29 道题和传感器项目的独立站点上，用 `scripts/browser_acceptance.py --mini-transformer --extend-lessons` 添加解码器课程。运行样例和提交错解后，学习路径和工程项目进度都为 0/4。先通过最后一题，再完成前面三个阶段，两处进度都达到 4/4，项目中的四条成绩链接指向这次提交。临时账号已删除。
 
 <a id="diphoton-review"></a>
 

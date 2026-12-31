@@ -885,8 +885,12 @@ form.card > p,
 .interactive-results {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 296px), 1fr));
 }
+.interactive-results:has(> .card:nth-child(7)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 266px), 1fr));
+}
 #tutorials {
   scroll-margin-top: 16px;
+  font-size: clamp(1.2rem, 6vw, 25px);
 }
 @supports (grid-template-rows: subgrid) {
   .interactive-results .card {

@@ -6,10 +6,11 @@
 
 | 我想做什么 | 读哪一页 |
 | --- | --- |
-| 试试反向传播、注意力和路线选择，或把教程带到没有网络的教室 | [六篇互动教程](interactive.md) · [生成离线课堂](interactive.md#offline) |
+| 试试反向传播、注意力和路线选择，或把教程带到没有网络的教室 | [七篇互动教程](interactive.md) · [生成离线课堂](interactive.md#offline) |
 | 找合适的题，参加挑战，或做一个完整项目 | [题库筛选与挑战](challenges.md) · [工程项目](../projects/README.md) |
 | 加入学习路径，查看进度或接着做下一题 | [继续学习路径](editor.md#continuing-paths) |
 | 用三道 Python 练习学习动态规划 | [观测站里的动态规划](observatory.md) |
+| 实现一个解码器并对照整段推理与 KV 缓存 | [从零实现 Mini Transformer](mini-transformer.md) |
 | 用双光子事例练习重建质量、分箱和估计本底 | [从两束光子到一张质量谱](diphoton.md) |
 | 用 Python 列表手写预测和反向传播 | [从零训练一个小型神经网络](tiny-network.md) |
 | 用网页编辑器写代码，找回上次提交的答案 | [编辑器与快捷键](editor.md) · [历史提交和计时比较](editor.md#practice-history) |

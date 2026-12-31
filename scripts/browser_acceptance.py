@@ -22,6 +22,8 @@ def frozen_browser_features(files):
         "BROWSER_INTERACTIVE_TUTORIALS": "learning/interactive.py",
         "BROWSER_BACKWARD_LAB": "templates/learning/backward_lab.html",
         "BROWSER_SPECTRUM_LAB": "templates/learning/spectrum_lab.html",
+        "BROWSER_CAUSAL_LAB": "templates/learning/causal_lab.html",
+        "BROWSER_DECODER_PROJECT": "tests/test_decoder_project.py",
         "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
@@ -170,6 +172,13 @@ def main():
         const="diphoton",
         help="Build a diphoton mass spectrum with a real CPU worker",
     )
+    path.add_argument(
+        "--mini-transformer",
+        action="store_const",
+        dest="lesson",
+        const="mini-transformer",
+        help="Check the decoder project and its shared learning path with a real CPU worker",
+    )
     parser.add_argument(
         "--extend-lessons",
         action="store_true",
@@ -178,7 +187,9 @@ def main():
     options = parser.parse_args()
     lesson = options.lesson
     if options.extend_lessons and not lesson:
-        parser.error("--extend-lessons requires --observatory, --tiny-network or --diphoton")
+        parser.error(
+            "--extend-lessons requires --observatory, --tiny-network, --diphoton or --mini-transformer"
+        )
     if lesson:
         if options.interface or options.gpu_results or options.project or options.numpy:
             parser.error("Run a learning path separately from other browser journeys")
@@ -216,6 +227,8 @@ def main():
                 "BROWSER_INTERACTIVE_TUTORIALS": "1",
                 "BROWSER_BACKWARD_LAB": "1",
                 "BROWSER_SPECTRUM_LAB": "1",
+                "BROWSER_CAUSAL_LAB": "1",
+                "BROWSER_DECODER_PROJECT": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",
@@ -275,15 +288,23 @@ def main():
                 str(previous),
             )
             run("manage.py", "content_import", str(previous), "--translations", "content/en.json")
-            packs = ["observatory", "first-regression-2027"]
-            if lesson != "observatory":
+            # The previous catalog predates the decoder project. Preserve the
+            # original sensor project while adding just the selected lesson.
+            projects = json.loads((root / "content/projects.json").read_bytes())
+            projects["projects"] = [p for p in projects["projects"] if p["id"] == "sensor-analysis"]
+            original = Path(temporary) / "original-projects.json"
+            original.write_text(json.dumps(projects))
+            run("manage.py", "project_import", str(original))
+            packs = [lesson]
+            if lesson == "observatory":
+                packs.append("first-regression-2027")
+            else:
                 run("manage.py", "translation_import", "content/en-paths.json")
-                packs = [lesson]
             run("manage.py", "content_extend", *packs)
             run("manage.py", "content_extend", *packs, "--apply")
         else:
             run("manage.py", "content_import", "--translations", str(root / "content/en.json"))
-        run("manage.py", "project_import", str(root / "content/projects.json"))
+            run("manage.py", "project_import", str(root / "content/projects.json"))
         if options.interface:
             run("manage.py", "challenge_import", str(root / "content/challenges.json"))
         browser_env = dict(env)

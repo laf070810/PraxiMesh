@@ -16,11 +16,20 @@ from challenges.catalog import load_package
 from challenges.models import Challenge, ChallengeTask, Participation
 from core import lesson_packs
 from core.content import ContentError, compose_package, digest, import_package
-from core.lesson_packs import DIPHOTON, OBSERVATORY, PACKS, REGRESSION, TINY_NETWORK, extend
+from core.lesson_packs import (
+    DECODER,
+    DIPHOTON,
+    OBSERVATORY,
+    PACKS,
+    REGRESSION,
+    TINY_NETWORK,
+    extend,
+)
 from core.models import Draft, KnowledgeNode, Problem, ProblemVersion, Submission
 from localization.models import KnowledgeSnapshot, KnowledgeTranslation, ProblemTranslation
 from organizations.models import ManagedObject, Organization, Package
 from organizations.services import OrganizationError
+from projects.models import Project, ProjectRevision, ProjectStage
 from tests.test_learning import current, job, next_version
 
 
@@ -103,12 +112,18 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
         "mass-histogram",
         "sideband-yield",
     ]
+    assert plan[DECODER]["projects"] == {"add": [DECODER], "keep": []}
+    assert len(plan[DECODER]["problems"]["add"]) == 4
+    assert len(plan[DECODER]["nodes"]["add"]) == 11
+    assert not Project.objects.exists()
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
-    assert Problem.objects.filter(published=True).count() == 39
-    assert KnowledgeNode.objects.filter(published=True).count() == 88
-    assert ProblemTranslation.objects.filter(published=True).count() == 9
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 25
+    assert Problem.objects.filter(published=True).count() == 43
+    assert KnowledgeNode.objects.filter(published=True).count() == 99
+    assert ProblemTranslation.objects.filter(published=True).count() == 13
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 36
+    project = Project.objects.get(pk=DECODER, published=True)
+    assert project.current.stages.count() == 4
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at
     assert Draft.objects.get(pk=saved.pk).updated_at == saved.updated_at
     assert Submission.objects.get(pk=passed.pk).version_id == local.pk
@@ -132,6 +147,7 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     with CaptureQueriesContext(connection) as repeat:
         next_plan = run_command(*PACKS, "--apply")
     assert_no_writes(repeat)
+    assert next_plan[DECODER]["projects"] == {"add": [], "keep": [DECODER]}
     assert next_plan[OBSERVATORY]["problems"]["keep"] == plan[OBSERVATORY]["problems"]["add"]
     assert next_plan[TINY_NETWORK]["problems"]["keep"] == plan[TINY_NETWORK]["problems"]["add"]
     assert next_plan[DIPHOTON]["problems"]["keep"] == plan[DIPHOTON]["problems"]["add"]
@@ -162,7 +178,17 @@ def test_collision_or_late_failure_never_leaves_half_a_lesson(
         KnowledgeNode.objects.create(
             id="supply-routes", title="User-owned", kind="topic", data={}, published=False
         )
-    counts = [KnowledgeNode, Problem, ProblemVersion, KnowledgeSnapshot, Challenge, ChallengeTask]
+    counts = [
+        KnowledgeNode,
+        Problem,
+        ProblemVersion,
+        KnowledgeSnapshot,
+        Challenge,
+        ChallengeTask,
+        Project,
+        ProjectRevision,
+        ProjectStage,
+    ]
     before = [model.objects.count() for model in counts]
     for options in ((), ("--apply",)):
         with pytest.raises(CommandError):
@@ -170,6 +196,33 @@ def test_collision_or_late_failure_never_leaves_half_a_lesson(
         assert [model.objects.count() for model in counts] == before
         assert not ProblemTranslation.objects.exists() and not KnowledgeTranslation.objects.exists()
     assert not Challenge.objects.filter(published=True).exists()
+
+
+@pytest.mark.parametrize("conflict", ["withdrawn", "occupied", "pin", "translation", "binding"])
+def test_decoder_project_and_exercises_publish_together(previous_catalog, conflict, monkeypatch):
+    if conflict in {"withdrawn", "binding"}:
+        extend([DECODER], apply=True)
+        if conflict == "withdrawn":
+            Project.objects.filter(pk=DECODER).update(published=False)
+        else:
+            ProjectStage.objects.filter(key="increment").update(data={})
+    elif conflict == "occupied":
+        Project.objects.create(pk=DECODER, published=False)
+    elif conflict == "pin":
+        monkeypatch.setattr(lesson_packs, "DECODER_PROJECT", "1" * 64)
+    else:
+        monkeypatch.setattr(lesson_packs, "DECODER_PROJECT_EN", "2" * 64)
+    before = list(Project.objects.values_list("pk", "published", "current_id"))
+    versions = dict(Problem.objects.values_list("pk", "current_id"))
+    for apply in (False, True):
+        with pytest.raises(ContentError):
+            extend([OBSERVATORY, DECODER], apply=apply)
+        assert not KnowledgeNode.objects.filter(pk="observatory-planning").exists()
+        assert dict(Problem.objects.values_list("pk", "current_id")) == versions
+        assert list(Project.objects.values_list("pk", "published", "current_id")) == before
+        if conflict not in {"withdrawn", "binding"}:
+            assert not KnowledgeNode.objects.filter(pk="decoder-inference").exists()
+            assert not ProblemTranslation.objects.exists()
 
 
 def test_does_not_reactivate_or_replace_an_existing_lesson(catalog):
@@ -228,5 +281,8 @@ def test_concurrent_publishers_add_each_lesson_only_once(previous_catalog):
     assert sorted(len(p[OBSERVATORY]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[TINY_NETWORK]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[DIPHOTON]["problems"]["add"]) for p in plans) == [0, 3]
+    assert sorted(len(p[DECODER]["problems"]["add"]) for p in plans) == [0, 4]
+    assert sorted(len(p[DECODER]["projects"]["add"]) for p in plans) == [0, 1]
+    assert ProjectRevision.objects.count() == 1 and ProjectStage.objects.count() == 4
     assert sorted(len(p[REGRESSION]["challenges"]["add"]) for p in plans) == [0, 1]
     assert ChallengeTask.objects.count() == 3

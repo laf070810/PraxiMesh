@@ -97,7 +97,9 @@ def explore_routes(tab, output, language):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pack", choices=["observatory", "tiny-network", "diphoton"])
+    parser.add_argument(
+        "pack", choices=["observatory", "tiny-network", "diphoton", "mini-transformer"]
+    )
     parser.add_argument("--temporary-site", type=Path, required=True)
     parser.add_argument("--extended", action="store_true")
     options = parser.parse_args()
@@ -115,6 +117,10 @@ def main():
     output = Path(os.environ["BROWSER_ARTIFACTS"])
     pack = options.pack
     warmup = {"tiny-network": "gradient-step", "diphoton": "dot-product"}.get(pack)
+    decoder = pack == "mini-transformer"
+    project_path = "/projects/mini-transformer/revisions/1/"
+    stages = ("attention", "normalization", "block", "increment")
+    accepted = {}
     result = output / f"{pack}-browser.json"
     result.unlink(missing_ok=True)
     content = json.loads((ROOT / f"content/candidates/{pack}.json").read_bytes())
@@ -147,15 +153,34 @@ def main():
             bar = page.locator(".path-progress progress")
             expect(bar).to_have_attribute("max", str(len(paths)))
             expect(bar).to_have_attribute("value", str(count))
+            if decoder:
+                page.goto(base + "/practice/?project=mini-transformer&state=completed")
+                expect(page.locator("a.problem-row")).to_have_count(count)
+                page.locator(f'main a[href="{project_path}"]').click()
+                expect(page.locator("main")).to_contain_text(f"固定版本阶段通过 {count} / 4")
+                cards = page.locator("main article.card")
+                expect(cards).to_have_count(4)
+                for i, card in enumerate(cards.all()):
+                    evidence = card.locator('a[href^="/submissions/"]')
+                    if i in accepted:
+                        expect(evidence).to_have_attribute("href", f"/submissions/{accepted[i]}/")
+                    else:
+                        expect(evidence).to_have_count(0)
 
         def grade(index, source, mode, title):
-            page.goto(base + paths[index])
+            if decoder:
+                page.goto(base + project_path + "stages/" + stages[index] + "/")
+                page.locator(f'a.button[href="{paths[index]}"]').click()
+            else:
+                page.goto(base + paths[index])
             fill(page, source)
             page.locator(f'button[name="mode"][value="{mode}"]').click()
             expect(page.locator(".result-panel h2")).to_have_text(title, timeout=120000)
             identity = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
             assert page.url == base + f"/submissions/{identity}/"
             jobs.append(identity)
+            if mode == "submit" and title == "通过":
+                accepted[index] = identity
 
         try:
             for tab, title, language in (
@@ -166,6 +191,7 @@ def main():
                         "tiny-network": "Train a small neural network from scratch",
                         "observatory": "Dynamic programming at the observatory",
                         "diphoton": "From two photons to a mass spectrum",
+                        "mini-transformer": "Build a Mini Transformer from scratch",
                     }[pack],
                     "en",
                 ),
@@ -193,6 +219,13 @@ def main():
                     expect(tab.locator(f'a[href="{lesson}"]').first).to_be_visible()
                     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
+            if decoder:
+                mobile.goto(base + project_path)
+                expect(mobile.locator("h1")).to_contain_text("A Mini Transformer in plain Python")
+                for key in stages:
+                    mobile.goto(base + project_path + f"stages/{key}/")
+                    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                mobile.screenshot(path=output / "decoder-increment-en.png", full_page=True)
             register(account, base)
             if warmup:
                 plain = browser.new_page(locale="en-US", java_script_enabled=False)
@@ -206,7 +239,7 @@ def main():
                 plain.close()
                 # A pass earned before enrollment counts toward this path.
                 grade(0, problems[0]["reference"], "submit", "通过")
-            elif options.extended:
+            elif options.extended and options.pack == "observatory":
                 page.goto(base + "/challenges/first-regression-2027/")
                 expect(page.locator('a[href*="/tasks/"]')).to_have_count(3)
                 page.locator(".gradient-warmup > summary").press("Enter")
@@ -227,8 +260,9 @@ def main():
             progress(start)
             grade(start, solutions[first["id"]][1]["source"], "submit", "答案有误")
             progress(start)
-            # Learners can jump to the last problem without completing the first two.
-            for count, index in enumerate((start + 2, start, start + 1), start=start + 1):
+            # Learners can jump to the integration task before its components.
+            order = [len(paths) - 1, *range(start, len(paths) - 1)]
+            for count, index in enumerate(order, start=start + 1):
                 grade(index, problems[index]["reference"], "submit", "通过")
                 progress(count)
                 page.goto(base + "/me/")
@@ -240,6 +274,9 @@ def main():
                     )
                 else:
                     expect(summary.locator("[data-next-exercise]")).to_have_count(0)
+            if decoder:
+                page.goto(base + project_path)
+                page.screenshot(path=output / "decoder-complete-zh.png", full_page=True)
             page.goto(base + f"/practice/?path={slug}&state=completed")
             expect(page.locator("a.problem-row")).to_have_count(len(paths))
             expect_login_redirect(mobile, base, base + f"/submissions/{jobs[-1]}/")

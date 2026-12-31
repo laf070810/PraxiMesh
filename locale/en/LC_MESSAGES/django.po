@@ -4332,3 +4332,39 @@ msgstr "Download the 22 diphoton events (CSV)"
 
 msgid "每行依次给出事例编号和两组四动量，单位为 MeV。"
 msgstr "Each row contains an event ID followed by two four-momenta in MeV."
+
+msgid "改变最后一个词元的值，比较有无因果掩码时前三行的输出。"
+msgstr "Change the last token’s value and compare all three outputs with and without a causal mask."
+
+msgid "最后一个词能改变前面吗？"
+msgstr "Can the last token change the past?"
+
+msgid "三个位置的值是 2、6 和一个可以调整的数。所有注意力分数都相同，所以每行把权重平分给它能看见的位置。"
+msgstr "The three values are 2, 6 and a number you control. All attention scores are equal, so each row splits its weight evenly across the positions it can see."
+
+msgid "第三个值"
+msgstr "Third value"
+
+msgid "换成 −8"
+msgstr "Set to −8"
+
+msgid "换成 100"
+msgstr "Set to 100"
+
+msgid "使用因果掩码，只看当前和更早的位置"
+msgstr "Use a causal mask to see only the current and earlier positions"
+
+msgid "每行是一条查询。列标题是值，格子里是权重，横线表示不可见。"
+msgstr "Each row is a query. Column headings show the values. Cells show weights. A dash marks a hidden position."
+
+msgid "位置"
+msgstr "Position"
+
+msgid "第二行怎么算"
+msgstr "How row 2 works"
+
+msgid "第二行只读前两个值。拖动滑块，变的只有第三行。"
+msgstr "Row 2 sees only the first two values. Move the slider and only row 3 changes."
+
+msgid "现在第二行也读到了第三个值。用这个结果预测第三个词，就提前看到了未来的信息。"
+msgstr "Row 2 can now read the third value. Using this result to predict token 3 would give the model information from the future."

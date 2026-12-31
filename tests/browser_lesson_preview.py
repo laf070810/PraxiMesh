@@ -4,6 +4,7 @@ import os
 import sys
 from pathlib import Path
 
+from browser_causal import exercise_causal_mask
 from browser_runtime import launch_chromium
 from browser_spectrum import exercise_spectrum
 from playwright.sync_api import expect, sync_playwright
@@ -17,8 +18,10 @@ def check_page(page, file, language, width, artifacts):
     page.on("pageerror", lambda error: errors.append(type(error).__name__))
     page.goto(url)
     expect(page.locator("html")).to_have_attribute("lang", language)
-    expect(page.locator("article > section:visible")).to_have_count(6)
-    expect(page.locator("nav a")).to_have_count(6)
+    expect(page.locator("article > section:visible")).to_have_count(7)
+    expect(page.locator("nav a")).to_have_count(7)
+    page.locator('a[href="#tutorial-causal-mask"]').press("Enter")
+    exercise_causal_mask(page, artifacts, f"offline-{language}-{width}")
     page.locator('a[href="#tutorial-mass-window"]').press("Enter")
     exercise_spectrum(page, artifacts, f"offline-{language}-{width}")
     page.locator('a[href="#tutorial-first-backward-pass"]').press("Enter")
@@ -72,7 +75,7 @@ def main(directory):
                     expect(article.locator("details")).to_contain_text("0.25")
         finally:
             browser.close()
-    print("Six interactive tutorials worked offline in both languages")
+    print("Seven interactive tutorials worked offline in both languages")
 
 
 if __name__ == "__main__":

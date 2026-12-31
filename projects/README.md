@@ -5,12 +5,24 @@ sensor analysis project, for example, learners can start with the report
 or practice the three components first. Each completed stage links to the
 learner's own result.
 
-The English interface lists the example as **Sensor data report**. Its four
+The second project, **A Mini Transformer in plain Python**, combines causal
+attention, layer normalization and a single decoder block. The last stage
+predicts the next token scores from a new vector and previously cached keys
+and values. Use the same fixed weights for both forms of inference. Compare
+each incremental prediction to the corresponding row of the full output.
+The project checks numerical results and cache contents. It does not rank
+solutions by speed.
+
+The English interface lists the first example as **Sensor data report**. Its four
 stage descriptions and suggested prerequisites follow the selected project
 revision. Each exercise uses its own pinned translation. See the
 [translation guide](../docs/localization.md#activity-text) for custom plans.
 
 ## Publishing a project
+
+The current `content/projects.json` pins the exercises for both projects.
+On an older installation, [add the decoder course](../docs/deployment/README.md#add-lessons)
+with its project in a single transaction. This preserves existing project plans.
 
 Publish the reviewed problem catalog first. The database owner can check a
 plan, publish it or withdraw a project. The last command below **withdraws**
@@ -61,6 +73,12 @@ version counts. Withdrawing a problem hides the stage content and practice
 links while preserving the learner's private history.
 
 ## Check the complete learner journey
+
+Run `.venv/bin/python scripts/browser_acceptance.py --mini-transformer` to
+check all four decoder stages and the learning path. Add `--extend-lessons`
+to begin with the earlier 29-exercise catalog and the sensor project.
+The temporary learner can solve the cache task first. The project links to
+the same private submissions that count toward the path.
 
 Configure a WASI functions bundle in a development environment with the judge
 and browser dependencies, then run the following command. It starts a temporary

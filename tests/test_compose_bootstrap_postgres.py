@@ -147,6 +147,10 @@ def reviewed_problem_digests():
             "diphoton-mass": "2e728154a35045aa4cfe9607e3afa180ab36d6102ac05c5192ee3de9ce69f2c2",
             "mass-histogram": "100ab21c942c8544775706ec6c7c2a81771e97ec39158e25e8a3f8e592630199",
             "sideband-yield": "77bb9baee2acdab7f07ededfbc7629d211f1c1a186ac082c34b2c7174cd3764e",
+            "causal-attention": "0516a2e90f77b41bf88b281b2f43a7af5b5e1753e731c6a0a718dd4d8395d31b",
+            "token-layer-norm": "9a56f6253946c175577869bd0c0550621cdf79985f51721c5b73b94e5f2fef4b",
+            "decoder-block": "92a57a2dab109f18f3822b6ba5f03ed9c33154e0b4a4b35a92fab61a9d3ac746",
+            "cached-decoder-step": "5da9164b76e9e3d99e6c32f6dd4a423bfd71722ef8a359e0a9b3603204da22f3",
         }
     )
     return expected
@@ -164,6 +168,22 @@ def assert_reviewed_problems(connection):
         "ON v.id=p.current_id WHERE p.published"
     ).fetchall()
     assert dict(rows) == reviewed_problem_digests()
+    pins = connection.execute(
+        "SELECT s.key, v.problem_id, v.digest FROM projects_project p "
+        "JOIN projects_projectstage s ON s.revision_id=p.current_id "
+        "JOIN core_problemversion v ON v.id=s.problem_version_id "
+        "WHERE p.published AND p.id='mini-transformer' ORDER BY s.position"
+    ).fetchall()
+    expected = reviewed_problem_digests()
+    assert pins == [
+        (key, slug, expected[slug])
+        for key, slug in (
+            ("attention", "causal-attention"),
+            ("normalization", "token-layer-norm"),
+            ("block", "decoder-block"),
+            ("increment", "cached-decoder-step"),
+        )
+    ]
 
 
 def test_real_new_database_full_content_permissions_and_same_version_reopen(installation):

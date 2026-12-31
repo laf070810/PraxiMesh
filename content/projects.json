@@ -53,6 +53,60 @@
           "final": true
         }
       ]
+    },
+    {
+      "id": "mini-transformer",
+      "revision": 1,
+      "title": "手写 Mini Transformer",
+      "summary": "用 Python 列表搭出一个单头解码块，再让它一次读一个词元。",
+      "integration_goal": "给定当前输入、权重和过去的键值缓存，交付一个能返回候选分数和更新后缓存的函数。用整段计算的结果核对每个位置。你可以从最后一题开始。题目验证计算结果，不要求训练模型或比较速度。",
+      "stages": [
+        {
+          "id": "attention",
+          "title": "看见当前前缀",
+          "description": "让每个查询只对齐当前和更早的键。把最后一行的值改掉，检查前面几行不变。",
+          "problem": "causal-attention",
+          "problem_revision": 1,
+          "problem_digest": "0516a2e90f77b41bf88b281b2f43a7af5b5e1753e731c6a0a718dd4d8395d31b",
+          "recommended": [],
+          "final": false
+        },
+        {
+          "id": "normalization",
+          "title": "把每行缩放到同一尺度",
+          "description": "分开计算每个词元的均值与总体方差。对照常量行和近常量行。",
+          "problem": "token-layer-norm",
+          "problem_revision": 1,
+          "problem_digest": "9a56f6253946c175577869bd0c0550621cdf79985f51721c5b73b94e5f2fef4b",
+          "recommended": [],
+          "final": false
+        },
+        {
+          "id": "block",
+          "title": "连接两条残差支路",
+          "description": "接好查询、键、值和输出投影，依次完成注意力、前馈网络与候选词元打分。保留所有位置的输出以便对照。",
+          "problem": "decoder-block",
+          "problem_revision": 1,
+          "problem_digest": "92a57a2dab109f18f3822b6ba5f03ed9c33154e0b4a4b35a92fab61a9d3ac746",
+          "recommended": [
+            "attention",
+            "normalization"
+          ],
+          "final": false
+        },
+        {
+          "id": "increment",
+          "title": "逐个词元地解码",
+          "description": "整合已有组件，用上一步留下的键值缓存计算新位置。确认输出与整段计算的对应行相同，旧缓存没有丢行。",
+          "problem": "cached-decoder-step",
+          "problem_revision": 1,
+          "problem_digest": "5da9164b76e9e3d99e6c32f6dd4a423bfd71722ef8a359e0a9b3603204da22f3",
+          "recommended": [
+            "block"
+          ],
+          "final": true
+        }
+      ]
     }
   ]
 }

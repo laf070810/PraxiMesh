@@ -21,6 +21,7 @@ DEFAULT_ENGLISH_SUPPLEMENTS = (
     "candidates/observatory-en.json",
     "candidates/tiny-network-en.json",
     "candidates/diphoton-en.json",
+    "candidates/mini-transformer-en.json",
 )
 
 

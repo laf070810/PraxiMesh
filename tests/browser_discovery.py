@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from browser_backward import backward_lesson
+from browser_causal import exercise_causal_mask
 from browser_community import launch_arguments
 from browser_pinned import check_pinned_statement
 from browser_runtime import launch_chromium
@@ -77,14 +78,36 @@ def project_stages(page, base, language, width, artifacts):
     projects.select_option("*")
     form.get_by_role("searchbox").press("Enter")
     rows = page.locator("a.problem-row")
-    expect(rows).to_have_count(4)
-    links = sorted(rows.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))"))
-    assert links == [
+    sensor = [
         "/problems/population-stats/",
         "/problems/range-sums/",
         "/problems/sensor-analysis-report/",
         "/problems/trapezoid-samples/",
     ]
+    decoder = (
+        [
+            "/problems/cached-decoder-step/",
+            "/problems/causal-attention/",
+            "/problems/decoder-block/",
+            "/problems/token-layer-norm/",
+        ]
+        if os.environ.get("BROWSER_DECODER_PROJECT") == "1"
+        else []
+    )
+    expect(rows).to_have_count(len(sensor) + len(decoder))
+    links = sorted(rows.evaluate_all("(rows) => rows.map(row => row.getAttribute('href'))"))
+    assert links == sorted(sensor + decoder)
+    if decoder:
+        projects.select_option("mini-transformer")
+        form.get_by_role("button").click()
+        expect(rows).to_have_count(4)
+        assert sorted(item.get_attribute("href") for item in rows.all()) == decoder
+        expect(projects.locator("option:checked")).to_have_text(
+            "A Mini Transformer in plain Python" if language == "en" else "手写 Mini Transformer"
+        )
+        expect(
+            page.locator('main a[href="/projects/mini-transformer/revisions/1/"]')
+        ).to_be_visible()
     projects.select_option("sensor-analysis")
     form.locator('select[name="evaluator"]').select_option("python-stdio-v1")
     form.get_by_role("button").click()
@@ -187,7 +210,10 @@ def practice_readiness(page, base, language, width, artifacts):
 
 def interactive_tutorials(page, base, language, width, artifacts):
     has_backward = os.environ.get("BROWSER_BACKWARD_LAB") == "1"
-    count = 4 + int(has_backward) + int(os.environ.get("BROWSER_SPECTRUM_LAB") == "1")
+    has_mask = os.environ.get("BROWSER_CAUSAL_LAB") == "1"
+    count = (
+        4 + int(has_backward) + int(os.environ.get("BROWSER_SPECTRUM_LAB") == "1") + int(has_mask)
+    )
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")
     expect(shortcut).to_contain_text(
@@ -222,13 +248,18 @@ def interactive_tutorials(page, base, language, width, artifacts):
     field = form.get_by_role("searchbox")
     field.fill("Attention")
     field.press("Enter")
+    if has_mask:
+        expect(cards).to_have_count(2)
+        expect(page.locator('main a.card[href*="/learn/tutorial-causal-mask/"]')).to_be_visible()
+        field.fill("Trace the shapes")
+        field.press("Enter")
     expect(cards).to_have_count(1)
     suffix = "?experiment=1" if has_backward else ""
     expect(cards).to_have_attribute("href", "/learn/tutorial-attention-shapes/" + suffix)
     switch_language(page, "en" if language == "zh-hans" else "zh-hans")
     expect(form.locator('[name="kind"]')).to_have_value("interactive")
     expect(form.locator('[name="domain"]')).to_have_value("deep-learning")
-    expect(field).to_have_value("Attention")
+    expect(field).to_have_value("Trace the shapes" if has_mask else "Attention")
     expect(cards).to_have_count(1)
     cards.press("Enter")
     expect(page.locator(".article-body")).to_contain_text("1001")
@@ -420,6 +451,19 @@ def main():
                     ) as context:
                         page = context.new_page()
                         check = {"language": language, "width": width}
+                        if os.environ.get("BROWSER_CAUSAL_LAB") == "1":
+                            url = base + "/learn/tutorial-causal-mask/?experiment=1"
+                            page.goto(url)
+                            expect(page.locator(".causal-lab")).to_be_hidden()
+                            expect(page.locator(".article-body")).to_contain_text("100")
+                            with browser.new_page(
+                                locale=language, viewport={"width": width, "height": 900}
+                            ) as tab:
+                                tab.goto(url)
+                                exercise_causal_mask(tab, artifacts, f"{language}-{width}")
+                                tab.locator('a[href="/problems/causal-attention/"]').first.click()
+                                assert urlsplit(tab.url).path == "/problems/causal-attention/"
+                            check["causal_mask"] = True
                         if os.environ.get("BROWSER_BACKWARD_LAB") == "1":
                             check["backward"] = backward_lesson(
                                 browser, base, language, width, artifacts, page

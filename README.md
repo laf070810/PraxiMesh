@@ -50,9 +50,9 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 可以试试这些练习
 
-想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。六个示例都可以直接操作，不用注册。已经装好 Python 依赖的话，也可以[生成一份离线课堂](docs/interactive.md#offline)，用浏览器打开，无需启动站点。
+想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。七个示例都可以直接操作，不用注册。已经装好 Python 依赖的话，也可以[生成一份离线课堂](docs/interactive.md#offline)，用浏览器打开，无需启动站点。
 
-用当前源码新建站点有 38 道中英双语题目，其中 36 道用 CPU 评测，2 道用 CUDA。Learn 中有 88 个知识节点，包含 12 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 32 道题，单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
+用当前源码新建站点有 42 道中英双语题目，其中 40 道用 CPU 评测，2 道用 CUDA。Learn 中有 99 个知识节点，包含 13 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 32 道题，单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 试试[从两束光子到一张质量谱](docs/diphoton.md)。用 22 个合成事例算不变质量、填直方图、扣除本底。互动图可以改变信号区，观察为什么多收了两个事例，净产额却没变。
@@ -65,6 +65,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 在 Learn 搜「跟踪一次 Attention 的形状」。源码版可以[拖动两个滑块](docs/acceptance-numpy-attention.md#weights)，试试让输出从 4 靠近 6，再回到 4。接着用 NumPy 实现缩放点积注意力，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
 - 在源码和 CPU 推荐包的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
+- 在[手写 Mini Transformer](docs/mini-transformer.md)项目里，用 Python 列表实现因果注意力和层归一化。先计算整段的预测分数，再带上 KV 缓存逐个词元地算，对照两次结果。
 - 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
 - 切换到英文后，源码和 CPU 推荐包里可以按 [Sensor data report](docs/localization.md#activity-text) 筛选传感器项目，读到四个阶段的英文说明。两项示例挑战也有英文规则和任务介绍。
 

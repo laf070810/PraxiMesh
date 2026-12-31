@@ -25,6 +25,32 @@
           "description": "Read the JSON input, combine all three calculations and print the complete report in the required format. A result from just one component is incomplete."
         }
       }
+    },
+    {
+      "id": "mini-transformer",
+      "source_revision": 1,
+      "source_digest": "0633ce1acc632218c4c12a852ad241b751cdf0a905a555b9019a6708acafe245",
+      "title": "A Mini Transformer in plain Python",
+      "summary": "Build a single-head decoder block with lists, then feed it one token at a time.",
+      "integration_goal": "Given a new input, fixed weights and the previous key-value cache, return the candidate scores and updated cache. Check each position against full-sequence inference. You can start with the final task. The project checks numerical results without training a model or ranking speed.",
+      "stages": {
+        "attention": {
+          "title": "Attend to a prefix",
+          "description": "Align each query with the current and earlier keys. Change the last value and check that earlier outputs stay fixed."
+        },
+        "normalization": {
+          "title": "Normalize each token",
+          "description": "Compute the mean and population variance for each token. Compare constant and nearly constant rows."
+        },
+        "block": {
+          "title": "Connect the residual branches",
+          "description": "Wire the projections into causal attention, apply the feed-forward layer and score the candidate tokens. Keep the scores for all positions for comparison."
+        },
+        "increment": {
+          "title": "Decode one token at a time",
+          "description": "Combine the components with the key-value cache from the previous step. Match the corresponding full-sequence scores and keep every earlier cache row."
+        }
+      }
     }
   ],
   "challenges": [

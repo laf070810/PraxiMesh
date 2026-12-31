@@ -812,6 +812,8 @@ def main():
                 "BROWSER_INTERACTIVE_TUTORIALS": "1",
                 "BROWSER_BACKWARD_LAB": "1",
                 "BROWSER_SPECTRUM_LAB": "1",
+                "BROWSER_CAUSAL_LAB": "1",
+                "BROWSER_DECODER_PROJECT": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",

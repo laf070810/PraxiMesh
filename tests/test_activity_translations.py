@@ -131,6 +131,7 @@ def test_challenge_title_follows_enrolled_revision_after_publication_and_withdra
 
 
 def test_same_identity_and_number_do_not_translate_other_content(catalog, client):
+    call_command("content_import")
     data = challenges.load_package(settings.CONTENT_ROOT / "challenges.json")
     data["challenges"][-1]["rules"] = "另一套规则 <script>unsafe()</script>"
     challenges.import_package(data)
