@@ -139,3 +139,21 @@ def test_new_path_adds_only_its_own_ids_and_is_bilingual(catalog, client, observ
             for payload in (str(public), response.content.decode()):
                 assert problem["reference"] not in payload
                 assert all(t["name"] not in payload for t in problem["tests"] if not t["public"])
+
+
+def test_map_is_bound_to_its_worked_example(catalog, client):
+    call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
+    node = KnowledgeNode.objects.get(pk="tutorial-route-ties")
+    url = f"/learn/{node.pk}/"
+    for lang, heading in (("zh-hans", "试一试，封掉一格"), ("en", "Try closing a cell")):
+        page = client.get(url, HTTP_ACCEPT_LANGUAGE=lang)
+        assert heading in page.content.decode() and b"route-map" in page.content
+        assert b'class="route-lab" hidden' in page.content
+    assert b"route-map" not in client.get("/learn/tutorial-night-plans/").content
+    node.data = {**node.data, "body": "Another map"}
+    node.save()
+    article = client.get(url)
+    assert b"Another map" in article.content and b"route-map" not in article.content
+    node.published = False
+    node.save()
+    assert client.get(url).status_code == 404

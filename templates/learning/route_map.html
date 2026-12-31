@@ -1,0 +1,40 @@
+{% load i18n %}
+<section class="route-lab" hidden aria-labelledby="route-title"
+  data-row="{% translate '行号' %}" data-column="{% translate '列号' %}"
+  data-fee="{% translate '运费' %}" data-closed="{% translate '封路' %}"
+  data-right="{% translate '向右' %}" data-down="{% translate '向下' %}"
+  data-origin="{% translate '仓库' %}" data-goal="{% translate '观测站' %}"
+  data-unreachable="{% translate '不可达' %}">
+  <div class="route-heading">
+    <h2 id="route-title">{% translate "试一试，封掉一格" %}</h2>
+    <button type="button" data-reset>{% translate "重置地图" %}</button>
+  </div>
+  <p>{% translate "从左上角的仓库到右下角的观测站，只能向右或向下。每格的数字是运费，起点和终点也要付费。点格子封路，再点一次恢复。" %}</p>
+  <div class="route-presets" role="group" aria-label="{% translate '选择地图' %}">
+    <button type="button" data-map="lesson">{% translate "教程例子" %}</button>
+    <button type="button" data-map="ties">{% translate "九格同价" %}</button>
+    <button type="button" data-map="detour">{% translate "绕行山谷" %}</button>
+    <button type="button" data-map="free">{% translate "全程免费" %}</button>
+  </div>
+  <div class="route-play">
+    <div class="route-grid" role="group" aria-label="{% translate '运输路线图' %}"></div>
+    <div class="route-result">
+      <div role="status" aria-atomic="true">
+        <div class="route-values">
+          <div>{% translate "最低运费" %}<strong data-cost></strong></div>
+          <div>{% translate "最优路线数" %}<strong data-count></strong></div>
+        </div>
+        <div class="route-steps">
+          <span data-index></span>
+          <strong data-directions role="img"></strong>
+          <span data-none hidden>{% translate "终点不可达。重新开放一些格子试试。" %}</span>
+        </div>
+      </div>
+      <button type="button" data-next>{% translate "换一条最优路线" %}</button>
+    </div>
+  </div>
+  <label class="route-toggle">
+    <input type="checkbox">
+    {% translate "显示到每一格的 [最低运费, 最优路线数]" %}
+  </label>
+</section>

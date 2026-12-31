@@ -64,6 +64,9 @@ from projects.presentation import filter_practice_projects
 from showcase.services import SharingError, result_metrics
 from showcase.services import export_user_data as export_showcase
 
+# The worked example in route-map.js belongs only to this tutorial revision.
+ROUTE_MAP_DIGEST = "9cfff4f25927f71cf222fefed3b284cdfafeb7f31bbd94169d44a6c25932b5b2"
+
 
 def has_node(nodes, target, kind):
     return target in nodes and nodes[target]["kind"] == kind
@@ -199,6 +202,8 @@ def node_detail(request, slug):
         "node.html",
         {
             "node": data,
+            "route_lab": slug == "tutorial-route-ties"
+            and data["source_digest"] == ROUTE_MAP_DIGEST,
             "related": related_nodes,
             "linked_concepts": [nodes[c] for c in data["concepts"]],
             "problems": problems,

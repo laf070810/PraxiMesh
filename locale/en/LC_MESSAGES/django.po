@@ -3795,3 +3795,72 @@ msgstr "Back to editing"
 
 msgid "收好恢复码后，请切回刚才写代码的标签页，确认账号并保存草稿。"
 msgstr "After storing your recovery code, return to the tab where you were coding. Check the account name and save your draft there."
+
+msgid "行号"
+msgstr "Row"
+
+msgid "列号"
+msgstr "Column"
+
+msgid "运费"
+msgstr "Fee"
+
+msgid "封路"
+msgstr "Closed"
+
+msgid "向右"
+msgstr "Right"
+
+msgid "向下"
+msgstr "Down"
+
+msgid "仓库"
+msgstr "Depot"
+
+msgid "观测站"
+msgstr "Observatory"
+
+msgid "不可达"
+msgstr "Unreachable"
+
+msgid "试一试，封掉一格"
+msgstr "Try closing a cell"
+
+msgid "重置地图"
+msgstr "Reset map"
+
+msgid "从左上角的仓库到右下角的观测站，只能向右或向下。每格的数字是运费，起点和终点也要付费。点格子封路，再点一次恢复。"
+msgstr "Move right or down from the depot in the top left to the observatory in the bottom right. Pay the fee in every cell you visit, including both endpoints. Select a cell to close it, then select it again to reopen it."
+
+msgid "选择地图"
+msgstr "Choose a map"
+
+msgid "教程例子"
+msgstr "Worked example"
+
+msgid "九格同价"
+msgstr "Nine equal fees"
+
+msgid "绕行山谷"
+msgstr "Valley detour"
+
+msgid "全程免费"
+msgstr "Free delivery"
+
+msgid "运输路线图"
+msgstr "Delivery routes"
+
+msgid "最低运费"
+msgstr "Minimum cost"
+
+msgid "最优路线数"
+msgstr "Optimal routes"
+
+msgid "终点不可达。重新开放一些格子试试。"
+msgstr "No route reaches the destination. Try reopening a cell."
+
+msgid "换一条最优路线"
+msgstr "Next optimal route"
+
+msgid "显示到每一格的 [最低运费, 最优路线数]"
+msgstr "Show [minimum cost, optimal routes] for each cell"

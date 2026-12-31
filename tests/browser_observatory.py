@@ -23,6 +23,49 @@ SLUG = "observatory-planning"
 PATH = f"/learn/{SLUG}/"
 
 
+def explore_routes(tab, output, language):
+    lab = tab.locator(".route-lab")
+    expect(lab).to_be_visible()
+    cells = lab.locator(".route-grid button")
+    more = lab.locator("[data-next]")
+
+    def result(cost, count):
+        expect(lab.locator("[data-cost]")).to_have_text(str(cost) if count else "−1")
+        expect(lab.locator("[data-count]")).to_have_text(str(count))
+        assert more.is_enabled() == (count > 1)
+        assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+    result(5, 3)
+    lab.screenshot(path=output / f"route-map-{language}.png")
+    cells.nth(1).press("Space")
+    expect(cells.nth(1)).to_be_focused()
+    result(5, 1)
+    lab.locator("input").check()
+    expect(cells.nth(2).locator("span")).to_have_text("[-1, 0]")
+    lab.locator('[data-map="ties"]').click()
+    result(5, 6)
+    directions = set()
+    for _ in range(6):
+        directions.add(lab.locator("[data-directions]").inner_text())
+        more.press("Enter")
+    assert len(directions) == 6
+    cells.nth(4).click()
+    result(5, 2)
+    expect(cells.last.locator("span")).to_have_text("[5, 2]")
+    lab.locator('[data-map="detour"]').click()
+    result(5, 1)
+    cells.nth(4).click()
+    result(7, 1)
+    lab.locator('[data-map="free"]').click()
+    result(0, 2)
+    cells.nth(1).click()
+    cells.nth(2).click()
+    result(-1, 0)
+    expect(lab.locator("[data-none]")).to_be_visible()
+    lab.locator("[data-reset]").click()
+    result(0, 2)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--temporary-site", type=Path, required=True)
@@ -91,6 +134,8 @@ def main():
                 for i, step in enumerate(content["nodes"][-1]["steps"][::2]):
                     lesson = f"/learn/{step['target']}/"
                     tab.goto(base + lesson)
+                    if step["target"] == "tutorial-route-ties":
+                        explore_routes(tab, output, language)
                     tab.locator(f'a[href="{paths[i]}"]').first.click()
                     expect(tab.locator(f'a[href="{lesson}"]').first).to_be_visible()
                     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
