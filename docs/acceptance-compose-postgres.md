@@ -1,23 +1,46 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2027-01-01。[当前推荐包](#current-package) · [42 道题与旧站升级](#project-classroom) · [上一版](#lessons-package) · [常驻站点的 46 道题](#classroom-upgrade) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-**只用 CPU** 时推荐 `bcbe7da`。新站有 40 道可提交的 CPU 题，另有 2 道 CUDA 题可以阅读、写代码和保存草稿。可以在浏览器操作[七个互动示例](interactive.md)，在[项目中继续上次的练习](../projects/README.md#continue-a-project)。从网页下载互动课和在编辑器里看运行结果需要更新的源码。
+四个包都使用 `d4b6509`。新站有 46 道双语题目、14 条学习路径、[9 个互动示例](interactive.md)和 3 个工程项目。可以[把课堂下载到本地](interactive.md#offline)，登录后可以直接[在编辑器里查看运行结果](editor.md#run-in-editor)。
 
-**需要单卡 CUDA** 时推荐 `7f0d408`。它有 27 道 CPU 题和 2 道 CUDA 题。两个存储版本都在独占显卡上实际提交过[向量加法和矩阵乘法](#guest-status-cuda)。常驻站点已使用[更新的单卡包](#classroom-upgrade)。
+CPU 版可以提交 44 道题，另外两道 CUDA 题仍能读题、写代码和保存草稿。单卡版还能提交向量加法和矩阵乘法。[两种存储下的实卡结果](#classroom-cuda)
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
-| 经典 | CPU | `2027-01-01-projects-bcbe7da-cpu` | `e137085f1ed5ef1d79259ccdf1de60b6cfb1e1816315b9d7142e3f1dcdb2dcc5` |
-| 经典 | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image` | `90fbc80b89d0a8814aaa2215280c67c850c4e343dd57d661cb2ad6daa09e44ed` |
-| containerd | CPU | `2027-01-01-projects-bcbe7da-cpu-oci` | `a4392860f9f3a41e35521e002be9d8d87fde8c34d8ff5b404f44155a7cdab0e3` |
-| containerd | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image-oci` | `ae9cead6ddf7ed4fa29221a3957ea25990432e4f7bd9172473f6860a910fc612` |
+| 经典 | CPU | `2027-01-01-classroom-d4b6509-cpu` | `5dda12c9a92593d6e43ffb0dfd645c923f520f27a868b6e6bbef0acc4abdab06` |
+| 经典 | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image` | `2ae722caf0361b46e93d285df7f0a17bfefc51d51f778297bed7b0dc36dd50fe` |
+| containerd | CPU | `2027-01-01-classroom-d4b6509-cpu-oci` | `4f546b4e9589c11b3090b8cb63e07524359cf9550693e74910c90a1772b35529` |
+| containerd | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image-oci` | `fc5b7ae158e107d9314cc6798d4056c99ac019d78da184886fc1fa9eecef905c` |
+
+<a id="classroom-package"></a>
+
+## 九个互动示例和三个工程项目
+
+四个发布包都来自 `d4b6509`。每包的 1,433 个源码文件与 Git 归档逐一核对。四个包都通过了 140 项 WASI 启动检查，浏览器实际运行样例、提交错解与正确解，检查成绩和进度。暂停、排空队列和重新接单后，测试数据库和网络均已清理。两个单卡包还各通过 10 项无设备隔离检查。
+
+<a id="classroom-cuda"></a>
+
+### 在独立单卡站点写代码和复查成绩
+
+每种镜像存储单独建站，在空闲的 RTX 3090 上依次验证。每个站点通过了 24 项 CUDA 启动检查，随后各完成 15 次真实评测。
+
+- 两个账号分别做向量加法和矩阵乘法。每道题运行一次公开样例，正式提交一份正确解、三份错解和另一份正确解。逐次核对成绩、可见范围和本人导出。
+- 用浏览器原生表单提交占满 20,000 个 UTF-8 字节的合法代码。超限的源码没有入队。
+- 在同一账号比较矩阵乘法的两种正确实现。模拟首次确认丢失，再次确认时沿用原任务。重新打开首次提交的代码后，仍能切换回第二份草稿。每站的 15 个任务编号在对应评测进程中各结算一次。
+
+| Docker 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | ---: | ---: |
+| 经典 | 10.668 ms | 10.046 ms |
+| containerd | 9.590 ms | 10.398 ms |
+
+经典存储的这次实验中，分块实现快了 0.622 ms。第二次实验中，直接累加快了 0.808 ms。每行来自一组独立提交，这两组结果不足以判断镜像存储对性能的影响。两种实现的逐批用时可以在[本题历史](editor.md#practice-history)查看。
 
 <a id="classroom-upgrade"></a>
 
@@ -74,6 +97,13 @@
 在 containerd 引擎上由启动器选择 CPU 包。第二次执行启动命令后，Web 端口和四个容器的 ID 保持不变。预览同一组课程时，每个 ID 都在 `keep` 中，与升级后增补的目录逐项一致。
 
 在这个站点新建账号，直接提交 KV 缓存实现。正式通过后，从「我的项目」可以打开项目的第一阶段。两种安装都在中文桌面和 320 像素宽的英文页面上打开了四个新实验和四阶段项目。
+
+### 旧版 CPU 安装包
+
+| 镜像存储 | 42 题版目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2027-01-01-projects-bcbe7da-cpu` | `e137085f1ed5ef1d79259ccdf1de60b6cfb1e1816315b9d7142e3f1dcdb2dcc5` |
+| containerd | `2027-01-01-projects-bcbe7da-cpu-oci` | `a4392860f9f3a41e35521e002be9d8d87fde8c34d8ff5b404f44155a7cdab0e3` |
 
 ### 单卡候选包
 

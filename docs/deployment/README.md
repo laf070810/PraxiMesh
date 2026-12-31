@@ -21,9 +21,9 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 122 / 15 | 48 / 2 | 包含 CPU 推荐包里的课程、[用 Python 写一个 Mini Git](../mini-git.md)、[加权拟合实验](../interactive.md#fit)和[HTTP 便签服务](../http-notes.md)。另可[在编辑器中看运行结果](../editor.md#run-in-editor)，在网页上[下载互动课堂](../interactive.md#offline) |
-| PostgreSQL Compose 的 CPU 推荐包 `bcbe7da` | 99 / 13 | 40 / 2 | 想做[动态规划](../observatory.md)、[手写神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)或[手写 Mini Transformer](../mini-transformer.md)。包含 7 个互动示例、两个项目和两项示例挑战 |
-| PostgreSQL Compose 的单卡推荐包 `7f0d408` | 63 / 9 | 27 / 2 | 需要在同一个站点提交 CPU 和 CUDA 题。包含 NumPy 注意力练习和 CUDA 矩阵优化实验 |
+| 当前源码 | 122 / 15 | 48 / 2 | 想试[HTTP 便签服务](../http-notes.md)和双人编辑冲突实验。包含下列固定版课程，还可以[继续个人计划](../coaching.md#plan-progress)和[导出双语手册](../concept-map.md#practice-book) |
+| PostgreSQL Compose 的 CPU 推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 想做[动态规划](../observatory.md)、[神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)、[Mini Transformer](../mini-transformer.md)或 [Mini Git](../mini-git.md)。可以[在编辑器里看样例结果](../editor.md#run-in-editor)，也可以[下载九节互动课](../interactive.md#offline) |
+| PostgreSQL Compose 的单卡推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 与 CPU 版同一套课程，还能提交 CUDA 向量加法与矩阵乘法，比较两份正确实现的用时 |
 
 题数按新安装时导入的目录统计。只用 CPU 的站点能读 CUDA 题和保存草稿。要实际提交 CUDA 代码，需启用单卡评测。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
 
@@ -138,10 +138,10 @@ uv sync --frozen
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
 | 当前源码 | 下表全部八项，可一次选择多项 |
-| [已升级的单卡站点 `d4b6509`](../acceptance-compose-postgres.md#classroom-upgrade) | 除 `http-notes` 外的七项 |
-| CPU 推荐包 `bcbe7da` | 除 `mini-git`、`fit-weights` 和 `http-notes` 外的五项 |
+| CPU 和单卡推荐包 `d4b6509` | 除 `http-notes` 外的七项，含[加权拟合实验](../interactive.md#fit) |
+| CPU 旧版 `bcbe7da` | 除 `mini-git`、`fit-weights` 和 `http-notes` 外的五项 |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
-| 单卡推荐包 `7f0d408` | 尚无增补命令。先[升级到支持它的单卡版](compose-postgres.md#apply-release) |
+| 单卡旧版 `7f0d408` | 尚无增补命令。先[升级应用](compose-postgres.md#apply-release)，再按升级后的版本选择课程 |
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |

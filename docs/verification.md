@@ -9,6 +9,7 @@
 ## 安装、升级与日常维护
 
 - [常驻站点从 29 题升级到 46 题，实测停站时间和两份备份](acceptance-compose-postgres.md#classroom-upgrade)
+- [46 道题、9 个互动示例和两种存储的实卡成绩](acceptance-compose-postgres.md#classroom-package)
 - [42 道题的新站、旧题库增补和两种存储的升级检查](acceptance-compose-postgres.md#project-classroom)
 - [连续检查 CPU、GPU 和指定题目，区分中途暂停、题目下线和连接异常](acceptance-compose-postgres.md#readiness-samples)
 - [常驻站点升级到 `7f0d408`，实测停机时间、编辑器和升级前后的备份恢复](acceptance-compose-postgres.md#guest-status-upgrade)

@@ -13,8 +13,8 @@ import pytest
 from scripts import start_compose
 
 SERIES = {
-    "cpu": "2027-01-01-projects-bcbe7da",
-    "four-image": "2026-12-31-guest-status-7f0d408",
+    "cpu": "2027-01-01-classroom-d4b6509",
+    "four-image": "2027-01-01-classroom-d4b6509",
 }
 
 
@@ -87,7 +87,7 @@ def test_no_substitution_when_only_a_different_release_is_present(tmp_path, monk
     selected = f"{SERIES[kind]}-{kind}{suffix}"
     # The previous version for the requested variant and the other three
     # recommended packages are present. None can replace the missing package.
-    previous = "2026-12-30-practice-f0f9aa9" if gpu else "2027-01-01-lessons-8d36fa2"
+    previous = "2026-12-31-guest-status-7f0d408" if gpu else "2027-01-01-projects-bcbe7da"
     (releases / f"{previous}-{kind}{suffix}").mkdir(parents=True)
     for name, _ in start_compose.PACKAGES.values():
         if name != selected:

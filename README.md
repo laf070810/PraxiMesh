@@ -70,6 +70,8 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 已有站点重启时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再[在原地址切换版本](docs/deployment/compose-postgres.md#apply-release)。应用升级保留原题库，可以另选要[增补的课程](docs/deployment/README.md#add-lessons)或[英文译文](docs/deployment/README.md#catalog-translations)。
 
+[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `d4b6509`，包含 46 道题和 9 个互动示例。HTTP 便签服务、练习手册导出和编辑器文件导入导出需要更新的源码。
+
 [各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 
 ## 开发与检查

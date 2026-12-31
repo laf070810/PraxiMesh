@@ -65,13 +65,10 @@
 
 ### Changed
 
-- PostgreSQL Compose 新建 CPU 站点时默认安装 `bcbe7da`，含 42 道题、13 条学习路径和 7 个互动示例。已有安装可以在升级后[选择增补的课程](docs/deployment/README.md#add-lessons)。
-- 新建 PostgreSQL Compose 站点时，CPU 版推荐包更新到 `8d36fa2`，单卡 CUDA 版继续使用 `7f0d408`。已有安装保留原版本和题库。[各版本的课程与评测范围](docs/deployment/README.md#catalog-versions)
-
+- 新建 PostgreSQL Compose 站点时，CPU 和单卡 CUDA 版默认安装 `d4b6509`，包含 46 道题、14 条学习路径和 9 个互动示例。已有站点升级后保留原题库，可以[一次增补七项课程和挑战](docs/deployment/README.md#add-lessons)。
 - [目录计时](docs/deployment/operations.md#catalog-timing)只依赖 Python 标准库。可以从另一台电脑运行，无需安装 PostgreSQL 驱动和部署工具。
 - 使用 GitHub 部署工作流时，先在部署主机[更新控制器和发布入口](docs/deployment/ci.md#installed-runner)。新版会逐字核对默认分支与启用开关，`status` 和 `recover` 误填发布摘要或勾选初始题库时会停止。直接操作主机和使用 Compose 的站点无需更改配置。
 - [CUDA 批次计时](docs/editor.md#practice-history)采用 `cuda-session-v2`。每批计时前等待 100 毫秒，减少 CPU 限流引起的波动。一次正确提交共增加约 0.7 秒等待。旧成绩按原规则保留，新旧版本分别比较和排名。
-- 新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版都使用 [`7f0d408`](docs/acceptance-compose-postgres.md#current-package)。游客可以查看评测是否恢复，[登录后继续编辑原来的代码](docs/editor.md#guest-draft)。已有站点保留原版本，按[升级步骤](docs/deployment/compose-postgres.md#apply-release)切换。
 - [做题页](docs/editor.md#workspace)在电脑上默认用约七成宽度显示代码。宽屏把额度和提交按钮放在同一栏，手机把「查看题目」放进编辑工具栏，减少上下滚动。保留已有的分栏偏好，双击分隔条即可使用新比例。
 - 持续运行的 WASI 评测服务会在[空闲时逐项复查](docs/deployment/operations.md#cpu-recheck)。在记录到期前完成全部检查，站点就不用每天为自检暂停 CPU 评测。
 - **部署脚本兼容性变更**。协调器的 [`deploy.py status`](docs/deployment/production.md#deployment-status) 遇到缺失的状态目录、锁或部署记录时返回非零退出码，查询不会创建文件。原先用空目录检查 runner 的脚本，请改为查询已初始化的独立测试站。
