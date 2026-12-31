@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from browser_community import delete_account, expect_login_redirect, register
 from browser_editor import fill
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_spectrum import exercise_spectrum
 from playwright.sync_api import expect, sync_playwright
@@ -188,6 +189,8 @@ def main():
                 page.goto(base + paths[index])
             fill(page, source)
             page.locator(f'button[name="mode"][value="{mode}"]').click()
+            if mode == "run":
+                open_run_record(page)
             expect(page.locator(".result-panel h2")).to_have_text(title, timeout=120000)
             identity = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
             assert page.url == base + f"/submissions/{identity}/"

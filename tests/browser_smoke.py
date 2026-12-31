@@ -12,6 +12,7 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -424,6 +425,7 @@ def main():
                 run_request = retry_run(page, base, artifacts, check_timeout=check_timeout)
             else:
                 page.get_by_role("button", name="运行样例", exact=True).click()
+                open_run_record(page)
             expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                 timeout=180000
             )

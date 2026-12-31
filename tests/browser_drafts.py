@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 
+from browser_run_feedback import open_run_record
 from playwright.sync_api import expect
 
 
@@ -62,6 +63,7 @@ def retry_run(page, base, artifacts, *, check_timeout=False):
     with page.expect_response(url) as retry:
         run.click()
     assert retry.value.status == 200
+    open_run_record(page)
     expect(page).to_have_url(base + original["url"])
     return initial, original["id"]
 

@@ -168,6 +168,7 @@ def exercise_published_problem(page, base, problem_url, problem, public):
     """Submit through the learner editor and match the results to the published snapshot."""
     from browser_community import export_account
     from browser_editor import fill
+    from browser_run_feedback import open_run_record
     from playwright.sync_api import expect
 
     # Deduplicating the positives passes both public samples but loses repeated values.
@@ -184,6 +185,8 @@ def exercise_published_problem(page, base, problem_url, problem, public):
         )
         fill(page, source)
         page.locator(f'#editor-form button[name="mode"][value="{mode}"]').click()
+        if mode == "run":
+            open_run_record(page)
         page.wait_for_url("**/submissions/*/")
         expect(page.locator(".result-panel:not([data-poll-url]) h2")).to_have_text(
             label, timeout=180000

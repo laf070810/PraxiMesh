@@ -21,7 +21,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 ```
 
 1. 在本机打开 [http://localhost:8000](http://localhost:8000)。从另一台电脑访问时，把 `localhost` 换成服务器的 IP。默认监听 `0.0.0.0:8000`，请按需要限制可访问这个端口的网络。
-2. 注册账号，打开 Practice，搜索「只累加正数」。先用 **Run** 看公开样例的结果，再用 **Submit** 正式提交。
+2. 注册账号，打开 Practice，搜索「只累加正数」。写好函数后按 **Ctrl/Cmd+Enter** 运行公开样例，在[代码下方看结果](docs/editor.md#run-in-editor)。改好后点 **提交评测**，通过才计入学习进度。
 3. 如果能打开页面却暂时无法运行代码，查看 [健康状态](http://localhost:8000/health/)。CPU 评测进程会先检查 WASI 隔离环境，通过后 `evaluation` 变为 `available`。若一直没有就绪，按[排查步骤](docs/deployment/operations.md#judge-metrics)查看心跳和队列。
 
 这个配置用 SQLite 保存数据。`docker compose down` 会保留数据卷，**加上 `-v` 会删除卷里的账号、草稿和成绩**。备份方法见 [SQLite 备份与恢复](docs/deployment/compose.md#sqlite-backup)。

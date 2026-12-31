@@ -398,6 +398,7 @@ def main():
                         BROWSER_DRAFT_CONFLICTS="1",
                         BROWSER_EDITOR_RETRY="1",
                         BROWSER_EDITOR_TIMEOUT="1",
+                        BROWSER_INLINE_RUN="1",
                         BROWSER_SUBMISSION_TIMING="1",
                         BROWSER_COACHING="1" if options.ai else "0",
                         BROWSER_ARTIFACTS=str(artifacts),

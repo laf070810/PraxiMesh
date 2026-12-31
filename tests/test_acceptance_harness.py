@@ -78,6 +78,10 @@ def test_packaged_browser_uses_only_the_verified_editor_features(drafts, timing,
     assert result["BROWSER_SUBMISSION_TIMING"] == ("1" if timing else "0")
     assert result["BROWSER_EDITOR_RETRY"] == ("1" if retry else "0")
     assert result["BROWSER_EDITOR_TIMEOUT"] == ("1" if timeout else "0")
+    assert result["BROWSER_INLINE_RUN"] == "0"
+    files["templates/run_feedback.html"] = "1" * 64
+    result = browser_environment(result, "http://127.0.0.1:1234", files)
+    assert result["BROWSER_INLINE_RUN"] == "1"
     old = browser_environment(result, "http://127.0.0.1:1234", {})
     assert old["BROWSER_EDITOR"] == "textarea"
     for key in (
@@ -86,6 +90,7 @@ def test_packaged_browser_uses_only_the_verified_editor_features(drafts, timing,
         "BROWSER_SUBMISSION_TIMING",
         "BROWSER_EDITOR_RETRY",
         "BROWSER_EDITOR_TIMEOUT",
+        "BROWSER_INLINE_RUN",
     ):
         assert old[key] == "0"
 

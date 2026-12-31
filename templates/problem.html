@@ -104,6 +104,19 @@
       <label class="sr-only" for="source">{% translate "源代码" %}</label>
       <textarea id="source" name="source" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help">
 {{ source }}</textarea>
+      {% if user.is_authenticated %}
+        <section id="run-feedback" aria-label="{% translate '公开样例' %}" hidden>
+          <div class="run-header">
+            <button type="button" id="run-toggle" aria-expanded="false" aria-controls="run-details">
+              {% translate "样例" %} · <span id="run-state" role="status"></span>
+            </button>
+            <span id="run-modified" hidden>{% translate "代码已修改，结果对应运行时的代码。" %}</span>
+            <button type="button" id="run-refresh" class="secondary" hidden>{% translate "刷新结果" %}</button>
+            <a id="run-link" target="_blank" rel="noopener">{% translate "完整结果 ↗" %}</a>
+          </div>
+          <div id="run-details" tabindex="0" hidden></div>
+        </section>
+      {% endif %}
       <div class="editor-footer">
         <div class="editor-extras">
           <p id="editor-help" class="editor-help">

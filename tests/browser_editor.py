@@ -1,4 +1,4 @@
-"""Real local editor and layout checks; no learner code execution or GPU use."""
+"""Editor and layout checks. Only the judge suite submits examples for evaluation."""
 
 import argparse
 import json
@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 
 from browser_community import export_account, launch_arguments
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -507,6 +508,7 @@ def main(*, reviewed_catalog=False):
                 if lf_form:
                     fill(page, draft)
                 page.keyboard.press("Control+Enter")
+                open_run_record(page)
                 expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                     timeout=180000
                 )
@@ -665,6 +667,10 @@ def main(*, reviewed_catalog=False):
                 from browser_editor_timeout import stalled_save
 
                 stalled_save(browser, context.storage_state(), base, fill, artifacts)
+            if judging and os.environ.get("BROWSER_INLINE_RUN") == "1":
+                from browser_run_feedback import check_runs
+
+                check_runs(browser, context.storage_state(), base, fill, artifacts)
             layouts(page, base, artifacts, reviewed_catalog=reviewed_catalog)
             assert not errors, errors
             assert not violations, violations

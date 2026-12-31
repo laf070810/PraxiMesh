@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 from browser_community import delete_account, export_account, launch_arguments, register
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_smoke import editor
 from playwright.sync_api import expect, sync_playwright
@@ -152,6 +153,8 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
         exercise.click()
         editor(page, source)
         page.locator(f'button[name="mode"][value="{mode}"]').click()
+        if mode == "run":
+            open_run_record(page)
         expect(page.get_by_role("heading", name=verdict, exact=True)).to_be_visible(timeout=120000)
         job = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
         assert page.url == base + f"/submissions/{job}/"

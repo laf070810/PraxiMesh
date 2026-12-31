@@ -825,6 +825,7 @@ def main():
                 "BROWSER_DRAFT_CONFLICTS": "1",
                 "BROWSER_EDITOR_RETRY": "1",
                 "BROWSER_EDITOR_TIMEOUT": "1",
+                "BROWSER_INLINE_RUN": "1",
                 "BROWSER_SUBMISSION_TIMING": "1",
                 "BROWSER_PRACTICE_READINESS": "1",
                 "COACHING_ENABLED": "0",

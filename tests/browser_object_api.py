@@ -10,6 +10,7 @@ import uuid
 from pathlib import Path
 
 from browser_community import delete_account, export_account, launch_arguments, register
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
 from playwright.sync_api import expect, sync_playwright
@@ -101,6 +102,7 @@ def main():
                 problem["reference"] + "\n# " + private
             )
             page.get_by_role("button", name="运行样例", exact=True).click()
+            open_run_record(page)
             page.wait_for_url("**/submissions/*/")
             run_id = page.url.rstrip("/").rsplit("/", 1)[1]
             run = finished(run_id)

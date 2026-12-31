@@ -43,6 +43,7 @@ urlpatterns = [
         name="compare_submissions",
     ),
     path("api/submissions/<uuid:job_id>/", views.submission_status, name="submission_status"),
+    path("api/submissions/<uuid:job_id>/run-feedback/", views.run_feedback, name="run_feedback"),
     path("me/", views.dashboard, name="dashboard"),
     path("accounts/register/", views.register, name="register"),
     path("accounts/login/", auth_views.LoginView.as_view(template_name="login.html"), name="login"),

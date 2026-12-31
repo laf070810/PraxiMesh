@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
 from playwright.sync_api import expect, sync_playwright
@@ -234,6 +235,8 @@ def main():
                 page.goto(editor_url or base + path)
                 fill(page, source)
                 page.locator(f'button[name="mode"][value="{mode}"]').click()
+                if mode == "run":
+                    open_run_record(page)
                 page.wait_for_url("**/submissions/*/")
                 identity = page.url.rstrip("/").rsplit("/", 1)[1]
                 result = wait_finished(api, identity, token)

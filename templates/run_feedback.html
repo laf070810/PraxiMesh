@@ -1,0 +1,27 @@
+{% load i18n %}
+{% for case in public_cases %}
+  {% if case.verdict != "accepted" %}
+    <p class="run-failure">
+      <strong lang="{{ problem.content_language }}">{{ case.name }}</strong>
+      {% if case.sample.examples.0.call and problem.evaluator != "python-object-api-v1" %}
+        · <code>{{ case.sample.examples.0.call|truncatechars:100 }}</code>
+      {% else %}
+        · {{ case.label }}
+      {% endif %}
+    </p>
+    {% if case.comparison %}
+      {% include "answer_difference.html" with case=case comparison=case.comparison only %}
+    {% elif case.numerical %}
+      {% include "numpy_feedback.html" with case=case only %}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+{% if result.total %}
+  <p>{% blocktranslate with passed=result.passed total=result.total %}{{ passed }} / {{ total }} 个用例通过{% endblocktranslate %}</p>
+{% endif %}
+{% for case in public_cases %}
+  {% if case.verdict == "accepted" %}
+    <span class="run-pass"><span lang="{{ problem.content_language }}">{{ case.name }}</span> · {{ case.label }}</span>
+  {% endif %}
+{% endfor %}
+<p class="muted">{% translate "本次只运行公开样例，不计入正式完成状态。" %}</p>

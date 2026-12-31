@@ -13,6 +13,7 @@ from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
 from django.utils.crypto import constant_time_compare
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
@@ -56,6 +57,7 @@ from localization.presentation import (
     localized_problem_cards,
     localized_public_cases,
     problem_knowledge,
+    result_label,
 )
 from localization.presentation import localized_problem as public_problem
 from organizations.export import export_user_data as export_organizations
@@ -643,6 +645,8 @@ def submit(request, slug):
         data = {"id": str(job.id), "url": reverse("submission", args=[job.id])}
         if key is not None:
             data["next_submission_key"] = str(uuid.uuid4())
+            if job.mode == Submission.Mode.RUN:
+                data["run_feedback_url"] = reverse("run_feedback", args=[job.id])
             if problem and job.version_id == problem.current_id:
                 data["editor_budget"] = editor_budget(request.user, problem.current)
         if expected is not None:
@@ -704,6 +708,42 @@ def submission_status(request, job_id):
             "label": LABELS.get(job.verdict, ""),
         }
     )
+
+
+@require_GET
+@never_cache
+def run_feedback(request, job_id):
+    """A read-only update for a single Run, even if the problem has since changed."""
+    if not request.user.is_authenticated:
+        return JsonResponse({}, status=401)
+    job = get_object_or_404(
+        Submission.objects.defer("source"),
+        id=job_id,
+        user=request.user,
+        mode=Submission.Mode.RUN,
+    )
+    data = {
+        "id": str(job.pk),
+        "version_id": job.version_id,
+        "status": job.status,
+        "label": job.get_status_display(),
+    }
+    if job.status == Submission.Status.FINISHED:
+        result = safe_result(job)
+        problem = public_problem(job.version)
+        data.update(
+            label=result_label(job) or job.get_status_display(),
+            accepted=job.verdict == "accepted",
+            details=render_to_string(
+                "run_feedback.html",
+                {
+                    "result": result,
+                    "problem": problem,
+                    "public_cases": localized_public_cases(job.version, result, problem),
+                },
+            ),
+        )
+    return JsonResponse(data)
 
 
 @require_GET

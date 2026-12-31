@@ -135,6 +135,8 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ### 提交、草稿和成绩比较
 
+R-07 和 AC-03 至 AC-05 的[样例结果](editor.md#run-in-editor)已接入源码版。运行样例后能在题目页对照公开用例的差异，继续修改或打开本次记录。只有正式提交才会更新通过进度。旧站点仍按各自版本显示。
+
 R-07、R-11 和 AC-05 的[私有代码对比](editor.md#source-diff)已在源码版接入本题历史、练习回顾和 CUDA 计时页。可以对比同一题目版本的运行与正式提交。不同环境的代码可读，CUDA 计时比较仍需核对完整环境。[验证范围](acceptance-editor.md#source-diff)
 
 R-07、R-11 和 R-14 的[个人练习记录](acceptance-editor.md#subject-records)在 HTTPS 测试站点用六个账号核对了原成绩链接、跨账号隔离和评测离线时的访问。英文统计从 285 次 SQL 查询减到 5 次。手机上可以用键盘展开[更多导航](acceptance-editor.md#mobile-navigation)。`e1941ee` 还修复了页面加载时的跳动。早期发布包保留各自的界面。

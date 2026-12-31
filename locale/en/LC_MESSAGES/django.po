@@ -4385,3 +4385,15 @@ msgstr "Row 2 sees only the first two values. Move the slider and only row 3 cha
 
 msgid "现在第二行也读到了第三个值。用这个结果预测第三个词，就提前看到了未来的信息。"
 msgstr "Row 2 can now read the third value. Using this result to predict token 3 would give the model information from the future."
+
+msgid "样例"
+msgstr "Examples"
+
+msgid "代码已修改，结果对应运行时的代码。"
+msgstr "You edited the code after this run started."
+
+msgid "刷新结果"
+msgstr "Refresh result"
+
+msgid "完整结果 ↗"
+msgstr "Full result ↗"

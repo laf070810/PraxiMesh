@@ -43,6 +43,8 @@ if (editor) {
   const conflict = document.getElementById("draft-conflict");
   const requestKey = editor.elements.namedItem("submission_key");
   const lastSubmission = document.getElementById("last-submission");
+  const panel = document.getElementById("run-feedback");
+  const runs = panel && setupRunFeedback(panel, source, editorRequest);
   let dirty = Boolean(conflict && !conflict.hidden);
 
   const cudaSize = editor.querySelector("#cuda-source-size");
@@ -178,7 +180,7 @@ if (editor) {
     if (replacing) data.set(button.name, button.value);
     const sentSource = source.value;
     if (!draft) data.set("mode", button.value);
-    const buttons = [...editor.querySelectorAll("button")];
+    const buttons = [...editor.querySelectorAll('button[type="submit"]')];
     const previous = buttons.map((b) => b.disabled);
     sending = true;
     updateButtons();
@@ -228,14 +230,19 @@ if (editor) {
         editor.elements.replace_draft.value = "";
       }
       dirty = source.value !== sentSource;
+      const inlineRun = runs && !draft && button.value === "run" && body.run_feedback_url;
       if (draft) {
         status.textContent = dirty
           ? gettext("上一份草稿已保存；当前还有修改。")
           : gettext("草稿已私密保存");
-      } else if (dirty) {
+      } else if (dirty || inlineRun) {
         if (requestKey && body.next_submission_key) requestKey.value = body.next_submission_key;
-        status.textContent = gettext("上次代码已提交。刚才的修改尚未保存。");
-        if (lastSubmission) {
+        status.textContent = dirty ? gettext("上次代码已提交。刚才的修改尚未保存。") : "";
+        if (inlineRun) {
+          lastSubmission.hidden = true;
+          runs.show(body, sentSource, editor.elements.version.value);
+        } else if (lastSubmission) {
+          runs?.clear();
           lastSubmission.href = body.url;
           lastSubmission.hidden = false;
         }
@@ -245,6 +252,7 @@ if (editor) {
           budget.querySelector("[data-budget-details]").textContent = body.editor_budget.details;
         }
       } else {
+        runs?.clear();
         window.location.assign(body.url);
       }
     } catch (error) {
@@ -263,6 +271,84 @@ if (editor) {
       updateButtons();
     }
   });
+}
+
+function setupRunFeedback(panel, source, request) {
+  const state = panel.querySelector("#run-state");
+  const modified = panel.querySelector("#run-modified");
+  const link = panel.querySelector("#run-link");
+  const toggle = panel.querySelector("#run-toggle");
+  const details = panel.querySelector("#run-details");
+  const refresh = panel.querySelector("#run-refresh");
+  let current;
+  let timer;
+
+  function expand(open) {
+    toggle.setAttribute("aria-expanded", String(open));
+    details.hidden = !open;
+  }
+  function compareSource() {
+    modified.hidden = !current || source.value === current.source;
+  }
+  source.addEventListener("input", compareSource);
+  toggle.addEventListener("click", () => expand(details.hidden));
+  refresh.addEventListener("click", () => poll(current));
+
+  async function poll(run) {
+    const unavailable = gettext("暂时无法读取结果");
+    refresh.hidden = true;
+    try {
+      const { response, body } = await request(run.url, null, unavailable);
+      // An older GET can finish after a second Run, even for identical source.
+      if (current !== run) return;
+      if (response.redirected || [401, 403].includes(response.status)) {
+        state.textContent = gettext("登录已过期，请重新登录后查看结果。");
+        return;
+      }
+      if (
+        !response.ok || body?.id !== run.id || String(body.version_id) !== run.version ||
+        typeof body.label !== "string"
+      ) throw new Error();
+      if (body.status === "queued" || body.status === "running") {
+        if (state.textContent !== body.label) state.textContent = body.label;
+        timer = setTimeout(() => poll(run), 1500);
+        return;
+      }
+      if (
+        body.status !== "finished" || typeof body.details !== "string" ||
+        typeof body.accepted !== "boolean"
+      ) throw new Error();
+      // Only the server-rendered, autoescaped public sample fragment goes here.
+      details.innerHTML = body.details;
+      state.textContent = body.label;
+      panel.dataset.outcome = body.accepted ? "passed" : "failed";
+      toggle.disabled = false;
+      expand(!body.accepted);
+    } catch {
+      if (current !== run) return;
+      state.textContent = unavailable;
+      refresh.hidden = false;
+    }
+  }
+  function clear() {
+    clearTimeout(timer);
+    current = null;
+    panel.hidden = true;
+    delete panel.dataset.outcome;
+    details.replaceChildren();
+    expand(false);
+  }
+  function show(job, sentSource, version) {
+    clear();
+    current = { id: job.id, url: job.run_feedback_url, source: sentSource, version };
+    link.href = job.url;
+    toggle.disabled = true;
+    compareSource();
+    panel.hidden = false;
+    state.textContent = gettext("正在读取结果…");
+    poll(current);
+  }
+  return { clear, show };
 }
 
 function setupGuestDraft(dialog, editor, source, request, saved) {

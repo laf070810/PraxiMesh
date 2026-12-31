@@ -8,6 +8,7 @@ from pathlib import Path
 
 from browser_community import delete_account, export_account, launch_arguments, register
 from browser_pinned import check_pinned_statement
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -81,6 +82,7 @@ def run_journey(environment, artifacts):
                 page.goto(base + "/problems/population-stats/")
                 page.locator(".cm-content[contenteditable]").fill(references["population-stats"])
                 page.get_by_role("button", name="运行样例", exact=True).click()
+                open_run_record(page)
                 expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(
                     timeout=180000
                 )

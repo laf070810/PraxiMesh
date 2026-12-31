@@ -42,6 +42,7 @@ def wait_finished(api, identity, token):
 
 def main():
     from browser_community import launch_arguments
+    from browser_run_feedback import open_run_record
     from browser_runtime import launch_chromium
     from playwright.sync_api import expect, sync_playwright
 
@@ -132,6 +133,7 @@ def main():
                     problem["reference"] + "\n# " + private_marker
                 )
                 page.get_by_role("button", name="运行样例", exact=True).click()
+                open_run_record(page)
                 page.wait_for_url("**/submissions/*/")
                 run_id = page.url.rstrip("/").rsplit("/", 1)[1]
                 web_run = finished(run_id)

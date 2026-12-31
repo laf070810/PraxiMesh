@@ -10,6 +10,7 @@ from pathlib import Path
 
 from browser_community import delete_account, export_account, launch_arguments, register
 from browser_editor import fill
+from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
@@ -85,6 +86,7 @@ def run_cpu_example(page, base):
     source = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
     fill(page, source)
     page.get_by_role("button", name="运行样例", exact=True).click()
+    open_run_record(page)
     expect(page.get_by_role("heading", name="通过", exact=True)).to_be_visible(timeout=180000)
     expect(page.get_by_text("本次只运行公开样例，不计入正式完成状态。", exact=True)).to_be_visible()
     assert not gpu_online(page, base)

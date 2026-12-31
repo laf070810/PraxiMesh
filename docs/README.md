@@ -13,7 +13,7 @@
 | 实现一个解码器并对照整段推理与 KV 缓存 | [从零实现 Mini Transformer](mini-transformer.md) |
 | 用双光子事例练习重建质量、分箱和估计本底 | [从两束光子到一张质量谱](diphoton.md) |
 | 用 Python 列表手写预测和反向传播 | [从零训练一个小型神经网络](tiny-network.md) |
-| 用网页编辑器写代码，找回上次提交的答案 | [编辑器与快捷键](editor.md) · [历史提交和计时比较](editor.md#practice-history) |
+| 用网页编辑器写代码，找回上次提交的答案 | [编辑器与快捷键](editor.md) · [运行样例](editor.md#run-in-editor) · [历史提交和计时比较](editor.md#practice-history) |
 | 在本机做题，提交到自己的站点 | [命令行练习](local-practice.md) · [检查 CUDA 编译](deployment/local-compiler.md) · [在显卡上运行公开样例](deployment/local-gpu.md) |
 | 制订计划，了解 AI 能看到哪些信息 | [学习计划与辅导](coaching.md) |
 | 分享成绩、写题解或报告题目错误 | [作品和榜单](sharing.md) · [讨论、反馈和审核](community.md) |

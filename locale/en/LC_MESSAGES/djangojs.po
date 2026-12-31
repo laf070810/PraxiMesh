@@ -193,3 +193,12 @@ msgstr "Your sign-in has changed. Check the account again before saving."
 
 msgid "这份草稿与你的代码不同。可以先复制需要的部分，或返回编辑。"
 msgstr "Your saved draft is different. You can copy what you need and return to editing."
+
+msgid "暂时无法读取结果"
+msgstr "Result unavailable"
+
+msgid "登录已过期，请重新登录后查看结果。"
+msgstr "Sign in again to see the result."
+
+msgid "正在读取结果…"
+msgstr "Checking result…"

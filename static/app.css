@@ -1774,6 +1774,78 @@ form.card > p,
 #editor-status {
   color: var(--ink);
 }
+#run-feedback {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.run-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  padding: 2px 12px;
+  background: #edf1e7;
+}
+#run-toggle {
+  padding: 7px 0;
+  font-weight: 650;
+  border: 0;
+  color: var(--green);
+  background: transparent;
+  text-align: left;
+}
+#run-toggle:disabled {
+  cursor: default;
+  color: var(--ink);
+  opacity: 1;
+}
+#run-toggle:enabled::before {
+  content: "▸";
+  margin-right: 6px;
+}
+#run-toggle[aria-expanded="true"]::before {
+  content: "▾";
+}
+#run-feedback[data-outcome="failed"] .run-header {
+  background: #fff2e9;
+}
+#run-feedback[data-outcome="failed"] #run-toggle,
+.run-failure {
+  color: var(--danger);
+}
+#run-modified {
+  font-size: 12px;
+}
+#run-link {
+  margin-left: auto;
+  padding-block: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#run-refresh {
+  padding: 4px 9px;
+}
+#run-refresh[hidden] {
+  display: none;
+}
+#run-details {
+  padding: 6px 12px;
+  max-height: min(12rem, 24dvh);
+  overflow: auto;
+  outline-offset: -3px;
+  border-bottom: 1px solid var(--line);
+}
+#run-details p {
+  margin: 3px 0;
+}
+#run-details .answer-values {
+  margin: 5px 0 8px;
+}
+.run-pass {
+  display: inline-block;
+  margin-right: 12px;
+  color: var(--green);
+}
 #draft-conflict {
   padding: 8px 12px;
 }
