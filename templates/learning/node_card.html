@@ -1,5 +1,5 @@
 {% load i18n %}
-<a class="card" href="{% url 'node' node.id %}">
+<a class="card" href="{% url 'node' node.id %}{% if example_first and node.example %}?experiment=1{% endif %}">
   <div>
     <span class="badge">{{ node.kind_label }}</span>
     {% if node.example %}<span class="badge hands-on">{% translate "动手试试" %}</span>{% endif %}

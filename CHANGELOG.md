@@ -6,7 +6,9 @@
 
 ### Added
 
-- Learn 首页可以直接打开[互动教程](docs/interactive.md)，用关键词和领域筛选。每篇教程的卡片上都会说明可以调整什么、观察什么。
+- [反向传播实验](docs/tiny-network.md#batch)可以切换训练样本、逐项查看四个参数的梯度，并比较不同学习率下的预测和均方误差。
+- 首页和 Learn 可以直接打开[互动教程](docs/interactive.md)，按领域和关联知识点查找示例。从互动列表进入时先显示操作区，从学习路径进入时先读正文。
+- 用 [`lesson_preview`](docs/interactive.md#offline) 可以把随源码提供的五个互动示例和教程保存成一个 HTML 文件，断网后也能操作。
 - 新增双语路径[从零训练一个小型神经网络](docs/tiny-network.md)。在网页上拨动两只开关，观察 ReLU 和输出权重怎样影响预测，再用三道 Python 题完成一轮训练。普通 CPU 站点也能做。
 - 「跟踪一次 Attention 的形状」教程可以[调整查询向量](docs/acceptance-numpy-attention.md#weights)，观察权重和输出，逐步检查为什么给一行分数同时加上 1000 不会改变结果。
 - [传感器项目和两项示例挑战](docs/localization.md#activity-text)新增英文版。题库筛选、阶段要求、任务说明和报名规则都能随界面切换语言。

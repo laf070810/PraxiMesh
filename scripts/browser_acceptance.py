@@ -20,6 +20,7 @@ def frozen_browser_features(files):
     markers = {
         "BROWSER_ATTENTION_LAB": "templates/learning/attention_lab.html",
         "BROWSER_INTERACTIVE_TUTORIALS": "learning/interactive.py",
+        "BROWSER_BACKWARD_LAB": "templates/learning/backward_lab.html",
         "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
@@ -200,6 +201,7 @@ def main():
                 "BROWSER_ACTIVITY_EN": "1",
                 "BROWSER_ATTENTION_LAB": "1",
                 "BROWSER_INTERACTIVE_TUTORIALS": "1",
+                "BROWSER_BACKWARD_LAB": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",
@@ -229,6 +231,18 @@ def main():
             environment = kwargs.pop("env", env)
             subprocess.run([sys.executable, *args], cwd=root, env=environment, check=True, **kwargs)
 
+        if options.interface:
+            for language in ("zh-hans", "en"):
+                run(
+                    "manage.py",
+                    "lesson_preview",
+                    "--language",
+                    language,
+                    "--output",
+                    str(Path(temporary) / f"lessons-{language}.html"),
+                )
+            assert not Path(env["SQLITE_PATH"]).exists()
+            run("tests/browser_lesson_preview.py", temporary, timeout=90)
         run("manage.py", "migrate", "--noinput", "--verbosity=0")
         if options.extend_lessons:
             previous = Path(temporary) / "previous.json"

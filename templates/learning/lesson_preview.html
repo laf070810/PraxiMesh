@@ -1,0 +1,37 @@
+{% load i18n %}<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-{{ nonce }}'; script-src 'nonce-{{ nonce }}'">
+  <title>PraxiMesh · {% translate "离线课堂" %}</title>
+  <style nonce="{{ nonce }}">{{ styles|safe }}</style>
+</head>
+<body id="top">
+  <main>
+    <div class="lesson-heading"><strong>PraxiMesh</strong><span>{% translate "离线课堂" %}</span></div>
+    <h1>{% translate "选一节课，动手试试" %}</h1>
+    <p>{% translate "每个例子下方都能展开教程。可以离线阅读和操作，提交代码或记录进度请回到站点。" %}</p>
+    <nav aria-label="{% translate '互动教程' %}">
+      {% for lesson in lessons %}
+        <a href="#{{ lesson.id }}"><b>{{ forloop.counter|stringformat:"02d" }}</b> {{ lesson.title }}</a>
+      {% endfor %}
+    </nav>
+    {% for lesson in lessons %}
+      <article id="{{ lesson.id }}">
+        <div class="lesson-heading">
+          <h2>{{ forloop.counter|stringformat:"02d" }} · {{ lesson.title }}</h2>
+          <a href="#top">{% translate "回到目录" %} ↑</a>
+        </div>
+        {% include lesson.template only %}
+        <details class="lesson-text">
+          <summary>{% translate "展开教程与手算过程" %}</summary>
+          {{ lesson.body|linebreaks }}
+          <footer>{{ lesson.attribution }} · {{ lesson.license }}</footer>
+        </details>
+      </article>
+    {% endfor %}
+  </main>
+  {% for code in scripts %}<script nonce="{{ nonce }}">{{ code|safe }}</script>{% endfor %}
+</body>
+</html>

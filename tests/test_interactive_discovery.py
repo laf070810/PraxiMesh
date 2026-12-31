@@ -5,6 +5,7 @@ from core.models import KnowledgeNode
 from scripts.browser_acceptance import frozen_browser_features
 
 TUTORIALS = {
+    "tutorial-first-backward-pass",
     "tutorial-attention-shapes",
     "tutorial-route-ties",
     "tutorial-statistics-to-gradient",
@@ -37,7 +38,7 @@ def test_old_and_partial_catalogs_only_offer_available_examples(catalog, client)
     # The starter catalog has the regression lesson, but no deep learning or observatory.
     assert results(client) == {"tutorial-statistics-to-gradient"}
     call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
-    assert client.get("/learn/").context["interactive_count"] == 4
+    assert client.get("/learn/").context["interactive_count"] == len(TUTORIALS)
     node = KnowledgeNode.objects.get(pk="tutorial-attention-shapes")
     original = node.data
     node.data = {**original, "body": "An updated article"}

@@ -21,7 +21,11 @@ class Command(BaseCommand):
             with transaction.atomic():
                 import_package(load_catalog(options["path"]))
                 if options["translations"]:
-                    from localization.packages import import_translations, load_translations
+                    from localization.packages import (
+                        DEFAULT_ENGLISH_SUPPLEMENTS,
+                        import_translations,
+                        load_translations,
+                    )
 
                     path = Path(options["translations"])
                     import_translations(load_translations(path))
@@ -29,14 +33,7 @@ class Command(BaseCommand):
                         options["path"] is None
                         and path.resolve() == (settings.CONTENT_ROOT / "en.json").resolve()
                     ):
-                        for supplement in (
-                            "en-paths.json",
-                            "candidates/cuda-en.json",
-                            "candidates/numpy-attention-en.json",
-                            "candidates/cuda-optimization-en.json",
-                            "candidates/observatory-en.json",
-                            "candidates/tiny-network-en.json",
-                        ):
+                        for supplement in DEFAULT_ENGLISH_SUPPLEMENTS:
                             import_translations(
                                 load_translations(settings.CONTENT_ROOT / supplement)
                             )

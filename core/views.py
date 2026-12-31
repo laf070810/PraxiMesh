@@ -131,6 +131,7 @@ def home(request):
         {
             "domains": [n for n in nodes.values() if n["kind"] == "domain"],
             "paths": [n for n in nodes.values() if n["kind"] == "path"],
+            "has_examples": any(interactive_example(slug, node) for slug, node in nodes.items()),
             "problem_count": Problem.objects.filter(published=True).count(),
         },
     )
@@ -145,6 +146,10 @@ def learn(request):
     for slug, node in catalog.items():
         node["example"] = interactive_example(slug, node)
         node["kind_label"] = KNOWLEDGE_KINDS[node["kind"]]
+        if kind == "interactive" and query and node["example"]:
+            node["search_text"] = " ".join(
+                [node["search_text"], *(catalog[key]["search_text"] for key in node["concepts"])]
+            )
     nodes = catalog.values()
     interactive_count = sum(node["example"] is not None for node in nodes)
     kinds = KNOWLEDGE_KINDS.copy()
@@ -155,6 +160,7 @@ def learn(request):
         "domains": [node for node in nodes if node["kind"] == "domain"],
         "kinds": kinds,
         "interactive_count": interactive_count,
+        "interactive": kind == "interactive",
         "page": None,
     }
     if query or domain or kind:
@@ -209,6 +215,7 @@ def node_detail(request, slug):
         {
             "node": data,
             "example": interactive_example(slug, data),
+            "example_first": request.GET.get("experiment") == "1",
             "related": related_nodes,
             "linked_concepts": [nodes[c] for c in data["concepts"]],
             "problems": problems,

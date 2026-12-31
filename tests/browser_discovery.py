@@ -8,6 +8,7 @@ from itertools import pairwise
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from browser_backward import backward_lesson
 from browser_community import launch_arguments
 from browser_pinned import check_pinned_statement
 from browser_runtime import launch_chromium
@@ -185,34 +186,45 @@ def practice_readiness(page, base, language, width, artifacts):
 
 
 def interactive_tutorials(page, base, language, width, artifacts):
+    has_backward = os.environ.get("BROWSER_BACKWARD_LAB") == "1"
+    count = 5 if has_backward else 4
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")
     expect(shortcut).to_contain_text(
-        "Explore interactive tutorials (4)" if language == "en" else "查看互动教程 (4)"
+        f"Explore interactive tutorials ({count})"
+        if language == "en"
+        else f"查看互动教程 ({count})"
     )
     shortcut.press("Enter")
     form = page.locator("form.filters")
     expect(form.locator('[name="kind"]')).to_have_value("interactive")
     cards = page.locator("main a.card")
-    expect(cards.locator(".example-prompt")).to_have_count(4)
+    expect(cards.locator(".example-prompt")).to_have_count(count)
     expect(cards.locator(".hands-on")).to_have_text(
-        ["Hands-on" if language == "en" else "动手试试"] * 4
+        ["Hands-on" if language == "en" else "动手试试"] * count
     )
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator("#tutorials")).to_be_in_viewport()
     if width == 1440:
-        for row in ("h3", "p:first-of-type", ".example-prompt"):
-            tops = cards.locator(row).evaluate_all(
-                "(nodes) => nodes.map(el => el.getBoundingClientRect().top)"
+        card_tops = cards.evaluate_all("(items) => items.map(c => c.getBoundingClientRect().top)")
+        assert len(card_tops) == count
+        assert len(set(card_tops)) == (2 if has_backward else 1)
+        for selector in ("h3", "p:first-of-type", ".example-prompt"):
+            tops = cards.locator(selector).evaluate_all(
+                "(items) => items.map(c => c.getBoundingClientRect().top)"
             )
-            assert len(tops) == 4 and max(tops) - min(tops) < 1
+            assert len(tops) == count
+            for top in set(card_tops):
+                row = [y for card, y in zip(card_tops, tops, strict=True) if card == top]
+                assert len(row) >= 2 and max(row) - min(row) < 1
     page.screenshot(path=artifacts / f"interactive-{language}-{width}.png", full_page=True)
     form.locator('[name="domain"]').select_option("deep-learning")
     field = form.get_by_role("searchbox")
     field.fill("Attention")
     field.press("Enter")
     expect(cards).to_have_count(1)
-    expect(cards).to_have_attribute("href", "/learn/tutorial-attention-shapes/")
+    suffix = "?experiment=1" if has_backward else ""
+    expect(cards).to_have_attribute("href", "/learn/tutorial-attention-shapes/" + suffix)
     switch_language(page, "en" if language == "zh-hans" else "zh-hans")
     expect(form.locator('[name="kind"]')).to_have_value("interactive")
     expect(form.locator('[name="domain"]')).to_have_value("deep-learning")
@@ -408,6 +420,10 @@ def main():
                     ) as context:
                         page = context.new_page()
                         check = {"language": language, "width": width}
+                        if os.environ.get("BROWSER_BACKWARD_LAB") == "1":
+                            check["backward"] = backward_lesson(
+                                browser, base, language, width, artifacts, page
+                            )
                         if os.environ.get("BROWSER_INTERACTIVE_TUTORIALS") == "1":
                             check["interactive_tutorials"] = interactive_tutorials(
                                 page, base, language, width, artifacts

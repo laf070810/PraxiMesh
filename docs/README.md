@@ -6,7 +6,7 @@
 
 | 我想做什么 | 读哪一页 |
 | --- | --- |
-| 先看看学习率、注意力和路线选择怎么影响结果 | [四篇可以动手试的教程](interactive.md) |
+| 试试反向传播、注意力和路线选择，或把教程带到没有网络的教室 | [五篇互动教程](interactive.md) · [生成离线课堂](interactive.md#offline) |
 | 找合适的题，参加挑战，或做一个完整项目 | [题库筛选与挑战](challenges.md) · [工程项目](../projects/README.md) |
 | 加入学习路径，查看进度或接着做下一题 | [继续学习路径](editor.md#continuing-paths) |
 | 用三道 Python 练习学习动态规划 | [观测站里的动态规划](observatory.md) |

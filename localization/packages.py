@@ -13,6 +13,14 @@ NODE_TEXT = {"title", "summary", "body"}
 NODE_LISTS = {"aliases", "outcomes"}
 PROBLEM_TEXT = {"title", "summary", "statement", "constraints", "changelog"}
 PROBLEM_LISTS = {"outcomes", "hints", "tags"}
+DEFAULT_ENGLISH_SUPPLEMENTS = (
+    "en-paths.json",
+    "candidates/cuda-en.json",
+    "candidates/numpy-attention-en.json",
+    "candidates/cuda-optimization-en.json",
+    "candidates/observatory-en.json",
+    "candidates/tiny-network-en.json",
+)
 
 
 def snapshot(node):

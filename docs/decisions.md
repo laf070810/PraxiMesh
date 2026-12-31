@@ -45,6 +45,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-097 从线性回归到第一轮神经网络训练](rfcs/097-tiny-network.md)
 - [RFC-098 不记得标题时，怎样找到可以动手试的教程？](rfcs/098-discover-interactive-tutorials.md)
 - [RFC-099 用一张双光子质量谱串起三道 Python 练习](rfcs/099-diphoton-spectrum.md)
+- [RFC-100 让读者在浏览器里算一轮反向传播，也能离线试课](rfcs/100-backprop-and-offline-lessons.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
@@ -61,6 +62,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-160 让普通 CPU 站点也能练习完整的一步训练](adr/160-tiny-network.md)
 - [ADR-161 在 Learn 中直接查找互动教程](adr/161-discover-interactive-tutorials.md)
 - [ADR-162 从双光子四动量到边带扣除](adr/162-diphoton-spectrum.md)
+- [ADR-163 站内和离线共用互动示例](adr/163-shared-tutorial-examples.md)
 
 <a id="topic-3"></a>
 

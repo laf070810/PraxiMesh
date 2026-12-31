@@ -561,6 +561,9 @@ form.card > p,
   gap: 26px;
   margin: 30px 0 20px;
 }
+.hero .actions {
+  flex-wrap: wrap;
+}
 .hero-link {
   font-size: 14px;
 }
@@ -878,6 +881,9 @@ form.card > p,
 }
 .filters + .section-heading {
   margin-top: 30px;
+}
+.interactive-results {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 296px), 1fr));
 }
 #tutorials {
   scroll-margin-top: 16px;

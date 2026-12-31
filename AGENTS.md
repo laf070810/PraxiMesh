@@ -64,6 +64,8 @@
 ### 翻译、搜索与知识导航
 
 - [互动教程](docs/interactive.md)的入口、筛选和正文共用 `learning/interactive.py` 中的教程 ID 和摘要。更新示例时用 `tests/test_interactive_discovery.py` 检查部分目录、改版和撤回，再用 `scripts/browser_acceptance.py --interface` 检查中英文筛选和键盘跳转。普通教程仍包含所有互动教程。
+- [反向传播实验](docs/tiny-network.md#batch)按本次所选的样本数计算平均损失。用 `tests/test_backward_lesson.py` 核对知识点译文撤回和页面顺序。用 `scripts/browser_acceptance.py --interface` 检查单个样本、整批、学习率、梯度和下一题。冻结包按 `templates/learning/backward_lab.html` 选择检查。
+- [离线课堂](docs/interactive.md#offline)只读取源码自带的教程，模板和静态资源来自应用。维护 `lesson_preview` 时用 `tests/test_lesson_preview.py` 检查版本、文本转义、输出文件保护和无数据库运行。上述浏览器命令会在建库前断网打开两份 HTML。新增示例时同步核对离线目录、操作和站内筛选结果。
 
 - [示例项目和挑战](docs/localization.md#activity-text)的英文说明在 `content/activities-en.json`，由 `localization/activities.py` 按完整修订匹配。更新示例时保留历史译文。用 `tests/test_activity_translations.py` 核对摘要、阶段和任务 ID、同名活动、历史报名与题目译文撤回。用 `scripts/browser_acceptance.py --interface` 检查中英筛选和手机页面，`--project` 核对四阶段成绩。冻结包按清单里是否有翻译文件选择检查。
 - 手机导航的「更多」用原生 `details` 展开。语言脚本还没到时就应能操作，关闭 JavaScript 时保留全部链接。`static/app.js` 处理 Escape 和窗口宽度变化时的焦点。用 `scripts/browser_acceptance.py --interface` 核对中英文、游客与登录状态，比较脚本载入前后页头的高度。

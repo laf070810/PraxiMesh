@@ -1,0 +1,59 @@
+{% load i18n %}
+<section class="backward-lab" hidden aria-labelledby="backward-title">
+  <header>
+    <h2 id="backward-title">{% translate "把误差传回去" %}</h2>
+    <button type="button" data-reset>{% translate "重置" %}</button>
+  </header>
+  <p>{% translate "两个样本的目标值都是 1。两层的权重 W 和 v 都从 1 开始，偏置 b 和 c 都从 0 开始。" %}</p>
+  <div class="backward-model"><span>h = ReLU(Wx + b)</span><span>ŷ = vh + c</span></div>
+
+  <h3>{% translate "这次用哪些样本？" %}</h3>
+  <div class="backward-samples" role="group" aria-label="{% translate '选择训练样本' %}">
+    <button type="button" data-batch="both">{% translate "两个一起" %}</button>
+    <button type="button" data-batch="first">{% translate "只用 x = −1" %}</button>
+    <button type="button" data-batch="second">{% translate "只用 x = 2" %}</button>
+  </div>
+  <p>{% translate "均方误差对每个预测值的导数是 g = 2 × (ŷ − 1) / n，n 是这次选中的样本数。" %}</p>
+  <div class="backward-traces">
+    {% for sample in "12" %}
+      <div data-sample>
+        <strong data-x></strong>
+        <span data-h></span>
+        <span data-y></span>
+        <b data-derivative></b>
+      </div>
+    {% endfor %}
+  </div>
+
+  <h3>{% translate "选择参数，看梯度从哪里来" %}</h3>
+  <div class="backward-parameters" role="group" aria-label="{% translate '选择参数' %}">
+    <button type="button" data-parameter="W"><b>W</b>{% translate "隐藏层权重" %}</button>
+    <button type="button" data-parameter="b"><b>b</b>{% translate "隐藏层偏置" %}</button>
+    <button type="button" data-parameter="v"><b>v</b>{% translate "输出层权重" %}</button>
+    <button type="button" data-parameter="c"><b>c</b>{% translate "输出层偏置" %}</button>
+  </div>
+  <div class="backward-equation" role="status" aria-atomic="true">
+    <p data-rule="W">{% translate "把 g 乘原来的 v、ReLU 的斜率和输入 x。没有激活的单元斜率为 0。" %}</p>
+    <p data-rule="b">{% translate "把 g 乘原来的 v 和 ReLU 的斜率。偏置直接相加，不用再乘输入。" %}</p>
+    <p data-rule="v">{% translate "把 g 乘隐藏值 h。第一个样本的 h 是 0，所以它不改变输出层权重。" %}</p>
+    <p data-rule="c">{% translate "每个样本直接贡献 g。两个样本一起算时，大小相等、方向相反的贡献恰好抵消。" %}</p>
+    {% for sample in "12" %}<div data-contribution><span></span><b></b></div>{% endfor %}
+    <strong data-total></strong>
+  </div>
+
+  <h3>{% translate "同时更新四个参数" %}</h3>
+  <label>
+    <span>{% translate "学习率" %} <b data-rate></b></span>
+    <input type="range" min="0" max="0.5" step="0.05" value="0.25">
+  </label>
+  <p data-update></p>
+  <dl class="backward-updates">
+    {% for symbol in "Wbvc" %}<div><dt>{{ symbol }}</dt><dd data-change="{{ symbol }}"></dd></div>{% endfor %}
+  </dl>
+  <div class="backward-loss" role="status" aria-atomic="true">
+    <strong>{% translate "这批样本的均方误差" %}</strong>
+    <b data-loss></b>
+    <span data-predictions></span>
+  </div>
+  <p class="backward-tip">{% translate "每次都从原参数算一步。试试只用 x = 2，把学习率从 0.10 调到 0.25，误差会怎样？" %}</p>
+</section>

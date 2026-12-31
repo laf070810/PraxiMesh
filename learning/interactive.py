@@ -11,6 +11,14 @@ class Example(NamedTuple):
     digest: str
     prompt: Promise
 
+    @property
+    def asset(self):
+        return "route-map" if self.component == "route" else f"{self.component}-lab"
+
+    @property
+    def template(self):
+        return f"learning/{self.asset.replace('-', '_')}.html"
+
 
 EXAMPLES = {
     "tutorial-route-ties": Example(
@@ -32,6 +40,11 @@ EXAMPLES = {
         "xor",
         "3eb3aec9fc64d2eaed4a19d2c808634e7b11c106078162d558a8b5aabefffdac",
         _("拨动两个开关，沿着隐藏层找出点亮灯的那条路径。"),
+    ),
+    "tutorial-first-backward-pass": Example(
+        "backward",
+        "8bf7e238dc8fc164f5d40aa3cddbdb9caa8b19b61e1b800f24be0e29e0c9b6f9",
+        _("换一批样本，追踪反向传播时每个权重和偏置的变化。"),
     ),
 }
 

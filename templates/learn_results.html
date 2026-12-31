@@ -7,9 +7,10 @@
   {% endif %}
 </div>
 {% if page %}
+  {% if interactive %}<p>{% translate "选一个例子动手试试，再读推导或打开配套练习。这里也能按关联的知识点搜索。" %}</p>{% endif %}
   <div class="grid{% if request.GET.kind == 'interactive' %} interactive-results{% endif %}">
     {% for node in page %}
-      {% include "learning/node_card.html" with node=node only %}
+      {% include "learning/node_card.html" with node=node example_first=interactive only %}
     {% endfor %}
   </div>
   {% if page.has_other_pages %}

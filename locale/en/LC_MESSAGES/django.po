@@ -4149,3 +4149,90 @@ msgstr "Flip two switches and follow the path through the hidden layer that ligh
 
 msgid "动手试试"
 msgstr "Hands-on"
+
+msgid "← 互动教程"
+msgstr "← Interactive tutorials"
+
+msgid "换一批样本，追踪反向传播时每个权重和偏置的变化。"
+msgstr "Change the batch and trace how backpropagation affects each weight and bias."
+
+msgid "选一个例子动手试试，再读推导或打开配套练习。这里也能按关联的知识点搜索。"
+msgstr "Try an example, then read the explanation or open a related exercise. You can also search by concept."
+
+msgid "把误差传回去"
+msgstr "Trace the error backward"
+
+msgid "两个样本的目标值都是 1。两层的权重 W 和 v 都从 1 开始，偏置 b 和 c 都从 0 开始。"
+msgstr "Both targets are 1. Start the weights W and v at 1 and the biases b and c at 0."
+
+msgid "这次用哪些样本？"
+msgstr "Which examples should we use?"
+
+msgid "选择训练样本"
+msgstr "Choose training examples"
+
+msgid "两个一起"
+msgstr "Both"
+
+msgid "只用 x = −1"
+msgstr "Only x = −1"
+
+msgid "只用 x = 2"
+msgstr "Only x = 2"
+
+msgid "均方误差对每个预测值的导数是 g = 2 × (ŷ − 1) / n，n 是这次选中的样本数。"
+msgstr "The derivative of mean squared error for each prediction is g = 2 × (ŷ − 1) / n, where n is the number of selected examples."
+
+msgid "选择参数，看梯度从哪里来"
+msgstr "Choose a parameter to trace its gradient"
+
+msgid "选择参数"
+msgstr "Choose a parameter"
+
+msgid "隐藏层权重"
+msgstr "Hidden weight"
+
+msgid "隐藏层偏置"
+msgstr "Hidden bias"
+
+msgid "输出层权重"
+msgstr "Output weight"
+
+msgid "输出层偏置"
+msgstr "Output bias"
+
+msgid "把 g 乘原来的 v、ReLU 的斜率和输入 x。没有激活的单元斜率为 0。"
+msgstr "Multiply g by the original v, the ReLU slope and the input x. An inactive unit has slope 0."
+
+msgid "把 g 乘原来的 v 和 ReLU 的斜率。偏置直接相加，不用再乘输入。"
+msgstr "Multiply g by the original v and the ReLU slope. The bias is added directly, so there is no input factor."
+
+msgid "把 g 乘隐藏值 h。第一个样本的 h 是 0，所以它不改变输出层权重。"
+msgstr "Multiply g by the hidden value h. The first example has h = 0, so it does not change the output weight."
+
+msgid "每个样本直接贡献 g。两个样本一起算时，大小相等、方向相反的贡献恰好抵消。"
+msgstr "Each example contributes g directly. With both selected, their equal and opposite contributions cancel."
+
+msgid "同时更新四个参数"
+msgstr "Update all four parameters together"
+
+msgid "这批样本的均方误差"
+msgstr "Mean squared error on this batch"
+
+msgid "每次都从原参数算一步。试试只用 x = 2，把学习率从 0.10 调到 0.25，误差会怎样？"
+msgstr "Each trial starts from the original parameters. Select only x = 2 and increase the learning rate from 0.10 to 0.25. What happens to the error?"
+
+msgid "离线课堂"
+msgstr "Offline classroom"
+
+msgid "选一节课，动手试试"
+msgstr "Choose a lesson and try it out"
+
+msgid "每个例子下方都能展开教程。可以离线阅读和操作，提交代码或记录进度请回到站点。"
+msgstr "Open the explanation below each example. Read and experiment offline. Return to the site to submit code or track your progress."
+
+msgid "回到目录"
+msgstr "Contents"
+
+msgid "展开教程与手算过程"
+msgstr "Read the lesson and work through the numbers"
