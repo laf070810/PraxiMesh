@@ -16,7 +16,7 @@ from challenges.catalog import load_package
 from challenges.models import Challenge, ChallengeTask, Participation
 from core import lesson_packs
 from core.content import ContentError, compose_package, digest, import_package
-from core.lesson_packs import OBSERVATORY, PACKS, REGRESSION, extend
+from core.lesson_packs import OBSERVATORY, PACKS, REGRESSION, TINY_NETWORK, extend
 from core.models import Draft, KnowledgeNode, Problem, ProblemVersion, Submission
 from localization.models import KnowledgeSnapshot, KnowledgeTranslation, ProblemTranslation
 from organizations.models import ManagedObject, Organization, Package
@@ -35,21 +35,8 @@ def assert_no_writes(queries):
         assert row["sql"].split()[0] not in {"UPDATE", "INSERT", "DELETE"}
 
 
-def test_output_file_is_exclusive_and_failing_to_write_it_rolls_back(catalog, tmp_path):
-    report = tmp_path / "preview.json"
-    call_command("content_extend", *PACKS, "--output", str(report))
-    before = report.read_bytes()
-    assert json.loads(before) == run_command(*PACKS)
-    with pytest.raises(CommandError):
-        call_command("content_extend", *PACKS, "--apply", "--output", str(report))
-    assert report.read_bytes() == before
-    assert not Challenge.objects.exists()
-    assert not Problem.objects.filter(pk="supply-routes").exists()
-
-
-def test_old_installation_keeps_its_custom_content_users_and_achievements(
-    catalog, user, settings, logged_client
-):
+@pytest.fixture
+def previous_catalog(catalog, settings):
     root = settings.CONTENT_ROOT
     previous = compose_package(
         root / "starter.json",
@@ -60,6 +47,28 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
         ],
     )
     assert digest(previous) == "935bfd45e44a1aa6729949871b612476f760731b966133558da55e9b812bc159"
+    import_package(previous)
+    return previous
+
+
+def test_output_file_is_exclusive_and_failing_to_write_it_rolls_back(previous_catalog, tmp_path):
+    report = tmp_path / "preview.json"
+    call_command("content_extend", *PACKS, "--output", str(report))
+    before = report.read_bytes()
+    assert json.loads(before) == run_command(*PACKS)
+    with pytest.raises(CommandError):
+        call_command("content_extend", *PACKS, "--apply", "--output", str(report))
+    assert report.read_bytes() == before
+    assert not Challenge.objects.exists()
+    assert not Problem.objects.filter(pk="supply-routes").exists()
+    assert not Problem.objects.filter(pk="relu-layer").exists()
+
+
+def test_old_installation_keeps_its_custom_content_users_and_achievements(
+    previous_catalog, user, settings, logged_client
+):
+    root = settings.CONTENT_ROOT
+    previous = previous_catalog
     extra = dict(previous["problems"][0], id="local-exercise", title="Local exercise")
     import_package({**previous, "problems": [*previous["problems"], extra]})
     old = load_package(root / "challenges.json")["challenges"][0]
@@ -81,12 +90,18 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
         "telescope-windows",
     ]
     assert plan[REGRESSION]["challenges"]["add"] == [REGRESSION]
+    assert len(plan[TINY_NETWORK]["nodes"]["add"]) == 8
+    assert plan[TINY_NETWORK]["problems"]["add"] == [
+        "minibatch-update",
+        "relu-layer",
+        "two-layer-prediction",
+    ]
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
-    assert Problem.objects.filter(published=True).count() == 33
-    assert KnowledgeNode.objects.filter(published=True).count() == 71
-    assert ProblemTranslation.objects.filter(published=True).count() == 3
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 8
+    assert Problem.objects.filter(published=True).count() == 36
+    assert KnowledgeNode.objects.filter(published=True).count() == 79
+    assert ProblemTranslation.objects.filter(published=True).count() == 6
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 16
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at
     assert Draft.objects.get(pk=saved.pk).updated_at == saved.updated_at
     assert Submission.objects.get(pk=passed.pk).version_id == local.pk
@@ -111,16 +126,23 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
         next_plan = run_command(*PACKS, "--apply")
     assert_no_writes(repeat)
     assert next_plan[OBSERVATORY]["problems"]["keep"] == plan[OBSERVATORY]["problems"]["add"]
+    assert next_plan[TINY_NETWORK]["problems"]["keep"] == plan[TINY_NETWORK]["problems"]["add"]
     assert next_plan[REGRESSION]["challenges"]["keep"] == [REGRESSION]
     assert not Challenge.objects.get(pk=original.pk).published
     assert ProblemTranslation.objects.filter(published=False).count() == 1
     assert KnowledgeTranslation.objects.filter(published=False).count() == 1
 
 
-@pytest.mark.parametrize("change", ["node", "problem", "withdraw", "translation", "old-task"])
-def test_collision_or_late_failure_never_leaves_half_a_lesson(catalog, change, monkeypatch):
+@pytest.mark.parametrize(
+    "change", ["node", "problem", "withdraw", "translation", "network-translation", "old-task"]
+)
+def test_collision_or_late_failure_never_leaves_half_a_lesson(
+    previous_catalog, change, monkeypatch
+):
     if change == "translation":
         monkeypatch.setattr(lesson_packs, "OBSERVATORY_EN_DIGEST", "0" * 64)
+    elif change == "network-translation":
+        monkeypatch.setattr(lesson_packs, "NETWORK_EN_DIGEST", "0" * 64)
     elif change == "old-task":
         next_version(current("gradient-step"))
     elif change == "problem":
@@ -170,6 +192,9 @@ def test_third_party_ownership_and_missing_prerequisites(catalog, user):
 
 
 def test_missing_prerequisites_are_not_silently_restored(catalog):
+    with pytest.raises(ContentError, match="deep-learning"):
+        extend([TINY_NETWORK], apply=True)
+    assert not KnowledgeNode.objects.filter(pk="tiny-neural-network").exists()
     KnowledgeNode.objects.filter(pk="programming").update(published=False)
     with pytest.raises(ContentError, match="reference"):
         extend([OBSERVATORY], apply=True)
@@ -179,7 +204,7 @@ def test_missing_prerequisites_are_not_silently_restored(catalog):
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.skipif(connection.vendor != "postgresql", reason="PostgreSQL publication lock")
-def test_concurrent_publishers_add_each_lesson_only_once(catalog):
+def test_concurrent_publishers_add_each_lesson_only_once(previous_catalog):
     barrier = Barrier(2)
 
     def publish():
@@ -193,5 +218,6 @@ def test_concurrent_publishers_add_each_lesson_only_once(catalog):
     with ThreadPoolExecutor(max_workers=2) as pool:
         plans = list(pool.map(lambda _: publish(), range(2)))
     assert sorted(len(p[OBSERVATORY]["problems"]["add"]) for p in plans) == [0, 3]
+    assert sorted(len(p[TINY_NETWORK]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[REGRESSION]["challenges"]["add"]) for p in plans) == [0, 1]
     assert ChallengeTask.objects.count() == 3

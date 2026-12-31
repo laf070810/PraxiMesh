@@ -69,6 +69,7 @@ from showcase.services import export_user_data as export_showcase
 ROUTE_MAP_DIGEST = "9cfff4f25927f71cf222fefed3b284cdfafeb7f31bbd94169d44a6c25932b5b2"
 GRADIENT_LESSON_DIGEST = "09c818f14249093eab626c73e826c0cc7978ab48ff20bf93c0bcc660dba1be6a"
 ATTENTION_LESSON_DIGEST = "e25afbdf7180c7cdd7007661d2238904b84e22f8620b4b4e064582c2bd30052b"
+XOR_LESSON_DIGEST = "3eb3aec9fc64d2eaed4a19d2c808634e7b11c106078162d558a8b5aabefffdac"
 
 
 def has_node(nodes, target, kind):
@@ -211,6 +212,7 @@ def node_detail(request, slug):
             and data["source_digest"] == GRADIENT_LESSON_DIGEST,
             "attention_lab": slug == "tutorial-attention-shapes"
             and data["source_digest"] == ATTENTION_LESSON_DIGEST,
+            "xor_lab": slug == "tutorial-xor-lights" and data["source_digest"] == XOR_LESSON_DIGEST,
             "related": related_nodes,
             "linked_concepts": [nodes[c] for c in data["concepts"]],
             "problems": problems,

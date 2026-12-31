@@ -1,0 +1,48 @@
+{
+  "relu-layer": [
+    {
+      "mistake": "忽略偏置",
+      "source": "def solve(x, W, b):\n    outputs = []\n    for row, bias in zip(W, b):\n        z = sum(w * value for w, value in zip(row, x))\n        outputs.append(max(0, z))\n    return outputs\n"
+    },
+    {
+      "mistake": "在加偏置之前截断",
+      "source": "def solve(x, W, b):\n    outputs = []\n    for row, bias in zip(W, b):\n        z = sum(w * value for w, value in zip(row, x)) + bias\n        outputs.append(max(0, z - bias) + bias)\n    return outputs\n"
+    },
+    {
+      "mistake": "把同一个偏置用于所有单元",
+      "source": "def solve(x, W, b):\n    outputs = []\n    for row, bias in zip(W, b):\n        z = sum(w * value for w, value in zip(row, x)) + b[0]\n        outputs.append(max(0, z))\n    return outputs\n"
+    }
+  ],
+  "two-layer-prediction": [
+    {
+      "mistake": "遗漏输出偏置",
+      "source": "def solve(x, model):\n    output = 0\n    for row, bias, weight in zip(model[\"W\"], model[\"b\"], model[\"v\"]):\n        z = sum(w * value for w, value in zip(row, x)) + bias\n        output += weight * max(0, z)\n    return output\n"
+    },
+    {
+      "mistake": "对输出再次使用 ReLU",
+      "source": "def solve(x, model):\n    output = model[\"c\"]\n    for row, bias, weight in zip(model[\"W\"], model[\"b\"], model[\"v\"]):\n        z = sum(w * value for w, value in zip(row, x)) + bias\n        output += weight * max(0, z)\n    return max(0, output)\n"
+    },
+    {
+      "mistake": "省略隐藏层激活",
+      "source": "def solve(x, model):\n    output = model[\"c\"]\n    for row, bias, weight in zip(model[\"W\"], model[\"b\"], model[\"v\"]):\n        z = sum(w * value for w, value in zip(row, x)) + bias\n        output += weight * z\n    return output\n"
+    }
+  ],
+  "minibatch-update": [
+    {
+      "mistake": "把平均损失写成总损失",
+      "source": "def solve(xs, targets, model, rate):\n    W, b, v, c = model[\"W\"], model[\"b\"], model[\"v\"], model[\"c\"]\n    dW = [[0.0] * len(row) for row in W]\n    db = [0.0] * len(b)\n    dv = [0.0] * len(v)\n    dc = 0.0\n    for x, target in zip(xs, targets):\n        h = [max(0, sum(w * t for w, t in zip(row, x)) + bias)\n             for row, bias in zip(W, b)]\n        prediction = sum(weight * value for weight, value in zip(v, h)) + c\n        g = 2 * (prediction - target)\n        dc += g\n        for i, value in enumerate(h):\n            dv[i] += g * value\n            if value > 0:\n                delta = g * v[i]\n                db[i] += delta\n                for j, t in enumerate(x):\n                    dW[i][j] += delta * t\n    return {\n        \"W\": [[w - rate * dw for w, dw in zip(row, grad)] for row, grad in zip(W, dW)],\n        \"b\": [bias - rate * grad for bias, grad in zip(b, db)],\n        \"v\": [weight - rate * grad for weight, grad in zip(v, dv)],\n        \"c\": c - rate * dc,\n    }\n"
+    },
+    {
+      "mistake": "反向传播时使用刚调过的输出权重",
+      "source": "def solve(xs, targets, model, rate):\n    W, b, v, c = model[\"W\"], model[\"b\"], model[\"v\"], model[\"c\"]\n    dW = [[0.0] * len(row) for row in W]\n    db = [0.0] * len(b)\n    dv = [0.0] * len(v)\n    dc = 0.0\n    for x, target in zip(xs, targets):\n        h = [max(0, sum(w * t for w, t in zip(row, x)) + bias)\n             for row, bias in zip(W, b)]\n        prediction = sum(weight * value for weight, value in zip(v, h)) + c\n        g = 2 * (prediction - target) / len(xs)\n        dc += g\n        for i, value in enumerate(h):\n            dv[i] += g * value\n            if value > 0:\n                delta = g * (v[i] - rate * dv[i])\n                db[i] += delta\n                for j, t in enumerate(x):\n                    dW[i][j] += delta * t\n    return {\n        \"W\": [[w - rate * dw for w, dw in zip(row, grad)] for row, grad in zip(W, dW)],\n        \"b\": [bias - rate * grad for bias, grad in zip(b, db)],\n        \"v\": [weight - rate * grad for weight, grad in zip(v, dv)],\n        \"c\": c - rate * dc,\n    }\n"
+    },
+    {
+      "mistake": "在 ReLU 零点取导数 1",
+      "source": "def solve(xs, targets, model, rate):\n    W, b, v, c = model[\"W\"], model[\"b\"], model[\"v\"], model[\"c\"]\n    dW = [[0.0] * len(row) for row in W]\n    db = [0.0] * len(b)\n    dv = [0.0] * len(v)\n    dc = 0.0\n    for x, target in zip(xs, targets):\n        h = [max(0, sum(w * t for w, t in zip(row, x)) + bias)\n             for row, bias in zip(W, b)]\n        prediction = sum(weight * value for weight, value in zip(v, h)) + c\n        g = 2 * (prediction - target) / len(xs)\n        dc += g\n        for i, value in enumerate(h):\n            dv[i] += g * value\n            if sum(w*t for w, t in zip(W[i], x)) + b[i] >= 0:\n                delta = g * v[i]\n                db[i] += delta\n                for j, t in enumerate(x):\n                    dW[i][j] += delta * t\n    return {\n        \"W\": [[w - rate * dw for w, dw in zip(row, grad)] for row, grad in zip(W, dW)],\n        \"b\": [bias - rate * grad for bias, grad in zip(b, db)],\n        \"v\": [weight - rate * grad for weight, grad in zip(v, dv)],\n        \"c\": c - rate * dc,\n    }\n"
+    },
+    {
+      "mistake": "把不同单元的梯度加在同一行",
+      "source": "def solve(xs, targets, model, rate):\n    W, b, v, c = model[\"W\"], model[\"b\"], model[\"v\"], model[\"c\"]\n    dW = [[0.0] * len(row) for row in W]\n    db = [0.0] * len(b)\n    dv = [0.0] * len(v)\n    dc = 0.0\n    for x, target in zip(xs, targets):\n        h = [max(0, sum(w * t for w, t in zip(row, x)) + bias)\n             for row, bias in zip(W, b)]\n        prediction = sum(weight * value for weight, value in zip(v, h)) + c\n        g = 2 * (prediction - target) / len(xs)\n        dc += g\n        for i, value in enumerate(h):\n            dv[i] += g * value\n            if value > 0:\n                delta = g * v[i]\n                db[i] += delta\n                for j, t in enumerate(x):\n                    dW[0][j] += delta * t\n    return {\n        \"W\": [[w - rate * dw for w, dw in zip(row, grad)] for row, grad in zip(W, dW)],\n        \"b\": [bias - rate * grad for bias, grad in zip(b, db)],\n        \"v\": [weight - rate * grad for weight, grad in zip(v, dv)],\n        \"c\": c - rate * dc,\n    }\n"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{% load i18n %}
+<section class="xor-lab" hidden aria-labelledby="xor-title">
+  <h2 id="xor-title">{% translate "哪条路能点亮灯？" %}</h2>
+  <p>{% translate "拨动 A 和 B。两条路各算一次差，ReLU 只让正数通过。输出为 1 时灯亮。" %}</p>
+  <div class="xor-pair">
+    <button type="button" aria-pressed="true" aria-label="{% translate '开关 A' %}">A <b>1</b></button>
+    <button type="button" aria-pressed="false" aria-label="{% translate '开关 B' %}">B <b>0</b></button>
+  </div>
+  <svg aria-hidden="true" viewBox="0 0 300 34" preserveAspectRatio="none">
+    <path d="M75 0V34 M75 0L225 34"/><path d="M225 0V34 M225 0L75 34"/>
+  </svg>
+  <div role="status" aria-atomic="true">
+    <div class="xor-pair">
+      <div>A − B = <b data-z></b><strong>ReLU → <b data-h></b></strong></div>
+      <div>B − A = <b data-z></b><strong>ReLU → <b data-h></b></strong></div>
+    </div>
+    <svg aria-hidden="true" viewBox="0 0 300 34" preserveAspectRatio="none">
+      <path d="M75 0V9Q75 17 83 17H142Q150 17 150 25V34"/>
+      <path d="M225 0V9Q225 17 217 17H158Q150 17 150 25V34"/>
+    </svg>
+    <div class="xor-output">
+      <span>{% translate "输出" %} <b data-expression></b></span>
+      <strong><span data-lit>{% translate "灯亮" %}</span><span data-dark>{% translate "灯灭" %}</span></strong>
+    </div>
+  </div>
+  <label><input type="checkbox"> {% translate "把右侧的输出权重从 +1 改为 −1" %}</label>
+  <div class="xor-grid" role="group" aria-label="{% translate '选择一组输入' %}">
+    <span>[A, B]</span>
+    <button type="button">[0, 0]</button><button type="button">[0, 1]</button>
+    <button type="button">[1, 0]</button><button type="button">[1, 1]</button>
+    <span>XOR</span><span>0</span><span>1</span><span>1</span><span>0</span>
+    <span>{% translate "输出" %}</span>
+    <b data-y></b><b data-y></b><b data-y></b><b data-y></b>
+  </div>
+  <p data-negative hidden>{% translate "看 [0, 1] 这一列。右边的单元输出 1，乘以 −1 后得到 −1。输出层没有 ReLU，所以这个负数保留下来。" %}</p>
+</section>

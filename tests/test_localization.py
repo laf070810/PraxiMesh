@@ -53,7 +53,7 @@ def test_enrolled_paths_translate_in_batches_and_fall_back_when_withdrawn(catalo
     with CaptureQueriesContext(connection) as many:
         dashboard = en_client.get("/me/")
     assert len(many) == len(single)
-    assert len(dashboard.context["tracked_paths"]) == 10
+    assert len(dashboard.context["tracked_paths"]) == 11
 
     version = Problem.objects.get(pk="sum-positive").current
     ProblemTranslation.objects.filter(version=version).update(published=False)
@@ -88,7 +88,7 @@ def test_default_english_catalog_covers_every_published_source(catalog, en_clien
         problem.current
         for problem in Problem.objects.filter(published=True).select_related("current")
     ]
-    assert nodes.count() == 71 and len(versions) == 32
+    assert nodes.count() == 79 and len(versions) == 35
     for node in nodes:
         data = localized_node(node, "en")
         assert (data["content_language"], data["source_digest"]) == ("en", digest(node.data)), (

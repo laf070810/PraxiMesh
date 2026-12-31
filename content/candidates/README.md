@@ -5,6 +5,7 @@
 - `cuda.json` 提供线程索引、向量相加和矩阵乘法。`cuda-en.json` 提供同一版本的英文知识路径、教程、题面与公开样例名称。[CUDA 内容验收](../../docs/acceptance-compose-postgres.md#default-catalog-site)
 - `cuda-optimization.json` 和 `cuda-optimization-en.json` 提供中英文[矩阵乘法优化实验](../../docs/deployment/gpu.md#matrix-optimization-lab)，沿用原有的矩阵乘法题。
 - `numpy-attention.json` 提供深度学习与 Attention 导航、教程、路径和矩阵练习。`numpy-attention-en.json` 的译文绑定原始内容摘要。参见[数值函数契约](../../docs/adr/103-numpy-wasi-functions.md)。
+- `tiny-network.json` 和 `tiny-network-en.json` 提供[小型神经网络路径](../../docs/tiny-network.md)。三道 Python 练习依次计算隐藏层、预测值和一次小批量更新，热身题沿用 `gradient-step`。
 - `observatory.json` 和 `observatory-en.json` 提供[观测站里的动态规划](../../docs/observatory.md)。三道 Python 函数题共用现有的精确比较规则。参考解和典型错解的复验入口见[题库验收](../../docs/content.md#reference-review)。
 
 新增题意、参考解、错解和公开/受保护用例的审核要求见[内容规范](../../docs/content.md)。

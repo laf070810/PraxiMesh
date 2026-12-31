@@ -4085,3 +4085,43 @@ msgstr "The extra 1000 cancels in the first step. Multiply the two weights by 2 
 
 msgid "加权求和"
 msgstr "Weighted sum"
+
+#: templates/learning/xor_lab.html
+msgid "哪条路能点亮灯？"
+msgstr "Which path lights the lamp?"
+
+#: templates/learning/xor_lab.html
+msgid "拨动 A 和 B。两条路各算一次差，ReLU 只让正数通过。输出为 1 时灯亮。"
+msgstr "Toggle A and B. Each path subtracts one input from the other. ReLU keeps only positive values. The lamp lights up when the output is 1."
+
+#: templates/learning/xor_lab.html
+msgid "开关 A"
+msgstr "Switch A"
+
+#: templates/learning/xor_lab.html
+msgid "开关 B"
+msgstr "Switch B"
+
+#: templates/learning/xor_lab.html
+msgid "输出"
+msgstr "Output"
+
+#: templates/learning/xor_lab.html
+msgid "灯亮"
+msgstr "Lamp on"
+
+#: templates/learning/xor_lab.html
+msgid "灯灭"
+msgstr "Lamp off"
+
+#: templates/learning/xor_lab.html
+msgid "把右侧的输出权重从 +1 改为 −1"
+msgstr "Change the right output weight from +1 to −1"
+
+#: templates/learning/xor_lab.html
+msgid "选择一组输入"
+msgstr "Choose an input pair"
+
+#: templates/learning/xor_lab.html
+msgid "看 [0, 1] 这一列。右边的单元输出 1，乘以 −1 后得到 −1。输出层没有 ReLU，所以这个负数保留下来。"
+msgstr "Look at the [0, 1] column. The right unit outputs 1. Multiplying by −1 gives −1, which stays negative because the output layer has no ReLU."

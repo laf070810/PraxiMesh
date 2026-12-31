@@ -2,10 +2,13 @@
 
 OBSERVATORY = "observatory"
 REGRESSION = "first-regression-2027"
-PACKS = (OBSERVATORY, REGRESSION)
+TINY_NETWORK = "tiny-network"
+PACKS = (OBSERVATORY, REGRESSION, TINY_NETWORK)
 OBSERVATORY_DIGEST = "f2fa1d11233b9374d4645cd6a2cd8367b915087e4ffdc5120e2de5cab8d80d6f"
 OBSERVATORY_EN_DIGEST = "de41557f1a463156de108fbd602f7aea30476838cabb754e3adec82fbd9987e5"
 REGRESSION_DIGEST = "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d"
+NETWORK_DIGEST = "c65b7b8e3c4edc2ecc5bb7a25cc06ea9315f8ed40adb3d90dbf3edc423d42a86"
+NETWORK_EN_DIGEST = "cd521641bbb4cfa14cdbcd02c1b98e3a66f95b1e17e5cd12b4fee8e5511aac55"
 
 
 def arguments(parser):
@@ -16,16 +19,14 @@ def arguments(parser):
     )
 
 
-def observatory(root, *, apply):
+def _lessons(root, name, source_digest, translation_digest, *, apply):
     from core.content import ContentError, _read_package, digest, extend_official_catalog
     from localization.packages import import_translations, load_translations
 
-    fragment = _read_package(root / "candidates/observatory.json")
-    english = load_translations(root / "candidates/observatory-en.json")
-    if digest(fragment) != OBSERVATORY_DIGEST or digest(english) != OBSERVATORY_EN_DIGEST:
-        raise ContentError(
-            "The observatory lesson or its translations differ from the reviewed files."
-        )
+    fragment = _read_package(root / f"candidates/{name}.json")
+    english = load_translations(root / f"candidates/{name}-en.json")
+    if digest(fragment) != source_digest or digest(english) != translation_digest:
+        raise ContentError(f"The {name} lesson or its translations differ from the reviewed files.")
     additions = extend_official_catalog(fragment, apply=apply)
     result = {}
     for group in ("nodes", "problems"):
@@ -96,8 +97,12 @@ def extend(packs, *, apply=False):
     result = {"mode": "apply" if apply else "preview"}
     with transaction.atomic():
         publication_lock()
-        if OBSERVATORY in selected:
-            result[OBSERVATORY] = observatory(settings.CONTENT_ROOT, apply=apply)
+        for name, source, english in (
+            (OBSERVATORY, OBSERVATORY_DIGEST, OBSERVATORY_EN_DIGEST),
+            (TINY_NETWORK, NETWORK_DIGEST, NETWORK_EN_DIGEST),
+        ):
+            if name in selected:
+                result[name] = _lessons(settings.CONTENT_ROOT, name, source, english, apply=apply)
         if REGRESSION in selected:
             result[REGRESSION] = regression(settings.CONTENT_ROOT, apply=apply)
     return result

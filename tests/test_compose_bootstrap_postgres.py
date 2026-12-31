@@ -141,6 +141,9 @@ def reviewed_problem_digests():
             "observing-nights": "cfaa4fe1b944d3b0b7d4bbb8048dc2c402242fe304c9ab02ba7f5ad988339393",
             "supply-routes": "0724986f911b4ac4eaae0b609f6025fd29ece86956dddeac3539b5225e4f12a4",
             "telescope-windows": "f4d471dacc5f0f71bddde59ecf782abfe93da86e7e63b4b5ccc3a697c727940c",
+            "relu-layer": "6d4536926ccf9ff5c3844cda6a94c61826ef50f103b91bd56519bf9c4960ae5c",
+            "two-layer-prediction": "44dd815cbb44da8f6dbd075189fcd8bf36998d3f75b5a04b0cdb43001acf6f17",
+            "minibatch-update": "2c842668647849b1e4f6f96ad9648796c7e001071dc17818341026fd1d7cd6a0",
         }
     )
     return expected

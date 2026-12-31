@@ -50,9 +50,10 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 可以试试这些练习
 
-用当前源码新建站点有 32 道中英双语题目，其中 30 道用 CPU 评测，2 道用 CUDA。Learn 中有 71 个知识节点，包含 10 条可以自由跳转的学习路径。固定发布包 `7f0d408` 自带 29 道题和 9 条路径。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
+用当前源码新建站点有 35 道中英双语题目，其中 33 道用 CPU 评测，2 道用 CUDA。Learn 中有 79 个知识节点，包含 11 条可以自由跳转的学习路径。固定发布包 `7f0d408` 自带 29 道题和 9 条路径。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
+- 打开[从零训练一个小型神经网络](docs/tiny-network.md)，在「两只开关，一盏灯」里试着点亮灯。用 Python 列表写出隐藏层和预测，再把误差传回两层，一起更新权重和偏置。
 - 试试[观测站里的动态规划](docs/observatory.md)。用三道 Python 题安排观测夜晚、给运送镜片的车找最省钱的路线、决定望远镜借给哪些团队。第二篇教程里可以点地图封路，逐条查看同样便宜的路线。
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
 - 想马上提交代码，可以在题库里把[评测状态](docs/challenges.md#practice-readiness)设为「已就绪」。GPU 离线时，仍能做 CPU 题或保存 CUDA 草稿。登录前也可以点[重新检查评测状态](docs/editor.md#recheck)，当前代码和撤销记录都会保留。

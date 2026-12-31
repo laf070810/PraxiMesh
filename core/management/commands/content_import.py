@@ -35,6 +35,7 @@ class Command(BaseCommand):
                             "candidates/numpy-attention-en.json",
                             "candidates/cuda-optimization-en.json",
                             "candidates/observatory-en.json",
+                            "candidates/tiny-network-en.json",
                         ):
                             import_translations(
                                 load_translations(settings.CONTENT_ROOT / supplement)

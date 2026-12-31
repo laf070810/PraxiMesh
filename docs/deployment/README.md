@@ -43,7 +43,7 @@ Docker 的命名卷由所连接的 Docker 引擎管理。安装目录、源码�
 
 本地练习可以[只检查编译](local-compiler.md)，也可以[在一张卡上运行公开样例](local-gpu.md)。给已有 PostgreSQL 站点接入专用 GPU 节点，请看[容器评测进程](container-gpu-worker.md)。维护评测器时可查阅[宿主进程](gpu.md#gpu-worker)、[单卡检查](gpu.md#validation-options)和[四镜像发布包](releases.md#gpu-release)。
 
-当前源码新建的站点有 30 道 CPU 题和 2 道 CUDA 题，含 NumPy 注意力和[动态规划](../observatory.md)。推荐包 `7f0d408` 自带 27 道 CPU 题和 2 道 CUDA 题。已有安装保留原目录。查看 `/health/` 中的 `evaluation` 和 `gpu_evaluation`，对应字段为 `available` 时即可提交该类题目。[实测版本与进度](../requirements.md)
+当前源码新建的站点有 33 道 CPU 题和 2 道 CUDA 题，含 NumPy 注意力、[动态规划](../observatory.md)和[手写神经网络](../tiny-network.md)。推荐包 `7f0d408` 自带 27 道 CPU 题和 2 道 CUDA 题。已有安装保留原目录。查看 `/health/` 中的 `evaluation` 和 `gpu_evaluation`，对应字段为 `available` 时即可提交该类题目。[实测版本与进度](../requirements.md)
 
 ## Compose：直接做题和使用可选 AI
 
@@ -123,43 +123,44 @@ uv sync --frozen
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
+| `tiny-network` | [从零训练一个小型神经网络](../tiny-network.md)，含 8 个中英知识节点和 3 道 Python 题 | 深度学习领域、原有梯度更新题及相关知识。`7f0d408` 的默认目录已包含这些内容，只有 `starter.json` 的站点缺少深度学习领域 |
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-下面的例子同时选择了两项。只需要其中一项时，删掉另一项的名字即可。
+下面的例子同时选择三项。只想添加神经网络课程时，在命令末尾只保留 `tiny-network`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
 ```sh
 SITE=/absolute/path/to/existing-installation
 sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
-  python -m core.compose_lessons observatory first-regression-2027
+  python -m core.compose_lessons observatory first-regression-2027 tiny-network
 ```
 
 **SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。
 
 ```sh
 docker compose run --rm --no-deps -T web \
-  python -m core.selfhost manage content_extend observatory first-regression-2027
+  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network
 ```
 
 **源码部署** 在原数据库 owner 的管理环境执行。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027
+python manage.py content_extend observatory first-regression-2027 tiny-network
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。
 
-如果有同名改版、已下线的内容、组织保留的 ID 或缺失的前置，整批都不会发布。可以分别预览两项来定位冲突。已有条目的译文会保持原样。需要单独补译文时，按[下一节](#catalog-translations)操作。
+如果有同名改版、已下线的内容、组织保留的 ID 或缺失的前置，整批都不会发布。可以一次预览一项，找出冲突的内容。已有条目的译文会保持原样。需要单独补译文时，按[下一节](#catalog-translations)操作。
 
-发布后从 Learn 打开 `/learn/observatory-planning/`，切换英文查看教程。挑战页在 `/challenges/first-regression-2027/`。活动开始前也能报名和练习。[验收范围](../content.md#add-lessons)
+发布后在 Learn 打开 `/learn/tiny-neural-network/` 或 `/learn/observatory-planning/`，切换英文查看教程。挑战页在 `/challenges/first-regression-2027/`。活动开始前也能报名和练习。[验收范围](../content.md#add-lessons)
 
 <a id="catalog-translations"></a>
 
 ## 给已有站点补充英文内容
 
-当前源码新站有 71 个双语知识节点和 32 道双语题。推荐包 `7f0d408` 自带 63 个双语节点和 29 道题，固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。
+当前源码新站有 79 个双语知识节点和 35 道双语题。推荐包 `7f0d408` 自带 63 个双语节点和 29 道题，固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。
 
 已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。请根据[文件与源内容对照](../localization.md)选择本机已有内容的译文。
 

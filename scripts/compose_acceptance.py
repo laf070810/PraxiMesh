@@ -74,8 +74,8 @@ if sys.argv[1] == 'overdue':
     print(json.dumps(dict(id=str(job.pk), session_key=session_key)))
     sys.exit(0)
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=71, problems=32, paths=10, projects=1, stages=4,
-        challenges=2, translated_nodes=71, translated_problems=32), counts
+    assert counts == dict(nodes=79, problems=35, paths=11, projects=1, stages=4,
+        challenges=2, translated_nodes=79, translated_problems=35), counts
     user, session_key = learner('compose-preview-learner')
     if 'restore' in sys.argv[2:]:
         _, restore_session = learner('compose-restore-learner')
@@ -579,6 +579,7 @@ def main():
                 "manage",
                 "content_extend",
                 "observatory",
+                "tiny-network",
                 "first-regression-2027",
             )
         )
@@ -586,6 +587,9 @@ def main():
         assert not plan["observatory"]["nodes"]["add"]
         assert not plan["observatory"]["problems"]["add"]
         assert len(plan["observatory"]["problems"]["keep"]) == 3
+        assert not plan["tiny-network"]["nodes"]["add"]
+        assert not plan["tiny-network"]["problems"]["add"]
+        assert len(plan["tiny-network"]["problems"]["keep"]) == 3
         assert plan["first-regression-2027"]["challenges"] == {
             "add": [],
             "keep": ["first-regression-2027"],

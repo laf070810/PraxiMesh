@@ -145,22 +145,28 @@ def main():
         action="store_true",
         help="Check all four project stages with real submissions and private progress",
     )
-    parser.add_argument(
+    path = parser.add_mutually_exclusive_group()
+    path.add_argument(
         "--observatory",
         action="store_true",
         help="Solve the three dynamic programming exercises with a real CPU worker",
     )
+    path.add_argument(
+        "--tiny-network",
+        action="store_true",
+        help="Trace the XOR example and train a two-layer network with a real CPU worker",
+    )
     parser.add_argument(
         "--extend-lessons",
         action="store_true",
-        help="Start the observatory journey from the previous 29-exercise catalog",
+        help="Add the selected lessons to the previous 29-exercise catalog",
     )
     options = parser.parse_args()
-    if options.extend_lessons and not options.observatory:
-        parser.error("--extend-lessons requires --observatory")
-    if options.observatory:
+    if options.extend_lessons and not (options.observatory or options.tiny_network):
+        parser.error("--extend-lessons requires --observatory or --tiny-network")
+    if options.observatory or options.tiny_network:
         if options.interface or options.gpu_results or options.project or options.numpy:
-            parser.error("--observatory runs the dynamic programming journey separately")
+            parser.error("Run a learning path separately from other browser journeys")
         options.judge = True
     if options.project:
         if options.interface or options.gpu_results or options.numpy:
@@ -239,8 +245,12 @@ def main():
                 str(previous),
             )
             run("manage.py", "content_import", str(previous), "--translations", "content/en.json")
-            run("manage.py", "content_extend", "observatory", "first-regression-2027")
-            run("manage.py", "content_extend", "observatory", "first-regression-2027", "--apply")
+            packs = ["observatory", "first-regression-2027"]
+            if options.tiny_network:
+                run("manage.py", "translation_import", "content/en-paths.json")
+                packs = ["tiny-network"]
+            run("manage.py", "content_extend", *packs)
+            run("manage.py", "content_extend", *packs, "--apply")
         else:
             run("manage.py", "content_import", "--translations", str(root / "content/en.json"))
         run("manage.py", "project_import", str(root / "content/projects.json"))
@@ -305,9 +315,10 @@ def main():
                 else:
                     raise RuntimeError("Application or real judge did not become ready.")
                 if options.judge:
-                    if options.observatory:
+                    if options.observatory or options.tiny_network:
                         run(
-                            "tests/browser_observatory.py",
+                            "tests/browser_lesson_path.py",
+                            "tiny-network" if options.tiny_network else "observatory",
                             "--temporary-site",
                             temporary,
                             *(["--extended"] if options.extend_lessons else []),

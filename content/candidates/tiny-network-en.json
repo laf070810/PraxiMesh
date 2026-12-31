@@ -1,0 +1,224 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "neural-networks",
+      "revision": 1,
+      "fields": {
+        "title": "Neural networks",
+        "summary": "From a dot product to a training step.",
+        "body": "Turn an input into several useful signals and combine them into a prediction. Then trace a prediction error back to each parameter.",
+        "outcomes": [],
+        "aliases": []
+      },
+      "source_digest": "5fada617b1495b38e3fc39f42d9904e37bf02013eede51c85dc37c419c402deb"
+    },
+    {
+      "id": "relu-activation",
+      "revision": 1,
+      "fields": {
+        "title": "ReLU activation",
+        "summary": "Keep positive values and clip negative ones to zero.",
+        "body": "A unit first computes z = w·x + b. The weights w set its sensitivity to the inputs. The bias b moves the threshold. The output is h = max(0, z).\n\nAt z = 0, the left slope is 0 and the right slope is 1. The derivative is undefined there. In these exercises we choose 0 for the backward pass.",
+        "outcomes": [
+          "Compute the activation and identify the slope used in the backward pass."
+        ],
+        "aliases": [
+          "rectified linear unit",
+          "ReLU"
+        ]
+      },
+      "source_digest": "f15eeffb6d8c56c6b4bb9e2663b8f55f820a4720e3b54363bc7653b80dc53273"
+    },
+    {
+      "id": "network-forward-pass",
+      "revision": 1,
+      "fields": {
+        "title": "Forward propagation",
+        "summary": "Feed the hidden layer’s outputs to the next layer.",
+        "body": "The input x has d entries. Each of the m hidden units needs d weights, so W has m rows and d columns. The hidden vector h has m entries. The output layer therefore needs m weights.\n\nWithout a nonlinearity between the layers, expanding the expression collapses both layers into a single affine map. With ReLU, different inputs can activate different units.",
+        "outcomes": [
+          "Track vector sizes through the network and explain why the nonlinearity matters."
+        ],
+        "aliases": [
+          "forward pass",
+          "multilayer perceptron",
+          "MLP"
+        ]
+      },
+      "source_digest": "56727225779389c27c0d528bfcb90b39931bc60cc3845dc8e0cac4ae1b9df748"
+    },
+    {
+      "id": "backpropagation",
+      "revision": 1,
+      "fields": {
+        "title": "Backpropagation",
+        "summary": "Follow the loss back through the network, multiplying by local derivatives.",
+        "body": "Nudge one weight. How does a hidden unit respond? How does that change the prediction and then the loss? The chain rule multiplies these rates of change. When several examples share a parameter, add their contributions.\n\nKeep the gradient calculation separate from the update. Evaluate every derivative in a batch at the same parameter values.",
+        "outcomes": [
+          "Compute the gradients of both layers and update all weights and biases together."
+        ],
+        "aliases": [
+          "chain rule",
+          "mini-batch gradient descent"
+        ]
+      },
+      "source_digest": "64f3e488c28894d674420f7f0090a7c649a8323e69e9fb285746c7f8a4a4c03d"
+    },
+    {
+      "id": "tutorial-relu-gate",
+      "revision": 1,
+      "fields": {
+        "title": "When does a unit switch on?",
+        "summary": "Add the bias before checking which signals cross zero.",
+        "body": "Connect two inputs to a unit with weights 2 and −1 and bias −3. For [1, 2] the dot product is 0. Adding the bias gives −3, so the output is 0.\n\nRaise just the first input to 3. The dot product becomes 4. With the bias it becomes 1, so the unit fires. Applying ReLU before adding the bias would have given −3 in the first example.\n\nAdd two units with rows [0, 1] and [−1, 1] and biases 0 and 1 respectively. For [3, 2] the three outputs are 1, 2 and 0. The last unit is exactly at its threshold.\n\nDraw the three-by-two table of weights. Each row has its own bias, which you add after taking the dot product.",
+        "outcomes": [
+          "Compute the output of a layer with a rectangular weight matrix."
+        ],
+        "aliases": []
+      },
+      "source_digest": "2a825de26b594e41e174d1c743966d2500d2462952d29946290f86d0d9289283"
+    },
+    {
+      "id": "tutorial-xor-lights",
+      "revision": 1,
+      "fields": {
+        "title": "Two switches and one lamp",
+        "summary": "The lamp lights up when exactly one switch is on.",
+        "body": "Write the states of A and B as 0 or 1. The lamp must be off for [0, 0] and [1, 1] and on for the other two inputs. This is XOR.\n\nTry an affine output pA + qB + c. The input [0, 0] forces c = 0. Getting 1 from both [1, 0] and [0, 1] forces p = q = 1. But then [1, 1] gives 2 and the lamp stays on.\n\nGive two hidden units different jobs. The left one reports how much A exceeds B, and the right one reports how much B exceeds A. Use rows [1, −1] and [−1, 1], both with zero bias. After ReLU, add the two outputs to get |A − B|.\n\nTrace [1, 1] and [0, 1]. Then change the output weights to [1, −1]. Which input gives a negative number? The final layer does not clip its output.",
+        "outcomes": [
+          "Build XOR with two hidden units and explain why the output can be negative."
+        ],
+        "aliases": []
+      },
+      "source_digest": "3eb3aec9fc64d2eaed4a19d2c808634e7b11c106078162d558a8b5aabefffdac"
+    },
+    {
+      "id": "tutorial-first-backward-pass",
+      "revision": 1,
+      "fields": {
+        "title": "Two errors, yet the bias stays put",
+        "summary": "Trace a batch of two examples backward.",
+        "body": "Use just one hidden unit. Start both weights W and v at 1 and both biases b and c at 0. The inputs are −1 and 2. Both targets are 1.\n\nGo forward. ReLU gives hidden values of 0 and 2. The predictions are also 0 and 2. Subtracting the targets gives errors of −1 and 1. Their mean square is 1. The errors cancel, but their squares do not.\n\nStart at the output. The derivative of mean squared error with respect to each prediction is twice its error divided by the batch size. There are two examples here, so these derivatives happen to be −1 and 1. The output bias c enters each prediction directly. Its gradient is −1 + 1 = 0. For the output weight v, multiply by the corresponding hidden value. The gradient is (−1) × 0 + 1 × 2 = 2.\n\nGo back another layer. The first example leaves the hidden unit off, so it contributes nothing to the gradients of W and b. For the second, multiply by the original v = 1 and then by the ReLU slope of 1. The bias b gets a gradient of 1. For W, multiply again by the input 2 to get 2.\n\nUse a learning rate of 0.25 and update everything together. Both weights become 0.5, b becomes −0.25 and c stays at 0. If the next batch contains three examples, which factor can you no longer leave out?",
+        "outcomes": [
+          "Separate each example’s contribution and take one step using the original parameters."
+        ],
+        "aliases": []
+      },
+      "source_digest": "8bf7e238dc8fc164f5d40aa3cddbdb9caa8b19b61e1b800f24be0e29e0c9b6f9"
+    },
+    {
+      "id": "tiny-neural-network",
+      "revision": 1,
+      "fields": {
+        "title": "Train a small neural network from scratch",
+        "summary": "Use plain Python lists to make predictions and update every parameter in a batch.",
+        "body": "Warm up by updating a linear regression model. Already solved that exercise? Go straight to the hidden layer. Build a lamp controlled by two switches, then trace how a batch of examples changes every parameter.\n\nEach exercise supplies its own inputs. If your gradients disagree, check the intermediate values in the forward pass before tracing the same path backward.",
+        "outcomes": [
+          "Build a two-layer network with a ReLU hidden layer and take one training step."
+        ],
+        "aliases": [
+          "neural network from scratch",
+          "intro to neural networks"
+        ]
+      },
+      "source_digest": "948d650d6c321a3d35f8ed821ba15756e50f2304449d14d222a6bbdcd71d79e8"
+    }
+  ],
+  "problems": [
+    {
+      "id": "relu-layer",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "6d4536926ccf9ff5c3844cda6a94c61826ef50f103b91bd56519bf9c4960ae5c",
+      "fields": {
+        "title": "Light up a hidden layer",
+        "summary": "Use one weight row per unit and return activations in row order.",
+        "statement": "Implement solve(x, W, b) for one input vector x, a weight matrix W and a bias vector b. For each unit compute z[i] = sum(W[i][j] * x[j]) + b[i], summing over every input j. Then compute h[i] = max(0, z[i]). Return a list of all h[i].\n\nFor x = [3, 2], a row [2, −1] with bias −3 produces 1.",
+        "constraints": "The length of x is d. W has m rows and d columns and b has length m. Both d and m are between 1 and 8 inclusive. Values are finite with absolute value at most 4. Return m finite numbers, including any zeros.",
+        "outcomes": [
+          "Implement a dense layer with a bias and ReLU, distinguishing input width from unit count."
+        ],
+        "hints": [
+          "Try the first row of W. Add its bias after the dot product.",
+          "For a rectangular matrix, the output length matches the number of rows in W.",
+          "Wait until after adding the bias to clip a negative total. Keep negative products in the sum."
+        ],
+        "tags": [
+          "dense layer",
+          "ReLU",
+          "vectors"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "Three rows, two columns",
+          "A bias turns a unit on",
+          "A negative result and an exact zero"
+        ]
+      }
+    },
+    {
+      "id": "two-layer-prediction",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "44dd815cbb44da8f6dbd075189fcd8bf36998d3f75b5a04b0cdb43001acf6f17",
+      "fields": {
+        "title": "Predict with two layers",
+        "summary": "Combine the hidden signals into one number, which may be negative.",
+        "statement": "Implement solve(x, model). The model dictionary has exactly the keys W, b, v and c. Each row i of W belongs to one hidden unit. Compute h[i] = max(0, sum(W[i][j] * x[j]) + b[i]) and return the scalar sum(v[i] * h[i]) + c. Sum over every input in the first layer and every hidden unit in the second. Do not apply an activation at the output.\n\nWith W = [[1, −1], [−1, 1]], b = [0, 0], v = [1, 1] and c = 0, the output is the absolute difference between the two inputs.",
+        "constraints": "Each input has d entries. W has m rows and d columns, b and v have length m and c is a scalar. Both d and m are between 1 and 8 inclusive. Inputs and parameters are finite with absolute value at most 4. Return one finite number.",
+        "outcomes": [
+          "Implement the forward pass through a network with one hidden layer."
+        ],
+        "hints": [
+          "Start with the hidden vector. All its entries must be nonnegative.",
+          "Take its dot product with v. There is only one output bias.",
+          "If all the hidden units are off, the prediction is c."
+        ],
+        "tags": [
+          "forward pass",
+          "XOR",
+          "neural networks"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "Only the left switch is on",
+          "Both switches are on",
+          "Keep the negative output"
+        ]
+      }
+    },
+    {
+      "id": "minibatch-update",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "2c842668647849b1e4f6f96ad9648796c7e001071dc17818341026fd1d7cd6a0",
+      "fields": {
+        "title": "Train a small network for one step",
+        "summary": "Use a whole batch to update both layers together.",
+        "statement": "Implement solve(xs, targets, model, rate) for n input vectors xs, their n scalar targets, the parameter dictionary model and a learning rate named rate. The keys of model are W, b, v and c. For each x, compute h[i] = max(0, sum(W[i][j] * x[j]) + b[i]) and y = sum(v[i] * h[i]) + c. The sums run over inputs and hidden units respectively.\n\nThe loss L is the mean of (y − target)² across the batch. Update each parameter θ in W, b, v and c exactly once to θ − rate × ∂L/∂θ. Use a derivative of 0 for ReLU at zero. Compute all gradients at the original parameter values. Return the updated dictionary with exactly the same keys and shapes.",
+        "constraints": "Each input has d entries. W has m rows and d columns, b and v have length m and c is a scalar. Both d and m are between 1 and 8 inclusive. Inputs and parameters are finite with absolute value at most 4. There are 1 to 16 examples. Targets are finite with absolute value at most 4. The rate is in [0, 1]. Return finite numbers. Only one step is graded.",
+        "outcomes": [
+          "Use the chain rule to update the weights and biases of both layers simultaneously."
+        ],
+        "hints": [
+          "Each prediction contributes g = 2 × (y − target) / n.",
+          "Accumulate g for the output bias and g × h[i] for output weight v[i].",
+          "Only active units pass g × v[i] back. For each column of W, multiply by the corresponding input. Update everything at the end."
+        ],
+        "tags": [
+          "backpropagation",
+          "mini-batch",
+          "mean squared error"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "The output bias stays put",
+          "At the ReLU kink",
+          "Two hidden units"
+        ]
+      }
+    }
+  ]
+}

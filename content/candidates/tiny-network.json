@@ -1,0 +1,2184 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "neural-networks",
+      "kind": "topic",
+      "title": "神经网络",
+      "summary": "从一次点积到一轮训练。",
+      "body": "先把输入变成几种有用的信号，再把它们合成一个预测值。预测出现偏差时，沿原路倒着走一遍，算出每个参数该调多少。",
+      "outcomes": [],
+      "aliases": [],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "relu-activation",
+      "kind": "concept",
+      "title": "ReLU 激活函数",
+      "summary": "把负值截到零，让正值原样通过。",
+      "body": "一个单元先算 z = w·x + b。权重 w 决定它对哪些输入敏感，偏置 b 移动开关所在的位置。再算 h = max(0, z)。\n\n在 z = 0 处，左边的斜率是 0，右边是 1，没有唯一的导数。本路径在反向传播时约定取 0。",
+      "outcomes": [
+        "给定输入、权重和偏置，判断单元的输出和反向传播时采用的斜率。"
+      ],
+      "aliases": [
+        "修正线性单元",
+        "ReLU"
+      ],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "vectors"
+        },
+        {
+          "kind": "recommended",
+          "target": "matrices"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "network-forward-pass",
+      "kind": "concept",
+      "title": "神经网络的前向传播",
+      "summary": "先算隐藏层，再把它的输出当作下一层的输入。",
+      "body": "输入 x 有 d 个数，隐藏层有 m 个单元。把每个单元的 d 个权重写成一行，得到 m 行 d 列的 W。隐藏层的输出 h 有 m 个数，因此最后一层也需要 m 个权重。\n\n如果两层之间没有非线性，展开括号就能把两层合并成一层。插入 ReLU 后，能够响应的单元会随输入改变。",
+      "outcomes": [
+        "跟踪向量经过隐藏层和输出层时的长度，解释非线性的作用。"
+      ],
+      "aliases": [
+        "前向计算",
+        "多层感知机"
+      ],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "relu-activation"
+        },
+        {
+          "kind": "recommended",
+          "target": "matrix-multiplication"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "backpropagation",
+      "kind": "concept",
+      "title": "反向传播",
+      "summary": "从损失出发，沿每条依赖关系乘上局部导数。",
+      "body": "把某个权重轻轻拨动一点，先看隐藏单元怎么变，再看预测和损失怎样跟着变。链式法则把这几段变化率相乘。一个参数被多个样本共用时，把各样本对它的贡献加起来。\n\n计算梯度的过程和更新参数的过程要分开。同一批数据的所有导数都在同一组参数上求值。",
+      "outcomes": [
+        "计算一批样本对两层权重和偏置的梯度，并同时更新它们。"
+      ],
+      "aliases": [
+        "链式法则",
+        "小批量梯度下降"
+      ],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "network-forward-pass"
+        },
+        {
+          "kind": "required",
+          "target": "gradient-descent"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-relu-gate",
+      "kind": "tutorial",
+      "title": "一个单元什么时候亮？",
+      "summary": "先加偏置，再看看信号能不能过零。",
+      "body": "给一个单元接两路输入。第一路的权重是 2，第二路是 −1，偏置是 −3。输入 [1, 2] 时，点积得到 0，加上偏置得到 −3，最后输出 0。\n\n只把第一路调到 3。点积变成 4，加上偏置得到 1，这次单元亮了。如果把 ReLU 放在加偏置之前，第一次的结果会变成 −3。\n\n再接两个单元，分别使用权重 [0, 1]、[−1, 1] 和偏置 0、1。输入仍是 [3, 2]，三个单元依次输出 1、2、0。最后一个单元恰好卡在零点。\n\n动手前先画出三行两列的权重表。每算完一行的点积，只取这一行对应的偏置。",
+      "outcomes": [
+        "用一个非方阵算出整层的输出。"
+      ],
+      "aliases": [],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [
+        "relu-activation"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-xor-lights",
+      "kind": "tutorial",
+      "title": "两只开关，一盏灯",
+      "summary": "只有一只开关打开时灯才亮。",
+      "body": "把开关 A 和 B 的状态写成 0 或 1。我们希望 [0, 0] 和 [1, 1] 时灯灭，另外两种状态时灯亮。这就是异或。\n\n先试试直线形式的输出 pA + qB + c。[0, 0] 要求 c = 0。让 [1, 0] 和 [0, 1] 都输出 1，又要求 p = q = 1。于是 [1, 1] 给出 2，灯没法熄灭。\n\n换一种分工。左边的单元只在 A 比 B 大时输出差值，右边只在 B 比 A 大时输出差值。它们的权重分别是 [1, −1] 和 [−1, 1]，偏置都是 0。经过 ReLU 后，把两个输出相加就得到 |A − B|。\n\n拿 [1, 1] 和 [0, 1] 各走一遍。再把输出层的权重改成 [1, −1]，观察哪一种输入得到负数。最后一层不再截断。",
+      "outcomes": [
+        "用两个隐藏单元构造异或，并说明输出为什么可以为负。"
+      ],
+      "aliases": [],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [
+        "relu-activation",
+        "network-forward-pass"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-first-backward-pass",
+      "kind": "tutorial",
+      "title": "两份误差，为什么偏置没变？",
+      "summary": "沿着两个样本的计算过程倒着走一次。",
+      "body": "只用一个隐藏单元。输入权重 W 和输出权重 v 都从 1 开始，两个偏置 b、c 都是 0。给它两个样本，输入分别是 −1 和 2，目标都是 1。\n\n向前算。经过 ReLU，隐藏值是 0 和 2。预测也分别是 0 和 2。预测减目标得到 −1 和 1，均方误差是 1。误差会抵消，平方不会。\n\n从输出往回走。对每个预测值，均方误差的导数是 2 × 误差 / 样本数。这里样本数恰好是 2，所以两个导数仍是 −1 和 1。输出偏置 c 直接加在预测上，总梯度是 −1 + 1 = 0。输出权重 v 则要乘上各自的隐藏值，总梯度是 (−1) × 0 + 1 × 2 = 2。\n\n再退一层。第一个样本的隐藏单元没有亮，对 W 和 b 都没有贡献。第二个样本的梯度先乘原来的 v = 1，再经过斜率为 1 的 ReLU。于是 b 的梯度是 1，W 的梯度还要乘输入 2，得到 2。\n\n学习率取 0.25。全部算完再一起更新，W 和 v 都变成 0.5，b 变成 −0.25，c 仍为 0。现在换一批含三个样本的数据，哪一个系数不能再省略？",
+      "outcomes": [
+        "拆开每个样本的贡献，按同一组旧参数完成一轮更新。"
+      ],
+      "aliases": [],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [
+        "backpropagation",
+        "gradient-descent"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "tiny-neural-network",
+      "kind": "path",
+      "title": "从零训练一个小型神经网络",
+      "summary": "只用 Python 列表，算出一次预测和一轮参数更新。",
+      "body": "先用线性回归练习梯度更新。已经做过这道题？可以直接从隐藏层开始。接着做一盏由两只开关控制的灯，最后追踪一批样本怎样改变网络里的每个参数。\n\n每道题都独立提供输入。遇到梯度不一致，先检查向前计算的中间值，再沿着同一条路往回找。",
+      "outcomes": [
+        "从线性回归出发，实现一个含 ReLU 隐藏层的两层网络并完成一次训练更新。"
+      ],
+      "aliases": [
+        "手写神经网络",
+        "神经网络入门"
+      ],
+      "domains": [
+        "deep-learning",
+        "machine-learning"
+      ],
+      "topics": [
+        "neural-networks"
+      ],
+      "concepts": [
+        "relu-activation",
+        "network-forward-pass",
+        "backpropagation"
+      ],
+      "relations": [],
+      "steps": [
+        {
+          "kind": "tutorial",
+          "target": "tutorial-statistics-to-gradient"
+        },
+        {
+          "kind": "problem",
+          "target": "gradient-step"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-relu-gate"
+        },
+        {
+          "kind": "problem",
+          "target": "relu-layer"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-xor-lights"
+        },
+        {
+          "kind": "problem",
+          "target": "two-layer-prediction"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-first-backward-pass"
+        },
+        {
+          "kind": "problem",
+          "target": "minibatch-update"
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    }
+  ],
+  "problems": [
+    {
+      "id": "relu-layer",
+      "revision": 1,
+      "title": "让一层神经元亮起来",
+      "summary": "把每个神经元的权重写成一行，输出按原顺序排列。",
+      "statement": "实现 solve(x, W, b)。给定一个输入向量 x、权重矩阵 W 和偏置向量 b。每个单元先计算 z[i] = sum(W[i][j] * x[j]) + b[i]，其中 j 遍历所有输入。再计算 h[i] = max(0, z[i])。返回包含全部 h[i] 的列表。\n\n例如 x 为 [3, 2]，权重行 [2, −1] 对应偏置 −3，这个单元的输出为 1。",
+      "constraints": "x 长度为 d，W 是 m 行 d 列的矩阵，b 长度为 m。1 ≤ d, m ≤ 8。所有数都有限且绝对值不超过 4。返回 m 个有限数，保留输出为零的单元。",
+      "outcomes": [
+        "实现含偏置和 ReLU 的全连接层，区分输入维度与单元个数。"
+      ],
+      "hints": [
+        "先只看 W 的第一行，算完点积再加对应偏置。",
+        "遇到非方阵时，返回列表的长度应该与 W 的行数相同。",
+        "只有加完偏置后的值小于零才截断，别提前删去负的乘积。"
+      ],
+      "tags": [
+        "全连接层",
+        "ReLU",
+        "向量"
+      ],
+      "concepts": [
+        "relu-activation"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(x, W, b):\n    pass\n",
+      "reference": "def solve(x, W, b):\n    outputs = []\n    for row, bias in zip(W, b):\n        z = sum(w * value for w, value in zip(row, x)) + bias\n        outputs.append(max(0, z))\n    return outputs\n",
+      "tests": [
+        {
+          "name": "三行两列",
+          "args": [
+            [
+              3,
+              2
+            ],
+            [
+              [
+                2,
+                -1
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                -1,
+                1
+              ]
+            ],
+            [
+              -3,
+              0,
+              1
+            ]
+          ],
+          "expected": [
+            1,
+            2,
+            0
+          ],
+          "public": true
+        },
+        {
+          "name": "偏置让单元亮起来",
+          "args": [
+            [
+              -1
+            ],
+            [
+              [
+                1
+              ]
+            ],
+            [
+              2
+            ]
+          ],
+          "expected": [
+            1
+          ],
+          "public": true
+        },
+        {
+          "name": "负值和零",
+          "args": [
+            [
+              1,
+              1
+            ],
+            [
+              [
+                1,
+                1
+              ],
+              [
+                -2,
+                1
+              ]
+            ],
+            [
+              -3,
+              1
+            ]
+          ],
+          "expected": [
+            0,
+            0
+          ],
+          "public": true
+        },
+        {
+          "name": "交叉抵消",
+          "args": [
+            [
+              2,
+              -1,
+              3
+            ],
+            [
+              [
+                1,
+                -1,
+                0.5
+              ],
+              [
+                0.5,
+                1,
+                -1
+              ]
+            ],
+            [
+              -1,
+              1
+            ]
+          ],
+          "expected": [
+            3.5,
+            0
+          ],
+          "public": false
+        },
+        {
+          "name": "全部关掉",
+          "args": [
+            [
+              1,
+              0
+            ],
+            [
+              [
+                0,
+                1
+              ],
+              [
+                -1,
+                0
+              ],
+              [
+                0,
+                -1
+              ]
+            ],
+            [
+              0,
+              -1,
+              -2
+            ]
+          ],
+          "expected": [
+            0,
+            0,
+            0
+          ],
+          "public": false
+        },
+        {
+          "name": "零向量",
+          "args": [
+            [
+              0,
+              0,
+              0
+            ],
+            [
+              [
+                1,
+                2,
+                3
+              ],
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            [
+              2.5,
+              -3
+            ]
+          ],
+          "expected": [
+            2.5,
+            0
+          ],
+          "public": false
+        },
+        {
+          "name": "负输入与负权重",
+          "args": [
+            [
+              -4
+            ],
+            [
+              [
+                -4
+              ]
+            ],
+            [
+              -4
+            ]
+          ],
+          "expected": [
+            12
+          ],
+          "public": false
+        },
+        {
+          "name": "保留分数",
+          "args": [
+            [
+              0.25,
+              -0.5
+            ],
+            [
+              [
+                1.5,
+                3
+              ],
+              [
+                -0.5,
+                -2
+              ],
+              [
+                2.5,
+                0.75
+              ]
+            ],
+            [
+              1.25,
+              0,
+              -0.5
+            ]
+          ],
+          "expected": [
+            0.125,
+            0.875,
+            0
+          ],
+          "public": false
+        },
+        {
+          "name": "八个输入共享一个单元",
+          "args": [
+            [
+              2,
+              0,
+              -2,
+              -4,
+              3,
+              1,
+              -1,
+              -3
+            ],
+            [
+              [
+                -2,
+                1,
+                4,
+                -2,
+                1,
+                4,
+                -2,
+                1
+              ]
+            ],
+            [
+              2
+            ]
+          ],
+          "expected": [
+            4
+          ],
+          "public": false
+        },
+        {
+          "name": "满维度",
+          "args": [
+            [
+              -1,
+              -3,
+              4,
+              2,
+              0,
+              -2,
+              -4,
+              3
+            ],
+            [
+              [
+                -4,
+                -1,
+                2,
+                -4,
+                -1,
+                2,
+                -4,
+                -1
+              ],
+              [
+                -3,
+                0,
+                3,
+                -3,
+                0,
+                3,
+                -3,
+                0
+              ],
+              [
+                -2,
+                1,
+                4,
+                -2,
+                1,
+                4,
+                -2,
+                1
+              ],
+              [
+                -1,
+                2,
+                -4,
+                -1,
+                2,
+                -4,
+                -1,
+                2
+              ],
+              [
+                0,
+                3,
+                -3,
+                0,
+                3,
+                -3,
+                0,
+                3
+              ],
+              [
+                1,
+                4,
+                -2,
+                1,
+                4,
+                -2,
+                1,
+                4
+              ],
+              [
+                2,
+                -4,
+                -1,
+                2,
+                -4,
+                -1,
+                2,
+                -4
+              ],
+              [
+                3,
+                -3,
+                0,
+                3,
+                -3,
+                0,
+                3,
+                -3
+              ]
+            ],
+            [
+              -4,
+              3,
+              -2,
+              1,
+              0,
+              1,
+              -3,
+              4
+            ]
+          ],
+          "expected": [
+            12,
+            18,
+            12,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "public": false
+        }
+      ],
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 1e-09
+      },
+      "changelog": "首版。包含手算样例、边界条件和最大规模输入。",
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "two-layer-prediction",
+      "revision": 1,
+      "title": "两层网络做一次预测",
+      "summary": "把隐藏层的信号合成一个数，允许它为负。",
+      "statement": "实现 solve(x, model)。model 是恰含 W、b、v、c 四个键的字典。第 i 行权重属于第 i 个隐藏单元，先算 h[i] = max(0, sum(W[i][j] * x[j]) + b[i])，再返回标量 sum(v[i] * h[i]) + c。两处求和分别遍历所有输入和所有隐藏单元。输出层不使用激活函数。\n\n当 W 为 [[1, −1], [−1, 1]]，b 为 [0, 0]，v 为 [1, 1]，c 为 0 时，预测值就是两路输入之差的绝对值。",
+      "constraints": "输入向量有 d 个数，W 是 m 行 d 列的矩阵，b 和 v 长度为 m，c 是标量。1 ≤ d, m ≤ 8。输入和参数均为绝对值不超过 4 的有限数。返回一个有限的数。",
+      "outcomes": [
+        "独立实现单隐藏层网络的前向传播。"
+      ],
+      "hints": [
+        "先列出所有隐藏单元的输出，检查它们都非负。",
+        "用 v 与隐藏向量做点积。整个网络只有一个输出偏置。",
+        "所有隐藏单元都关掉时，输出等于 c。"
+      ],
+      "tags": [
+        "前向传播",
+        "异或",
+        "神经网络"
+      ],
+      "concepts": [
+        "network-forward-pass"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(x, model):\n    pass\n",
+      "reference": "def solve(x, model):\n    output = model[\"c\"]\n    for row, bias, weight in zip(model[\"W\"], model[\"b\"], model[\"v\"]):\n        z = sum(w * value for w, value in zip(row, x)) + bias\n        output += weight * max(0, z)\n    return output\n",
+      "tests": [
+        {
+          "name": "只开左边",
+          "args": [
+            [
+              1,
+              0
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                1
+              ],
+              "c": 0
+            }
+          ],
+          "expected": 1,
+          "public": true
+        },
+        {
+          "name": "两边都开",
+          "args": [
+            [
+              1,
+              1
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                1
+              ],
+              "c": 0
+            }
+          ],
+          "expected": 0,
+          "public": true
+        },
+        {
+          "name": "保留负输出",
+          "args": [
+            [
+              3,
+              2
+            ],
+            {
+              "W": [
+                [
+                  2,
+                  -1
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                -3,
+                0,
+                1
+              ],
+              "v": [
+                1,
+                -1,
+                2
+              ],
+              "c": -0.5
+            }
+          ],
+          "expected": -1.5,
+          "public": true
+        },
+        {
+          "name": "另一路亮起",
+          "args": [
+            [
+              0,
+              1
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                1
+              ],
+              "c": 0
+            }
+          ],
+          "expected": 1,
+          "public": false
+        },
+        {
+          "name": "全部熄灭",
+          "args": [
+            [
+              0,
+              0
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                1
+              ],
+              "c": 0
+            }
+          ],
+          "expected": 0,
+          "public": false
+        },
+        {
+          "name": "只剩偏置",
+          "args": [
+            [
+              -1
+            ],
+            {
+              "W": [
+                [
+                  1
+                ]
+              ],
+              "b": [
+                0
+              ],
+              "v": [
+                2
+              ],
+              "c": -2
+            }
+          ],
+          "expected": -2,
+          "public": false
+        },
+        {
+          "name": "输出权重为零",
+          "args": [
+            [
+              2.5
+            ],
+            {
+              "W": [
+                [
+                  1
+                ],
+                [
+                  -2
+                ]
+              ],
+              "b": [
+                2,
+                1
+              ],
+              "v": [
+                0,
+                0
+              ],
+              "c": 1.25
+            }
+          ],
+          "expected": 1.25,
+          "public": false
+        },
+        {
+          "name": "所有信号都参与",
+          "args": [
+            [
+              2,
+              1,
+              0.25
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1,
+                  0.5
+                ],
+                [
+                  0.5,
+                  1,
+                  -1
+                ]
+              ],
+              "b": [
+                -1,
+                1
+              ],
+              "v": [
+                0.5,
+                -2
+              ],
+              "c": 0.25
+            }
+          ],
+          "expected": -5.1875,
+          "public": false
+        },
+        {
+          "name": "相反符号",
+          "args": [
+            [
+              -0.75,
+              0.25,
+              -2
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1,
+                  0.5
+                ],
+                [
+                  0.5,
+                  1,
+                  -1
+                ]
+              ],
+              "b": [
+                -1,
+                1
+              ],
+              "v": [
+                0.5,
+                -2
+              ],
+              "c": 0.25
+            }
+          ],
+          "expected": -5.5,
+          "public": false
+        },
+        {
+          "name": "满维度",
+          "args": [
+            [
+              -4,
+              3,
+              1,
+              -1,
+              -3,
+              4,
+              2,
+              0
+            ],
+            {
+              "W": [
+                [
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1
+                ],
+                [
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  1,
+                  4,
+                  -2,
+                  1,
+                  4,
+                  -2,
+                  1
+                ],
+                [
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2
+                ],
+                [
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3
+                ],
+                [
+                  1,
+                  4,
+                  -2,
+                  1,
+                  4,
+                  -2,
+                  1,
+                  4
+                ],
+                [
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4
+                ],
+                [
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3
+                ]
+              ],
+              "b": [
+                -4,
+                3,
+                -2,
+                1,
+                0,
+                1,
+                -3,
+                4
+              ],
+              "v": [
+                1,
+                -1,
+                3,
+                -4,
+                0,
+                2,
+                0.25,
+                -0.5
+              ],
+              "c": 4
+            }
+          ],
+          "expected": 67,
+          "public": false
+        }
+      ],
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 1e-09
+      },
+      "changelog": "首版。包含手算样例、边界条件和最大规模输入。",
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    },
+    {
+      "id": "minibatch-update",
+      "revision": 1,
+      "title": "给小网络上第一堂课",
+      "summary": "让整批样本共同决定两层的参数怎样更新。",
+      "statement": "实现 solve(xs, targets, model, rate)。输入是 n 个样本向量 xs、对应的 n 个标量目标 targets、参数字典 model 和学习率 rate。model 恰含 W、b、v、c。对每个样本 x，计算隐藏值 h[i] = max(0, sum(W[i][j] * x[j]) + b[i]) 和预测 y = sum(v[i] * h[i]) + c。两次求和分别遍历输入和隐藏单元。\n\n损失 L 是 n 个 (y − 目标值)² 的平均值。对 W、b、v、c 的每个参数 θ，用 θ − rate × ∂L/∂θ 更新一次。ReLU 在输入恰好为零时的导数取 0。全部梯度都使用传入的参数。返回包含四组新参数的字典，键名与形状不变。",
+      "constraints": "输入向量有 d 个数，W 是 m 行 d 列的矩阵，b 和 v 长度为 m，c 是标量。1 ≤ d, m ≤ 8。输入和参数均为绝对值不超过 4 的有限数。1 ≤ n ≤ 16。每个目标值有限且绝对值不超过 4。0 ≤ rate ≤ 1。输出必须有限。只检查一步更新。",
+      "outcomes": [
+        "通过链式法则同时更新两层的权重和偏置。"
+      ],
+      "hints": [
+        "每个样本对预测值的损失导数为 g = 2 × (y − 目标值) / n。",
+        "输出偏置收集 g，输出权重 v[i] 收集 g × h[i]。",
+        "只有激活的单元向前一层传回 g × v[i]。对 W 的每一列，还要乘对应的输入。最后统一更新。"
+      ],
+      "tags": [
+        "反向传播",
+        "小批量",
+        "均方误差"
+      ],
+      "concepts": [
+        "backpropagation"
+      ],
+      "difficulty": "进阶",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(xs, targets, model, rate):\n    pass\n",
+      "reference": "def solve(xs, targets, model, rate):\n    W, b, v, c = model[\"W\"], model[\"b\"], model[\"v\"], model[\"c\"]\n    dW = [[0.0] * len(row) for row in W]\n    db = [0.0] * len(b)\n    dv = [0.0] * len(v)\n    dc = 0.0\n    for x, target in zip(xs, targets):\n        h = [max(0, sum(w * t for w, t in zip(row, x)) + bias)\n             for row, bias in zip(W, b)]\n        prediction = sum(weight * value for weight, value in zip(v, h)) + c\n        g = 2 * (prediction - target) / len(xs)\n        dc += g\n        for i, value in enumerate(h):\n            dv[i] += g * value\n            if value > 0:\n                delta = g * v[i]\n                db[i] += delta\n                for j, t in enumerate(x):\n                    dW[i][j] += delta * t\n    return {\n        \"W\": [[w - rate * dw for w, dw in zip(row, grad)] for row, grad in zip(W, dW)],\n        \"b\": [bias - rate * grad for bias, grad in zip(b, db)],\n        \"v\": [weight - rate * grad for weight, grad in zip(v, dv)],\n        \"c\": c - rate * dc,\n    }\n",
+      "tests": [
+        {
+          "name": "输出偏置不变",
+          "args": [
+            [
+              [
+                -1
+              ],
+              [
+                2
+              ]
+            ],
+            [
+              1,
+              1
+            ],
+            {
+              "W": [
+                [
+                  1
+                ]
+              ],
+              "b": [
+                0
+              ],
+              "v": [
+                1
+              ],
+              "c": 0
+            },
+            0.25
+          ],
+          "expected": {
+            "W": [
+              [
+                0.5
+              ]
+            ],
+            "b": [
+              -0.25
+            ],
+            "v": [
+              0.5
+            ],
+            "c": 0
+          },
+          "public": true
+        },
+        {
+          "name": "恰在折点",
+          "args": [
+            [
+              [
+                0
+              ]
+            ],
+            [
+              1
+            ],
+            {
+              "W": [
+                [
+                  1
+                ]
+              ],
+              "b": [
+                0
+              ],
+              "v": [
+                1
+              ],
+              "c": 0
+            },
+            0.25
+          ],
+          "expected": {
+            "W": [
+              [
+                1
+              ]
+            ],
+            "b": [
+              0
+            ],
+            "v": [
+              1
+            ],
+            "c": 0.5
+          },
+          "public": true
+        },
+        {
+          "name": "两个隐藏单元",
+          "args": [
+            [
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                1
+              ]
+            ],
+            [
+              0,
+              2
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                1
+              ],
+              "c": 0
+            },
+            0.5
+          ],
+          "expected": {
+            "W": [
+              [
+                0.5,
+                -1
+              ],
+              [
+                -1,
+                1.5
+              ]
+            ],
+            "b": [
+              -0.5,
+              0.5
+            ],
+            "v": [
+              0.5,
+              1.5
+            ],
+            "c": 0
+          },
+          "public": true
+        },
+        {
+          "name": "三份样本的平均",
+          "args": [
+            [
+              [
+                1
+              ],
+              [
+                2
+              ],
+              [
+                3
+              ]
+            ],
+            [
+              3,
+              2,
+              0
+            ],
+            {
+              "W": [
+                [
+                  1
+                ]
+              ],
+              "b": [
+                0
+              ],
+              "v": [
+                1
+              ],
+              "c": 0
+            },
+            0.125
+          ],
+          "expected": {
+            "W": [
+              [
+                0.4166666666666667
+              ]
+            ],
+            "b": [
+              -0.08333333333333333
+            ],
+            "v": [
+              0.4166666666666667
+            ],
+            "c": -0.08333333333333333
+          },
+          "public": false
+        },
+        {
+          "name": "学习率为零",
+          "args": [
+            [
+              [
+                3,
+                2
+              ],
+              [
+                -1,
+                0
+              ]
+            ],
+            [
+              1,
+              2
+            ],
+            {
+              "W": [
+                [
+                  2,
+                  -1
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                -3,
+                0,
+                1
+              ],
+              "v": [
+                1,
+                -1,
+                2
+              ],
+              "c": -0.5
+            },
+            0
+          ],
+          "expected": {
+            "W": [
+              [
+                2,
+                -1
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                -1,
+                1
+              ]
+            ],
+            "b": [
+              -3,
+              0,
+              1
+            ],
+            "v": [
+              1,
+              -1,
+              2
+            ],
+            "c": -0.5
+          },
+          "public": false
+        },
+        {
+          "name": "三个单元同时传递",
+          "args": [
+            [
+              [
+                4,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                -1,
+                -1
+              ]
+            ],
+            [
+              0,
+              1,
+              -2
+            ],
+            {
+              "W": [
+                [
+                  2,
+                  -1
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                -3,
+                0,
+                1
+              ],
+              "v": [
+                1,
+                -1,
+                2
+              ],
+              "c": -0.5
+            },
+            0.125
+          ],
+          "expected": {
+            "W": [
+              [
+                1.1666666666666667,
+                -1.2083333333333333
+              ],
+              [
+                0.875,
+                1.2916666666666667
+              ],
+              [
+                -0.5,
+                1.4166666666666667
+              ]
+            ],
+            "b": [
+              -3.2083333333333335,
+              0.25,
+              0.3333333333333333
+            ],
+            "v": [
+              0.16666666666666666,
+              -1.2916666666666667,
+              1.625
+            ],
+            "c": -1.0416666666666667
+          },
+          "public": false
+        },
+        {
+          "name": "负权重与小数输入",
+          "args": [
+            [
+              [
+                1,
+                -2,
+                0.5
+              ],
+              [
+                -0.25,
+                2,
+                3
+              ]
+            ],
+            [
+              0.5,
+              -2.75
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1,
+                  0.5
+                ],
+                [
+                  0.5,
+                  1,
+                  -1
+                ]
+              ],
+              "b": [
+                -1,
+                1
+              ],
+              "v": [
+                0.5,
+                -2
+              ],
+              "c": 0.25
+            },
+            0.1
+          ],
+          "expected": {
+            "W": [
+              [
+                0.95625,
+                -0.9125,
+                0.478125
+              ],
+              [
+                0.5,
+                1,
+                -1
+              ]
+            ],
+            "b": [
+              -1.04375,
+              1
+            ],
+            "v": [
+              0.303125,
+              -2
+            ],
+            "c": -0.1375
+          },
+          "public": false
+        },
+        {
+          "name": "旧输出权重为零",
+          "args": [
+            [
+              [
+                1.5
+              ]
+            ],
+            [
+              -1
+            ],
+            {
+              "W": [
+                [
+                  2
+                ]
+              ],
+              "b": [
+                1
+              ],
+              "v": [
+                0
+              ],
+              "c": 1
+            },
+            0.25
+          ],
+          "expected": {
+            "W": [
+              [
+                2
+              ]
+            ],
+            "b": [
+              1
+            ],
+            "v": [
+              -4
+            ],
+            "c": 0
+          },
+          "public": false
+        },
+        {
+          "name": "整层关闭",
+          "args": [
+            [
+              [
+                -3
+              ],
+              [
+                -2
+              ]
+            ],
+            [
+              0,
+              3
+            ],
+            {
+              "W": [
+                [
+                  1
+                ],
+                [
+                  2
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                -3
+              ],
+              "c": 2
+            },
+            1
+          ],
+          "expected": {
+            "W": [
+              [
+                1
+              ],
+              [
+                2
+              ]
+            ],
+            "b": [
+              0,
+              0
+            ],
+            "v": [
+              1,
+              -3
+            ],
+            "c": 1
+          },
+          "public": false
+        },
+        {
+          "name": "预测值已经正确",
+          "args": [
+            [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            [
+              1,
+              0,
+              1,
+              0
+            ],
+            {
+              "W": [
+                [
+                  1,
+                  -1
+                ],
+                [
+                  -1,
+                  1
+                ]
+              ],
+              "b": [
+                0,
+                0
+              ],
+              "v": [
+                1,
+                1
+              ],
+              "c": 0
+            },
+            0.5
+          ],
+          "expected": {
+            "W": [
+              [
+                1,
+                -1
+              ],
+              [
+                -1,
+                1
+              ]
+            ],
+            "b": [
+              0,
+              0
+            ],
+            "v": [
+              1,
+              1
+            ],
+            "c": 0
+          },
+          "public": false
+        },
+        {
+          "name": "满批且最大维度",
+          "args": [
+            [
+              [
+                -4,
+                3,
+                1,
+                -1,
+                -3,
+                4,
+                2,
+                0
+              ],
+              [
+                -1,
+                -3,
+                4,
+                2,
+                0,
+                -2,
+                -4,
+                3
+              ],
+              [
+                2,
+                0,
+                -2,
+                -4,
+                3,
+                1,
+                -1,
+                -3
+              ],
+              [
+                -4,
+                3,
+                1,
+                -1,
+                -3,
+                4,
+                2,
+                0
+              ],
+              [
+                -1,
+                -3,
+                4,
+                2,
+                0,
+                -2,
+                -4,
+                3
+              ],
+              [
+                2,
+                0,
+                -2,
+                -4,
+                3,
+                1,
+                -1,
+                -3
+              ],
+              [
+                -4,
+                3,
+                1,
+                -1,
+                -3,
+                4,
+                2,
+                0
+              ],
+              [
+                -1,
+                -3,
+                4,
+                2,
+                0,
+                -2,
+                -4,
+                3
+              ],
+              [
+                2,
+                0,
+                -2,
+                -4,
+                3,
+                1,
+                -1,
+                -3
+              ],
+              [
+                -4,
+                3,
+                1,
+                -1,
+                -3,
+                4,
+                2,
+                0
+              ],
+              [
+                -1,
+                -3,
+                4,
+                2,
+                0,
+                -2,
+                -4,
+                3
+              ],
+              [
+                2,
+                0,
+                -2,
+                -4,
+                3,
+                1,
+                -1,
+                -3
+              ],
+              [
+                -4,
+                3,
+                1,
+                -1,
+                -3,
+                4,
+                2,
+                0
+              ],
+              [
+                -1,
+                -3,
+                4,
+                2,
+                0,
+                -2,
+                -4,
+                3
+              ],
+              [
+                2,
+                0,
+                -2,
+                -4,
+                3,
+                1,
+                -1,
+                -3
+              ],
+              [
+                -4,
+                3,
+                1,
+                -1,
+                -3,
+                4,
+                2,
+                0
+              ]
+            ],
+            [
+              -4,
+              -1,
+              2,
+              -4,
+              -1,
+              2,
+              -4,
+              -1,
+              2,
+              -4,
+              -1,
+              2,
+              -4,
+              -1,
+              2,
+              -4
+            ],
+            {
+              "W": [
+                [
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1
+                ],
+                [
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0
+                ],
+                [
+                  -2,
+                  1,
+                  4,
+                  -2,
+                  1,
+                  4,
+                  -2,
+                  1
+                ],
+                [
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2
+                ],
+                [
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3
+                ],
+                [
+                  1,
+                  4,
+                  -2,
+                  1,
+                  4,
+                  -2,
+                  1,
+                  4
+                ],
+                [
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4,
+                  -1,
+                  2,
+                  -4
+                ],
+                [
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3,
+                  0,
+                  3,
+                  -3
+                ]
+              ],
+              "b": [
+                -4,
+                3,
+                -2,
+                1,
+                0,
+                1,
+                -3,
+                4
+              ],
+              "v": [
+                1,
+                -1,
+                3,
+                -4,
+                0,
+                2,
+                0.25,
+                -0.5
+              ],
+              "c": 4
+            },
+            0.03125
+          ],
+          "expected": {
+            "W": [
+              [
+                4.62890625,
+                -3.94140625,
+                -3.6875,
+                -6.28125,
+                5.92578125,
+                -2.64453125,
+                -5.23828125,
+                -4.984375
+              ],
+              [
+                -11.62890625,
+                2.94140625,
+                8.6875,
+                -0.71875,
+                -6.92578125,
+                7.64453125,
+                -1.76171875,
+                3.984375
+              ],
+              [
+                20.01953125,
+                -7.82421875,
+                -9.1953125,
+                -1.109375,
+                15.9765625,
+                -11.8671875,
+                -3.78125,
+                -5.15234375
+              ],
+              [
+                -6.15625,
+                2,
+                1.15625,
+                9.3125,
+                -5.734375,
+                -6.578125,
+                1.578125,
+                9.734375
+              ],
+              [
+                0,
+                3,
+                -3,
+                0,
+                3,
+                -3,
+                0,
+                3
+              ],
+              [
+                1,
+                4,
+                -2,
+                1,
+                4,
+                -2,
+                1,
+                4
+              ],
+              [
+                2,
+                -4,
+                -1,
+                2,
+                -4,
+                -1,
+                2,
+                -4
+              ],
+              [
+                3,
+                -3,
+                0,
+                3,
+                -3,
+                0,
+                3,
+                -3
+              ]
+            ],
+            "b": [
+              -5.703125,
+              4.703125,
+              -9.04296875,
+              -1.578125,
+              0,
+              1,
+              -3,
+              4
+            ],
+            "v": [
+              -33.2890625,
+              -52.43359375,
+              -45.140625,
+              1.15625,
+              1.93359375,
+              2,
+              0.25,
+              -0.5
+            ],
+            "c": 2.296875
+          },
+          "public": false
+        }
+      ],
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 1e-09
+      },
+      "changelog": "首版。包含手算样例、边界条件和最大规模输入。",
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创神经网络练习、讲解与数据，2027-01-01。"
+    }
+  ]
+}

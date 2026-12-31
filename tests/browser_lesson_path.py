@@ -1,4 +1,4 @@
-"""Exercise the observatory path through an owned local site and its real worker."""
+"""Exercise a learning path through an owned local site and its real worker."""
 
 import argparse
 import json
@@ -19,8 +19,36 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-SLUG = "observatory-planning"
-PATH = f"/learn/{SLUG}/"
+
+def explore_switches(tab, output, language):
+    lab = tab.locator(".xor-lab")
+    expect(lab).to_be_visible()
+    expect(lab.locator("h2")).to_have_text(
+        "哪条路能点亮灯？" if language == "zh" else "Which path lights the lamp?"
+    )
+    switches = lab.locator(".xor-pair button")
+    switches.first.press("Space")
+    expect(switches.first).to_be_focused()
+    expect(lab.locator("[data-expression]")).to_have_text("0 + 0 = 0")
+    switches.last.press("Enter")
+    expect(lab.locator("[data-z]")).to_have_text(["-1", "1"])
+    expect(lab.locator("[data-h]")).to_have_text(["0", "1"])
+    expect(lab.locator("[data-lit]")).to_be_visible()
+    for negative, values in [(False, ["0", "1", "1", "0"]), (True, ["0", "-1", "1", "0"])]:
+        if negative:
+            lab.locator("input").press("Space")
+        expect(lab.locator("[data-y]")).to_have_text(values)
+        for i, value in enumerate(values):
+            lab.locator(".xor-grid button").nth(i).click()
+            expect(lab.locator("[data-expression]")).to_have_text(
+                f"{int(i == 2)} {'−' if negative else '+'} {int(i == 1)} = {value}"
+            )
+            assert lab.locator("[data-lit]").is_visible() == (value == "1")
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            if i == 1 and negative:
+                lab.screenshot(path=output / f"xor-{language}.png")
+    lab.locator("input").uncheck()
+    expect(lab.locator("[data-negative]")).to_be_hidden()
 
 
 def explore_routes(tab, output, language):
@@ -68,6 +96,7 @@ def explore_routes(tab, output, language):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pack", choices=["observatory", "tiny-network"])
     parser.add_argument("--temporary-site", type=Path, required=True)
     parser.add_argument("--extended", action="store_true")
     options = parser.parse_args()
@@ -83,11 +112,20 @@ def main():
     assert Path(os.environ["SQLITE_PATH"]).resolve(strict=True) == directory / "app.sqlite3"
     assert base == f"http://127.0.0.1:{urlsplit(base).port}"
     output = Path(os.environ["BROWSER_ARTIFACTS"])
-    result = output / "observatory-browser.json"
+    pack = options.pack
+    network = pack == "tiny-network"
+    result = output / f"{pack}-browser.json"
     result.unlink(missing_ok=True)
-    content = json.loads((ROOT / "content/candidates/observatory.json").read_bytes())
+    content = json.loads((ROOT / f"content/candidates/{pack}.json").read_bytes())
+    node = next(n for n in content["nodes"] if n["kind"] == "path")
+    slug = node["id"]
+    path = f"/learn/{slug}/"
     problems = content["problems"]
-    solutions = json.loads((ROOT / "tests/observatory_incorrect_solutions.json").read_bytes())
+    if network:
+        base_problems = json.loads((ROOT / "content/starter.json").read_bytes())["problems"]
+        problems.insert(0, next(p for p in base_problems if p["id"] == "gradient-step"))
+    variants = pack.replace("-", "_") + "_incorrect_solutions.json"
+    solutions = json.loads((ROOT / "tests" / variants).read_bytes())
     paths = [f"/problems/{p['id']}/" for p in problems]
     jobs = []
     errors = []
@@ -96,7 +134,7 @@ def main():
         page = browser.new_page(locale="zh-CN", viewport={"width": 1366, "height": 768})
         mobile = browser.new_page(locale="en-US", viewport={"width": 320, "height": 740})
         account = {
-            "username": "observatory-" + uuid.uuid4().hex[:10],
+            "username": pack + "-" + uuid.uuid4().hex[:10],
             "password": secrets.token_urlsafe(32),
             "page": page,
             "created": False,
@@ -104,9 +142,9 @@ def main():
         }
 
         def progress(count):
-            page.goto(base + PATH)
+            page.goto(base + path)
             bar = page.locator(".path-progress progress")
-            expect(bar).to_have_attribute("max", "3")
+            expect(bar).to_have_attribute("max", str(len(paths)))
             expect(bar).to_have_attribute("value", str(count))
 
         def grade(index, source, mode, title):
@@ -120,30 +158,46 @@ def main():
 
         try:
             for tab, title, language in (
-                (page, "观测站里的动态规划", "zh"),
-                (mobile, "Dynamic programming at the observatory", "en"),
+                (page, node["title"], "zh"),
+                (
+                    mobile,
+                    "Train a small neural network from scratch"
+                    if network
+                    else "Dynamic programming at the observatory",
+                    "en",
+                ),
             ):
                 tab.on("pageerror", lambda error: errors.append(type(error).__name__))
                 tab.goto(base + "/")
-                tab.locator(f'a.path-banner[href="{PATH}"]').click()
+                tab.locator(f'a.path-banner[href="{path}"]').click()
                 expect(tab.locator("h1")).to_contain_text(title)
                 assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-                tab.screenshot(path=output / f"observatory-{language}.png", full_page=True)
-                tab.goto(base + f"/practice/?path={SLUG}")
+                tab.screenshot(path=output / f"{pack}-{language}.png", full_page=True)
+                tab.goto(base + f"/practice/?path={slug}")
                 rows = tab.locator("a.problem-row")
-                expect(rows).to_have_count(3)
+                expect(rows).to_have_count(len(paths))
                 assert {r.get_attribute("href") for r in rows.all()} == set(paths)
-                for i, step in enumerate(content["nodes"][-1]["steps"][::2]):
+                for i, step in enumerate(node["steps"][::2]):
                     lesson = f"/learn/{step['target']}/"
                     tab.goto(base + lesson)
                     if step["target"] == "tutorial-route-ties":
                         explore_routes(tab, output, language)
+                    if step["target"] == "tutorial-xor-lights":
+                        explore_switches(tab, output, language)
                     tab.locator(f'a[href="{paths[i]}"]').first.click()
                     expect(tab.locator(f'a[href="{lesson}"]').first).to_be_visible()
                     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
             register(account, base)
-            if options.extended:
+            if network:
+                plain = browser.new_page(locale="en-US", java_script_enabled=False)
+                plain.goto(base + "/learn/tutorial-xor-lights/")
+                expect(plain.locator(".xor-lab")).to_be_hidden()
+                expect(plain.locator(".article-body")).to_contain_text("|A − B|")
+                plain.close()
+                # A pass earned before enrollment counts toward this path.
+                grade(0, problems[0]["reference"], "submit", "通过")
+            elif options.extended:
                 page.goto(base + "/challenges/first-regression-2027/")
                 expect(page.locator('a[href*="/tasks/"]')).to_have_count(3)
                 page.locator(".gradient-warmup > summary").press("Enter")
@@ -155,37 +209,38 @@ def main():
                 else:
                     expect(page.locator(".page-heading")).to_contain_text("已结束")
                 page.screenshot(path=output / "extended-regression.png", full_page=True)
-            page.goto(base + PATH)
+            page.goto(base + path)
             page.get_by_role("button", name="加入我的路径").click()
-            progress(0)
-            first = problems[0]
-            grade(0, first["reference"], "run", "通过")
-            progress(0)
-            grade(0, solutions[first["id"]][1]["source"], "submit", "答案有误")
-            progress(0)
+            start = 1 if network else 0
+            progress(start)
+            first = problems[start]
+            grade(start, first["reference"], "run", "通过")
+            progress(start)
+            grade(start, solutions[first["id"]][1]["source"], "submit", "答案有误")
+            progress(start)
             # Learners can jump to the last problem without completing the first two.
-            for count, index in enumerate((2, 0, 1), start=1):
+            for count, index in enumerate((start + 2, start, start + 1), start=start + 1):
                 grade(index, problems[index]["reference"], "submit", "通过")
                 progress(count)
                 page.goto(base + "/me/")
-                summary = page.locator(f'[data-path-progress="{SLUG}"]')
+                summary = page.locator(f'[data-path-progress="{slug}"]')
                 expect(summary.locator("progress")).to_have_attribute("value", str(count))
-                if count < 3:
+                if count < len(paths):
                     expect(summary.locator("[data-next-exercise]")).to_have_attribute(
                         "href", paths[count - 1]
                     )
                 else:
                     expect(summary.locator("[data-next-exercise]")).to_have_count(0)
-            page.goto(base + f"/practice/?path={SLUG}&state=completed")
-            expect(page.locator("a.problem-row")).to_have_count(3)
+            page.goto(base + f"/practice/?path={slug}&state=completed")
+            expect(page.locator("a.problem-row")).to_have_count(len(paths))
             expect_login_redirect(mobile, base, base + f"/submissions/{jobs[-1]}/")
-            assert not errors and len(set(jobs)) == 5
+            assert not errors and len(set(jobs)) == len(paths) + 2
         finally:
             if account["created"]:
                 delete_account(account, base)
             browser.close()
         result.write_text(json.dumps({"jobs": jobs, "passed": True, "deleted": account["deleted"]}))
-        print("Observatory path completed with three formal passes and private progress.")
+        print(f"{slug} completed with {len(paths)} formal passes and private progress.")
 
 
 if __name__ == "__main__":
