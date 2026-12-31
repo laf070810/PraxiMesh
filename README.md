@@ -50,7 +50,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 可以试试这些练习
 
-用当前源码新建站点有 35 道中英双语题目，其中 33 道用 CPU 评测，2 道用 CUDA。Learn 中有 79 个知识节点，包含 11 条可以自由跳转的学习路径。固定发布包 `7f0d408` 自带 29 道题和 9 条路径。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
+用当前源码新建站点有 35 道中英双语题目，其中 33 道用 CPU 评测，2 道用 CUDA。Learn 中有 79 个知识节点，包含 11 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 32 道题，单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 打开[从零训练一个小型神经网络](docs/tiny-network.md)，在「两只开关，一盏灯」里试着点亮灯。用 Python 列表写出隐藏层和预测，再把误差传回两层，一起更新权重和偏置。
@@ -60,10 +60,10 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
 - 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。在[练习回顾](docs/coaching.md#practice-review)选「通过后又失败」，点「对比这两份代码」就能看出[改了哪几行](docs/editor.md#source-diff)。
 - 在 Learn 搜「跟踪一次 Attention 的形状」。源码版可以[拖动两个滑块](docs/acceptance-numpy-attention.md#weights)，试试让输出从 4 靠近 6，再回到 4。接着用 NumPy 实现缩放点积注意力，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
-- 在源码版的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
+- 在源码和 CPU 推荐包的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
 - 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
-- 切换到英文后，源码版里可以按 [Sensor data report](docs/localization.md#activity-text) 筛选传感器项目，读到四个阶段的英文说明。两项示例挑战也有英文规则和任务介绍。
+- 切换到英文后，源码和 CPU 推荐包里可以按 [Sensor data report](docs/localization.md#activity-text) 筛选传感器项目，读到四个阶段的英文说明。两项示例挑战也有英文规则和任务介绍。
 
 网页编辑器支持 Python、JavaScript 和 CUDA 的语法高亮、补全、检查、格式化与查找替换。想暂时收起题面和导航，点「放大编辑器」。
 

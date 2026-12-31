@@ -1,6 +1,8 @@
 # GitHub 托管应用与 WASI 验收
 
-基线执行于 2026-11-02，本页更新于 2026-12-31。对应 PRD R-09、AC-07。
+基线执行于 2026-11-02，本页更新于 2027-01-01。对应 PRD R-09、AC-07。
+
+1 月 1 日，加入回归模型挑战的 `e7963d8` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52989391907)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52989391947)。[新 CPU 包](acceptance-compose-postgres.md#lessons-package)使用的 `8d36fa2` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/53002597497)。
 
 12 月 31 日，加入[观测站练习](content.md#observatory-review)的 `4a98037` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52965257840)。[WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/52965257699)在 PostgreSQL 初始化和中断恢复检查中失败。本地重现时，新库有 32 道题，预期清单漏了新增的三道。补齐三个题目版本摘要后，在独立 PostgreSQL 17 容器中复查了新库、重复启动、中断恢复和路径内容，24 项通过。普通测试也会逐题比较源码目录和这份清单。
 

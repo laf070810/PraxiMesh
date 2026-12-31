@@ -47,6 +47,8 @@
 
 ### Changed
 
+- 新建 PostgreSQL Compose 站点时，CPU 版推荐包更新到 `8d36fa2`，单卡 CUDA 版继续使用 `7f0d408`。已有安装保留原版本和题库。[各版本的课程与评测范围](docs/deployment/README.md#catalog-versions)
+
 - [目录计时](docs/deployment/operations.md#catalog-timing)只依赖 Python 标准库。可以从另一台电脑运行，无需安装 PostgreSQL 驱动和部署工具。
 - 使用 GitHub 部署工作流时，先在部署主机[更新控制器和发布入口](docs/deployment/ci.md#installed-runner)。新版会逐字核对默认分支与启用开关，`status` 和 `recover` 误填发布摘要或勾选初始题库时会停止。直接操作主机和使用 Compose 的站点无需更改配置。
 - [CUDA 批次计时](docs/editor.md#practice-history)采用 `cuda-session-v2`。每批计时前等待 100 毫秒，减少 CPU 限流引起的波动。一次正确提交共增加约 0.7 秒等待。旧成绩按原规则保留，新旧版本分别比较和排名。

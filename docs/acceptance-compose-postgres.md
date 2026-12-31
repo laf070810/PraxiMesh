@@ -1,14 +1,57 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-31。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已[升级到 `7f0d408`](#guest-status-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [新课程与旧站升级](#lessons-package) · [常驻站点](#guest-status-upgrade) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-新建 CPU 站点和单卡 CUDA 站点都使用 `7f0d408`。评测暂停时，游客可以留在题目页写代码，点[重新检查评测状态](editor.md#recheck)查看是否恢复。
+**只用 CPU** 时推荐 `8d36fa2`。新站有 30 道可提交的 CPU 题，另外 2 道 CUDA 题可以阅读、写代码和保存草稿。这个版本包括[观测站动态规划](observatory.md)、[回归模型挑战](challenges.md#first-regression)、[继续上次的草稿](editor.md#resume-drafts)和[对比两次练习的代码](editor.md#source-diff)。
+
+**需要单卡 CUDA** 时推荐 `7f0d408`。它有 27 道 CPU 题和 2 道 CUDA 题。两个存储版本都在独占显卡上实际提交过[向量加法和矩阵乘法](#guest-status-cuda)。常驻站点使用这个版本。
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2027-01-01-lessons-8d36fa2-cpu` | `4f2b8487d933a7aac791d9b77337aa7ceb3f7f3927d0e0d299538a03f0c64f69` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image` | `90fbc80b89d0a8814aaa2215280c67c850c4e343dd57d661cb2ad6daa09e44ed` |
+| containerd | CPU | `2027-01-01-lessons-8d36fa2-cpu-oci` | `448518936d9e6ef693e38c2d4fcccf14c96d6df70e0155252853fee4835eaeab` |
+| containerd | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image-oci` | `ae9cead6ddf7ed4fa29221a3957ea25990432e4f7bd9172473f6860a910fc612` |
+
+<a id="lessons-package"></a>
+
+## 观测站、回归模型挑战和代码对比
+
+2027 年 1 月 1 日，用 `8d36fa2` 制作了经典存储和 containerd 的 CPU 包及四镜像包。四份源码清单中的 1,335 个文件都与该提交的 Git 归档一致。后续加入的[注意力滑块](acceptance-numpy-attention.md#weights)和[手写神经网络课程](tiny-network.md)需要更新的源码。
+
+两个 CPU 包各通过 140 项 WASI 启动检查。浏览器在独立 PostgreSQL 数据库上实际运行公开样例，提交错解和正确答案，检查进度并删除测试账号。两套站点都核对了暂停接单、队列排空和恢复后的题库筛选。
+
+### 全新安装和已有学习记录
+
+两套引擎都按存储类型选中了表中的 CPU 包。用 containerd 新建站点后再次执行启动命令，端口和四个容器的 ID 都没变。按[添加课程](deployment/README.md#add-lessons)的命令预览，观测站课程和回归挑战都已存在。
+
+在经典存储的独立临时站，先用 `7f0d408` 安装原题库。测试账号通过「只累加正数」后，又在编辑器里保存了不同的草稿。随后在原地址升级到 `8d36fa2`，分两步检查。
+
+1. 升级应用后，观测站路径和回归挑战仍未发布。预览列出要添加的 8 个节点、3 道题和 1 项活动。执行发布后再次预览和发布，新增数都为零。
+2. 用原浏览器会话重新打开通过的成绩和草稿，确认草稿包含提交后写下的注释。再提交一份错解，在代码对比页看到原来求和的那行变成了 `return -1`。最后从账号设置删除测试账号。
+
+新装和升级的两套站点都用英文手机和中文桌面页面检查过。按观测站路径筛选能找到 3 道题，封路后最优路线从 3 条变为 1 条。在回归挑战里将学习率调到 0.2，示例的均方误差降到 0。
+
+### 四镜像候选包
+
+两个 GPU 评测镜像各通过 10 项无设备检查。两套独立引擎分别解密了常驻站点 12 月 31 日 18:03 的备份，用对应候选包[在副本上试升级](deployment/compose-postgres.md#upgrade-copy)。两次都重新打开了升级后的备份，核对了 36 条迁移记录、业务表与序列。数据摘要一致，原站没有切换版本。这份备份含 29 道题，没有用户、草稿或提交。
+
+这两个候选包仍待实机 CUDA 验收。下表只用于复核候选包，启动器不会自动选择它们。
+
+| 镜像存储 | 候选目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2027-01-01-lessons-8d36fa2-four-image` | `e3d0474acc5053a5251c619e5298df1e3688845028a38b18926de7972c5b0ff8` |
+| containerd | `2027-01-01-lessons-8d36fa2-four-image-oci` | `2ec9de69047a9de6918db2984825d78241c97fa41770af032832b8b0221f78b6` |
+
+<a id="guest-status-package"></a>
+
+## 游客在编辑器里查看评测是否恢复
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -16,10 +59,6 @@
 | 经典 | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image` | `90fbc80b89d0a8814aaa2215280c67c850c4e343dd57d661cb2ad6daa09e44ed` |
 | containerd | CPU | `2026-12-31-guest-status-7f0d408-cpu-oci` | `315466805f30e8b4d0633236a5124a7d2b33f85d32f6afbb1048a76540c2aee3` |
 | containerd | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image-oci` | `ae9cead6ddf7ed4fa29221a3957ea25990432e4f7bd9172473f6860a910fc612` |
-
-<a id="guest-status-package"></a>
-
-## 游客在编辑器里查看评测是否恢复
 
 2026 年 12 月 31 日，分别在经典存储和 containerd 上验收 CPU 包和单卡 CUDA 包。四份清单中的 1,296 个文件都与 Git 提交 `7f0d408` 的归档逐项匹配。两套引擎都为新站选中了对应的包。已有安装仍选用原来的 `f0f9aa9`。
 

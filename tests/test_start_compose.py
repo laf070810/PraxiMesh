@@ -12,7 +12,10 @@ import pytest
 
 from scripts import start_compose
 
-SERIES = "2026-12-31-guest-status-7f0d408"
+SERIES = {
+    "cpu": "2027-01-01-lessons-8d36fa2",
+    "four-image": "2026-12-31-guest-status-7f0d408",
+}
 
 
 def published_packages():
@@ -60,7 +63,7 @@ def test_first_install_selects_the_reviewed_local_package(tmp_path, monkeypatch,
     published = published_packages()
     monkeypatch.setattr(start_compose, "ROOT", tmp_path)
     variant = kind + ("-oci" if oci else "")
-    package = tmp_path / "var/releases" / f"{SERIES}-{variant}"
+    package = tmp_path / "var/releases" / f"{SERIES[kind]}-{variant}"
     name, digest = published["containerd" if oci else "经典", "CPU 和单卡 CUDA" if gpu else "CPU"]
     assert name == package.name
     with pytest.raises(start_compose.StartupInputError, match=digest):
@@ -81,11 +84,12 @@ def test_no_substitution_when_only_a_different_release_is_present(tmp_path, monk
     releases = tmp_path / "var/releases"
     suffix = "-oci" if oci else ""
     kind = "four-image" if gpu else "cpu"
-    selected = f"{SERIES}-{kind}{suffix}"
-    # Even a complete previous set and all three other current options must not
-    # silently change the image store, release or requested assessment type.
-    for variant, (name, _) in start_compose.PACKAGES.items():
-        (releases / f"2026-12-30-practice-f0f9aa9-{variant}").mkdir(parents=True)
+    selected = f"{SERIES[kind]}-{kind}{suffix}"
+    # The previous version for the requested variant and the other three
+    # recommended packages are present. None can replace the missing package.
+    previous = "2026-12-30-practice-f0f9aa9" if gpu else "2026-12-31-guest-status-7f0d408"
+    (releases / f"{previous}-{kind}{suffix}").mkdir(parents=True)
+    for name, _ in start_compose.PACKAGES.values():
         if name != selected:
             (releases / name).mkdir()
     with pytest.raises(start_compose.StartupInputError) as failure:

@@ -13,6 +13,20 @@
 
 四种方式提供相同的账号和学习功能，各自维护独立的数据库。切换部署方式前要单独迁移数据。已有站点请从[更新和迁移](#更新迁移与容易混淆的地方)开始。
 
+<a id="catalog-versions"></a>
+
+## 新站能学哪些内容
+
+如果想马上试最新的教程，可以用当前源码执行 `docker compose up --build -d`。需要可重复安装的版本时，按[评测类型和 Docker 镜像存储](../acceptance-compose-postgres.md#current-package)选固定包。
+
+| 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
+| --- | --- | --- | --- |
+| 当前源码 | 79 / 11 | 33 / 2 | 包含下列课程，还能[手写神经网络](../tiny-network.md)、[调整注意力权重](../acceptance-numpy-attention.md#weights) |
+| PostgreSQL Compose 的 CPU 推荐包 `8d36fa2` | 71 / 10 | 30 / 2 | 想做[动态规划](../observatory.md)、参加[回归挑战](../challenges.md#first-regression)、[对比两次练习的代码](../editor.md#source-diff) |
+| PostgreSQL Compose 的单卡推荐包 `7f0d408` | 63 / 9 | 27 / 2 | 需要在同一个站点提交 CPU 和 CUDA 题。包含 NumPy 注意力练习和 CUDA 矩阵优化实验 |
+
+题数按新安装时导入的目录统计。只用 CPU 的站点能读 CUDA 题和保存草稿。要实际提交 CUDA 代码，需启用单卡评测。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
+
 ## 需要哪些权限
 
 下表按 Linux x86_64 主机说明。已安装工具、具备相应权限后，日常命令都可以用部署账号运行。首次安装 Docker、委派 CPU 和内存控制器、安装驱动或配置开机服务时，可能需要主机管理员协助。
@@ -43,7 +57,7 @@ Docker 的命名卷由所连接的 Docker 引擎管理。安装目录、源码�
 
 本地练习可以[只检查编译](local-compiler.md)，也可以[在一张卡上运行公开样例](local-gpu.md)。给已有 PostgreSQL 站点接入专用 GPU 节点，请看[容器评测进程](container-gpu-worker.md)。维护评测器时可查阅[宿主进程](gpu.md#gpu-worker)、[单卡检查](gpu.md#validation-options)和[四镜像发布包](releases.md#gpu-release)。
 
-当前源码新建的站点有 33 道 CPU 题和 2 道 CUDA 题，含 NumPy 注意力、[动态规划](../observatory.md)和[手写神经网络](../tiny-network.md)。推荐包 `7f0d408` 自带 27 道 CPU 题和 2 道 CUDA 题。已有安装保留原目录。查看 `/health/` 中的 `evaluation` 和 `gpu_evaluation`，对应字段为 `available` 时即可提交该类题目。[实测版本与进度](../requirements.md)
+查看 `/health/` 中的 `evaluation` 和 `gpu_evaluation`，对应字段为 `available` 时即可提交该类题目。[实测版本与进度](../requirements.md)
 
 ## Compose：直接做题和使用可选 AI
 
@@ -119,7 +133,7 @@ uv sync --frozen
 
 ## 在已有站点添加课程或挑战
 
-用 `content_extend` 可以先看哪些内容会加到站点，再决定是否发布。固定包 `7f0d408` 尚无此命令，请先升级到带有它的应用。应用升级会保留原目录。
+用 `content_extend` 可以先看哪些内容会加到站点，再决定是否发布。CPU 推荐包 `8d36fa2` 支持观测站课程和回归挑战。手写神经网络课程需要包含 `tiny-network` 的更新版本。单卡推荐包 `7f0d408` 尚无此命令，使用前需[升级到支持它的单卡版](compose-postgres.md#apply-release)。
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
@@ -127,14 +141,14 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-下面的例子同时选择三项。只想添加神经网络课程时，在命令末尾只保留 `tiny-network`。
+下面的 PostgreSQL 示例按 CPU 推荐包选择两项。SQLite 和源码示例选择三项。只想添加神经网络课程时，在支持它的版本中只保留 `tiny-network`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
 ```sh
 SITE=/absolute/path/to/existing-installation
 sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
-  python -m core.compose_lessons observatory first-regression-2027 tiny-network
+  python -m core.compose_lessons observatory first-regression-2027
 ```
 
 **SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。
@@ -160,7 +174,7 @@ python manage.py content_extend observatory first-regression-2027 tiny-network
 
 ## 给已有站点补充英文内容
 
-当前源码新站有 79 个双语知识节点和 35 道双语题。推荐包 `7f0d408` 自带 63 个双语节点和 29 道题，固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。
+[新站示例目录](#catalog-versions)的知识节点和练习都有中英两种语言。固定包 `dfde1c5` 有 61 个双语节点和 29 道双语题。
 
 已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。请根据[文件与源内容对照](../localization.md)选择本机已有内容的译文。
 

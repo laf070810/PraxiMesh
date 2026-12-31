@@ -32,7 +32,7 @@
 | 有 `driver-type`，值为 `io.containerd.snapshotter.v1` | `-cpu-oci` | `-four-image-oci` |
 | 列表中没有 `driver-type`（经典镜像存储） | `-cpu` | `-four-image` |
 
-按表中的后缀找到[推荐包的完整目录名和摘要](../acceptance-compose-postgres.md#current-package)。只需向维护者获取这一份包，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下的对应目录。启动时会自动选包并校验摘要。四种包都可选配本地辅导，新站包含 63 个双语知识节点和 29 道双语题。
+按表中的后缀找到[推荐包的完整目录名和摘要](../acceptance-compose-postgres.md#current-package)。只需向维护者获取这一份包，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下的对应目录。启动时会自动选包并校验摘要。四种包都可选配本地辅导。
 
 只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。首次安装要使用自建包或其他已核对的版本，同时传入 `--release` 和独立确认的 `--sha256`。启动器找不到推荐包时会提示缺少的目录和摘要，不会自动改用其他版本。[从仓库源码构建](releases.md#self-build)
 
@@ -59,7 +59,7 @@ SITE="$HOME/praximesh-cpu-site"
 | `--bind 127.0.0.1` | 只允许本机访问。 |
 | `--empty` | 只创建数据库结构，稍后由维护者发布内容。 |
 
-默认在新库导入发布包自带的目录。当前源码构建的包有 33 道 CPU 题和 2 道 CUDA 题。推荐包 `7f0d408` 有 27 道 CPU 题和 2 道 CUDA 题。旧版 `d95a8bc` 有 26 道 CPU 题和 2 道 CUDA 题，更早的 `7b4fb25` 只有 26 道 CPU 题。已有站点升级到新版应用后可以[单独添加课程和挑战](README.md#add-lessons)。
+默认在新库导入发布包自带的目录。CPU 推荐包 `8d36fa2` 和单卡推荐包 `7f0d408` 的课程不同，见[新站内容对照](README.md#catalog-versions)。已有站点升级到新版应用后可以[单独添加课程和挑战](README.md#add-lessons)。
 
 首次使用 `--ai` 会编译固定版本的 llama.cpp，并下载约 640 MB 的 Qwen 模型。若网络需要代理，在运行启动命令的终端导出 `HTTPS_PROXY`，按需设置 `HTTP_PROXY`、`ALL_PROXY`、`NO_PROXY` 或对应小写变量。一键入口只把已设置的变量名交给 tutor 的构建步骤，Docker 在构建时取值。运行容器和私有 Compose 模型均不保存这些值。代理地址需要能从构建容器访问。[Docker 构建代理说明](https://docs.docker.com/build/building/variables/#proxy-arguments)
 
