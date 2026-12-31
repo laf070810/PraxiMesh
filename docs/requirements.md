@@ -54,7 +54,7 @@
 
 R-07 和 AC-03 的[游客评测状态重查](acceptance-editor.md#guest-readiness)已在[四个推荐包](acceptance-compose-postgres.md#guest-status-package)上验证。未登录时可以在原标签页确认 NumPy 或 CUDA 评测恢复，保留未保存的输入和撤销记录。常驻站点已在[升级后](acceptance-compose-postgres.md#guest-status-upgrade)检查中英文游客页面。
 
-R-09 与 AC-07 的[接单监控](acceptance-compose-postgres.md#readiness-monitor)已在常驻站点验证。GPU 进程因设备被占用退出，CPU 继续服务。原进程通过 24 项检查后，监控命令确认两道 CUDA 题都恢复接单。
+R-09 与 AC-07 的[接单监控](acceptance-compose-postgres.md#readiness-monitor)已在常驻站点验证。GPU 进程因设备被占用退出，CPU 继续服务。原进程通过 24 项检查后，监控命令确认两道 CUDA 题都恢复接单。[连续检查](acceptance-compose-postgres.md#readiness-samples)在独立 WASI 站点上记录了中途两轮暂停，即使最后恢复，汇总仍能反映这次中断。
 
 R-09 与 AC-07 的[常驻站点实测](acceptance-compose-postgres.md#overnight-recheck)覆盖 140 项 CPU 空闲复查和 24 项 GPU 到期自检。CPU 在 258 次采样中都能接单。CUDA 自检耗时 12 分 25 秒，随后自动恢复。另用两种 Docker 日志驱动重放了[CPU 复查记录](acceptance-compose-postgres.md#recheck-status)和 [GPU 自检进度](acceptance-compose-postgres.md#gpu-refresh-status)。
 

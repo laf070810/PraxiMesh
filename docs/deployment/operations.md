@@ -223,7 +223,33 @@ python3 scripts/check_readiness.py --server http://127.0.0.1:8010 \
 
 题目的 `available: false` 表示站点明确答复暂时无法接单。若该题对应的结果是 `null`，先核对题目是否仍在发布、ID 是否正确。若 `health` 为 `null`，这次未能核对健康接口，命令会跳过所有题目。查询按顺序进行，状态可能在两次请求之间变化。学员的个人额度仍以提交时为准。
 
-把命令交给已有监控系统定期执行即可。单次运行只查一轮，不启动或停止服务。排查持续停用时，用[站点状态命令](#compose-status)查看启动进度、维护状态和队列，再决定是否需要[恢复原 GPU 进程](compose-postgres.md#idle-worker-restart)。[查看一次恢复前后的退出码对照](../acceptance-compose-postgres.md#readiness-monitor)
+已有监控系统可以定期执行上面的单次检查。排查持续停用时，用[站点状态命令](#compose-status)查看启动进度、维护状态和队列，再决定是否需要[恢复原 GPU 进程](compose-postgres.md#idle-worker-restart)。[查看一次恢复前后的退出码对照](../acceptance-compose-postgres.md#readiness-monitor)
+
+<a id="readiness-samples"></a>
+
+### 连续检查一堂课或一次维护
+
+如果想知道评测中途有没有暂停，给命令加上 `--samples`。下例先查一次，再每两分钟查一次，共 31 次，约一小时。命令在前台运行，逐行输出 JSON。想边看边保存，可以把输出重定向到一个新文件，在另一个终端用 `tail -f` 查看。
+
+```sh
+python3 scripts/check_readiness.py --server http://127.0.0.1:8010 \
+  --require-cpu --require-gpu --problem sum-positive \
+  --problem numpy-scaled-dot-product-attention \
+  --problem cuda-vector-add --problem cuda-matrix-product \
+  --samples 31 --interval 120
+```
+
+每轮结束后立即输出一行 `sample`。`started_at` 是本轮开始的 UTC 时间，`duration_ms` 是依次查询健康接口和题目用掉的总毫秒数。题目版本见 `problems` 下各题的 `version_id`。`--interval` 是相邻两轮开始时间的最小间隔，默认为 60 秒，可填 1 到 86400 的整数。上一轮用时较长时，等它完成再开始下一轮。
+
+最后一行 `summary` 中，`passed` 是满足全部要求的轮数。`health` 和 `problems` 分别按评测类型和题目列出三项计数。
+
+| 计数 | 如何理解 |
+| --- | --- |
+| `available` | 查询时站点表示可以接单。 |
+| `unavailable` | 站点明确答复暂时不能接单。 |
+| `unknown` | 没能确认。健康接口无法核对时，本轮跳过的每道题都计入这一项。 |
+
+只要求 CPU 时，未配置 GPU 不会影响退出码。只要有一轮未满足指定要求或未能核对，即使最后恢复，命令仍返回 1。按 Ctrl+C 可以提前结束，已输出的完整记录会保留，退出码为 130。没有 `summary` 时，先确认观察是否完整。两次采样之间发生的短暂停用可能没有被看到，不能直接把失败次数换算成停机时长。[暂停与恢复实测](../acceptance-compose-postgres.md#readiness-samples)
 
 ### 继续排查服务日志和心跳
 

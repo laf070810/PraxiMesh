@@ -120,6 +120,7 @@
 ### 独立 Compose 的安装与备份
 
 - [接单检查](docs/deployment/operations.md#check-readiness)在 `scripts/check_readiness.py`，与 `scripts/measure_catalog.py` 共用 `scripts/public_site.py`。只查指定站点的公开接口，保持仅依赖 Python 标准库。用 `tests/test_check_readiness.py` 和 `tests/test_measure_catalog.py` 验证退出码、仅 CPU 或 GPU 可用、单题不可用、响应异常和重定向。在实际暂停与恢复期间对照题目页。该命令不参与部署或恢复决策。
+  [连续检查](docs/deployment/operations.md#readiness-samples)逐轮输出 UTC 时间和题目版本，用单调时钟控制间隔。保留单次查询格式。用临时站点的真实暂停和恢复核对最后一轮成功时的失败退出码。另查响应长度不足、漏查题目、慢请求和用户中断。
 - `scripts/compose_logs.py` 默认从原安装、当前代和实际容器核对日志上限。只有显式 `--probe-rotation` 才按相同设置分组调用 `scripts/compose_log_probe.py`。用 `tests/test_compose_logs.py`、`tests/test_compose_log_probe.py` 核对未知选项、维护冲突、重启和清理身份。在真实引擎上[验证轮换](docs/deployment/operations.md#probe-log-rotation)时只写断网临时容器，不能改动站点日志或输出驱动凭据。
 - [按时间查询日志](docs/deployment/operations.md#log-history)在 `scripts/compose_log_history.py`。只处理 Docker 给每行加的时间前缀。用 `tests/test_compose_log_history.py` 和 `tests/test_compose_logs.py` 核对两路输出、分段长行、时区、起止边界、读取限额和服务替换。用断网容器对照轮换后的实际编号。原站只读，区分时段内无记录、无法读取和容器已更换。[查询规则](docs/adr/151-compose-log-history.md)
 - `scripts/compose_status.py` 核对原安装和当前代，默认输出服务状态、启动检查计数、健康接口和队列汇总。只在 GPU 站点显式请求时查询[进程和 Slurm 分配](docs/deployment/operations.md#gpu-occupancy)。采样时释放安装锁，返回前重查当前代、选卡和服务身份。日志条数和显卡空闲都不能证明站点已经接单。用 `tests/test_compose_status.py` 检查缺失数据、并发替换和输出隐私，再对照启动中、正常运行和换过卡的真实站点。

@@ -3,6 +3,8 @@
 import argparse
 import json
 import sys
+import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 if __package__ in {None, ""}:
@@ -60,6 +62,72 @@ def check(server, *, cpu=False, gpu=False, problems=()):
     return {"ok": ok, "health": workers, "problems": results}
 
 
+def positive_integer(value):
+    number = int(value) if value.isascii() and value.isdecimal() else 0
+    if number < 1:
+        raise argparse.ArgumentTypeError("Expected a positive integer.")
+    return number
+
+
+def sample(args):
+    """Stream each observation and keep only per-worker and per-problem counts."""
+
+    def read():
+        return check(args.server, cpu=args.require_cpu, gpu=args.require_gpu, problems=args.problem)
+
+    if args.samples == 1:
+        return read()
+
+    def counts():
+        return {"available": 0, "unavailable": 0, "unknown": 0}
+
+    interval = args.interval or 60
+    health = {key: counts() for key in ("evaluation", "gpu_evaluation")}
+    problems = {slug: counts() for slug in args.problem}
+    passed = 0
+    for number in range(1, args.samples + 1):
+        start = time.monotonic()
+        when = datetime.now(UTC).isoformat(timespec="milliseconds")
+        report = read()
+        duration_ms = round((time.monotonic() - start) * 1000, 3)
+
+        row = {
+            "type": "sample",
+            "number": number,
+            "started_at": when,
+            "duration_ms": duration_ms,
+            **report,
+        }
+        print(json.dumps(row, sort_keys=True), flush=True)
+        passed += report["ok"]
+        for key, totals in health.items():
+            status = report["health"][key] if report["health"] else "unknown"
+            totals[status] += 1
+        for slug, totals in problems.items():
+            result = report["problems"].get(slug)
+            if result is None:
+                totals["unknown"] += 1
+            else:
+                totals["available" if result["available"] else "unavailable"] += 1
+
+        # Base the next start on this one. A slow round never creates a backlog.
+        if number < args.samples:
+            remaining = start + interval - time.monotonic()
+            if remaining > 0:
+                time.sleep(remaining)
+
+    return {
+        "type": "summary",
+        "samples": args.samples,
+        "interval_seconds": interval,
+        "passed": passed,
+        "ok": passed == args.samples,
+        "required": {"cpu": args.require_cpu, "gpu": args.require_gpu},
+        "health": health,
+        "problems": problems,
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--server", required=True, help="HTTP or HTTPS origin of your site")
@@ -68,11 +136,25 @@ def main(argv=None):
     parser.add_argument(
         "--problem", action="append", default=[], help="Require this exercise ID (repeatable)"
     )
+    parser.add_argument(
+        "--samples",
+        type=positive_integer,
+        default=1,
+        help="Run this many checks. With multiple checks, emit a JSON line per check and a summary.",
+    )
+    parser.add_argument(
+        "--interval",
+        type=positive_integer,
+        metavar="SECONDS",
+        help="Minimum seconds between sample starts (1-86400, default 60).",
+    )
     args = parser.parse_args(argv)
+    if args.interval is not None and (args.samples == 1 or args.interval > 86400):
+        parser.error("--interval requires multiple samples and must be between 1 and 86400.")
     try:
-        report = check(
-            args.server, cpu=args.require_cpu, gpu=args.require_gpu, problems=args.problem
-        )
+        report = sample(args)
+    except KeyboardInterrupt:
+        return 130
     except ValueError:
         parser.error(
             "Supply a site origin and at least one of --require-cpu, --require-gpu or --problem ID."

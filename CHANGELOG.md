@@ -7,7 +7,7 @@
 ### Added
 
 - 评测暂停时，游客也可以在编辑器里[重新检查评测状态](docs/editor.md#recheck)，无需刷新页面。关闭 JavaScript 后可另开标签页查看，代码留在原页。
-- 可以用 [`scripts/check_readiness.py`](docs/deployment/operations.md#check-readiness) 检查 CPU、GPU 或指定练习是否能接单。命令通过退出码报告结果，适合接入已有监控。
+- 可以用 [`scripts/check_readiness.py`](docs/deployment/operations.md#check-readiness) 检查 CPU、GPU 或指定练习是否能接单。加上 [`--samples`](docs/deployment/operations.md#readiness-samples) 可连续检查，分别统计可用、暂不可用和无法确认的次数。
 - PostgreSQL Compose 的[站点状态命令](docs/deployment/operations.md#cpu-recheck)会显示最近一次 CPU 空闲复查的开始或通过时间，方便确认评测进程是否按时完成复查。
 - [双账号 CUDA 验收](docs/deployment/gpu.md#cuda-practice-resume)支持用 `--resume` 继续已确认任务编号的检查。工具会先从原账号读回成绩，只提交余下的用例。
 - 练习题库可以按[评测状态](docs/challenges.md#practice-readiness)筛选。点「取消评测状态筛选」可以保留关键词、标签和其他条件，继续查看暂时无法评测的题。
