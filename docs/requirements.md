@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-09 与 AC-07 的[接单监控](acceptance-compose-postgres.md#readiness-monitor)已在常驻站点验证。GPU 进程因设备被占用退出，CPU 继续服务。原进程通过 24 项检查后，监控命令确认两道 CUDA 题都恢复接单。
+
 R-09 与 AC-07 的[常驻站点实测](acceptance-compose-postgres.md#overnight-recheck)覆盖 140 项 CPU 空闲复查和 24 项 GPU 到期自检。CPU 在 258 次采样中都能接单。CUDA 自检耗时 12 分 25 秒，随后自动恢复。另用两种 Docker 日志驱动重放了[CPU 复查记录](acceptance-compose-postgres.md#recheck-status)和 [GPU 自检进度](acceptance-compose-postgres.md#gpu-refresh-status)。
 
 R-02、R-07 和 AC-03 的[评测状态检查](acceptance-editor.md#practice-readiness)覆盖中英文题库、NumPy 暂停与恢复，以及真实 CPU 进程离线后的题目和草稿。两个单卡站点另查了[GPU 离线时的 CPU 评测、草稿和恢复后的原编辑器](acceptance-compose-postgres.md#practice-cuda)。[常驻站点升级后](acceptance-compose-postgres.md#practice-upgrade)已核对全部 29 道题的筛选结果。

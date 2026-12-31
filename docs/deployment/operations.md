@@ -182,6 +182,8 @@ GPU 自检记录有效期为 24 小时。剩余时间不超过 3 分钟时，评
 
 <a id="problem-readiness"></a>
 
+### 网站能打开，哪些题现在能交
+
 数据库可访问时，`GET /health/` 返回 HTTP 200。响应里的 `evaluation` 表示通用 CPU 判题是否可接收任务，`gpu_evaluation` 表示 GPU 判题的可用性。要确认某一道题，`757dd04` 及后继版本还提供以下只读查询。将地址换成所运行站点的地址。
 
 ```sh
@@ -192,6 +194,38 @@ curl -fsS "$SITE_URL/problems/cuda-vector-add/readiness/"
 ```
 
 题目响应含当前 `version_id`、布尔值 `available` 和说明 `message`。例如 CPU 可以处理基础题时，NumPy 题仍需要具备数值运行库的 worker。已发布题目在评测暂停时返回 `available: false`，已下线的题返回 HTTP 404。查询无需登录，也不会创建提交或占用额度。做题页上的「重新检查评测状态」使用同一入口。[编辑器使用说明](../editor.md)
+
+<a id="check-readiness"></a>
+
+### 在监控中检查接单状态
+
+例如，给 NumPy 课程开课前，想确认普通 CPU 和注意力练习都能评测，可以在能直接访问站点的机器上运行下面的命令。使用项目支持的 Python 版本和仓库里的脚本即可，无需安装 Django 或 Docker。
+
+```sh
+python3 scripts/check_readiness.py --server http://127.0.0.1:8000 \
+  --require-cpu --problem numpy-scaled-dot-product-attention
+```
+
+需要单独监控 CUDA 时，换成单卡站点地址。两类检查分开运行，便于在显卡被占用时继续安排 CPU 练习。
+
+```sh
+python3 scripts/check_readiness.py --server http://127.0.0.1:8010 \
+  --require-gpu --problem cuda-vector-add --problem cuda-matrix-product
+```
+
+`--server` 只填协议、主机和可选端口。命令直接访问该地址，不经过环境代理或登录跳转。至少指定一项要求。只关心某一道题时只用 `--problem`，后面填题目网址里 `/problems/` 后的 ID。
+
+| 退出码 | 含义 |
+| --- | --- |
+| 0 | 这次查询中，指定的要求全部满足。未指定的评测类型可以离线。 |
+| 1 | 有要求未满足，或无法核对。查看输出里的 `health` 和 `problems`。 |
+| 2 | 参数有误，请检查地址、选项和题目 ID。 |
+
+题目的 `available: false` 表示站点明确答复暂时无法接单。若该题对应的结果是 `null`，先核对题目是否仍在发布、ID 是否正确。若 `health` 为 `null`，这次未能核对健康接口，命令会跳过所有题目。查询按顺序进行，状态可能在两次请求之间变化。学员的个人额度仍以提交时为准。
+
+把命令交给已有监控系统定期执行即可。单次运行只查一轮，不启动或停止服务。排查持续停用时，用[站点状态命令](#compose-status)查看启动进度、维护状态和队列，再决定是否需要[恢复原 GPU 进程](compose-postgres.md#idle-worker-restart)。[查看一次恢复前后的退出码对照](../acceptance-compose-postgres.md#readiness-monitor)
+
+### 继续排查服务日志和心跳
 
 `gunicorn.conf.py` 的访问日志只记录 HTTP 方法、路径、状态和耗时。worker 记录任务 UUID 和结果类型，不记录源代码、密码、测试或数据库 URL。代理示例不启用访问日志，若运营需要 IP/请求头日志，须先明确脱敏和保留政策。
 

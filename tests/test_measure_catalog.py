@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 import pytest
 
 from scripts import measure_catalog as timings
+from scripts import public_site
 
 ORIGIN = "http://127.0.0.1:8010"
 HEALTH = {"status": "ok", "evaluation": "available", "gpu_evaluation": "unavailable"}
@@ -159,13 +160,13 @@ def test_catalog_or_locale_mismatch_stops_before_the_first_timed_pair(monkeypatc
 
 
 def test_get_uses_only_language_cookie_and_bounds_the_response(monkeypatch):
-    response = BytesIO(b"x" * (timings.MAX_RESPONSE + 1))
+    response = BytesIO(b"x" * (public_site.MAX_RESPONSE + 1))
     response.status = 200
     response.headers = Message()
     response.headers["Content-Type"] = "text/html; charset=utf-8"
     opener = Mock()
     opener.open.return_value = response
-    monkeypatch.setattr(timings, "build_opener", lambda *args: opener)
+    monkeypatch.setattr(public_site, "build_opener", lambda *args: opener)
     with pytest.raises(ValueError, match="too large"):
         timings.fetch(ORIGIN, "/practice/", "en")
     (req,) = opener.open.call_args.args
@@ -178,7 +179,7 @@ def test_health_failure_does_not_emit_response_or_continue(monkeypatch):
     error = HTTPError(ORIGIN, 503, "internal details", {}, None)
     client = Mock()
     client.open.side_effect = error
-    monkeypatch.setattr(timings, "build_opener", lambda *args: client)
+    monkeypatch.setattr(public_site, "build_opener", lambda *args: client)
     with pytest.raises(ValueError, match="HTTP 503 on /health/") as failure:
         timings.measure(ORIGIN, 50)
     assert "internal details" not in str(failure.value)
