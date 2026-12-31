@@ -6,6 +6,7 @@
 
 ## 安装、升级与日常维护
 
+- [常驻站点升级到 `f0f9aa9`，检查按评测状态筛题和两次备份恢复](acceptance-compose-postgres.md#practice-upgrade)
 - [运行满一天，CPU 与 GPU 自检期间能否提交和编辑](acceptance-compose-postgres.md#overnight-recheck)
 - [在两种 Docker 存储上安装 CPU 与单卡站点](acceptance-compose-postgres.md#practice-package) · [GPU 离线期间保存草稿，恢复后继续评测](acceptance-compose-postgres.md#practice-cuda)
 - [部署 runner 的命令、失败迁移和切换前后中断恢复](acceptance-hosted-ci.md#installed-runner)
