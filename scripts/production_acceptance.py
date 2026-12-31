@@ -11,7 +11,6 @@ import hashlib
 import http.client
 import http.cookiejar
 import json
-import math
 import os
 import platform
 import re
@@ -51,6 +50,7 @@ from scripts.deploy_database import (  # noqa: E402
     worker_privileges,
 )
 from scripts.deploy_web import available_loopback_port as port  # noqa: E402
+from scripts.latency import percentiles  # noqa: E402
 from scripts.release import NUMERICAL_CPU_STARTUP_SECONDS  # noqa: E402
 
 POSTGRES = (
@@ -316,11 +316,6 @@ def check_practice_readiness(client, *, ready):
         expected = int(selected == ready)
         assert body.count(b'class="problem-row"') == expected
         assert body.count(b'href="/problems/sum-positive/"') == expected
-
-
-def percentiles(values):
-    ordered = sorted(values)
-    return {f"p{p}": round(ordered[math.ceil(p * len(ordered) / 100) - 1], 4) for p in [50, 95, 99]}
 
 
 def database_roles(owner_url, web_password, worker_password):

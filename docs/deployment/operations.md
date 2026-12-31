@@ -324,11 +324,11 @@ docker --host "unix://$SOCKET" ps --all --no-trunc --filter label=org.praximesh.
 
 ### 比较升级前后的页面响应时间
 
-如果站点使用默认的 29 题双语目录和传感器项目，可以从项目根目录运行以下命令。把地址换成自己管理的站点，使用浏览器最终访问的 HTTP 或 HTTPS 地址，省略路径和登录信息。
+如果站点使用默认的 29 题双语目录和传感器项目，可以从能直连站点的电脑上计时。使用项目支持的 Python 版本和仓库里的脚本即可，无需安装数据库驱动。把地址换成浏览器最终访问的 HTTP 或 HTTPS 地址，省略路径和登录信息。
 
 ```sh
 SITE_URL=http://127.0.0.1:8000
-.venv/bin/python scripts/measure_catalog.py --server "$SITE_URL"
+python3 scripts/measure_catalog.py --server "$SITE_URL"
 ```
 
 命令先预热，再计时。每轮访问 9 个页面，包括首页、题库、学习路径、项目筛选、第二页、CUDA 语言筛选、矩阵乘法、Python 求和和关键词搜索。每次同时读取中文版和英文版，间隔至少两秒再开始下一对请求。默认计时 18 次，约需 18 秒。只访问公开页面和健康接口，不登录，也不提交代码。
@@ -336,7 +336,7 @@ SITE_URL=http://127.0.0.1:8000
 要比较同一台主机的两次发布，可以在切换前后各跑 50 轮，每次约 15 分钟。两次都在同一台客户端上执行，选相近的负载时段，分别保存输出。
 
 ```sh
-.venv/bin/python scripts/measure_catalog.py --server "$SITE_URL" --rounds 50
+python3 scripts/measure_catalog.py --server "$SITE_URL" --rounds 50
 ```
 
 - `pages_seconds` 按页面列出中位数、p95 和 p99，单位为秒。先看变慢的题目，再对照首页和题库。如果只有某道题变慢，可以检查样例生成和题面校验。
@@ -352,7 +352,7 @@ SITE_URL=http://127.0.0.1:8000
 要观察一批学员同时进来时的响应时间，用一套独立的本机测试站，保留默认题库。将下面的端口换成它实际监听的端口。先跑一轮，确认网页和评测进程正常后再加上 `--rounds 50`，持续约 15 分钟。
 
 ```sh
-.venv/bin/python scripts/measure_catalog.py --server http://127.0.0.1:18080 --local-bursts
+python3 scripts/measure_catalog.py --server http://127.0.0.1:18080 --local-bursts
 ```
 
 这个选项只接受带端口的 `127.0.0.1` 地址。每组访问 4 个页面的中英文版，共 8 个请求。两组之间至少间隔一秒。如果上一组还没结束，等它完成才发下一组。每轮 18 组，共 144 次访问。运行期间不会登录或提交代码。

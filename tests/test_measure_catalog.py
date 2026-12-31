@@ -22,13 +22,24 @@ HEALTH = {"status": "ok", "evaluation": "available", "gpu_evaluation": "unavaila
 
 def test_script_help_works_outside_the_project(tmp_path):
     result = subprocess.run(
-        [sys.executable, "-I", str(Path(timings.__file__).resolve()), "--help"],
+        [sys.executable, "-IS", str(Path(timings.__file__).resolve()), "--help"],
         cwd=tmp_path,
         capture_output=True,
         check=True,
         timeout=15,
     )
     assert b"--server" in result.stdout and b"--rounds" in result.stdout
+
+
+def test_catalog_and_https_timings_use_the_same_nearest_rank():
+    from scripts import production_acceptance
+
+    assert production_acceptance.percentiles is timings.percentiles
+    assert timings.percentiles([i / 100 + 0.00009 for i in range(100, 0, -1)]) == {
+        "p50": 0.5001,
+        "p95": 0.9501,
+        "p99": 0.9901,
+    }
 
 
 @pytest.mark.parametrize(

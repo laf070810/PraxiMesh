@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 if __package__ in {None, ""}:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.production_acceptance import percentiles  # noqa: E402
+from scripts.latency import percentiles  # noqa: E402
 from scripts.public_site import fetch, site_origin  # noqa: E402
 
 LANGUAGES = ("zh-hans", "en")

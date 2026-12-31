@@ -4,6 +4,7 @@ import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from unittest.mock import Mock
 
 import pytest
 
@@ -244,13 +245,31 @@ def test_https_assertion_maps_to_the_in_process_check(monkeypatch):
         "committed_source",
         lambda root, revision, filename: (root / filename).read_bytes(),
     )
-    with pytest.raises(IndexError) as observed:
-        production_acceptance.percentiles([])
+    client = Mock()
+    client.request.return_value = 503, {}, b"private body"
+    with pytest.raises(AssertionError) as observed:
+        production_acceptance.check_practice_readiness(client, ready=True)
     locations = ci_diagnostics.https_failure_locations(observed.value, root, "a" * 40)
     assert len(locations) == 1
     filename, line = locations[0]
     assert filename == "scripts/production_acceptance.py"
+    assert "assert status == 200" in (root / filename).read_text().splitlines()[line - 1]
+
+
+def test_https_latency_location_requires_the_same_committed_helper(monkeypatch):
+    from scripts import production_acceptance
+
+    root = ci_diagnostics.ROOT
+    source = (root / "scripts/latency.py").read_bytes()
+    monkeypatch.setattr(ci_diagnostics, "committed_source", lambda *args: source)
+    with pytest.raises(IndexError) as observed:
+        production_acceptance.percentiles([])
+    (where,) = ci_diagnostics.https_failure_locations(observed.value, root, "a" * 40)
+    filename, line = where
+    assert filename == "scripts/latency.py"
     assert "ordered[" in (root / filename).read_text().splitlines()[line - 1]
+    source = b"# uncommitted helper\n" + source
+    assert ci_diagnostics.https_failure_locations(observed.value, root, "a" * 40) == []
 
 
 @pytest.mark.parametrize(

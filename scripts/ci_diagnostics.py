@@ -197,7 +197,7 @@ def https_failure_locations(error, root, revision):
             return None
         filename = path.relative_to(root).as_posix()
         if not re.fullmatch(
-            r"scripts/(?:production_acceptance|advanced_browsers|browser_[a-z_]+)\.py|tests/browser_[a-z_]+\.py",
+            r"scripts/(?:production_acceptance|latency|advanced_browsers|browser_[a-z_]+)\.py|tests/browser_[a-z_]+\.py",
             filename,
         ):
             return None
