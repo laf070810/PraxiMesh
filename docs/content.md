@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。新安装的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention 和 CUDA 矩阵乘法优化教程与路径。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验和[观测站里的动态规划](observatory.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -66,10 +66,27 @@ export JUDGE_BACKEND=wasi
   RUN_SANDBOX_TESTS=1 .venv/bin/python -m pytest -q \
     tests/test_sandbox_integration.py::test_every_reference_and_constant_mutant \
     tests/test_sandbox_integration.py::test_targeted_mistakes_and_forged_scores \
-    tests/test_numpy_attention.py::test_real_numpy_references_and_targeted_wrong_programs
+    tests/test_numpy_attention.py::test_real_numpy_references_and_targeted_wrong_programs \
+    tests/test_observatory.py::test_real_observatory_solutions
 ```
 
-预期三项检查均通过。前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。最后一项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+
+<a id="observatory-review"></a>
+
+### 观测站练习的手算与实测
+
+2026 年 12 月 31 日，三道新题的 33 个用例分别用独立算法核对。小规模日历和预约枚举所有选择，网格枚举整条路线。长日历按可选的最多夜数计算，互相衔接的预约可以全部接受。20 × 20 的免费网格要走 38 步，选其中 19 步向下，共有 35,345,263,800 条路线。
+
+| 练习 | 公开样例 | 正式用例总数 | 典型错解 |
+| --- | ---: | ---: | --- |
+| 隔一晚再观测 | 3 | 11 | 忽略冷却期、只考虑同一奇偶性的夜晚、强制选择负收益的夜晚 |
+| 把镜片送上山 | 3 | 12 | 漏算起点、只数入口、把封路当作免费 |
+| 把望远镜借给谁 | 3 | 10 | 拒绝相接的时段、优先最早结束、优先单场最高分 |
+
+在通过 140 项启动检查的 WASI 环境中，三份参考解的 Run 和 Submit 全部通过，九份错解都得到答案错误。
+
+准备好同一套 WASI 运行包和 Chromium 后，可以用 `.venv/bin/python scripts/browser_acceptance.py --observatory` 重放做题过程。独立站点上，中文桌面和 320 像素宽的英文手机页面都能从首页进入路径、筛选出三道题、在教程和题目间往返。测试账号加入路径后，运行第一题样例和提交错解时进度仍为 0/3。先通过第三题，再通过第一、二题，进度依次变为 1/3、2/3 和 3/3。「我的学习」先推荐第一题，再推荐第二题。游客打开成绩链接会转到登录页。测试账号已删除。
 
 ### 组织投稿的题库
 

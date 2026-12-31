@@ -43,7 +43,7 @@ Docker 的命名卷由所连接的 Docker 引擎管理。安装目录、源码�
 
 本地练习可以[只检查编译](local-compiler.md)，也可以[在一张卡上运行公开样例](local-gpu.md)。给已有 PostgreSQL 站点接入专用 GPU 节点，请看[容器评测进程](container-gpu-worker.md)。维护评测器时可查阅[宿主进程](gpu.md#gpu-worker)、[单卡检查](gpu.md#validation-options)和[四镜像发布包](releases.md#gpu-release)。
 
-新站默认有 27 道 CPU 题和 2 道 CUDA 题，含 NumPy 注意力机制练习。旧发布包保留各自的初始目录。查看 `/health/` 中的 `evaluation` 和 `gpu_evaluation`，对应字段为 `available` 时即可提交该类题目。[实测版本与进度](../requirements.md)
+当前源码新建的站点有 30 道 CPU 题和 2 道 CUDA 题，含 NumPy 注意力和[动态规划](../observatory.md)。推荐包 `7f0d408` 自带 27 道 CPU 题和 2 道 CUDA 题。已有安装保留原目录。查看 `/health/` 中的 `evaluation` 和 `gpu_evaluation`，对应字段为 `available` 时即可提交该类题目。[实测版本与进度](../requirements.md)
 
 ## Compose：直接做题和使用可选 AI
 
@@ -119,7 +119,9 @@ uv sync --frozen
 
 ## 给已有站点补充英文内容
 
-当前源码和推荐包的新站点有 63 个双语知识节点和 29 道双语题，含 CUDA 矩阵乘法优化路径及分块教程。固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。运维人员应按本机目录选择文件。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。[文件与源内容对照](../localization.md)
+当前源码新站有 71 个双语知识节点和 32 道双语题。推荐包 `7f0d408` 自带 63 个双语节点和 29 道题，固定包 `dfde1c5` 有 61 个双语节点和同样的 29 道题。
+
+已安装 `1333890` 的默认目录原含 25 个节点、11 道题的英文译文。在包含新增译文的源码目录中执行下列命令，即可为现有题目和学习路径补齐英文。完整基础目录使用 `en-paths.json`，已发布两道 CUDA 题的站点还可使用 `candidates/cuda-en.json`。请根据[文件与源内容对照](../localization.md)选择本机已有内容的译文。
 
 **固定版本 PostgreSQL Compose** 使用原安装的启动脚本。将 `SITE` 指向该站点的私有安装目录，在仓库根目录运行：
 

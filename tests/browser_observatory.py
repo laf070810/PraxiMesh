@@ -1,0 +1,135 @@
+"""Exercise the observatory path through an owned local site and its real worker."""
+
+import argparse
+import json
+import os
+import secrets
+import stat
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from browser_community import delete_account, expect_login_redirect, register
+from browser_editor import fill
+from browser_runtime import launch_chromium
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+SLUG = "observatory-planning"
+PATH = f"/learn/{SLUG}/"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--temporary-site", type=Path, required=True)
+    directory = parser.parse_args().temporary_site.resolve(strict=True)
+    base = os.environ["BROWSER_URL"]
+    assert directory.parent == Path(tempfile.gettempdir()).resolve()
+    assert (
+        directory.name.startswith("praximesh-browser-") and directory.stat().st_uid == os.getuid()
+    )
+    assert stat.S_IMODE(directory.stat().st_mode) == 0o700
+    assert os.environ["PRAXIMESH_MODE"] == "local" and os.environ["DATABASE_URL"] == ""
+    assert os.environ["BROWSER_JUDGE"] == "1"
+    assert Path(os.environ["SQLITE_PATH"]).resolve(strict=True) == directory / "app.sqlite3"
+    assert base == f"http://127.0.0.1:{urlsplit(base).port}"
+    output = Path(os.environ["BROWSER_ARTIFACTS"])
+    result = output / "observatory-browser.json"
+    result.unlink(missing_ok=True)
+    content = json.loads((ROOT / "content/candidates/observatory.json").read_bytes())
+    problems = content["problems"]
+    solutions = json.loads((ROOT / "tests/observatory_incorrect_solutions.json").read_bytes())
+    paths = [f"/problems/{p['id']}/" for p in problems]
+    jobs = []
+    errors = []
+    with sync_playwright() as pw:
+        browser = launch_chromium(pw)
+        page = browser.new_page(locale="zh-CN", viewport={"width": 1366, "height": 768})
+        mobile = browser.new_page(locale="en-US", viewport={"width": 320, "height": 740})
+        account = {
+            "username": "observatory-" + uuid.uuid4().hex[:10],
+            "password": secrets.token_urlsafe(32),
+            "page": page,
+            "created": False,
+            "deleted": False,
+        }
+
+        def progress(count):
+            page.goto(base + PATH)
+            bar = page.locator(".path-progress progress")
+            expect(bar).to_have_attribute("max", "3")
+            expect(bar).to_have_attribute("value", str(count))
+
+        def grade(index, source, mode, title):
+            page.goto(base + paths[index])
+            fill(page, source)
+            page.locator(f'button[name="mode"][value="{mode}"]').click()
+            expect(page.locator(".result-panel h2")).to_have_text(title, timeout=120000)
+            identity = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
+            assert page.url == base + f"/submissions/{identity}/"
+            jobs.append(identity)
+
+        try:
+            for tab, title, language in (
+                (page, "观测站里的动态规划", "zh"),
+                (mobile, "Dynamic programming at the observatory", "en"),
+            ):
+                tab.on("pageerror", lambda error: errors.append(type(error).__name__))
+                tab.goto(base + "/")
+                tab.locator(f'a.path-banner[href="{PATH}"]').click()
+                expect(tab.locator("h1")).to_contain_text(title)
+                assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+                tab.screenshot(path=output / f"observatory-{language}.png", full_page=True)
+                tab.goto(base + f"/practice/?path={SLUG}")
+                rows = tab.locator("a.problem-row")
+                expect(rows).to_have_count(3)
+                assert {r.get_attribute("href") for r in rows.all()} == set(paths)
+                for i, step in enumerate(content["nodes"][-1]["steps"][::2]):
+                    lesson = f"/learn/{step['target']}/"
+                    tab.goto(base + lesson)
+                    tab.locator(f'a[href="{paths[i]}"]').first.click()
+                    expect(tab.locator(f'a[href="{lesson}"]').first).to_be_visible()
+                    assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+            register(account, base)
+            page.goto(base + PATH)
+            page.get_by_role("button", name="加入我的路径").click()
+            progress(0)
+            first = problems[0]
+            grade(0, first["reference"], "run", "通过")
+            progress(0)
+            grade(0, solutions[first["id"]][1]["source"], "submit", "答案有误")
+            progress(0)
+            # Learners can jump to the last problem without completing the first two.
+            for count, index in enumerate((2, 0, 1), start=1):
+                grade(index, problems[index]["reference"], "submit", "通过")
+                progress(count)
+                page.goto(base + "/me/")
+                summary = page.locator(f'[data-path-progress="{SLUG}"]')
+                expect(summary.locator("progress")).to_have_attribute("value", str(count))
+                if count < 3:
+                    expect(summary.locator("[data-next-exercise]")).to_have_attribute(
+                        "href", paths[count - 1]
+                    )
+                else:
+                    expect(summary.locator("[data-next-exercise]")).to_have_count(0)
+            page.goto(base + f"/practice/?path={SLUG}&state=completed")
+            expect(page.locator("a.problem-row")).to_have_count(3)
+            expect_login_redirect(mobile, base, base + f"/submissions/{jobs[-1]}/")
+            assert not errors and len(set(jobs)) == 5
+        finally:
+            if account["created"]:
+                delete_account(account, base)
+            browser.close()
+        result.write_text(json.dumps({"jobs": jobs, "passed": True, "deleted": account["deleted"]}))
+        print("Observatory path completed with three formal passes and private progress.")
+
+
+if __name__ == "__main__":
+    from scripts.ci_diagnostics import run_browser_check
+
+    run_browser_check(main)

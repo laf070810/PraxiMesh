@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增[观测站里的动态规划](docs/observatory.md)。三道 Python 练习和三篇中英文教程从隔夜观测讲到网格路线计数和带权区间调度。
 - 评测暂停时，游客也可以在编辑器里[重新检查评测状态](docs/editor.md#recheck)，无需刷新页面。关闭 JavaScript 后可另开标签页查看，代码留在原页。
 - 可以用 [`scripts/check_readiness.py`](docs/deployment/operations.md#check-readiness) 检查 CPU、GPU 或指定练习是否能接单。加上 [`--samples`](docs/deployment/operations.md#readiness-samples) 可连续检查，分别统计可用、暂不可用和无法确认的次数。
 - PostgreSQL Compose 的[站点状态命令](docs/deployment/operations.md#cpu-recheck)会显示最近一次 CPU 空闲复查的开始或通过时间，方便确认评测进程是否按时完成复查。

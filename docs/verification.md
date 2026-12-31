@@ -4,6 +4,8 @@
 
 排查某个站点时，先核对应用版本、镜像和运行环境。下列记录按主题归类。每篇的检查范围、未通过项和后续复验对应文中注明的版本。
 
+新增学习路径见[观测站里的动态规划](observatory.md)，三道题的[答案核对、错解和真实浏览器进度](content.md#observatory-review)可独立复验。
+
 ## 安装、升级与日常维护
 
 - [连续检查 CPU、GPU 和指定题目，区分中途暂停、题目下线和连接异常](acceptance-compose-postgres.md#readiness-samples)

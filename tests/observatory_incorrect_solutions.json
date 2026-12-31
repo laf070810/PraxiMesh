@@ -1,0 +1,44 @@
+{
+  "observing-nights": [
+    {
+      "mistake": "把相邻两晚的正收益也加在一起",
+      "source": "def solve(scores):\n    return sum(max(0, x) for x in scores)\n"
+    },
+    {
+      "mistake": "只能选同一奇偶性的夜晚",
+      "source": "def solve(scores):\n    return max(sum(max(0, x) for x in scores[i::2]) for i in range(2))\n"
+    },
+    {
+      "mistake": "全为负数时强制安排一晚",
+      "source": "def solve(scores):\n    a = b = 0\n    for x in scores:\n        a, b = b, max(b, a + x)\n    return b if b else max(scores, default=0)\n"
+    }
+  ],
+  "supply-routes": [
+    {
+      "mistake": "起点没有计费",
+      "source": "def solve(grid):\n    states = [None] * len(grid[0])\n    for r, row in enumerate(grid):\n        for c, fee in enumerate(row):\n            if fee == -1:\n                states[c] = None\n            elif r == 0 and c == 0:\n                states[c] = [0, 1]\n            else:\n                top = states[c]\n                left = states[c - 1] if c else None\n                arrivals = [a for a in (top, left) if a is not None]\n                if not arrivals:\n                    states[c] = None\n                    continue\n                cheapest = min(a[0] for a in arrivals)\n                count = sum(a[1] for a in arrivals if a[0] == cheapest)\n                states[c] = [cheapest + fee, count]\n    return states[-1] or [-1, 0]\n"
+    },
+    {
+      "mistake": "每个最优入口只算一条路",
+      "source": "def solve(grid):\n    states = [None] * len(grid[0])\n    for r, row in enumerate(grid):\n        for c, fee in enumerate(row):\n            if fee == -1:\n                states[c] = None\n            elif r == 0 and c == 0:\n                states[c] = [fee, 1]\n            else:\n                top = states[c]\n                left = states[c - 1] if c else None\n                arrivals = [a for a in (top, left) if a is not None]\n                if not arrivals:\n                    states[c] = None\n                    continue\n                cheapest = min(a[0] for a in arrivals)\n                count = sum(1 for a in arrivals if a[0] == cheapest)\n                states[c] = [cheapest + fee, count]\n    return states[-1] or [-1, 0]\n"
+    },
+    {
+      "mistake": "把封路当成免费格",
+      "source": "def solve(grid):\n    states = [None] * len(grid[0])\n    for r, row in enumerate(grid):\n        for c, fee in enumerate(row):\n            fee = max(0, fee)\n            if fee == -1:\n                states[c] = None\n            elif r == 0 and c == 0:\n                states[c] = [fee, 1]\n            else:\n                top = states[c]\n                left = states[c - 1] if c else None\n                arrivals = [a for a in (top, left) if a is not None]\n                if not arrivals:\n                    states[c] = None\n                    continue\n                cheapest = min(a[0] for a in arrivals)\n                count = sum(a[1] for a in arrivals if a[0] == cheapest)\n                states[c] = [cheapest + fee, count]\n    return states[-1] or [-1, 0]\n"
+    }
+  ],
+  "telescope-windows": [
+    {
+      "mistake": "误把结束时刻也算作占用",
+      "source": "def solve(requests):\n    from bisect import bisect_left\n    ends = []\n    best = [0]\n    for start, end, score in sorted(requests, key=lambda item: item[1]):\n        usable = bisect_left(ends, start)\n        best.append(max(best[-1], best[usable] + score))\n        ends.append(end)\n    return best[-1]\n"
+    },
+    {
+      "mistake": "只选择最早结束的预约",
+      "source": "def solve(requests):\n    score = end = 0\n    for a, b, value in sorted(requests, key=lambda x:x[1]):\n        if a >= end:\n            end, score = b, score + value\n    return score\n"
+    },
+    {
+      "mistake": "总是选择当前最高分的预约",
+      "source": "def solve(requests):\n    selected = []\n    for a, b, score in sorted(requests, key=lambda x:-x[2]):\n        if all(b <= x or a >= y for x, y, _ in selected):\n            selected.append([a,b,score])\n    return sum(s for _,_,s in selected)\n"
+    }
+  ]
+}

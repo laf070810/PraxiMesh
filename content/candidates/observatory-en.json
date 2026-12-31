@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "dynamic-programming",
+      "revision": 1,
+      "fields": {
+        "title": "Dynamic programming",
+        "summary": "Make a sequence of choices by keeping the answers to smaller questions.",
+        "body": "Start with a night shift calendar. Decide what information to keep, which plans fit together, and how to count equally good routes.",
+        "outcomes": [],
+        "aliases": []
+      },
+      "source_digest": "c687b8f2c98738fcedbe56423cf1fa30e54db07f130d6fbc8a2cfea727774514"
+    },
+    {
+      "id": "prefix-decisions",
+      "revision": 1,
+      "fields": {
+        "title": "Optimal prefixes",
+        "summary": "Solve the first i choices before considering choice i + 1.",
+        "body": "You cannot work on consecutive nights. Suppose the best score for the first five nights is 18. Can you add the score for night six? The plan worth 18 might have used night five.\n\nAsk how much you can earn using only the first i nights. To take night six, start with the best plan for the first four. To skip it, keep the best plan for the first five. Both questions concern shorter prefixes you have already solved.\n\nHere i counts nights. A schedule covering zero nights has a score of zero.",
+        "outcomes": [
+          "Define what a state covers and identify the prefix compatible with each choice."
+        ],
+        "aliases": [
+          "linear DP",
+          "prefix DP"
+        ]
+      },
+      "source_digest": "1206aaf6c529812b40f9116bf24d9f1d1e2591a0bc3c54585d7d29f42d37bcc9"
+    },
+    {
+      "id": "optimal-route-counts",
+      "revision": 1,
+      "fields": {
+        "title": "Counting optimal routes",
+        "summary": "Keep the number of ways to achieve the lowest cost alongside that cost.",
+        "body": "Two routes from the north cost 8 each. Three routes from the west also cost 8 each. With an unloading fee of 4, there are five ways to pay the minimum total of 12.\n\nThe groups have different final moves, so they cannot double-count a route. If the western cost drops to 7, only the three routes from the west remain optimal. Compare costs first and add counts only on a tie.\n\nA free route has cost zero and count one. An unreachable stop has no routes at all.",
+        "outcomes": [
+          "Use the final move to separate better, tied and unreachable alternatives."
+        ],
+        "aliases": [
+          "grid DP",
+          "path counting"
+        ]
+      },
+      "source_digest": "bfb476f62fdb2a1a4db30ac889b7289bea271f6fc85948e4d0d5858ad312b941"
+    },
+    {
+      "id": "weighted-intervals",
+      "revision": 1,
+      "fields": {
+        "title": "Weighted interval scheduling",
+        "summary": "Choose non-overlapping reservations with the greatest total value.",
+        "body": "A reservation occupies the half-open interval [start, end). A slot ending at 10 leaves the telescope free for another slot starting at 10.\n\nSort by finish time. The earlier reservations compatible with a given start time form a prefix. Count how many finish at or before that start. This count is exactly the length of the prefix whose best score you can reuse.\n\nChoosing the earliest finish can maximize the number of bookings when all are worth one point. With different values, a busier schedule can earn fewer points.",
+        "outcomes": [
+          "Order compatible prefixes by finish time and allow adjacent bookings."
+        ],
+        "aliases": [
+          "weighted activity selection",
+          "interval scheduling"
+        ]
+      },
+      "source_digest": "1ac2208abb72e2b156ce3aaaa5d40c62ba3061ee6081ab6d252d5cba507f708d"
+    },
+    {
+      "id": "tutorial-night-plans",
+      "revision": 1,
+      "fields": {
+        "title": "Should you take the best night?",
+        "summary": "Use a four-night forecast to see why skipping the highest score can pay off.",
+        "body": "The scores from Monday through Thursday are [5, 9, 6, 1]. The equipment needs the night after each observation to cool down. Pick a schedule before reading on.\n\nTaking Tuesday, the highest score, rules out Monday and Wednesday. Thursday brings the total to 10. Monday and Wednesday together earn 11.\n\nDraw five columns numbered 0 through 4. In each column, write the best score using only the nights seen so far.\n\n0 nights   No plans yet. Score 0.\n1 night   Take Monday for 5.\n2 nights   Tuesday alone beats Monday, 9 to 5.\n3 nights   Taking Wednesday lets you add Monday's 5 to its 6. Skipping Wednesday leaves 9. Keep 11.\n4 nights   To take Thursday, use the best plan for the first two nights and add 1. That gives 10. Skip Thursday to keep 11.\n\nAdjacent columns can describe entirely different schedules. Tuesday is part of the best two-night plan but absent from the best three-night plan. Keep the scores, without committing to a single schedule as you go.\n\nWhat changes if cooling takes two nights? Which prefix can you still use when you take Thursday?",
+        "outcomes": [
+          "Fill in the scores one column at a time and give a counterexample to the greedy choice."
+        ],
+        "aliases": []
+      },
+      "source_digest": "d007797d6fe777ae862b655292184e34d89814454cbde35c499f9e06cb6b778c"
+    },
+    {
+      "id": "tutorial-route-ties",
+      "revision": 1,
+      "fields": {
+        "title": "When two routes cost the same",
+        "summary": "Trace the minimum cost and the route count on a 2 × 3 map.",
+        "body": "Travel from the top left to the bottom right. Move right or down and pay for every cell you visit. These are the fees.\n\n1   2   1\n2   1   1\n\nEach cell in the top row has one way in. The running costs are 1, 3 and 4. The bottom left also has one route, costing 3.\n\nThe bottom middle has two entrances. From above, the cost is 3 + 1 = 4. From the left, it is also 3 + 1 = 4. Record [4, 2] for a minimum cost of 4 reached by two routes.\n\nMove one cell to the right. Both routes from the left cost 5, and the route from above also costs 5. Record [5, 3]. Counting the two entrances alone would miss one route.\n\nNow block the top middle cell. The top right is open but unreachable. Work through the bottom row again. You should get [5, 1].",
+        "outcomes": [
+          "Keep two integers per cell and sketch the routes that contribute to a tie."
+        ],
+        "aliases": []
+      },
+      "source_digest": "9cfff4f25927f71cf222fefed3b284cdfafeb7f31bbd94169d44a6c25932b5b2"
+    },
+    {
+      "id": "tutorial-window-predecessors",
+      "revision": 1,
+      "fields": {
+        "title": "Which bookings can come before this one?",
+        "summary": "Replace the fixed cooldown with bookings of different lengths.",
+        "body": "The telescope receives four requests, each written as [start, end, points].\n\nA [0, 3, 5]   B [1, 5, 9]\nC [3, 6, 6]   D [6, 8, 4]\n\nThe finish times in order are 3, 5, 6 and 8. Start the score table with a zero for the empty prefix. After A and B, the table reads 0, 5, 9.\n\nC starts at 3. A ends exactly at 3 and fits, but B is still running. Taking C gives 5 + 6 = 11, while skipping it leaves 9. Append 11.\n\nD starts at 6. All three earlier requests have ended by then. You can reuse the best score among those three, 11, even though the plan only took two of them. The final score is 15.\n\nWith thousands of requests, scanning backwards for each one can take a long time. Binary search the finish times already processed for the first value strictly greater than the new start. The number of entries to its left is the prefix length you need. If the finishes are [3, 3, 6] and the new start is 3, what length would you use?\n\nCompare that length with the prefix you used when the telescope had to cool down for one night.",
+        "outcomes": [
+          "Find a compatible prefix by finish time and explain why equal endpoints are allowed."
+        ],
+        "aliases": []
+      },
+      "source_digest": "a34221095455602a411b3fc1882741d18c0f3d781f1703286cf1c017be1ee3df"
+    },
+    {
+      "id": "observatory-planning",
+      "revision": 1,
+      "fields": {
+        "title": "Dynamic programming at the observatory",
+        "summary": "Go from picking nights to building a telescope schedule.",
+        "body": "Choose nights on a calendar, count the cheapest routes for shipping a lens and schedule bookings of different lengths. Each exercise comes with an optional worked example. Start with whichever problem interests you.\n\nKeep a sheet of paper nearby. For each intermediate answer, write down exactly which nights, cells or bookings it covers.",
+        "outcomes": [
+          "Define subproblems and deal with boundaries, ties and time conflicts."
+        ],
+        "aliases": [
+          "Introduction to dynamic programming",
+          "DP"
+        ]
+      },
+      "source_digest": "53d674e3ffbf0aa692f1c8de911e92f341554885cfff288b0ffa6e0b68f6bd77"
+    }
+  ],
+  "problems": [
+    {
+      "id": "observing-nights",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Leave a night for cooldown",
+        "summary": "Schedule observing nights for the highest possible score while the telescope cools between sessions.",
+        "statement": "Implement solve(scores). The list gives the net benefit of observing on each night in chronological order. An observation earns that night's score and requires the entire following night for cooling. You may skip any number of nights, including all of them. Return the highest total as an integer.\n\nFor [6, 10, 6], the middle night alone earns 10. The first and third nights earn 12 together and leave a full night for cooling.",
+        "constraints": "scores contains 0 to 120 integers between −1,000,000 and 1,000,000 inclusive. The first and last nights do not wrap around. An empty plan earns 0.",
+        "outcomes": [
+          "Compare taking the last night with skipping it.",
+          "Handle an empty calendar and negative scores under the same rule."
+        ],
+        "hints": [
+          "Try a single night with a negative score.",
+          "If you observe tonight, how far into the past can your previous plan extend?",
+          "Write down the answers for 0, 1 and 2 nights. Which two do you need to compute the next one?"
+        ],
+        "tags": [
+          "dynamic programming",
+          "prefix",
+          "cooldown"
+        ],
+        "changelog": "First version. The highest total determines correctness.",
+        "examples": [
+          "A gap pays off",
+          "Take the night off",
+          "Skip the low score"
+        ]
+      },
+      "source_digest": "cfaa4fe1b944d3b0b7d4bbb8048dc2c402242fe304c9ab02ba7f5ad988339393"
+    },
+    {
+      "id": "supply-routes",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Deliver the telescope lens",
+        "summary": "Avoid road closures and count the routes with the lowest delivery cost.",
+        "statement": "Implement solve(grid). Start at the warehouse in the top left and reach the observatory in the bottom right. Each move goes one cell right or down. A cell marked −1 is closed. Every other cell charges its integer fee, including both endpoints. If the endpoints coincide, pay once.\n\nReturn a list of integers [minimum cost, number of optimal routes]. Two routes are different if their sequences of cells differ. Return [-1, 0] if no route exists, including when either endpoint is closed.\n\nIn [[1, 2], [2, 1]], going right first and going down first both cost 1 + 2 + 1 = 4. Return [4, 2].",
+        "constraints": "The nonempty rectangular grid has 1 to 20 rows and 1 to 20 columns. Open cells cost between 0 and 1,000,000 inclusive. Return the exact count without taking a modulus.",
+        "outcomes": [
+          "Partition the routes by their last move.",
+          "Track the number of cheapest routes while handling free cells and closures."
+        ],
+        "hints": [
+          "Draw a single row. What happens to the cells after a closure?",
+          "Write down two numbers per cell. You need to distinguish one route from three with the same cost.",
+          "When both neighbors are reachable, compare costs first. Both counts contribute only if the costs tie."
+        ],
+        "tags": [
+          "dynamic programming",
+          "grid",
+          "counting"
+        ],
+        "changelog": "First version. Both the minimum cost and the route count must match.",
+        "examples": [
+          "Two ways to deliver",
+          "A detour",
+          "Cut off"
+        ]
+      },
+      "source_digest": "0724986f911b4ac4eaae0b609f6025fd29ece86956dddeac3539b5225e4f12a4"
+    },
+    {
+      "id": "telescope-windows",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Who gets the telescope?",
+        "summary": "Choose non-overlapping reservations to earn the most points.",
+        "statement": "Implement solve(requests). Each request is [start, end, score] and occupies the half-open interval [start, end). Only one team can use the telescope at a time. One booking can begin exactly when another ends. Accept a request in full at most once or decline it. You cannot split or move it.\n\nReturn the maximum total as an integer. Accepting no bookings is allowed. Requests arrive in arbitrary order. Identical records are separate requests for the same time slot.\n\nFor [[4, 7, 6], [0, 7, 10], [0, 4, 5]], the first and third requests fit together and earn 11 points, one more than taking the second alone.",
+        "constraints": "There are at most 128 requests. All fields are integers with 0 ≤ start < end ≤ 1,000,000,000 and 1 ≤ score ≤ 1,000,000. Try sorting by finish time and using binary search for O(n log n) time. Grading checks the maximum total.",
+        "outcomes": [
+          "Recognize compatible bookings with half-open intervals.",
+          "Extend a fixed-gap prefix decision to bookings of different lengths."
+        ],
+        "hints": [
+          "Imagine one very valuable long booking. What happens if you maximize the number of teams instead?",
+          "After sorting by finish time, where do all the earlier compatible bookings appear?",
+          "Keep an entry for the empty prefix. Include bookings ending exactly at the current start in the usable prefix."
+        ],
+        "tags": [
+          "dynamic programming",
+          "binary search",
+          "interval scheduling"
+        ],
+        "changelog": "First version. Adjacent bookings are allowed and the total score is graded.",
+        "examples": [
+          "Back-to-back sessions",
+          "One valuable long booking",
+          "No requests"
+        ]
+      },
+      "source_digest": "f4d471dacc5f0f71bddde59ecf782abfe93da86e7e63b4b5ccc3a697c727940c"
+    }
+  ]
+}

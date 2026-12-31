@@ -20,7 +20,7 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-当前源码的默认目录含 63 个知识节点（其中 9 条学习路径）和 29 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+当前源码的默认目录含 71 个知识节点（其中 10 条学习路径）和 32 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
 
 | 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
 | --- | --- | ---: | ---: |
@@ -29,14 +29,15 @@ python -m pytest tests/test_localization.py
 | `candidates/cuda-en.json` | CUDA 学习路径、线程索引、向量加法与矩阵乘法 | 6 | 2 |
 | `candidates/numpy-attention-en.json` | NumPy Attention | 5 | 1 |
 | `candidates/cuda-optimization-en.json` | CUDA 矩阵分块教程与优化路径 | 2 | 0 |
+| `candidates/observatory-en.json` | 观测站里的动态规划 | 8 | 3 |
 
 ```sh
-# 在新建空库发布当前默认目录及五份英文包
+# 在新建空库发布当前默认目录及六份英文包
 python manage.py migrate
 python manage.py content_import --translations content/en.json
 ```
 
-已有站点只需发布与本机题库匹配的译文。默认目录会选择五份包。命令显式指定源内容文件或其他译文时只导入所选内容。Compose 与源码安装的操作集中在[已有站点补充译文](deployment/README.md#catalog-translations)。
+已有站点只需发布与本机题库匹配的译文。指定源内容文件或其他译文时，命令只导入所选内容。只导入英文包不能新增原题。Compose 与源码安装的操作集中在[已有站点补充译文](deployment/README.md#catalog-translations)。
 
 这些命令只供可信维护者/数据库 owner 使用。Web 对以下表只有 SELECT 权限，worker 不需要新权限：
 

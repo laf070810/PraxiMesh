@@ -74,8 +74,8 @@ if sys.argv[1] == 'overdue':
     print(json.dumps(dict(id=str(job.pk), session_key=session_key)))
     sys.exit(0)
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=63, problems=29, paths=9, projects=1, stages=4,
-        challenges=1, translated_nodes=63, translated_problems=29), counts
+    assert counts == dict(nodes=71, problems=32, paths=10, projects=1, stages=4,
+        challenges=1, translated_nodes=71, translated_problems=32), counts
     user, session_key = learner('compose-preview-learner')
     if 'restore' in sys.argv[2:]:
         _, restore_session = learner('compose-restore-learner')

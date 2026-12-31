@@ -124,10 +124,11 @@ def load_catalog(path=None):
             root / "candidates/cuda.json",
             root / "candidates/numpy-attention.json",
             root / "candidates/cuda-optimization.json",
+            root / "candidates/observatory.json",
         ],
     )
-    # Bind the complete installation catalog, including the CUDA optimization lab.
-    if digest(catalog) != "935bfd45e44a1aa6729949871b612476f760731b966133558da55e9b812bc159":
+    # Pin the reviewed exercises, their tests and the learning graph together.
+    if digest(catalog) != "75b1cba7b5ab42ff7cc7483da4238ff645f67dd5dd796e1ad58caa0bdb6a78e6":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 

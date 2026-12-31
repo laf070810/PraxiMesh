@@ -141,7 +141,16 @@ def main():
         action="store_true",
         help="Check all four project stages with real submissions and private progress",
     )
+    parser.add_argument(
+        "--observatory",
+        action="store_true",
+        help="Solve the three dynamic programming exercises with a real CPU worker",
+    )
     options = parser.parse_args()
+    if options.observatory:
+        if options.interface or options.gpu_results or options.project or options.numpy:
+            parser.error("--observatory runs the dynamic programming journey separately")
+        options.judge = True
     if options.project:
         if options.interface or options.gpu_results or options.numpy:
             parser.error("--project runs the real project journey separately")
@@ -259,6 +268,14 @@ def main():
                 else:
                     raise RuntimeError("Application or real judge did not become ready.")
                 if options.judge:
+                    if options.observatory:
+                        run(
+                            "tests/browser_observatory.py",
+                            "--temporary-site",
+                            temporary,
+                            timeout=300,
+                        )
+                        return
                     if options.project:
                         run(
                             "tests/browser_practice.py",
