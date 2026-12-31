@@ -119,6 +119,12 @@ def check_runs(browser, storage, base, fill, artifacts):
         )
         expect(panel).to_be_in_viewport()
         expect(run).to_be_in_viewport()
+        assert panel.evaluate("""panel => {
+            const top = id => panel.querySelector(id).getBoundingClientRect().top;
+            const details = panel.querySelector('#run-details');
+            return Math.abs(top('#run-toggle') - top('#run-link')) < 4 &&
+                details.scrollHeight === details.clientHeight;
+        }""")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.screenshot(path=artifacts / "run-difference-en-320.png")
         fill(page, answer)

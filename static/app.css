@@ -1846,6 +1846,15 @@ form.card > p,
   margin-right: 12px;
   color: var(--green);
 }
+@container editor (max-width: 400px) {
+  .run-header {
+    column-gap: 6px;
+    padding-inline: 9px;
+  }
+  #run-details {
+    max-height: min(12rem, 29dvh);
+  }
+}
 #draft-conflict {
   padding: 8px 12px;
 }

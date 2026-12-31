@@ -61,6 +61,7 @@
 ## 做题体验和早期版本
 
 - [编辑器、手机排版、键盘操作和知识导航](acceptance-editor.md)
+- [在原编辑器里看样例结果，区分查询重试和再次运行](acceptance-editor.md#run-in-editor)
 - [按评测状态找题，暂停接单和进程离线后的列表与草稿](acceptance-editor.md#practice-readiness) · [未登录时查询本题是否恢复](acceptance-editor.md#guest-readiness)
 - [游客写代码后登录、确认账号和处理草稿冲突](acceptance-editor.md#guest-draft)
 - [两个页面同时保存，或从旧页面发起评测](acceptance-editor.md#draft-conflicts)
