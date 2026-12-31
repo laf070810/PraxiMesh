@@ -56,6 +56,7 @@
 
 ### Fixed
 
+- [接单检查](docs/deployment/operations.md#check-readiness)和[目录计时](docs/deployment/operations.md#catalog-timing)会核对服务器声明的响应长度。即使收到的部分恰好能解析，也不会把提前断开的响应计为成功。
 - 修复 PostgreSQL Compose [站点状态](docs/deployment/operations.md#gpu-refresh)在两路日志交错时漏计 GPU 自检进度的问题。现在还可以查看最近一轮到期自检的开始和就绪时间。
 - 修复 CUDA 提交偶尔通过所有用例却没有计入学习进度的问题。评测器查队列时，刚创建的任务可能晚于本轮记录的开始时间。现在这类任务会留到下一轮领取。[故障和复验](docs/acceptance-g4.md#claim-time)
 - CUDA 新任务只交给使用当前计时规则的评测进程。[旧成绩](docs/adr/033-gpu-admission-and-drain.md)仍按提交时的规则读取。

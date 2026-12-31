@@ -36,6 +36,7 @@ def fetch(server, path, language=None):
         with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=6) as response:
             if response.status != 200 or response.headers.get_content_type() != content:
                 raise ValueError(f"Unexpected response on {path}")
+            lengths = response.headers.get_all("Content-Length", [])
             body = response.read(MAX_RESPONSE + 1)
     except HTTPError as error:
         error.close()
@@ -44,4 +45,15 @@ def fetch(server, path, language=None):
         raise ValueError(f"Request failed on {path} ({type(exc).__name__})") from None
     if len(body) > MAX_RESPONSE:
         raise ValueError(f"Response too large on {path}")
+    # A bounded HTTPResponse.read() can return a short body without raising
+    # IncompleteRead, even if the received prefix is itself valid JSON.
+    if lengths:
+        size = lengths[0].strip()
+        if (
+            len(lengths) != 1
+            or not size.isascii()
+            or not size.isdecimal()
+            or int(size) != len(body)
+        ):
+            raise ValueError(f"Unexpected response length on {path}")
     return body

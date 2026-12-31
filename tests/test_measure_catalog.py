@@ -5,6 +5,7 @@ import subprocess
 import sys
 from collections import Counter
 from email.message import Message
+from http.client import HTTPResponse
 from io import BytesIO
 from pathlib import Path
 from unittest.mock import Mock
@@ -172,6 +173,48 @@ def test_get_uses_only_language_cookie_and_bounds_the_response(monkeypatch):
     (req,) = opener.open.call_args.args
     assert req.get_method() == "GET" and req.data is None
     assert req.headers == {"Cookie": "django_language=en"}
+    assert response.closed
+
+
+def http_response(monkeypatch, headers, body):
+    socket = Mock()
+    socket.makefile.return_value = BytesIO(
+        b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n" + headers + b"\r\n" + body
+    )
+    response = HTTPResponse(socket)
+    response.begin()
+    monkeypatch.setattr(
+        public_site, "build_opener", lambda *args: Mock(open=Mock(return_value=response))
+    )
+    return response
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        b"Content-Length: 128\r\n",
+        b"Content-Length: PRIVATE\r\n",
+        b"Content-Length: 2\r\nContent-Length: 128\r\n",
+    ],
+)
+def test_bounded_read_rejects_incomplete_or_ambiguous_responses(monkeypatch, headers):
+    response = http_response(monkeypatch, headers, b"{}")
+    with pytest.raises(ValueError, match="response length") as failure:
+        public_site.fetch(ORIGIN, "/health/")
+    assert response.closed and "PRIVATE" not in str(failure.value)
+
+
+@pytest.mark.parametrize(
+    "headers,body",
+    [
+        (b"Content-Length: 2\r\n", b"{}"),
+        (b"", b"{}"),
+        (b"Transfer-Encoding: chunked\r\n", b"2\r\n{}\r\n0\r\n\r\n"),
+    ],
+)
+def test_public_monitor_accepts_complete_http_responses(monkeypatch, headers, body):
+    response = http_response(monkeypatch, headers, body)
+    assert public_site.fetch(ORIGIN, "/health/") == b"{}"
     assert response.closed
 
 
