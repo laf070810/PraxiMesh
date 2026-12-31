@@ -3,7 +3,8 @@
   <link rel="stylesheet" href="{% static example.asset|add:'.css' %}">
   <script src="{% static example.asset|add:'.js' %}" defer></script>
 {% endif %}{% endblock %}
-{% block content %}<section class="page-heading">{% if example and example_first %}<a href="{% url 'learn' %}?kind=interactive#tutorials" class="crumb">{% translate "← 互动教程" %}</a>{% else %}<a href="{% url 'learn' %}" class="crumb">{% translate "← 知识导航" %}</a>{% endif %}<h1>{{ node.title }}{% include "localization/badge.html" with content=node %}</h1><p>{{ node.summary }}</p>{% include "localization/fallback.html" with content=node %}</section>
+{% block content %}<section class="page-heading">{% if example and example_first %}<a href="{% url 'learn' %}?kind=interactive#tutorials" class="crumb">{% translate "← 互动教程" %}</a>{% else %}<a href="{% url 'learn' %}" class="crumb">{% translate "← 知识导航" %}</a>{% endif %}<h1>{{ node.title }}{% include "localization/badge.html" with content=node %}</h1><p>{{ node.summary }}</p>{% include "localization/fallback.html" with content=node %}
+{% if example %}<a href="?download=html" data-download-lesson download>{% translate "下载这节课" %} ↓</a>{% endif %}</section>
 <div class="reading-layout"><article class="prose">
 {% if example and example_first %}{% include example.template only %}{% endif %}
 {% if node.outcomes %}<div class="notice"><strong>{% translate "你将能够" %}</strong><ul>{% for outcome in node.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul></div>{% endif %}

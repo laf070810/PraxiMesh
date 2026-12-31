@@ -68,6 +68,7 @@
 
 ### 翻译、搜索与知识导航
 
+- [下载互动教程](docs/adr/167-download-lessons.md)只取当前公开的准确版本。列表复用 Learn 搜索结果，单篇在读取个人进度前返回。两种下载和命令行共用 `learning/offline.py`。用 `tests/test_download_lessons.py` 和 `tests/test_lesson_preview.py` 检查筛选、换版、撤回、转义和隐私。用 `scripts/browser_acceptance.py --interface` 验证实际下载，断网后分别操作示例和展开教程。旧包按 `learning/offline.py` 选择检查。
 - [互动教程](docs/interactive.md)的入口、筛选和正文共用 `learning/interactive.py` 中的教程 ID 和摘要。更新示例时用 `tests/test_interactive_discovery.py` 检查部分目录、改版和撤回，再用 `scripts/browser_acceptance.py --interface` 检查中英文筛选和键盘跳转。普通教程仍包含所有互动教程。
 - [反向传播实验](docs/tiny-network.md#batch)按本次所选的样本数计算平均损失。用 `tests/test_backward_lesson.py` 核对知识点译文撤回和页面顺序。用 `scripts/browser_acceptance.py --interface` 检查单个样本、整批、学习率、梯度和下一题。冻结包按 `templates/learning/backward_lab.html` 选择检查。
 - [离线课堂](docs/interactive.md#offline)只读取源码自带的教程，模板和静态资源来自应用。维护 `lesson_preview` 时用 `tests/test_lesson_preview.py` 检查版本、文本转义、输出文件保护和无数据库运行。上述浏览器命令会在建库前断网打开两份 HTML。新增示例时同步核对离线目录、操作和站内筛选结果。

@@ -20,6 +20,7 @@ def frozen_browser_features(files):
     markers = {
         "BROWSER_ATTENTION_LAB": "templates/learning/attention_lab.html",
         "BROWSER_INTERACTIVE_TUTORIALS": "learning/interactive.py",
+        "BROWSER_DOWNLOAD_LESSONS": "learning/offline.py",
         "BROWSER_BACKWARD_LAB": "templates/learning/backward_lab.html",
         "BROWSER_SPECTRUM_LAB": "templates/learning/spectrum_lab.html",
         "BROWSER_CAUSAL_LAB": "templates/learning/causal_lab.html",
@@ -227,6 +228,7 @@ def main():
                 "BROWSER_ACTIVITY_EN": "1",
                 "BROWSER_ATTENTION_LAB": "1",
                 "BROWSER_INTERACTIVE_TUTORIALS": "1",
+                "BROWSER_DOWNLOAD_LESSONS": "1",
                 "BROWSER_BACKWARD_LAB": "1",
                 "BROWSER_SPECTRUM_LAB": "1",
                 "BROWSER_CAUSAL_LAB": "1",

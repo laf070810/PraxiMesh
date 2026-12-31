@@ -6,6 +6,7 @@
 
 ### Added
 
+- 可以在浏览器里[下载一节互动教程或整组筛选结果](docs/interactive.md#offline)。保存为一个 HTML 文件，断网后也能操作示例和阅读推导。
 - 在做题页[查看公开样例结果](docs/editor.md#run-in-editor)。运行时可以继续写代码，答错时直接对照差异。点「完整结果」能在新标签页查看这次运行的代码和记录。
 - 通过项目题后，成绩页会显示[还可以做哪个阶段](projects/README.md#continue-a-project)。下次登录，在「我的学习」里就能接着做。全部完成后可以回看集成任务的代码和成绩。
 - 新增[手写 Mini Transformer](docs/mini-transformer.md)双语路径和工程项目。四道 Python 题从因果注意力、层归一化讲到解码块和 KV 缓存。网页和离线课堂都可以切换因果掩码。已有站点可用 `mini-transformer` 单独增补这门课和项目。

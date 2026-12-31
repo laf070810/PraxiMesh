@@ -50,7 +50,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 可以试试这些练习
 
-想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。七个示例都可以直接操作，不用注册。已经装好 Python 依赖的话，也可以[生成一份离线课堂](docs/interactive.md#offline)，用浏览器打开，无需启动站点。
+想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。七个示例都可以直接操作，不用注册。源码版可以[下载离线课堂](docs/interactive.md#offline)。在教程页保存一节课，或在互动列表里筛选后一起下载。断网也能拖动滑块、查看推导。
 
 用当前源码新建站点有 42 道中英双语题目，其中 40 道用 CPU 评测，2 道用 CUDA。Learn 中有 99 个知识节点，包含 13 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 32 道题，单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
 

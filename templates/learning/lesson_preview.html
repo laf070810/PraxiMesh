@@ -4,29 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'nonce-{{ nonce }}'; script-src 'nonce-{{ nonce }}'">
-  <title>PraxiMesh · {% translate "离线课堂" %}</title>
+  <title>PraxiMesh · {% if lessons|length == 1 %}{{ lessons.0.title }}{% else %}{% translate "离线课堂" %}{% endif %}</title>
   <style nonce="{{ nonce }}">{{ styles|safe }}</style>
 </head>
 <body id="top">
   <main>
     <div class="lesson-heading"><strong>PraxiMesh</strong><span>{% translate "离线课堂" %}</span></div>
-    <h1>{% translate "选一节课，动手试试" %}</h1>
-    <p>{% translate "每个例子下方都能展开教程。可以离线阅读和操作，提交代码或记录进度请回到站点。" %}</p>
-    <nav aria-label="{% translate '互动教程' %}">
-      {% for lesson in lessons %}
-        <a href="#{{ lesson.id }}"><b>{{ forloop.counter|stringformat:"02d" }}</b> {{ lesson.title }}</a>
-      {% endfor %}
-    </nav>
+    {% if lessons|length == 1 %}
+      <h1><span lang="{{ lessons.0.content_language }}">{{ lessons.0.title }}</span>{% include "localization/badge.html" with content=lessons.0 only %}</h1>
+      <p>{% translate "试试下面的例子，再展开教程看推导。" %}</p>
+    {% else %}
+      <h1>{% translate "选一节课，动手试试" %}</h1>
+      <p>{% translate "每个例子下方都能展开教程。可以离线阅读和操作，提交代码或记录进度请回到站点。" %}</p>
+      <nav aria-label="{% translate '互动教程' %}">
+        {% for lesson in lessons %}
+          <a href="#{{ lesson.id }}"><b>{{ forloop.counter|stringformat:"02d" }}</b> <span lang="{{ lesson.content_language }}">{{ lesson.title }}</span></a>
+        {% endfor %}
+      </nav>
+    {% endif %}
     {% for lesson in lessons %}
       <article id="{{ lesson.id }}">
-        <div class="lesson-heading">
-          <h2>{{ forloop.counter|stringformat:"02d" }} · {{ lesson.title }}</h2>
-          <a href="#top">{% translate "回到目录" %} ↑</a>
-        </div>
+        {% if lessons|length > 1 %}
+          <div class="lesson-heading">
+            <h2>{{ forloop.counter|stringformat:"02d" }} · <span lang="{{ lesson.content_language }}">{{ lesson.title }}</span>{% include "localization/badge.html" with content=lesson only %}</h2>
+            <a href="#top">{% translate "回到目录" %} ↑</a>
+          </div>
+        {% endif %}
         {% include lesson.template with csv_url=lesson.csv_url only %}
         <details class="lesson-text">
           <summary>{% translate "展开教程与手算过程" %}</summary>
-          {{ lesson.body|linebreaks }}
+          <div lang="{{ lesson.content_language }}">{{ lesson.body|linebreaks }}</div>
           <footer>{{ lesson.attribution }} · {{ lesson.license }}</footer>
         </details>
       </article>

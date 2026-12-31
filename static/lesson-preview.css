@@ -56,6 +56,11 @@ article {
   margin-top: 32px;
   scroll-margin-top: 12px;
 }
+article:only-of-type {
+  margin-top: 0;
+  border: 0;
+  padding-top: 0;
+}
 .lesson-heading {
   display: flex;
   justify-content: space-between;
@@ -64,7 +69,8 @@ article {
   flex-wrap: wrap;
   font-weight: 600;
 }
-.lesson-heading :is(a, span) {
+.lesson-heading > :is(a, span),
+.lesson-heading small {
   font-size: 14px;
 }
 .lesson-heading h2 {

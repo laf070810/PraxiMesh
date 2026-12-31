@@ -4242,6 +4242,15 @@ msgstr "Each trial starts from the original parameters. Select only x = 2 and in
 msgid "离线课堂"
 msgstr "Offline classroom"
 
+msgid "下载这些课，离线练习"
+msgstr "Download for offline practice"
+
+msgid "下载这节课"
+msgstr "Download this lesson"
+
+msgid "试试下面的例子，再展开教程看推导。"
+msgstr "Try the example, then open the lesson to see the math."
+
 msgid "选一节课，动手试试"
 msgstr "Choose a lesson and try it out"
 

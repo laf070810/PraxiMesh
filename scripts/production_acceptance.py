@@ -810,6 +810,7 @@ def main():
                 "BROWSER_ACTIVITY_EN": "1",
                 "BROWSER_ATTENTION_LAB": "1",
                 "BROWSER_INTERACTIVE_TUTORIALS": "1",
+                "BROWSER_DOWNLOAD_LESSONS": "1",
                 "BROWSER_BACKWARD_LAB": "1",
                 "BROWSER_SPECTRUM_LAB": "1",
                 "BROWSER_CAUSAL_LAB": "1",

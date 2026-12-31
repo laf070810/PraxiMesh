@@ -208,6 +208,42 @@ def practice_readiness(page, base, language, width, artifacts):
     return {"ready": ready, "clear_filter": True}
 
 
+def download_filtered_lesson(page, language, width, artifacts):
+    link = page.locator("[data-download-lessons]")
+    expect(link).to_be_visible()
+    with page.expect_download() as event:
+        link.press("Enter")
+    download = event.value
+    assert download.suggested_filename == f"praximesh-tutorial-attention-shapes-{language}.html"
+    target = artifacts / f"attention-{language}-{width}.html"
+    download.save_as(target)
+    with page.context.browser.new_page(
+        offline=True, viewport={"width": width, "height": 800}
+    ) as copy:
+        errors = []
+        requests = []
+        copy.on("pageerror", lambda error: errors.append(type(error).__name__))
+        copy.on("request", lambda req: requests.append(req.url))
+        url = target.resolve().as_uri()
+        copy.goto(url)
+        expect(copy.locator("html")).to_have_attribute("lang", language)
+        expect(copy.locator("article")).to_have_count(1)
+        expect(copy.locator("article")).to_have_attribute("id", "tutorial-attention-shapes")
+        lab = copy.locator(".attention-lab")
+        expect(lab).to_be_visible()
+        before = lab.locator("[data-output]").inner_text()
+        lab.get_by_role("slider").last.press("End")
+        assert lab.locator("[data-output]").inner_text() != before
+        lab.locator("summary").press("Enter")
+        expect(lab.locator("[data-shifted]")).to_be_visible()
+        lab.locator("summary").press("Enter")
+        copy.locator("details.lesson-text > summary").press("Enter")
+        expect(copy.locator("details.lesson-text")).to_contain_text("1001")
+        assert copy.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert requests == [url] and not errors
+        copy.screenshot(path=artifacts / f"downloaded-{language}-{width}.png", full_page=True)
+
+
 def interactive_tutorials(page, base, language, width, artifacts):
     has_backward = os.environ.get("BROWSER_BACKWARD_LAB") == "1"
     has_mask = os.environ.get("BROWSER_CAUSAL_LAB") == "1"
@@ -256,12 +292,19 @@ def interactive_tutorials(page, base, language, width, artifacts):
     expect(cards).to_have_count(1)
     suffix = "?experiment=1" if has_backward else ""
     expect(cards).to_have_attribute("href", "/learn/tutorial-attention-shapes/" + suffix)
+    if os.environ.get("BROWSER_DOWNLOAD_LESSONS") == "1":
+        download_filtered_lesson(page, language, width, artifacts)
     switch_language(page, "en" if language == "zh-hans" else "zh-hans")
     expect(form.locator('[name="kind"]')).to_have_value("interactive")
     expect(form.locator('[name="domain"]')).to_have_value("deep-learning")
     expect(field).to_have_value("Trace the shapes" if has_mask else "Attention")
     expect(cards).to_have_count(1)
     cards.press("Enter")
+    if os.environ.get("BROWSER_DOWNLOAD_LESSONS") == "1":
+        with page.expect_download() as one:
+            page.locator("[data-download-lesson]").press("Enter")
+        other = "en" if language == "zh-hans" else "zh-hans"
+        assert one.value.suggested_filename == f"praximesh-tutorial-attention-shapes-{other}.html"
     expect(page.locator(".article-body")).to_contain_text("1001")
     expect(page.locator('a[href="/problems/numpy-scaled-dot-product-attention/"]')).to_be_visible()
     switch_language(page, language)

@@ -48,6 +48,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-100 让读者在浏览器里算一轮反向传播，也能离线试课](rfcs/100-backprop-and-offline-lessons.md)
 - [RFC-101 从全序列预测到逐步解码](rfcs/101-mini-transformer.md)
 - [RFC-102 做完项目题后去哪儿](rfcs/102-continue-projects.md)
+- [RFC-104 在互动教程里下载一组课](rfcs/104-download-lessons.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
@@ -67,6 +68,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-163 站内和离线共用互动示例](adr/163-shared-tutorial-examples.md)
 - [ADR-164 在同一组练习里对照整段推理和键值缓存](adr/164-mini-transformer.md)
 - [ADR-165 按项目指定的题目版本继续练习](adr/165-continue-projects.md)
+- [ADR-167 从公开检索结果生成离线课堂](adr/167-download-lessons.md)
 
 <a id="topic-3"></a>
 

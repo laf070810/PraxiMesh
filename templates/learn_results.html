@@ -2,6 +2,12 @@
 <div class="section-heading">
   {% if request.GET.kind == "interactive" %}
     <h2 id="tutorials" tabindex="-1">{% translate "互动教程" %} ({{ page.paginator.count }})</h2>
+    {% if page %}
+      <a class="button" data-download-lessons download
+         href="{% url 'learn' %}?kind=interactive&amp;download=html{% if request.GET.q %}&amp;q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.domain %}&amp;domain={{ request.GET.domain|urlencode }}{% endif %}">
+        {% translate "下载这些课，离线练习" %} ↓
+      </a>
+    {% endif %}
   {% else %}
     <h2>{% blocktranslate with total=page.paginator.count %}知识检索结果（{{ total }}）{% endblocktranslate %}</h2>
   {% endif %}

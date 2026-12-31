@@ -1,17 +1,14 @@
 """Build a stand-alone copy of the interactive tutorials shipped with this checkout."""
 
 import os
-import secrets
 from pathlib import Path
-from urllib.parse import quote_from_bytes
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.template.loader import render_to_string
-from django.utils.translation import override
 
 from core.content import ContentError, digest, load_catalog
 from learning.interactive import EXAMPLES, interactive_example
+from learning.offline import render_lessons
 from localization.packages import DEFAULT_ENGLISH_SUPPLEMENTS, load_translations, translated_fields
 
 
@@ -33,10 +30,7 @@ def english_lessons():
 def render_preview(language):
     catalog = {node["id"]: node for node in load_catalog()["nodes"]}
     english = english_lessons() if language == "en" else {}
-    static = settings.BASE_DIR / "static"
-    styles = [(static / "lesson-preview.css").read_text(encoding="utf-8")]
-    scripts = []
-    lessons = []
+    tutorials = []
     for slug in EXAMPLES:
         node = catalog.get(slug)
         if not node:
@@ -51,33 +45,15 @@ def render_preview(language):
             if not item or item["source_digest"] != checksum:
                 raise ContentError(f"Missing matching English tutorial: {slug}")
             text = translated_fields(item["fields"], node)
-        lessons.append(
+        tutorials.append(
             {
-                "id": slug,
-                "title": text["title"],
-                "body": text["body"],
-                "attribution": node["attribution"],
-                "license": node["license"],
-                "template": example.template,
+                **node,
+                **text,
+                "source_digest": checksum,
+                "content_language": language,
             }
         )
-        if example.component == "spectrum":
-            events = (static / "diphoton-pairs-v1.csv").read_bytes()
-            lessons[-1]["csv_url"] = "data:text/csv;charset=utf-8," + quote_from_bytes(events)
-        # Only application-owned files are inserted as raw CSS and JavaScript.
-        styles.append((static / f"{example.asset}.css").read_text(encoding="utf-8"))
-        scripts.append((static / f"{example.asset}.js").read_text(encoding="utf-8"))
-    with override(language):
-        return render_to_string(
-            "learning/lesson_preview.html",
-            {
-                "language": language,
-                "nonce": secrets.token_urlsafe(24),
-                "lessons": lessons,
-                "styles": "\n".join(styles),
-                "scripts": scripts,
-            },
-        )
+    return render_lessons(tutorials, language)
 
 
 class Command(BaseCommand):

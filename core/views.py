@@ -49,6 +49,7 @@ from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
 from learning.interactive import interactive_example
 from learning.models import Bookmark, TutorialReading
+from learning.offline import download_lessons
 from learning.paths import path_progress, reading_digests, tracked_paths
 from learning.services import export_user_data as export_learning
 from localization.presentation import VERDICTS as LABELS
@@ -144,6 +145,9 @@ def learn(request):
     query = request.GET.get("q", "")[:100].strip().casefold()
     domain = request.GET.get("domain", "")
     kind = request.GET.get("kind", "")
+    download = request.GET.get("download") == "html"
+    if download and kind != "interactive":
+        raise Http404
     catalog = graph(searchable=bool(query))
     for slug, node in catalog.items():
         node["example"] = interactive_example(slug, node)
@@ -177,6 +181,8 @@ def learn(request):
                 or (node["kind"] == "domain" and node["id"] == domain)
             )
         ]
+        if download:
+            return download_lessons(matches)
         context["page"] = Paginator(matches, 12).get_page(request.GET.get("page"))
     return render(request, "learn.html", context)
 
@@ -187,6 +193,11 @@ def node_detail(request, slug):
     if slug not in nodes:
         raise Http404
     data = nodes[slug]
+    example = interactive_example(slug, data)
+    if request.GET.get("download") == "html":
+        if not example:
+            raise Http404
+        return download_lessons([data])
     cards = problem_cards(request.user)
     related_nodes = [
         n for n in nodes.values() if slug in n["domains"] + n["topics"] + n["concepts"]
@@ -216,7 +227,7 @@ def node_detail(request, slug):
         "node.html",
         {
             "node": data,
-            "example": interactive_example(slug, data),
+            "example": example,
             "example_first": request.GET.get("experiment") == "1",
             "related": related_nodes,
             "linked_concepts": [nodes[c] for c in data["concepts"]],
