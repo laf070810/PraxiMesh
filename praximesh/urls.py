@@ -29,6 +29,7 @@ urlpatterns = [
     path("problems/<slug:slug>/guest-draft/", views.guest_draft, name="guest_draft"),
     path("problems/<slug:slug>/submit/", views.submit, name="submit"),
     path("drafts/<int:draft_id>/", views.draft_detail, name="draft_detail"),
+    path("me/continue/<int:draft_id>/", views.resume_draft, name="resume_draft"),
     path("submissions/<uuid:job_id>/", views.submission_detail, name="submission"),
     path("submissions/<uuid:job_id>/edit/", views.edit_submission, name="edit_submission"),
     path(

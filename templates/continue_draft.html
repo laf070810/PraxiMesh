@@ -1,0 +1,19 @@
+{% load i18n localized %}
+<section class="continue-draft" aria-labelledby="continue-heading">
+  <div>
+    <h2 id="continue-heading">{% translate "继续上次练习" %}</h2>
+    <h3><span lang="{{ exercise.content_language }}">{{ exercise.title }}</span>{% include "localization/badge.html" with content=exercise %}</h3>
+    <p>{{ exercise.language|language_text }} · v{{ exercise.revision }} · {% translate "上次保存" %}
+      <time datetime="{{ exercise.saved_draft.updated_at|date:'c' }}">{{ exercise.saved_draft.updated_at|date:"Y-m-d H:i" }} UTC</time>
+    </p>
+    {% if latest_draft_job %}
+      <a href="{% url 'submission' latest_draft_job.pk %}">
+        {% if latest_draft_job.mode == "run" %}{% translate "查看本版本最近一次运行" %}{% else %}{% translate "查看本版本最近一次提交" %}{% endif %}
+      </a>
+    {% endif %}
+  </div>
+  <div class="continue-actions">
+    <a class="button" href="{% url 'resume_draft' exercise.saved_draft.id %}#editor-panel">{% translate "继续编辑" %} <span aria-hidden="true">→</span></a>
+    <a href="{% url 'practice' %}?state=unfinished#practice-results">{% blocktranslate with total=unfinished_count %}未完成草稿（{{ total }}）{% endblocktranslate %}</a>
+  </div>
+</section>

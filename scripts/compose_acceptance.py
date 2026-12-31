@@ -388,6 +388,7 @@ def main():
                         BROWSER_JUDGE="1",
                         BROWSER_EDITOR="codemirror",
                         BROWSER_PATH_PROGRESS="1",
+                        BROWSER_CONTINUE_DRAFT="1",
                         BROWSER_SUBJECT_PROGRESS="1",
                         BROWSER_PRACTICE_REVIEW="1",
                         BROWSER_ANSWER_FEEDBACK="1",

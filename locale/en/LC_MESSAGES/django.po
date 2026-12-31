@@ -3864,3 +3864,40 @@ msgstr "Next optimal route"
 
 msgid "显示到每一格的 [最低运费, 最优路线数]"
 msgstr "Show [minimum cost, optimal routes] for each cell"
+
+msgid "继续上次练习"
+msgstr "Pick up where you left off"
+
+msgid "上次保存"
+msgstr "Last saved"
+
+msgid "查看本版本最近一次运行"
+msgstr "View your last run on this version"
+
+msgid "查看本版本最近一次提交"
+msgstr "View your last submission on this version"
+
+msgid "继续编辑"
+msgstr "Resume editing"
+
+#, python-format
+msgid "未完成草稿（%(total)s）"
+msgstr "Unfinished drafts (%(total)s)"
+
+msgid "未完成草稿"
+msgstr "Unfinished drafts"
+
+msgid "尚无正式成绩"
+msgstr "No formal result"
+
+msgid "已存草稿"
+msgstr "Draft saved"
+
+msgid "没有符合条件的未完成草稿"
+msgstr "No unfinished drafts match these filters"
+
+msgid "已通过和旧版本的草稿仍可在「我的学习」查看。"
+msgstr "Drafts for exercises you passed and older versions are still in My learning."
+
+msgid "取消草稿筛选"
+msgstr "Clear draft filter"

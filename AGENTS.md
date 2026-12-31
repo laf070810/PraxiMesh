@@ -83,6 +83,7 @@
 
 ### 源码长度、提交和历史记录
 
+- [继续上次练习](docs/adr/154-resume-drafts.md)和题库的未完成草稿共用 `core/drafts.py` 的 `attach_current_drafts()`。只读当前发布版本的草稿元数据，沿用正式成绩判断。用 `tests/test_continue_drafts.py` 核对空草稿、改版、撤回和跨账号访问。浏览器用 `scripts/browser_acceptance.py --interface` 检查手机与无脚本输入，用 `--judge` 跟踪运行、错解和正式通过。旧包按清单中的 `templates/continue_draft.html` 选择检查。
 - 题目页的[评测状态重查](docs/editor.md#recheck)在 `templates/problem_readiness.html` 和 `static/app.js`。游客和登录用户共用公开 GET，保留输入、撤销记录和登录边界。用 `tests/test_guest_draft.py` 和 `tests/test_acceptance_harness.py` 核对匿名表单及按发布清单选择的检查，用 `scripts/browser_acceptance.py --interface` 检查断线、改版和无脚本新标签页，用 `--judge` 在真实 NumPy 暂停和恢复时验证两种身份。
 - 游客登录后保存草稿在 `core/views.py` 的 `guest_draft` 和 `static/app.js`。账号确认的 GET 不读草稿内容。首次 POST 也要校验账号和题目版本，再复用原草稿冲突、限流和长度规则。用 `tests/test_guest_draft.py` 检查跨账号、改版和撤回，用 `scripts/browser_acceptance.py --interface` 和 `--judge` 检查新标签页登录、注册、超时重试和正式提交。冻结包按 `templates/guest_draft.html` 选择浏览器流程。[决定和隐私边界](docs/adr/150-guest-editor-login.md)
 - 编辑器的 15 秒超时覆盖响应头和 JSON 正文。保留输入、撤销和请求键，不能自动重发、取消已入队的评测或用迟到的回复更新页面。用 `scripts/browser_acceptance.py --interface` 和 `--judge` 核对草稿、评测和按钮状态。冻结包按清单中的 `tests/browser_editor_timeout.py` 选择检查。[等待提交确认](docs/adr/145-editor-submission-retry.md)

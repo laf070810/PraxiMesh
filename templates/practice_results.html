@@ -1,7 +1,7 @@
 {% load i18n localized %}
 <div class="problem-list">
   {% for problem in page %}
-    <a class="problem-row" href="{% url 'problem' problem.id %}">
+    <a class="problem-row" href="{% if request.GET.state == 'unfinished' %}{% url 'resume_draft' problem.saved_draft.id %}#editor-panel{% else %}{% url 'problem' problem.id %}{% endif %}">
       <span class="status-dot {{ problem.state }}" aria-hidden="true"></span>
       <div>
         <h2>{{ problem.title }}{% include "localization/badge.html" with content=problem %}</h2>
@@ -19,12 +19,25 @@
       </div>
       <div class="row-meta">
         <span class="badge">{{ problem.difficulty|difficulty_text }} · {{ problem.language|language_text }}</span>
-        <small>{% if problem.state == 'completed' %}{% translate "已通过" %}{% elif problem.state == 'attempted' %}{% translate "已尝试" %}{% else %}{% translate "未开始" %}{% endif %}</small>
+        {% if problem.state == 'completed' %}<small>{% translate "已通过" %}</small>
+        {% elif problem.state == 'attempted' %}<small>{% translate "已尝试" %}</small>
+        {% elif not problem.saved_draft %}<small>{% translate "未开始" %}</small>{% endif %}
+        {% if problem.saved_draft %}
+          <small class="draft-saved">
+            {% if request.GET.state == 'unfinished' %}{% translate "继续编辑" %}{% else %}{% translate "已存草稿" %}{% endif %}
+            <time datetime="{{ problem.saved_draft.updated_at|date:'c' }}">{{ problem.saved_draft.updated_at|date:"Y-m-d H:i" }} UTC</time>
+          </small>
+        {% endif %}
       </div>
       <span class="row-arrow" aria-hidden="true">↗</span>
     </a>
   {% empty %}
     <div class="empty">
+      {% if request.GET.state == 'unfinished' %}
+      <h2>{% translate "没有符合条件的未完成草稿" %}</h2>
+      <p>{% translate "已通过和旧版本的草稿仍可在「我的学习」查看。" %}</p>
+      <a href="{% url 'practice' %}{% querystring state=None page=None %}">{% translate "取消草稿筛选" %}</a>
+      {% else %}
       <h2>{% translate "没有找到匹配的练习" %}</h2>
       {% if request.GET.ready == '1' %}
         <p>{% translate "评测暂不可用时，仍可读题、写代码和保存草稿。" %}</p>
@@ -35,6 +48,7 @@
         <a href="{% url 'practice' %}{% querystring ready=None page=None %}">{% translate "取消评测状态筛选" %}</a>
       {% else %}
         <a href="{% url 'practice' %}">{% translate "查看所有练习 →" %}</a>
+      {% endif %}
       {% endif %}
     </div>
   {% endfor %}

@@ -20,6 +20,7 @@ def frozen_browser_features(files):
     markers = {
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
+        "BROWSER_CONTINUE_DRAFT": "templates/continue_draft.html",
         "BROWSER_SUBJECT_PROGRESS": "templates/learning/progress.html",
         "BROWSER_PRACTICE_REVIEW": "templates/coaching/subject_option.html",
         "BROWSER_ANSWER_FEEDBACK": "templates/answer_feedback.html",
@@ -181,6 +182,7 @@ def main():
                 "BROWSER_EDITOR": "codemirror",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
+                "BROWSER_CONTINUE_DRAFT": "1",
                 "BROWSER_SUBJECT_PROGRESS": "1",
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",

@@ -157,6 +157,44 @@ def check_registration(page, origin, account, folder):
         assert [row["source"] for row in data["drafts"]] == [FIRST] and not data["submissions"]
 
 
+def resume_saved_draft(browser, mobile, origin, folder):
+    """Continue the guest's first save on mobile and in a no-script editor."""
+    for language, width, scripts in (("zh-CN", 390, True), ("en-US", 320, False)):
+        with browser.new_context(
+            storage_state=mobile.storage_state(),
+            java_script_enabled=scripts,
+            locale=language,
+            viewport={"width": width, "height": 790},
+        ) as context:
+            tab = context.new_page()
+            tab.goto(origin + "/me/")
+            card = tab.locator(".continue-draft")
+            expect(card).to_contain_text(
+                "继续上次练习" if scripts else "Pick up where you left off"
+            )
+            expect(card).to_contain_text("未完成草稿（1）" if scripts else "Unfinished drafts (1)")
+            assert card.locator("time").evaluate(
+                "el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1"
+            )
+            assert MARKER not in tab.content()
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            card.scroll_into_view_if_needed()
+            tab.screenshot(path=folder / f"resume-{language}-{width}.png")
+            target = card.locator(".button").get_attribute("href")
+            card.locator('a[href*="state=unfinished"]').press("Enter")
+            expect(tab.locator('[name="state"]')).to_have_value("unfinished")
+            row = tab.locator(".problem-row")
+            expect(row).to_have_attribute("href", target)
+            expect(row.locator("time")).to_contain_text("UTC")
+            assert MARKER not in tab.content()
+            assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            row.screenshot(path=folder / f"resume-row-{language}-{width}.png")
+            row.press("Enter")
+            expect(tab.locator("#source")).to_have_value(FIRST)
+            expect(tab.locator(".cm-content" if scripts else "#source")).to_be_in_viewport()
+            assert tab.evaluate("window.leak === undefined")
+
+
 def check_login(page, other, origin, account, folder, judge):
     sent = check_guest(page, origin, SOLUTION)
     with page.context.expect_page() as opened:
@@ -232,6 +270,8 @@ def main():
             if recheck:
                 check_unavailable_guest(browser, origin)
             check_registration(editor, origin, account, folder)
+            if os.getenv("BROWSER_CONTINUE_DRAFT") == "1":
+                resume_saved_draft(browser, mobile, origin, folder)
             guest = browser.new_page(locale="en-US", viewport={"width": 320, "height": 740})
             check_login(guest, editor, origin, account, folder, judge)
             with browser.new_page(java_script_enabled=False, locale="zh-CN") as plain:

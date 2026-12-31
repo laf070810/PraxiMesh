@@ -35,6 +35,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-060 从领域或知识点查看做过的题](rfcs/060-practice-records-by-subject.md)
 - [RFC-066 从学习回顾找到需要复习的题](rfcs/066-review-practice-results.md)
 - [RFC-090 在题库里找现在能评测的题](rfcs/090-practice-readiness.md)
+- [RFC-091 从上次保存的代码继续练习](rfcs/091-resume-drafts.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
@@ -43,6 +44,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-122 按当前版本展示领域和知识点的练习记录](adr/122-practice-records-by-subject.md)
 - [ADR-128 学习回顾按版本筛选并链接原成绩](adr/128-practice-review.md)
 - [ADR-153 题库分别显示环境兼容性和评测状态](adr/153-practice-readiness.md)
+- [ADR-154 从未完成的草稿继续练习](adr/154-resume-drafts.md)
 
 <a id="topic-3"></a>
 

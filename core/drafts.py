@@ -2,9 +2,34 @@
 
 import json
 
+from django.db.models import F
 from django.utils.crypto import constant_time_compare, salted_hmac
 
 from core.models import Draft
+
+
+def attach_current_drafts(user, cards):
+    """Mark saved exercises and return unfinished ones in last-saved order."""
+    if not user.is_authenticated:
+        return []
+    by_version = {card["version_id"]: card for card in cards}
+    drafts = (
+        Draft.objects.filter(
+            user=user,
+            version__problem__published=True,
+            version_id=F("version__problem__current_id"),
+        )
+        .order_by("-updated_at", "-pk")
+        .values("id", "version_id", "updated_at")
+    )
+    unfinished = []
+    for draft in drafts.iterator():
+        card = by_version.get(draft["version_id"])
+        if card is not None:
+            card["saved_draft"] = draft
+            if card["state"] != "completed":
+                unfinished.append(card)
+    return unfinished
 
 
 def draft_revision(user, version, source):

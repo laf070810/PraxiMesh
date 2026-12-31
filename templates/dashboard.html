@@ -16,6 +16,7 @@
   </p>
 </section>
 <section class="section compact">
+  {% if latest_draft %}{% include "continue_draft.html" with exercise=latest_draft %}{% endif %}
   <div class="grid">
     <section class="card">
       <h2>{% translate "我的路径" %}</h2>
@@ -30,7 +31,7 @@
       <h2>{% translate "我的草稿" %}</h2>
       {% for draft in drafts %}
         <p>
-          <a href="{% url 'draft_detail' draft.pk %}">{% problem_field draft.version "title" %}</a>
+          <a href="{% url 'draft_detail' draft.pk %}"><span lang="{{ draft.card.content_language }}">{{ draft.card.title }}</span>{% include "localization/badge.html" with content=draft.card %}</a>
           <small>{% blocktranslate with value1=draft.version.revision %}草稿 v{{ value1 }}{% endblocktranslate %}</small>
         </p>
       {% empty %}

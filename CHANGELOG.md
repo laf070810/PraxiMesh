@@ -6,6 +6,7 @@
 
 ### Added
 
+- 「我的学习」可以[直接打开上次没做完的练习](docs/editor.md#resume-drafts)，也能查看这道题最近一次运行或提交。题库新增「未完成草稿」筛选，最近保存的排在前面。
 - 新增[观测站里的动态规划](docs/observatory.md)。三道 Python 练习和三篇中英文教程从隔夜观测讲到网格路线计数和带权区间调度。可在地图上封路、切换最优路线，查看每格的最低运费和路线数。
 - 评测暂停时，游客也可以在编辑器里[重新检查评测状态](docs/editor.md#recheck)，无需刷新页面。关闭 JavaScript 后可另开标签页查看，代码留在原页。
 - 可以用 [`scripts/check_readiness.py`](docs/deployment/operations.md#check-readiness) 检查 CPU、GPU 或指定练习是否能接单。加上 [`--samples`](docs/deployment/operations.md#readiness-samples) 可连续检查，分别统计可用、暂不可用和无法确认的次数。

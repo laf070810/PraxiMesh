@@ -303,6 +303,7 @@ def main():
     base = os.environ.get("BROWSER_URL", "http://127.0.0.1:8765")
     results = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1"
+    check_resume = os.environ.get("BROWSER_CONTINUE_DRAFT") == "1"
     check_retry = os.environ.get("BROWSER_EDITOR_RETRY") == "1"
     check_timeout = os.environ.get("BROWSER_EDITOR_TIMEOUT") == "1"
     username = f"browser-{uuid.uuid4().hex[:12]}"
@@ -361,6 +362,14 @@ def main():
         page.reload()
         expect(page.locator("#source")).to_have_value(source)
         page.goto(base + "/me/")
+        resume = page.locator(".continue-draft")
+        if check_resume:
+            expect(resume).to_contain_text("未完成草稿（1）")
+            expect(resume).to_contain_text("只累加正数")
+            resume.locator(".button").press("Enter")
+            editor(page)
+            expect(page.locator("#source")).to_have_value(source)
+            page.goto(base + "/me/")
         draft_link = page.locator('a[href^="/drafts/"]')
         expect(draft_link).to_have_count(1)
         draft_link.focus()
@@ -384,8 +393,13 @@ def main():
             ).to_be_visible()
             if check_paths:
                 expect(page.locator("[data-path-progress]")).to_have_count(0)
+            run_url = page.url
             page.goto(base + "/me/")
             expect(page.get_by_text("已通过 0 道", exact=False)).to_be_visible()
+            if check_resume:
+                expect(resume.get_by_role("link", name="查看本版本最近一次运行")).to_have_attribute(
+                    "href", urlsplit(run_url).path
+                )
             page.goto(base + "/problems/sum-positive/")
             editor(page, "def solve(values): return -1")
             if check_retry:
@@ -404,6 +418,15 @@ def main():
                 expect(page.locator("[data-next-exercise]")).to_have_attribute(
                     "href", "/problems/sum-positive/"
                 )
+            if check_resume:
+                if not check_paths:
+                    page.goto(base + "/me/")
+                expect(resume.get_by_role("link", name="查看本版本最近一次提交")).to_have_attribute(
+                    "href", urlsplit(results[0][0]).path
+                )
+                page.screenshot(path=artifacts / "resume-after-submit.png")
+                resume.locator(".button").press("Enter")
+                expect(page.locator("#source")).to_have_value("def solve(values): return -1")
             page.goto(base + "/problems/sum-positive/")
             editor(page, source)
             page.get_by_role("button", name="提交评测", exact=False).click()
@@ -454,6 +477,12 @@ def main():
         if os.environ.get("BROWSER_JUDGE") == "1":
             expect(page.get_by_text("已通过 1 道", exact=False)).to_be_visible()
             expect(page.locator("tbody tr")).to_have_count(3)
+            if check_resume:
+                expect(resume).to_have_count(0)
+                expect(page.locator('a[href^="/drafts/"]')).to_have_count(1)
+                page.goto(base + "/practice/?state=unfinished")
+                expect(page.locator(".empty")).to_contain_text("没有符合条件的未完成草稿")
+                page.goto(base + "/me/")
             if check_retry:
                 from browser_community import export_account
 

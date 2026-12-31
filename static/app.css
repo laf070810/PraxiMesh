@@ -481,6 +481,52 @@ form.card > p,
 .card h3 span {
   float: right;
 }
+.continue-draft {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px;
+  padding: 24px 28px;
+  margin-bottom: 20px;
+  border: 1px solid #c9dbc3;
+  border-radius: var(--radius);
+  background: #edf4e4;
+  font-size: 14px;
+}
+.continue-draft h2 {
+  color: var(--green);
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.continue-draft h3 {
+  font-size: 22px;
+  margin-bottom: 6px;
+}
+.continue-draft p {
+  margin-bottom: 0;
+}
+.continue-draft time {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+}
+.continue-draft a:not(.button) {
+  display: inline-block;
+  padding-block: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.continue-actions {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .continue-draft {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+    gap: 12px;
+  }
+}
 .hero {
   max-width: 1360px;
   margin: 24px auto 12px;
@@ -895,6 +941,14 @@ form.card > p,
   display: block;
   color: var(--muted);
   margin-top: 10px;
+}
+.row-meta .draft-saved {
+  color: var(--green);
+}
+.draft-saved time {
+  display: block;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 .row-arrow {
   font-size: 25px;

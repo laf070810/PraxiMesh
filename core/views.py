@@ -7,6 +7,7 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.views import redirect_to_login
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404, HttpResponse, JsonResponse
@@ -29,7 +30,7 @@ from core.discovery import (
     filter_resources,
     metadata,
 )
-from core.drafts import DraftConflict, draft_revision, write_draft
+from core.drafts import DraftConflict, attach_current_drafts, draft_revision, write_draft
 from core.editor_submissions import editor_budget, form_key, submission_key, submit_editor
 from core.forms import ProfileForm, RecoveryForm, RegisterForm, SourceForm
 from core.limits import consume
@@ -232,9 +233,13 @@ def enroll(request, slug):
 @never_cache
 @require_GET
 def practice(request):
+    state = request.GET.get("state", "")
+    if state == "unfinished" and not request.user.is_authenticated:
+        return redirect_to_login(request.get_full_path())
     query = request.GET.get("q", "")[:100].strip().casefold()
     nodes = graph(searchable=bool(query))
     cards = problem_cards(request.user, for_practice=True)
+    unfinished = attach_current_drafts(request.user, cards)
     for card in cards:
         card["concepts"] = [key for key in card["concepts"] if has_node(nodes, key, "concept")]
     tag = request.GET.get("tag", "")
@@ -248,6 +253,9 @@ def practice(request):
         "has_gpu": any(card["resource_kind"] == "gpu" for card in cards),
         "tag_choices": sorted(tag_choices, key=lambda name: (name.casefold(), name)),
     }
+    if state == "unfinished":
+        cards = unfinished
+        state = ""
     project = request.GET.get("project", "")
     cards, projects = filter_practice_projects(cards, project)
     options["project_choices"] = projects.values()
@@ -260,7 +268,6 @@ def practice(request):
     concept = request.GET.get("concept", "")
     path = request.GET.get("path", "")
     difficulty = request.GET.get("difficulty", "")
-    state = request.GET.get("state", "")
     language = request.GET.get("language", "")
     evaluator = request.GET.get("evaluator", "")
     if evaluator:
@@ -537,6 +544,20 @@ def _save_draft(request, slug, problem):
 
 @require_GET
 @login_required
+def resume_draft(request, draft_id):
+    draft = get_object_or_404(
+        Draft.objects.select_related("version__problem__current").defer("source"),
+        pk=draft_id,
+        user=request.user,
+    )
+    problem = draft.version.problem
+    if not problem.published or problem.current_id != draft.version_id:
+        return redirect("draft_detail", draft_id=draft.pk)
+    return render_problem(request, problem)
+
+
+@require_GET
+@login_required
 def draft_detail(request, draft_id):
     draft = get_object_or_404(
         Draft.objects.select_related("version__problem"), id=draft_id, user=request.user
@@ -678,6 +699,27 @@ def submission_status(request, job_id):
 def dashboard(request):
     jobs = Submission.objects.filter(user=request.user).select_related("version")
     cards = problem_cards(request.user)
+    unfinished = attach_current_drafts(request.user, cards)
+    latest = unfinished[0] if unfinished else None
+    last_job = None
+    if latest:
+        last_job = (
+            jobs.filter(version_id=latest["version_id"])
+            .order_by("-created_at", "-pk")
+            .values("pk", "mode")
+            .first()
+        )
+    drafts = Paginator(
+        Draft.objects.filter(user=request.user)
+        .select_related("version")
+        .defer("source")
+        .order_by("-updated_at", "-pk"),
+        20,
+    ).get_page(request.GET.get("draft_page"))
+    versions = [draft.version for draft in drafts]
+    titles = dict(localized_problem_cards(versions))
+    for draft in drafts:
+        draft.card = titles[draft.version]
     return render(
         request,
         "dashboard.html",
@@ -685,12 +727,10 @@ def dashboard(request):
             "page": Paginator(jobs, 20).get_page(request.GET.get("page")),
             "completed": sum(p["state"] == "completed" for p in cards),
             "tracked_paths": tracked_paths(request.user, cards=cards),
-            "drafts": Paginator(
-                Draft.objects.filter(user=request.user)
-                .select_related("version")
-                .order_by("-updated_at", "-pk"),
-                20,
-            ).get_page(request.GET.get("draft_page")),
+            "drafts": drafts,
+            "latest_draft": latest,
+            "unfinished_count": len(unfinished),
+            "latest_draft_job": last_job,
         },
     )
 

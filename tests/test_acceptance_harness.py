@@ -107,6 +107,16 @@ def test_release_readiness_checks_follow_each_template(practice, guest):
     assert result["BROWSER_GUEST_READINESS"] == ("1" if guest else "0")
 
 
+def test_release_resumes_drafts_only_with_the_matching_dashboard():
+    base = "http://127.0.0.1:1234"
+    new = browser_environment(
+        {"BROWSER_CONTINUE_DRAFT": "0"}, base, {"templates/continue_draft.html": "d" * 64}
+    )
+    assert new["BROWSER_CONTINUE_DRAFT"] == "1"
+    old = browser_environment(new, base, {"templates/guest_draft.html": "a" * 64})
+    assert old["BROWSER_CONTINUE_DRAFT"] == "0"
+
+
 def test_release_rendering_failure_invalidates_old_success_before_docker(tmp_path, monkeypatch):
     from scripts import release_acceptance
 
