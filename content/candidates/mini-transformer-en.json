@@ -1,0 +1,309 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "language-models",
+      "revision": 1,
+      "fields": {
+        "title": "Language models",
+        "summary": "Score possible continuations of a sequence.",
+        "body": "A token at the start of a sentence has less context than a token near the end. Use short vectors to see how a small model combines that context into scores for the next token.",
+        "outcomes": [],
+        "aliases": [
+          "LLM",
+          "language modeling"
+        ]
+      },
+      "source_digest": "75f8a10c295ffb2bb36903c3f2b7285fd9ec5a6dde9209d24ae9c0e003c472c2"
+    },
+    {
+      "id": "transformer-decoding",
+      "revision": 1,
+      "fields": {
+        "title": "Transformer decoding",
+        "summary": "Feed a decoder block one token at a time.",
+        "body": "Start with the information each position can see. Compare processing the sequence all at once with processing it one token at a time. This model has one layer and one head. Its input already includes position information.",
+        "outcomes": [],
+        "aliases": [
+          "autoregressive inference"
+        ]
+      },
+      "source_digest": "0de88bdaf30cb90ea5c8558608927c86bf475a67fb76b1f9ba670e2bdf64857a"
+    },
+    {
+      "id": "causal-mask",
+      "revision": 1,
+      "fields": {
+        "title": "Causal attention mask",
+        "summary": "Position i can see positions 0 through i, including itself.",
+        "body": "When predicting a continuation, the model must not see the answer in a later input. Put queries in rows and keys in columns. Keep the diagonal and everything below it. Apply softmax to the visible scores in each row.",
+        "outcomes": [
+          "Mark the visible scores and decide which enter the softmax denominator."
+        ],
+        "aliases": [
+          "causal masking",
+          "triangular mask"
+        ]
+      },
+      "source_digest": "d7e03804dd53617cdadb984e182f8a2c49f8c884d41ad8d833843c63714c2511"
+    },
+    {
+      "id": "token-normalization",
+      "revision": 1,
+      "fields": {
+        "title": "Per-token layer normalization",
+        "summary": "All features at one position share a mean and a variance.",
+        "body": "Subtract the mean of the d features in a row, then divide by sqrt(population variance + ε). This project omits learned scales and shifts. A constant row becomes zero.",
+        "outcomes": [
+          "Choose the feature axis and handle constant and nearly constant rows."
+        ],
+        "aliases": [
+          "LayerNorm",
+          "layer norm"
+        ]
+      },
+      "source_digest": "1993bd64748199273b0b688219e332ccac45ce81c522216986456755ad51edab"
+    },
+    {
+      "id": "residual-decoder",
+      "revision": 1,
+      "fields": {
+        "title": "Decoder block and residual connections",
+        "summary": "Each sublayer adds an update to its input.",
+        "body": "Normalize a row, apply causal self-attention and an output projection, then add the result to the original row. Normalize this new row for the second sublayer. Apply two linear maps with a ReLU between them, and add the result to the second sublayer’s input. Normalizing before each sublayer is called Pre-LN.",
+        "outcomes": [
+          "Connect single-head attention, a feed-forward network and two residual additions."
+        ],
+        "aliases": [
+          "Pre-LN",
+          "residual stream"
+        ]
+      },
+      "source_digest": "a970ed83ba2b71535d134f51bc388c191ae6119b291e22657028490cb7d024e9"
+    },
+    {
+      "id": "key-value-cache",
+      "revision": 1,
+      "fields": {
+        "title": "Key-value cache",
+        "summary": "Keep earlier keys and values and query them from the new position.",
+        "body": "With fixed weights and position representations, causal masking keeps earlier positions independent of future tokens. Store their projected keys and values. A new query still has to read them.",
+        "outcomes": [
+          "Predict one new row from a cache and verify its order and length."
+        ],
+        "aliases": [
+          "KV cache",
+          "incremental decoding"
+        ]
+      },
+      "source_digest": "e00bf720259e9f1921db5f145ab1b56c266a15fbe39bf7151eb09580ad9dccef"
+    },
+    {
+      "id": "tutorial-causal-mask",
+      "revision": 1,
+      "fields": {
+        "title": "Which tokens can this position see?",
+        "summary": "If only the last value changes, should the first two outputs change?",
+        "body": "Line up three tokens. Suppose every query-key dot product is 0 and the values are 2, 6 and 100. When scores tie, softmax gives equal weight to every visible position.\n\nThe first position sees just 2. The second sees 2 and 6, so it outputs 4. The third sees all three values and outputs 36. Replace 100 with −8 and only the last output changes, to 0.\n\nWhat goes wrong if you compute softmax over all three columns and then zero the future weights? The first row starts with three weights of 1/3. Only one survives, so the output is 2/3. Choose the visible columns before computing the maximum, exponentials and denominator.",
+        "outcomes": [
+          "Write the three rows of weights by hand, then implement attention over a prefix."
+        ],
+        "aliases": [
+          "masked attention",
+          "autoregressive"
+        ]
+      },
+      "source_digest": "d7107828ec7e0b3146dc997a093d3a702b2bbdbc187c71176a6219b017f94914"
+    },
+    {
+      "id": "tutorial-token-norm",
+      "revision": 1,
+      "fields": {
+        "title": "Compare features within a token",
+        "summary": "Adding 100 to a whole row leaves its normalized features unchanged.",
+        "body": "Start with [1, 3] and [101, 103]. Their means are 2 and 102. Subtract each row’s own mean and both become [−1, 1]. Each squared deviation is 1, so the population variance is 1.\n\nDivide by the square root of 1.00001. Both rows become approximately [−0.999995, 0.999995]. Taking statistics down columns instead would give the rows different signs and could make an earlier output depend on a later input.\n\nTry [5, 5]. The deviations are zero and the denominator stays positive. Next try [5, 5.002]. Its variance is only 0.000001, so the small constant in the denominator matters.",
+        "outcomes": [
+          "Normalize constant and nearly constant rows using the population variance."
+        ],
+        "aliases": []
+      },
+      "source_digest": "1a303ca65ff2c324108f87cbc480bafc9e5ecdcdf3b580f30c6a45d1b288a78b"
+    },
+    {
+      "id": "tutorial-decoder-block",
+      "revision": 1,
+      "fields": {
+        "title": "Add attention back to the input",
+        "summary": "Trace a single row through two residual additions.",
+        "body": "Treat each input as a column vector. Each matrix row gives one output component. Take a single position x = [2, 0]. Set Q to zero and K, V, O, up and down to the two-dimensional identity. Use rows [1, 0], [0, 1] and [1, −1] for head.\n\nNormalize first. Write a = 1 / sqrt(1.00001) to get [a, −a]. With only one position, its attention weight must be 1, so the attention output is [a, −a] too. Add the original x to get y = [2 + a, −a].\n\nNormalize y afresh. Its mean is 1, giving approximately [1, −1] after normalization. Passing through up, ReLU and down gives an update of about [1, 0]. Add it to y to obtain approximately [4, −1].\n\nNormalize once more. The head takes the two components and their difference. The candidate token scores are about [1, −1, 2]. Scores can be negative. Leave them as raw logits.",
+        "outcomes": [
+          "Distinguish the two branches of each residual addition and check the candidate scores."
+        ],
+        "aliases": [
+          "Mini Transformer"
+        ]
+      },
+      "source_digest": "aa565d661766e0d392d7aacdc791221628368898f4cfaec54a6434a44a5834d9"
+    },
+    {
+      "id": "tutorial-kv-cache",
+      "revision": 1,
+      "fields": {
+        "title": "One more token, which work can we save?",
+        "summary": "Append a key and a value that cancel the previous pair in attention.",
+        "body": "Use the matrices from the previous lesson. Start with [2, 0] and an empty cache. The key and value are both [a, −a], where a = 1 / sqrt(1.00001). Store them in separate K and V lists.\n\nNow supply only [0, 2]. Its key and value are [−a, a]. Append them first. Q is zero, so the current query gives each of the two keys half the weight. The values cancel. The first residual addition leaves [0, 2] unchanged. Forget the current position and attention would return just [a, −a].\n\nIf we project every prefix from scratch while reading n tokens, we project 1 + 2 + … + n key rows and as many value rows. Caching reduces each count to n. The new query still compares against every visible key, and the stored rows take space.\n\nUse the same matrices and compare each row of incremental scores with the corresponding full-sequence result. Discard the cache if the weights or earlier position representations change.",
+        "outcomes": [
+          "Check the cache contents, order and scores at every position. Explain which work remains."
+        ],
+        "aliases": [
+          "inference optimization"
+        ]
+      },
+      "source_digest": "46fa8b50d8c86652bcb9d7a5374dbb66a532a8eeae49a06508b25349c35d28b1"
+    },
+    {
+      "id": "decoder-inference",
+      "revision": 1,
+      "fields": {
+        "title": "Build a Mini Transformer from scratch",
+        "summary": "Process the full sequence, then decode one token at a time with a KV cache.",
+        "body": "Start with a causal mask and layer normalization, then build a single-layer decoder with one head. Inputs already include position information and the exercises supply all weights. Compute scores without training a model or downloading parameters. Start at any stage.",
+        "outcomes": [
+          "Reproduce full-sequence scores with incremental decoding."
+        ],
+        "aliases": [
+          "language model inference",
+          "token by token"
+        ]
+      },
+      "source_digest": "228e1f5f9f31c0d7f2c740b752e9856b2bea2074695e6b614fe23d8928d0af11"
+    }
+  ],
+  "problems": [
+    {
+      "id": "causal-attention",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "0516a2e90f77b41bf88b281b2f43a7af5b5e1753e731c6a0a718dd4d8395d31b",
+      "fields": {
+        "title": "Attention over a visible prefix",
+        "summary": "Compute the weighted output at each position without reading future tokens.",
+        "statement": "Implement solve(q, k, v). Each matrix has n rows in sequence order. At zero-based position i, consider only 0 ≤ j ≤ i. Let s[j] be the dot product of q[i] and k[j] divided by sqrt(d), where d is the query width.\n\nApply softmax to these i + 1 scores. Each weight is exp(s[j] − m) divided by the sum of those exponentials, where m is the largest visible score. Use the weights to average v[j] component by component. Return the output rows in sequence order.\n\nIf the second position sees two tied scores with values [2] and [6], that row is [4], regardless of how many positions follow.",
+        "constraints": "1 ≤ n ≤ 8. Both q and k are n × d and v is n × p, with 1 ≤ d, p ≤ 4. Entries are finite with absolute value at most 32. Return an n × p matrix of finite numbers. Keep each row as a list even when p is 1.",
+        "outcomes": [
+          "Compute stable scaled dot-product attention over visible positions."
+        ],
+        "hints": [
+          "The first position sees only itself. Its output must be v[0].",
+          "Slice the first i + 1 keys and values before forming the denominator.",
+          "Use d to scale the scores and p to determine the output width."
+        ],
+        "tags": [
+          "causal mask",
+          "softmax",
+          "Transformer"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "Three tied scores",
+          "Two output features",
+          "Just one key"
+        ]
+      }
+    },
+    {
+      "id": "token-layer-norm",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "9a56f6253946c175577869bd0c0550621cdf79985f51721c5b73b94e5f2fef4b",
+      "fields": {
+        "title": "Normalize each token separately",
+        "summary": "Use only the features of the current token to compute its mean and variance.",
+        "statement": "Implement solve(rows). For each row x of width d, compute its mean μ and population variance v = sum((x[j] − μ)²) / d. Replace every feature by (x[j] − μ) / sqrt(v + 0.00001).\n\nPreserve the row and column order. Apply no additional scale or shift. A constant row maps to zeros. For example, [1, 3] has population variance 1 and produces approximately [−0.999995, 0.999995].",
+        "constraints": "The input contains 1 to 8 rows of d finite numbers with absolute value at most 128. The width d is between 1 and 4. Return a matrix of finite numbers with the same shape.",
+        "outcomes": [
+          "Implement per-token layer normalization without learned parameters."
+        ],
+        "hints": [
+          "Compute one row mean before finding its deviations.",
+          "Divide variance by the feature count. This also works for a single feature.",
+          "Add the small constant to the variance before taking the square root."
+        ],
+        "tags": [
+          "LayerNorm",
+          "population variance",
+          "Transformer"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "Shift an entire row by 100",
+          "A constant row",
+          "Nearly equal features"
+        ]
+      }
+    },
+    {
+      "id": "decoder-block",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "92a57a2dab109f18f3822b6ba5f03ed9c33154e0b4a4b35a92fab61a9d3ac746",
+      "fields": {
+        "title": "Build a Mini Transformer decoder block",
+        "summary": "Score the next token at every position in a sequence.",
+        "statement": "Implement solve(xs, model). The n input vectors in xs are in sequence order. The model dictionary contains seven matrices Q, K, V, O, up, down and head. Treat vectors as columns. Each component of a matrix-vector product is the dot product of the corresponding matrix row with the vector. LN(x) subtracts the mean of the components and divides by sqrt(population variance + 0.00001). The population variance is the mean of the d squared deviations. There are no extra biases, gains or position transforms.\n\nAt each position compute z = LN(x) from its own input x, then form a query q = Q z, a key k = K z and a value v = V z. All keys and values from the start through the current position are visible. Divide the dot product of q with each visible key by sqrt(d). Apply softmax to these scores and take the weighted sum of the corresponding value vectors to obtain a. For softmax, subtract the largest visible score, exponentiate and divide by the sum of the exponentials.\n\nCompute y = x + O a, then r = y + down ReLU(up LN(y)), then logits = head LN(r). ReLU replaces negative components with 0 and keeps the others. The logits are raw candidate scores that can be negative. Do not apply another softmax.\n\nReturn n rows of logits in sequence order. When there is only one position, a equals its value vector.",
+        "constraints": "1 ≤ n ≤ 8. Each input vector includes position information and has d components with absolute value at most 4. Q, K, V and O are d × d, up is m × d, down is d × m and head is s × d. The dimensions satisfy 2 ≤ d ≤ 4, 1 ≤ m ≤ 6 and 2 ≤ s ≤ 5. Matrix entries have absolute value at most 2. All inputs and outputs must be finite. Return an n × s matrix.",
+        "outcomes": [
+          "Build a one-layer, single-head Pre-LN causal decoder with an output head."
+        ],
+        "hints": [
+          "Project each row first, keeping keys and values in their original order.",
+          "Attend to a prefix. Add x for the first residual and y for the second.",
+          "The up matrix acts on a freshly normalized y. Normalize again before applying the output head."
+        ],
+        "tags": [
+          "Transformer",
+          "decoder",
+          "residual connection"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "A single position",
+          "Opposite values",
+          "Constant features"
+        ]
+      }
+    },
+    {
+      "id": "cached-decoder-step",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "5da9164b76e9e3d99e6c32f6dd4a423bfd71722ef8a359e0a9b3603204da22f3",
+      "fields": {
+        "title": "Decode one more token with a KV cache",
+        "summary": "Predict from one new vector and a cache of earlier keys and values.",
+        "statement": "Implement solve(x, past, model). The vector x represents the current token. The past dictionary contains K and V, ordered lists of previously projected keys and values. Use the given rows as they are. You do not need to reconstruct earlier inputs. Both lists are empty on the first call.\n\nThe model dictionary contains seven matrices Q, K, V, O, up, down and head. Treat vectors as columns. Each component of a matrix-vector product is the dot product of the corresponding matrix row with the vector. LN(x) subtracts the mean of the components and divides by sqrt(population variance + 0.00001). The population variance is the mean of the d squared deviations. There are no extra biases, gains or position transforms.\n\nCompute z = LN(x), then q = Q z, the new key k = K z and the new value v = V z. Append k and v to the K and V lists respectively. The current query sees all positions after the append, including its own. Divide the dot product of q with each visible key by sqrt(d). Apply softmax to these scores and take the weighted sum of the corresponding value vectors to obtain a. For softmax, subtract the largest visible score, exponentiate and divide by the sum of the exponentials.\n\nCompute y = x + O a, then r = y + down ReLU(up LN(y)), then logits = head LN(r). ReLU replaces negative components with 0 and keeps the others. The logits are raw candidate scores that can be negative. Do not apply another softmax.\n\nReturn a dictionary with exactly logits and cache. The logits are a flat list for the current position only. The cache is the updated dictionary with every earlier row in the original order. With an empty cache, a equals the new value v.",
+        "constraints": "The old lists have the same length from 0 to 7, each row containing d numbers with absolute value at most 8. Each input vector includes position information and has d components with absolute value at most 4. Q, K, V and O are d × d, up is m × d, down is d × m and head is s × d. The dimensions satisfy 2 ≤ d ≤ 4, 1 ≤ m ≤ 6 and 2 ≤ s ≤ 5. Matrix entries have absolute value at most 2. All inputs and outputs must be finite. The logits have length s. The cache contains the two matrices K and V. Grading checks the scores and cache contents, not speed.",
+        "outcomes": [
+          "Reuse previous keys and values to compute an incremental prediction and return the updated cache."
+        ],
+        "hints": [
+          "The cache holds projected vectors. Project only the new input.",
+          "Append the current key and value before computing attention.",
+          "Keep both residual connections. Return the full cache with the original K and V structure."
+        ],
+        "tags": [
+          "KV cache",
+          "incremental decoding",
+          "inference"
+        ],
+        "changelog": "First edition with worked examples, edge cases and maximum-size inputs.",
+        "examples": [
+          "Start with an empty cache",
+          "Continue with a second position",
+          "Two positions already cached"
+        ]
+      }
+    }
+  ]
+}

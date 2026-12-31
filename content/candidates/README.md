@@ -7,6 +7,7 @@
 - `numpy-attention.json` 提供深度学习与 Attention 导航、教程、路径和矩阵练习。`numpy-attention-en.json` 的译文绑定原始内容摘要。参见[数值函数契约](../../docs/adr/103-numpy-wasi-functions.md)。
 - `diphoton.json` 和 `diphoton-en.json` 提供[双光子质量谱路径](../../docs/diphoton.md)。三道题使用合成的光子四动量、质量列表和分箱计数，沿用原点积题热身。
 - `tiny-network.json` 和 `tiny-network-en.json` 提供[小型神经网络路径](../../docs/tiny-network.md)。三道 Python 练习依次计算隐藏层、预测值和一次小批量更新，热身题沿用 `gradient-step`。
+- `mini-transformer.json` 和 `mini-transformer-en.json` 提供[解码器的四个阶段](../../docs/adr/164-mini-transformer.md)。`tests/test_mini_transformer.py` 复核每一行分数和缓存，参考解与错解只在隔离环境中运行。
 - `observatory.json` 和 `observatory-en.json` 提供[观测站里的动态规划](../../docs/observatory.md)。三道 Python 函数题共用现有的精确比较规则。参考解和典型错解的复验入口见[题库验收](../../docs/content.md#reference-review)。
 
 新增题意、参考解、错解和公开/受保护用例的审核要求见[内容规范](../../docs/content.md)。
