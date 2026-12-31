@@ -270,6 +270,81 @@ def validate_package(data):
 
 
 @transaction.atomic
+def extend_official_catalog(fragment, *, apply):
+    """Validate the union with published official content, only creating missing IDs."""
+    from localization.packages import snapshot
+    from organizations.publishing import official_import_scope
+
+    owned_nodes, owned_problems = official_import_scope(fragment)
+    additions = {"schema_version": 1, "nodes": [], "problems": []}
+    combined = {"schema_version": 1, "nodes": [], "problems": []}
+    nodes = {row.pk: row for row in KnowledgeNode.objects.exclude(pk__in=owned_nodes)}
+    problems = {
+        row.pk: row
+        for row in Problem.objects.exclude(pk__in=owned_problems).select_related("current")
+    }
+    for node in fragment["nodes"]:
+        pk = node["id"]
+        if pk in problems:
+            raise ContentError(f"Already used as a problem: {pk}")
+        if pk not in nodes:
+            additions["nodes"].append(node)
+            continue
+        stored = nodes[pk]
+        if (
+            not stored.published
+            or stored.kind != node["kind"]
+            or stored.title != node["title"]
+            or digest(stored.data) != digest(node)
+        ):
+            raise ContentError(f"Existing or withdrawn knowledge differs: {pk}")
+
+    for item in fragment["problems"]:
+        pk = item["id"]
+        if pk in nodes:
+            raise ContentError(f"Already used as a knowledge node: {pk}")
+        if pk not in problems:
+            additions["problems"].append(item)
+            continue
+        current = problems[pk].current
+        if (
+            not problems[pk].published
+            or not current
+            or current.problem_id != pk
+            or current.revision != item["revision"]
+            or current.digest != digest(item)
+            or digest(current.data) != current.digest
+        ):
+            raise ContentError(f"Existing or withdrawn problem differs: {pk}")
+
+    for node in nodes.values():
+        if node.published:
+            combined["nodes"].append(node.data)
+    for problem in problems.values():
+        if problem.published:
+            if not problem.current or problem.current.problem_id != problem.pk:
+                raise ContentError(f"Missing current problem version: {problem.pk}")
+            combined["problems"].append(problem.current.data)
+    for group in ("nodes", "problems"):
+        combined[group].extend(additions[group])
+    validate_package(combined)
+    if apply:
+        for node in additions["nodes"]:
+            snapshot(
+                KnowledgeNode.objects.create(
+                    pk=node["id"], kind=node["kind"], title=node["title"], data=node
+                )
+            )
+        for item in additions["problems"]:
+            problem = Problem.objects.create(pk=item["id"])
+            problem.current = ProblemVersion.objects.create(
+                problem=problem, revision=item["revision"], digest=digest(item), data=item
+            )
+            problem.save(update_fields=["current"])
+    return additions
+
+
+@transaction.atomic
 def import_package(data):
     from localization.packages import snapshot
     from organizations.publishing import official_import_scope

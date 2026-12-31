@@ -69,7 +69,9 @@ def explore_routes(tab, output, language):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--temporary-site", type=Path, required=True)
-    directory = parser.parse_args().temporary_site.resolve(strict=True)
+    parser.add_argument("--extended", action="store_true")
+    options = parser.parse_args()
+    directory = options.temporary_site.resolve(strict=True)
     base = os.environ["BROWSER_URL"]
     assert directory.parent == Path(tempfile.gettempdir()).resolve()
     assert (
@@ -141,6 +143,18 @@ def main():
                     assert tab.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
             register(account, base)
+            if options.extended:
+                page.goto(base + "/challenges/first-regression-2027/")
+                expect(page.locator('a[href*="/tasks/"]')).to_have_count(3)
+                page.locator(".gradient-warmup > summary").press("Enter")
+                expect(page.locator(".gradient-lab")).to_be_visible()
+                join = page.locator('button[name="action"][value="join"]')
+                if join.count():
+                    join.click()
+                    expect(page.locator("#challenge-progress")).to_contain_text("0 / 3")
+                else:
+                    expect(page.locator(".page-heading")).to_contain_text("已结束")
+                page.screenshot(path=output / "extended-regression.png", full_page=True)
             page.goto(base + PATH)
             page.get_by_role("button", name="加入我的路径").click()
             progress(0)

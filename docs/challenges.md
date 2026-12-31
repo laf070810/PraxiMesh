@@ -52,7 +52,9 @@
 
 使用数据库 owner 的管理环境运行命令，Web 和 worker 无权发布。源码版的 `content/challenges.json` 包含 2026 年入门挑战和 2027 年回归模型挑战。新站安装演示内容时一并导入。已有站点升级时保留自己的活动，推荐包 `7f0d408` 只带 2026 年活动。
 
-导入前核对文件里的活动 ID 和题目版本。导入会重新发布文件中已撤回的活动。要单独发布新挑战，请复制一份文件，只在 `challenges` 数组里保留 `first-regression-2027`，再把下面两条命令中的路径都换成副本路径。
+已有站点只想加 2027 年挑战时，按[添加课程或挑战](deployment/README.md#add-lessons)选择 `first-regression-2027`。原来撤回的活动仍会保留下线状态。
+
+要发布自己的活动文件，先核对文件里的活动 ID 和题目版本。`challenge_import` 会重新发布文件中已撤回的活动。
 
 ```sh
 python manage.py challenge_import content/challenges.json --check

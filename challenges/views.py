@@ -13,10 +13,9 @@ from django.views.decorators.http import require_GET, require_POST
 
 from challenges.models import Challenge, ChallengeRevision, Participation
 from challenges.progress import STATES, state, task_cards
+from core.lesson_packs import REGRESSION, REGRESSION_DIGEST
 from learning.views import limit_writes
 from localization.presentation import localized_problem_statement
-
-REGRESSION_CHALLENGE_DIGEST = "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d"
 
 
 def revision_for(slug, number=None):
@@ -117,8 +116,8 @@ def detail(request, slug, number=None):
         {
             "challenge": revision_card(challenge, revision, now),
             "tasks": cards,
-            "gradient_lab": slug == "first-regression-2027"
-            and revision.digest == REGRESSION_CHALLENGE_DIGEST
+            "gradient_lab": slug == REGRESSION
+            and revision.digest == REGRESSION_DIGEST
             and all(card["available"] for card in cards),
             "participation": participation,
             "completed": sum(card["evidence"] is not None for card in cards),

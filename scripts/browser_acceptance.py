@@ -148,7 +148,14 @@ def main():
         action="store_true",
         help="Solve the three dynamic programming exercises with a real CPU worker",
     )
+    parser.add_argument(
+        "--extend-lessons",
+        action="store_true",
+        help="Start the observatory journey from the previous 29-exercise catalog",
+    )
     options = parser.parse_args()
+    if options.extend_lessons and not options.observatory:
+        parser.error("--extend-lessons requires --observatory")
     if options.observatory:
         if options.interface or options.gpu_results or options.project or options.numpy:
             parser.error("--observatory runs the dynamic programming journey separately")
@@ -211,7 +218,27 @@ def main():
             subprocess.run([sys.executable, *args], cwd=root, env=environment, check=True, **kwargs)
 
         run("manage.py", "migrate", "--noinput", "--verbosity=0")
-        run("manage.py", "content_import", "--translations", str(root / "content/en.json"))
+        if options.extend_lessons:
+            previous = Path(temporary) / "previous.json"
+            run(
+                "manage.py",
+                "content_compose",
+                "--base",
+                "content/starter.json",
+                "--append",
+                "content/candidates/cuda.json",
+                "--append",
+                "content/candidates/numpy-attention.json",
+                "--append",
+                "content/candidates/cuda-optimization.json",
+                "--output",
+                str(previous),
+            )
+            run("manage.py", "content_import", str(previous), "--translations", "content/en.json")
+            run("manage.py", "content_extend", "observatory", "first-regression-2027")
+            run("manage.py", "content_extend", "observatory", "first-regression-2027", "--apply")
+        else:
+            run("manage.py", "content_import", "--translations", str(root / "content/en.json"))
         run("manage.py", "project_import", str(root / "content/projects.json"))
         if options.interface:
             run("manage.py", "challenge_import", str(root / "content/challenges.json"))
@@ -279,6 +306,7 @@ def main():
                             "tests/browser_observatory.py",
                             "--temporary-site",
                             temporary,
+                            *(["--extended"] if options.extend_lessons else []),
                             timeout=300,
                         )
                         return

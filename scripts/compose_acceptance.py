@@ -563,6 +563,32 @@ def main():
         compose("up", "--build", "--detach", "--wait", "--wait-timeout", "900")
         check_policy_sources("initial")
         check_service_logs("initial", compose)
+        # A fresh site already contains both packs. Use the same read-only
+        # preview command as an operator before the persistence fixtures edit it.
+        plan = json.loads(
+            compose(
+                "run",
+                "--rm",
+                "--no-deps",
+                "-T",
+                "web",
+                "python",
+                "-m",
+                "core.selfhost",
+                "manage",
+                "content_extend",
+                "observatory",
+                "first-regression-2027",
+            )
+        )
+        assert plan["mode"] == "preview"
+        assert not plan["observatory"]["nodes"]["add"]
+        assert not plan["observatory"]["problems"]["add"]
+        assert len(plan["observatory"]["problems"]["keep"]) == 3
+        assert plan["first-regression-2027"]["challenges"] == {
+            "add": [],
+            "keep": ["first-regression-2027"],
+        }
         container = compose("ps", "--quiet", "web")
         info = json.loads(run("inspect", container, private=True))[0]
         assert info["Config"]["User"] == "65532:65532"

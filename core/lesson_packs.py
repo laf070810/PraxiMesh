@@ -1,0 +1,103 @@
+"""Reviewed additions for existing sites. Package names never resolve caller paths."""
+
+OBSERVATORY = "observatory"
+REGRESSION = "first-regression-2027"
+PACKS = (OBSERVATORY, REGRESSION)
+OBSERVATORY_DIGEST = "f2fa1d11233b9374d4645cd6a2cd8367b915087e4ffdc5120e2de5cab8d80d6f"
+OBSERVATORY_EN_DIGEST = "de41557f1a463156de108fbd602f7aea30476838cabb754e3adec82fbd9987e5"
+REGRESSION_DIGEST = "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d"
+
+
+def arguments(parser):
+    parser.allow_abbrev = False
+    parser.add_argument("packs", nargs="+", choices=PACKS)
+    parser.add_argument(
+        "--apply", action="store_true", help="Publish the additions after checking them"
+    )
+
+
+def observatory(root, *, apply):
+    from core.content import ContentError, _read_package, digest, extend_official_catalog
+    from localization.packages import import_translations, load_translations
+
+    fragment = _read_package(root / "candidates/observatory.json")
+    english = load_translations(root / "candidates/observatory-en.json")
+    if digest(fragment) != OBSERVATORY_DIGEST or digest(english) != OBSERVATORY_EN_DIGEST:
+        raise ContentError(
+            "The observatory lesson or its translations differ from the reviewed files."
+        )
+    additions = extend_official_catalog(fragment, apply=apply)
+    result = {}
+    for group in ("nodes", "problems"):
+        added = {row["id"] for row in additions[group]}
+        present = {row["id"] for row in fragment[group]} - added
+        result[group] = {"add": sorted(added), "keep": sorted(present)}
+        # Never republish an existing or deliberately withdrawn translation.
+        english[group] = [row for row in english[group] if row["id"] in added]
+    if apply:
+        import_translations(english)
+    return result
+
+
+def regression(root, *, apply):
+    from challenges.catalog import import_package, load_package
+    from challenges.models import Challenge
+    from core.content import ContentError, digest
+    from core.models import Problem
+
+    plans = load_package(root / "challenges.json")["challenges"]
+    plan = next((item for item in plans if item["id"] == REGRESSION), None)
+    if not plan or digest(plan) != REGRESSION_DIGEST:
+        raise ContentError("The regression challenge differs from the reviewed activity.")
+    stored = Challenge.objects.select_related("current").filter(pk=REGRESSION).first()
+    if stored and (
+        not stored.published
+        or not stored.current
+        or stored.current.challenge_id != REGRESSION
+        or stored.current.revision != plan["revision"]
+        or stored.current.digest != REGRESSION_DIGEST
+    ):
+        raise ContentError("The regression challenge has changed or was withdrawn.")
+    for task in plan["tasks"]:
+        problem = Problem.objects.select_related("current").filter(pk=task["problem"]).first()
+        if (
+            not problem
+            or not problem.published
+            or not problem.current
+            or problem.current.problem_id != problem.pk
+            or problem.current.revision != task["problem_revision"]
+            or problem.current.digest != task["problem_digest"]
+            or digest(problem.current.data) != task["problem_digest"]
+        ):
+            raise ContentError(
+                f"Challenge task is not the current reviewed version: {task['problem']}"
+            )
+    import_package(
+        {"schema_version": 1, "challenges": [plan]}, check_only=not apply or stored is not None
+    )
+    return {
+        "challenges": {
+            "add": [] if stored else [REGRESSION],
+            "keep": [REGRESSION] if stored else [],
+        }
+    }
+
+
+def extend(packs, *, apply=False):
+    from django.conf import settings
+    from django.db import transaction
+
+    from core.content import ContentError
+    from organizations.publishing import publication_lock
+
+    selected = set(packs)
+    if not selected or not selected.issubset(PACKS) or len(selected) != len(packs):
+        raise ContentError("Select each reviewed lesson at most once.")
+    result = {"mode": "apply" if apply else "preview"}
+    with transaction.atomic():
+        publication_lock()
+        if OBSERVATORY in selected:
+            result[OBSERVATORY] = observatory(settings.CONTENT_ROOT, apply=apply)
+        if REGRESSION in selected:
+            result[REGRESSION] = regression(settings.CONTENT_ROOT, apply=apply)
+    return result

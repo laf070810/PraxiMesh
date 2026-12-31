@@ -191,6 +191,7 @@ class Bootstrap:
         if result.returncode:
             # Django/connection diagnostics may contain private configuration.
             raise DeploymentDatabaseError("Frozen application initialization command failed")
+        return result.stdout
 
     def finish_grants(self):
         """Resume a lost grant acknowledgement without freezing a live installation."""

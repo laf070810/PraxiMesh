@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2026-12-31。项目目前提供自部署版本。源码默认目录新增了[观测站里的动态规划](observatory.md)，共 71 个双语知识节点和 32 道题。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `7f0d408`。这两份固定版本自带 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2027-01-01。项目目前提供自部署版本。源码默认目录含[观测站里的动态规划](observatory.md)，共 71 个双语知识节点和 32 道题。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版默认使用 `7f0d408`。这两份固定版本自带 63 个双语知识节点和 29 道题，其中 27 道使用 CPU 评测，2 道需要 CUDA。[按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 12 月 31 日，常驻站点已[升级到 `7f0d408`](acceptance-compose-postgres.md#guest-status-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
@@ -112,6 +112,8 @@ R-09、R-16 与 AC-04 的[在线恢复命令](deployment/compose-postgres.md#idl
 
 
 ### 题库、项目前置知识和固定版本
+
+AC-06 和 AC-07 的[已有站点增量发布](content.md#add-lessons)在旧目录副本上验证了中英文课程、挑战报名和真实评测。临时 PostgreSQL 上另查了多人发布和回滚。固定包 `7f0d408` 需要先升级应用才能使用这个入口。
 
 PRD §3.2、§4.1 与 R-01–03 的直接前置知识已进入练习、工程项目、挑战和课程任务。当前源码按各题目版本的概念 ID 展示练习目标、相关知识与必要或建议前置。一个前置涉及多个概念时，页面分别说明关系。跳过复习可直接练习。应用 `927f4f5` 已在回环 HTTPS 验证四阶段项目、中英浏览、课程与挑战任务以及评测离线时的草稿保存。[使用示例](editor.md#prerequisites) · [知识与版本边界](adr/118-exercise-prerequisites.md) · [浏览器与并发验收](acceptance-editor.md#exercise-prerequisites)
 

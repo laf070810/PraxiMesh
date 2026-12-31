@@ -20,6 +20,7 @@ from psycopg import sql
 
 from core.compose_bootstrap import Bootstrap, configuration_digest
 from core.compose_bootstrap_state import initialize
+from core.compose_lessons import on_ready_site
 from core.content import digest, load_catalog
 from scripts.compose_upgrade_database import PASSWORDS, rotate_database
 from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError
@@ -182,6 +183,36 @@ def test_initial_catalog_requires_explicit_selection(installation):
     item.bootstrap.run()
     with item.runtime("web") as connection:
         assert connection.execute("SELECT count(*) FROM core_problem").fetchone() == (0,)
+
+
+@pytest.mark.parametrize("installation", [False], indirect=True)
+def test_ready_site_can_extend_a_custom_catalog_without_reinitializing(installation):
+    item = installation
+    site = item.bootstrap
+    selected = ["observatory", "first-regression-2027"]
+    with pytest.raises(DeploymentDatabaseError):
+        on_ready_site(site, selected, apply=True)
+    site.run()
+    user = private_user(item)
+    site.manage(("content_import", str(settings.CONTENT_ROOT / "starter.json")))
+    preview = on_ready_site(site, selected)
+    assert len(preview["observatory"]["nodes"]["add"]) == 8
+    with item.runtime("web") as connection:
+        assert connection.execute("SELECT count(*) FROM core_problem").fetchone() == (26,)
+    assert on_ready_site(site, selected, apply=True) == dict(preview, mode="apply")
+    assert not on_ready_site(site, selected, apply=True)["observatory"]["problems"]["add"]
+    assert not site.run()["initialized"]
+    with item.runtime("web") as connection:
+        assert connection.execute("SELECT count(*) FROM core_problem").fetchone() == (29,)
+        assert connection.execute("SELECT count(*) FROM challenges_challengetask").fetchone() == (
+            3,
+        )
+        assert connection.execute(
+            "SELECT first_name FROM auth_user WHERE id=%s", (user,)
+        ).fetchone() == ("private name",)
+    with item.database.operation_lock():
+        assert site.journal() == ("ready", 1)
+        item.database._verify_permissions(item.name, connected=True)
 
 
 @pytest.mark.parametrize(

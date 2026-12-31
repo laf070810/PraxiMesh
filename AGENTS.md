@@ -48,6 +48,7 @@
 
 ### 导入和发布题库
 
+- [增量发布](docs/deployment/README.md#add-lessons)由 `core/lesson_packs.py` 选择已核对的内容。只新增缺少的 ID，沿用发布锁和原角色。用 `tests/test_lesson_packs.py` 覆盖预览无写入、同名改版、下线、组织归属、译文和整批回滚。用 `scripts/postgres_tests.py` 复查并发与 `tests/test_compose_bootstrap_postgres.py` 中的现有安装。用 `scripts/browser_acceptance.py --observatory --extend-lessons` 从旧目录开始验证练习和挑战。
 - [观测站里的动态规划](docs/observatory.md)使用 `content/candidates/observatory.json` 和配套英文包。`tests/test_observatory.py` 用子集枚举、路线枚举和大用例的闭式结果核对答案。修改时用[真实 WASI](docs/content.md#reference-review)检查参考解和九份典型错解，再跑 `scripts/browser_acceptance.py --observatory`，核对中英文、手机布局、跳题、正式进度与游客隔离。已有安装保留原来的题目和路径。
   互动地图由 `core/views.py` 按教程 ID 和原文摘要选择。修改 `static/route-map.js` 时核对示例、最优路线的并列与封路、键盘导航和无脚本阅读。题库文件不携带页面脚本。
 - 默认目录新增题目时，把核对过的题目 ID 和版本摘要加入 `tests/test_compose_bootstrap_postgres.py` 的 `reviewed_problem_digests()`。先跑普通测试核对目录，再用 `scripts/postgres_tests.py` 验证全新安装和中断恢复后的实际发布版本。

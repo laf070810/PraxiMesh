@@ -115,6 +115,46 @@ uv sync --frozen
 
 本地小模型的能力有限，输出可能错误。所有 AI 提示都先预览、再由用户确认发送，源码默认不发送。AI 没有正式评分权限。`local_coaching_server.py` 是有时限的模型验收工具，不是常驻生产模型服务。
 
+<a id="add-lessons"></a>
+
+## 在已有站点添加课程或挑战
+
+用 `content_extend` 可以先看哪些内容会加到站点，再决定是否发布。固定包 `7f0d408` 尚无此命令，请先升级到带有它的应用。应用升级会保留原目录。
+
+| 选择 | 新增内容 | 需要站点已有的内容 |
+| --- | --- | --- |
+| `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
+| `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
+
+下面的例子同时选择了两项。只需要其中一项时，删掉另一项的名字即可。
+
+**PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
+
+```sh
+SITE=/absolute/path/to/existing-installation
+sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
+  python -m core.compose_lessons observatory first-regression-2027
+```
+
+**SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。
+
+```sh
+docker compose run --rm --no-deps -T web \
+  python -m core.selfhost manage content_extend observatory first-regression-2027
+```
+
+**源码部署** 在原数据库 owner 的管理环境执行。
+
+```sh
+python manage.py content_extend observatory first-regression-2027
+```
+
+看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。
+
+如果有同名改版、已下线的内容、组织保留的 ID 或缺失的前置，整批都不会发布。可以分别预览两项来定位冲突。已有条目的译文会保持原样。需要单独补译文时，按[下一节](#catalog-translations)操作。
+
+发布后从 Learn 打开 `/learn/observatory-planning/`，切换英文查看教程。挑战页在 `/challenges/first-regression-2027/`。活动开始前也能报名和练习。[验收范围](../content.md#add-lessons)
+
 <a id="catalog-translations"></a>
 
 ## 给已有站点补充英文内容
