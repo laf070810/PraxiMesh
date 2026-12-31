@@ -84,6 +84,7 @@
 
 ### 源码长度、提交和历史记录
 
+- [私有代码对比](docs/adr/156-submission-source-comparison.md)在 `core/submission_history.py` 按本人和固定版本取两份记录。历史列表不读源码。改动 `core/source_diff.py` 时，用 `tests/test_source_diff.py` 检查换行、空白、行号、长文件、跨账号和旧版。用 `scripts/browser_acceptance.py --judge` 检查正式通过后再次答错的对比与重新编辑，用 `--gpu-results` 检查合成计时页的入口。冻结包按清单中的 `templates/source_diff.html` 选择检查。
 - [继续上次练习](docs/adr/154-resume-drafts.md)和题库的未完成草稿共用 `core/drafts.py` 的 `attach_current_drafts()`。只读当前发布版本的草稿元数据，沿用正式成绩判断。用 `tests/test_continue_drafts.py` 核对空草稿、改版、撤回和跨账号访问。浏览器用 `scripts/browser_acceptance.py --interface` 检查手机与无脚本输入，用 `--judge` 跟踪运行、错解和正式通过。旧包按清单中的 `templates/continue_draft.html` 选择检查。
 - 题目页的[评测状态重查](docs/editor.md#recheck)在 `templates/problem_readiness.html` 和 `static/app.js`。游客和登录用户共用公开 GET，保留输入、撤销记录和登录边界。用 `tests/test_guest_draft.py` 和 `tests/test_acceptance_harness.py` 核对匿名表单及按发布清单选择的检查，用 `scripts/browser_acceptance.py --interface` 检查断线、改版和无脚本新标签页，用 `--judge` 在真实 NumPy 暂停和恢复时验证两种身份。
 - 游客登录后保存草稿在 `core/views.py` 的 `guest_draft` 和 `static/app.js`。账号确认的 GET 不读草稿内容。首次 POST 也要校验账号和题目版本，再复用原草稿冲突、限流和长度规则。用 `tests/test_guest_draft.py` 检查跨账号、改版和撤回，用 `scripts/browser_acceptance.py --interface` 和 `--judge` 检查新标签页登录、注册、超时重试和正式提交。冻结包按 `templates/guest_draft.html` 选择浏览器流程。[决定和隐私边界](docs/adr/150-guest-editor-login.md)

@@ -3964,3 +3964,70 @@ msgstr "Warm-up · What learning rate would you choose?"
 
 msgid "假设只有两个样本 (1, 2) 和 (2, 4)，模型为 y = wx。起点是 w = 0，均方误差为 10，梯度是 −10。学习率取 0.10 时，第一步走到 w = 1，均方误差降到 2.5。试着算算学习率取 0.40 时的结果。"
 msgstr "Fit y = wx to the points (1, 2) and (2, 4). At w = 0, the mean squared error is 10 and its gradient is −10. A learning rate of 0.10 moves w to 1 and reduces the error to 2.5. What happens at a rate of 0.40?"
+
+msgid "选择要和 A 对比的代码"
+msgstr "Choose code to compare with A"
+
+msgid "选作 B，查看差异"
+msgstr "Use as B and compare"
+
+msgid "对比代码"
+msgstr "Compare code"
+
+msgid "当前只保存了这一份代码。再运行样例或提交同一版本的练习后，就可以对比了。"
+msgstr "You have one entry for this version. Run an example or submit again to compare your code."
+
+msgid "对比这两份代码"
+msgstr "Compare these two solutions"
+
+msgid "选择代码"
+msgstr "Choose code"
+
+msgid "交换 A 和 B"
+msgstr "Swap A and B"
+
+msgid "重新选择 B"
+msgstr "Choose another B"
+
+msgid "隐藏空白标记"
+msgstr "Hide whitespace"
+
+msgid "显示空白标记"
+msgstr "Show whitespace"
+
+msgid "两份代码完全相同。"
+msgstr "The code is identical."
+
+msgid "· 表示空格，→ 表示制表符，␍ 和 ␊ 分别表示回车和换行。"
+msgstr "A dot (·) marks a space, → a tab, ␍ a carriage return and ␊ a line feed."
+
+msgid "改动范围较大。下面从第一处不同显示到最后一处不同，中间可能有相同的行。"
+msgstr "The changes span many lines. Both excerpts run from the first difference to the last and may include unchanged lines."
+
+#, python-format
+msgid "第 %(start)s 至 %(end)s 行"
+msgstr "Lines %(start)s–%(end)s"
+
+msgid "这一侧没有对应的行。"
+msgstr "No corresponding lines on this side."
+
+msgid "从 A 到 B"
+msgstr "From A to B"
+
+#, python-format
+msgid "新增 %(added)s 行，删除 %(removed)s 行。"
+msgstr "Lines added %(added)s · Lines removed %(removed)s"
+
+msgid "代码变化"
+msgstr "Code changes"
+
+#, python-format
+msgid "省略 %(lines)s 行相同代码"
+msgstr "Unchanged lines omitted · %(lines)s"
+
+msgid "行尾无换行"
+msgstr "No final newline"
+
+#, python-format
+msgid "编辑 %(side)s 的代码"
+msgstr "Edit code from %(side)s"

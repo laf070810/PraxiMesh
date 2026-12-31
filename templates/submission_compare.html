@@ -28,6 +28,7 @@
   <p>{% include "gpu_batch_schedule.html" with policy=baseline_timing.policy only %}</p>
   <p class="muted">{% translate "两次正式提交均通过全部正确性检查，使用相同的题目版本和评测环境。计时包含通信与同步开销。" %}</p>
   <a href="{% url 'problem_history' problem_id %}?baseline={{ baseline.pk }}">{% translate "用此基准选择另一份成绩" %}</a>
+  <p><a href="{% url 'source_diff' baseline.pk candidate.pk %}">{% translate "对比这两份代码" %}</a></p>
 </section>
 {% endif %}
 {% endblock %}

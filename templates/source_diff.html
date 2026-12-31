@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load i18n localized %}
+{% block title %}{% translate "对比代码" %} · {{ problem.title }} · PraxiMesh{% endblock %}
+{% block content %}
+<section class="page-heading practice-heading">
+  <a class="crumb" href="{% url 'problem_history' problem.id %}">← {% translate "我的本题提交" %}</a>
+  <h1>{% translate "对比代码" %}</h1>
+  <p>{{ problem.title }}{% include "localization/badge.html" with content=problem %} · v{{ problem.revision }} · {{ problem.language|language_text }} · {% translate "仅自己可见" %}</p>
+</section>
+<section class="section compact">
+  <div class="diff-pair">
+    {% include "diff_entry.html" with side="A" entry=first %}
+    {% include "diff_entry.html" with side="B" entry=second %}
+  </div>
+  <nav class="workspace-links" aria-label="{% translate '选择代码' %}">
+    <a href="{% url 'source_diff' second.pk first.pk %}{% if whitespace %}?whitespace=1{% endif %}">{% translate "交换 A 和 B" %}</a>
+    <a href="{% url 'problem_history' problem.id %}?code_from={{ first.pk }}">{% translate "重新选择 B" %}</a>
+    {% if not diff.same %}
+      {% if whitespace %}<a href="{% url 'source_diff' first.pk second.pk %}#changes">{% translate "隐藏空白标记" %}</a>
+      {% else %}<a href="?whitespace=1#changes">{% translate "显示空白标记" %}</a>{% endif %}
+    {% endif %}
+  </nav>
+  <div id="changes">
+    {% if diff.same %}
+      <p class="notice">{% translate "两份代码完全相同。" %}</p>
+    {% else %}
+      {% if whitespace %}
+        <p class="muted">{% translate "· 表示空格，→ 表示制表符，␍ 和 ␊ 分别表示回车和换行。" %}</p>
+      {% endif %}
+      {% if diff.blocks %}
+        <p class="notice">{% translate "改动范围较大。下面从第一处不同显示到最后一处不同，中间可能有相同的行。" %}</p>
+        {% for block in diff.blocks %}
+          <h2>{{ block.side }}{% if block.body %} · {% blocktranslate with start=block.start end=block.end %}第 {{ start }} 至 {{ end }} 行{% endblocktranslate %}{% endif %}</h2>
+          {% if block.body %}<pre class="source-view" tabindex="0"><code dir="ltr">{{ block.body }}</code></pre>
+          {% else %}<p>{% translate "这一侧没有对应的行。" %}</p>{% endif %}
+        {% endfor %}
+      {% else %}
+        <h2>{% translate "从 A 到 B" %}</h2>
+        <p>{% blocktranslate with added=diff.added removed=diff.removed %}新增 {{ added }} 行，删除 {{ removed }} 行。{% endblocktranslate %}</p>
+        <div class="code-diff">
+          <div class="diff-line diff-heading"><span>A</span><span>B</span><span></span><strong>{% translate "代码变化" %}</strong></div>
+          {% for row in diff.rows %}
+            {% if row.gap %}
+              <div class="diff-gap">{% blocktranslate with lines=row.gap %}省略 {{ lines }} 行相同代码{% endblocktranslate %}</div>
+            {% else %}
+              <div class="diff-line{% if row.kind %} diff-{{ row.kind }}{% endif %}">
+                <span>{{ row.left }}</span><span>{{ row.right }}</span>
+                <strong>{% if row.kind == 'add' %}+{% elif row.kind == 'remove' %}−{% endif %}</strong>
+                <code dir="ltr">{{ row.code }}{% if whitespace %}{% if row.ending == 'CRLF' %}␍␊{% elif row.ending == 'CR' %}␍{% elif row.ending %}␊{% endif %}{% elif row.kind and row.ending != "LF" %}<small>{% if row.ending %}{{ row.ending }}{% else %}{% translate "行尾无换行" %}{% endif %}</small>{% endif %}</code>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

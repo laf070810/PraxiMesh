@@ -2,6 +2,16 @@
 
 浏览器编辑器最初于 2026-10-31 验收。使用和构建说明见[编辑器指南](editor.md)，设计见 [RFC-020](rfcs/020-browser-editor.md) 与 [ADR-021](adr/021-browser-editor.md)。
 
+<a id="source-diff"></a>
+
+## 比较同一版本的两份代码
+
+2027 年 1 月 1 日，用临时 WASI 站点的账号正式通过「只累加正数」，再交一份返回 `-1` 的错解。打开「通过后又失败」，点[对比这两份代码](editor.md#source-diff)。A 是上次通过的两行代码，B 是刚提交的一行错解。显示空白标记后能看到 A 的四个缩进空格。交换两侧再编辑 A，打开的是错解。
+
+中文桌面页和 320 像素的英文页都从本题历史重新选了这两份代码。关闭 JavaScript 后，仍能用键盘选择和查看差异。另用 `scripts/browser_acceptance.py --gpu-results` 从合成 CUDA 成绩的计时比较页打开代码对比页，没有启用显卡。
+
+`tests/test_source_diff.py` 在 SQLite 和 PostgreSQL 核对了草稿保留、跨页选择、题目改版与下线，以及拒绝其他账号的记录。两份代码前 19,999 行相同时，只显示末尾的三行上下文和第 20,000 行的改动。大段不同的代码按完整片段展示。
+
 <a id="resume-drafts"></a>
 
 ## 从未完成的草稿回到编辑器

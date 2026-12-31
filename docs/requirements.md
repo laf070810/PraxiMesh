@@ -123,6 +123,8 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ### 提交、草稿和成绩比较
 
+R-07、R-11 和 AC-05 的[私有代码对比](editor.md#source-diff)已在源码版接入本题历史、练习回顾和 CUDA 计时页。可以对比同一题目版本的运行与正式提交。不同环境的代码可读，CUDA 计时比较仍需核对完整环境。[验证范围](acceptance-editor.md#source-diff)
+
 R-07、R-11 和 R-14 的[个人练习记录](acceptance-editor.md#subject-records)在 HTTPS 测试站点用六个账号核对了原成绩链接、跨账号隔离和评测离线时的访问。英文统计从 285 次 SQL 查询减到 5 次。手机上可以用键盘展开[更多导航](acceptance-editor.md#mobile-navigation)。`e1941ee` 还修复了页面加载时的跳动。早期发布包保留各自的界面。
 
 R-15 的本地工具已在自部署 PostgreSQL 站点提交三份各 20,000 字符的 UTF-8 解答，覆盖 Python 函数、JavaScript 函数和 Python 完整程序。三份解答均通过本地公开样例和正式评测，私有导出逐字一致。同一份含中文注释的 Python 解答从网页和 CLI 分别提交，均通过 6/6。[本地练习与提交](local-practice.md#下载与编辑)

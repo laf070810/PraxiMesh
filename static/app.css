@@ -2075,6 +2075,101 @@ body.editor-expanded {
   background: #162d27;
   color: #edf4e7;
 }
+.diff-pair {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.diff-pair .card {
+  padding: 18px 22px;
+}
+.diff-pair .card h2 {
+  margin-bottom: 5px;
+  font-size: 18px;
+}
+.diff-pair a,
+.attempt-list .code-choice {
+  display: inline-block;
+  font-size: 14px;
+  color: var(--green);
+  padding-block: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.diff-pair a:first-of-type {
+  margin-right: 18px;
+  font-variant-numeric: tabular-nums;
+}
+#changes {
+  scroll-margin-top: 16px;
+}
+#changes .source-view {
+  max-height: min(60vh, 30rem);
+}
+.code-diff {
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.diff-line {
+  display: grid;
+  grid-template-columns: 6ch 6ch 3ch minmax(0, 1fr);
+  font: 14px/1.7 var(--mono);
+  padding: 3px 10px 3px 0;
+}
+.diff-line > span {
+  text-align: right;
+  color: #4c655a;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.diff-line > strong {
+  text-align: center;
+  user-select: none;
+}
+.diff-line code {
+  font: inherit;
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+.diff-line small {
+  font: 12px/1.6 system-ui, sans-serif;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding-inline: 4px;
+  margin-inline-start: 6px;
+}
+.diff-remove {
+  background: #fce8e2;
+  color: #792d1b;
+}
+.diff-add {
+  background: #dff3df;
+  color: #154934;
+}
+.diff-heading,
+.diff-gap {
+  padding-block: 8px;
+  background: #eef1eb;
+  color: #475d53;
+}
+.diff-heading > strong {
+  text-align: left;
+}
+.diff-gap {
+  text-align: center;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .diff-line {
+    grid-template-columns: 5.25ch 5.25ch 2.5ch minmax(0, 1fr);
+    font-size: 13px;
+    padding-right: 5px;
+  }
+}
 .table-wrap {
   overflow: auto;
   background: white;

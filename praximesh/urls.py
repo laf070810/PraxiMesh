@@ -33,6 +33,11 @@ urlpatterns = [
     path("submissions/<uuid:job_id>/", views.submission_detail, name="submission"),
     path("submissions/<uuid:job_id>/edit/", views.edit_submission, name="edit_submission"),
     path(
+        "submissions/<uuid:job_id>/diff/<uuid:other_id>/",
+        submission_history.source_diff,
+        name="source_diff",
+    ),
+    path(
         "submissions/<uuid:job_id>/compare/<uuid:other_id>/",
         submission_history.compare_submissions,
         name="compare_submissions",

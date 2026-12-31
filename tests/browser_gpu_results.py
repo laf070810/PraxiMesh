@@ -109,6 +109,9 @@ def main():
                 "core/result_evidence.py",
                 "core/content.py",
                 "core/views.py",
+                "core/source_diff.py",
+                "templates/source_diff.html",
+                "templates/diff_entry.html",
                 "judge/backends.py",
                 "judge/gpu_execution_contract.py",
                 "judge/gpu_policy.py",
@@ -214,6 +217,14 @@ def main():
                         page.locator(".batch-times").screenshot(
                             path=str(out / f"{language}-{width}-pair.png")
                         )
+                        page.locator('a[href*="/diff/"]').press("Enter")
+                        expect(page.locator(".diff-pair a time")).to_have_count(2)
+                        expect(page.locator(".batch-times")).to_have_count(0)
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        page.screenshot(
+                            path=out / f"{language}-{width}-code-diff.png", full_page=True
+                        )
+                        page.goto(address + comparison)
                         if width == 320:
                             plain = browser.new_page(
                                 storage_state=context.storage_state(),

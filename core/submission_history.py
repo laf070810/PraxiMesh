@@ -1,4 +1,4 @@
-"""Owner-only practice history and comparisons of verified CUDA timings."""
+"""Owner-only practice history, code changes and verified CUDA timings."""
 
 from datetime import timedelta
 from decimal import Decimal
@@ -12,6 +12,7 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET
 
 from core.models import Problem, Submission
+from core.source_diff import compare_sources
 from judge.gpu_contract import EVALUATOR
 from localization.presentation import localized_problem
 from showcase.services import SharingError, batch_milliseconds, result_metrics
@@ -84,8 +85,19 @@ def problem_history(request, slug):
     )
     current_available = problem.published and problem.current_id is not None
     baseline = None
+    code_from = None
     timing = None
-    if "baseline" in request.GET:
+    if "code_from" in request.GET:
+        if "baseline" in request.GET:
+            raise Http404
+        try:
+            identifier = UUID(request.GET["code_from"])
+        except ValueError:
+            raise Http404 from None
+        code_from = get_object_or_404(jobs, pk=identifier)
+        title_version = code_from.version
+        jobs = jobs.filter(version_id=code_from.version_id).exclude(pk=code_from.pk)
+    elif "baseline" in request.GET:
         try:
             identifier = UUID(request.GET["baseline"])
         except ValueError:
@@ -115,7 +127,7 @@ def problem_history(request, slug):
     page = Paginator(jobs, 20).get_page(request.GET.get("page"))
     rows = []
     for job in page:
-        score = gpu_timing(job)
+        score = None if code_from else gpu_timing(job)
         rows.append(
             {
                 "job": job,
@@ -135,6 +147,31 @@ def problem_history(request, slug):
             "rows": rows,
             "baseline": baseline,
             "baseline_timing": timing,
+            "code_from": code_from,
+        },
+    )
+
+
+@require_GET
+@login_required
+def source_diff(request, job_id, other_id):
+    if job_id == other_id:
+        raise Http404
+    jobs = Submission.objects.filter(user=request.user).select_related("version__problem")
+    first = get_object_or_404(jobs, pk=job_id)
+    second = get_object_or_404(jobs, pk=other_id, version_id=first.version_id)
+    problem = first.version.problem
+    whitespace = request.GET.get("whitespace") == "1"
+    return render(
+        request,
+        "source_diff.html",
+        {
+            "first": first,
+            "second": second,
+            "problem": localized_problem(first.version, summary_only=True),
+            "is_current": problem.published and problem.current_id == first.version_id,
+            "diff": compare_sources(first.source, second.source, whitespace=whitespace),
+            "whitespace": whitespace,
         },
     )
 

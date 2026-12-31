@@ -107,14 +107,19 @@ def test_release_readiness_checks_follow_each_template(practice, guest):
     assert result["BROWSER_GUEST_READINESS"] == ("1" if guest else "0")
 
 
-def test_release_resumes_drafts_only_with_the_matching_dashboard():
+@pytest.mark.parametrize(
+    "flag,template",
+    [
+        ("BROWSER_CONTINUE_DRAFT", "templates/continue_draft.html"),
+        ("BROWSER_SOURCE_DIFF", "templates/source_diff.html"),
+    ],
+)
+def test_release_enables_private_editor_features_only_with_the_matching_template(flag, template):
     base = "http://127.0.0.1:1234"
-    new = browser_environment(
-        {"BROWSER_CONTINUE_DRAFT": "0"}, base, {"templates/continue_draft.html": "d" * 64}
-    )
-    assert new["BROWSER_CONTINUE_DRAFT"] == "1"
+    new = browser_environment({flag: "0"}, base, {template: "d" * 64})
+    assert new[flag] == "1"
     old = browser_environment(new, base, {"templates/guest_draft.html": "a" * 64})
-    assert old["BROWSER_CONTINUE_DRAFT"] == "0"
+    assert old[flag] == "0"
 
 
 def test_release_rendering_failure_invalidates_old_success_before_docker(tmp_path, monkeypatch):

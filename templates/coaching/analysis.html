@@ -58,6 +58,7 @@
         </a>
         {% if card.failure_after_accept %}
           <a href="{% url 'submission' card.last_pass_id %}">{% translate "对照同版本上次通过的代码" %}</a>
+          <a href="{% url 'source_diff' card.last_pass_id card.latest_id %}">{% translate "对比这两份代码" %}</a>
         {% endif %}
         <a href="{% url 'coaching:diagnosis' card.latest_id %}">{% translate "复查建议" %}</a>
         <a href="{% url 'problem' card.problem_id %}">{% if card.archived %}{% translate "打开当前版本" %}{% else %}{% translate "再练一次" %}{% endif %} →</a>

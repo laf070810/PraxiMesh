@@ -212,6 +212,36 @@ def practice_records(page, base, artifacts, results):
     print("Bilingual practice records passed at 320, 390, 1024 and 1440px", flush=True)
 
 
+def review_code(page, base, artifacts, passed, latest, language, width):
+    original = page.url
+    link = page.locator('[data-review-version] a[href*="/diff/"]')
+    link.press("Enter")
+    expect(page.locator("h1")).to_have_text("Compare code" if language == "en" else "对比代码")
+    expect(page.locator(".diff-remove code")).to_have_count(2)
+    expect(page.locator(".diff-add code")).to_contain_text("return -1")
+    expect(page.locator(".diff-pair time")).to_have_count(2)
+    assert page.evaluate("""() => {
+        const left = selector => document.querySelector(selector).getBoundingClientRect().left;
+        return document.documentElement.scrollWidth <= innerWidth
+            && Math.abs(left("h1") - left(".code-diff")) < 1
+            && [...document.querySelectorAll(".diff-line code")].every(
+                line => line.scrollWidth <= line.clientWidth + 1);
+    }""")
+    page.screenshot(path=artifacts / f"code-diff-{language}-{width}.png", full_page=True)
+    page.locator('a[href="?whitespace=1#changes"]').press("Enter")
+    expect(page.locator(".diff-remove code").last).to_contain_text("····return·sum")
+    page.locator('nav a[href*="/diff/"][href$="?whitespace=1"]').click()
+    expect(page.locator(".diff-add code")).to_have_count(2)
+    page.locator(f'.diff-pair a[href="{latest}edit/"]').press("Enter")
+    expect(page.locator("#source")).to_have_value("def solve(values): return -1")
+    page.goto(base + passed)
+    page.locator('a[href*="?code_from="]').press("Enter")
+    target = page.locator(f'.attempt-list li:has(a[href="{latest}"]) .code-choice')
+    target.press("Enter")
+    expect(page.locator(".diff-add code")).to_contain_text("return -1")
+    page.goto(original)
+
+
 def practice_review(page, base, artifacts, results):
     review = "/coaching/analysis/"
     progress = "/learning/progress/functions/"
@@ -274,6 +304,8 @@ def practice_review(page, base, artifacts, results):
             }"""
         )
         page.screenshot(path=str(artifacts / f"review-{language}-{width}.png"), full_page=True)
+        if results and os.getenv("BROWSER_SOURCE_DIFF") == "1" and width in (320, 1440):
+            review_code(page, base, artifacts, passed, latest, language, width)
         if results and language == "zh-hans" and width == 1440:
             record.locator('a[href*="/coaching/diagnosis/"]').click()
             expect(page.get_by_role("heading", name="复查建议", exact=True)).to_be_visible()
@@ -296,6 +328,12 @@ def practice_review(page, base, artifacts, results):
             tab.keyboard.press("Enter")
             expect(tab).to_have_url(base + passed)
             expect(tab.get_by_role("heading", name="通过", exact=True)).to_be_visible()
+            if os.getenv("BROWSER_SOURCE_DIFF") == "1":
+                tab.locator('a[href*="?code_from="]').press("Enter")
+                tab.locator(f'.attempt-list li:has(a[href="{latest}"]) .code-choice').press("Enter")
+                expect(tab.locator(".diff-add code")).to_contain_text("return -1")
+                tab.locator('a[href="?whitespace=1#changes"]').press("Enter")
+                expect(tab.locator(".diff-add code")).to_contain_text("return·-1")
     print("Practice review passed at four widths and without JavaScript", flush=True)
 
 
