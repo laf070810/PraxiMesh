@@ -54,7 +54,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
-- 想马上提交代码，可以在题库里把[评测状态](docs/challenges.md#practice-readiness)设为「已就绪」。GPU 离线时，仍能做 CPU 题或保存 CUDA 草稿。点[重新检查评测状态](docs/editor.md#recheck)可以保留当前代码。新版源码也支持游客在登录前检查。
+- 想马上提交代码，可以在题库里把[评测状态](docs/challenges.md#practice-readiness)设为「已就绪」。GPU 离线时，仍能做 CPU 题或保存 CUDA 草稿。登录前也可以点[重新检查评测状态](docs/editor.md#recheck)，当前代码和撤销记录都会保留。
 - 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
 - 想复习做错过的题，可以从领域或知识点打开[我的练习记录](docs/editor.md#subject-records)。点[回顾各版本成绩](docs/coaching.md#practice-review)，可以找出通过后又答错的题，对照两次提交的代码。
 - 想用 NumPy 练习深度学习，可以找「注意力机制」，用二维数组实现缩放点积注意力。运行公开样例后，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)

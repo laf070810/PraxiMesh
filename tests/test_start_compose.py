@@ -12,7 +12,7 @@ import pytest
 
 from scripts import start_compose
 
-SERIES = "2026-12-30-practice-f0f9aa9"
+SERIES = "2026-12-31-guest-status-7f0d408"
 
 
 def published_packages():
@@ -85,7 +85,7 @@ def test_no_substitution_when_only_a_different_release_is_present(tmp_path, monk
     # Even a complete previous set and all three other current options must not
     # silently change the image store, release or requested assessment type.
     for variant, (name, _) in start_compose.PACKAGES.items():
-        (releases / f"2026-12-30-guest-ce4cc0f-{variant}").mkdir(parents=True)
+        (releases / f"2026-12-30-practice-f0f9aa9-{variant}").mkdir(parents=True)
         if name != selected:
             (releases / name).mkdir()
     with pytest.raises(start_compose.StartupInputError) as failure:

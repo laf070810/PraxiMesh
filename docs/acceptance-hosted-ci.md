@@ -2,6 +2,8 @@
 
 基线执行于 2026-11-02，本页更新于 2026-12-31。对应 PRD R-09、AC-07。
 
+12 月 31 日，`7f0d408` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52925024039)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52925023976)。[游客重查](acceptance-editor.md#guest-readiness)在两套[独立单卡站点](acceptance-compose-postgres.md#guest-status-cuda)上另做了 CUDA 实测。
+
 12 月 30 日，修复 GPU 自检计数的 `56156bd` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52758903689)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52758903645)。本地另有 268 项相关测试通过，包括独立测试库中的 WASI 复查和两次正式提交。次日用同一版状态命令核对了[常驻站点的两轮自然复查](acceptance-compose-postgres.md#overnight-recheck)。
 
 12 月 30 日，`8151ba1` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52741293883)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52741293941)。该提交让新建 PostgreSQL 站点默认使用带[评测状态筛选](acceptance-editor.md#practice-readiness)的 `f0f9aa9` 发布包。显卡离线、恢复接单和中断后继续验收的结果见[两套单卡站点的测试](acceptance-compose-postgres.md#practice-cuda)。

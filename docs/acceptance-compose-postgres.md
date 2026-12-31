@@ -1,14 +1,52 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2026-12-31。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已[升级到同一版 `f0f9aa9`](#practice-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2026-12-31。[当前自部署制品](#current-package)包含 27 道 CPU 题和 2 道 CUDA 题。常驻站点已[升级到 `f0f9aa9`](#practice-upgrade)。[主机重装后的恢复](#reinstalled-host) · [跨版本切换和中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-新装 CPU 版和单卡 CUDA 版都使用 `f0f9aa9`。题库新增[评测状态筛选](challenges.md#practice-readiness)，学员可以单独查看现在能评测的题。已有的环境兼容性筛选和收藏链接仍然有效。
+新建 CPU 站点和单卡 CUDA 站点都使用 `7f0d408`。评测暂停时，游客可以留在题目页写代码，点[重新检查评测状态](editor.md#recheck)查看是否恢复。
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2026-12-31-guest-status-7f0d408-cpu` | `bf34994ff191f18e417d1739e155238154642e823834c300fc37b8f1bf36b29b` |
+| 经典 | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image` | `90fbc80b89d0a8814aaa2215280c67c850c4e343dd57d661cb2ad6daa09e44ed` |
+| containerd | CPU | `2026-12-31-guest-status-7f0d408-cpu-oci` | `315466805f30e8b4d0633236a5124a7d2b33f85d32f6afbb1048a76540c2aee3` |
+| containerd | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image-oci` | `ae9cead6ddf7ed4fa29221a3957ea25990432e4f7bd9172473f6860a910fc612` |
+
+<a id="guest-status-package"></a>
+
+## 游客在编辑器里查看评测是否恢复
+
+2026 年 12 月 31 日，分别在经典存储和 containerd 上验收 CPU 包和单卡 CUDA 包。四份清单中的 1,296 个文件都与 Git 提交 `7f0d408` 的归档逐项匹配。两套引擎都为新站选中了对应的包。已有安装仍选用原来的 `f0f9aa9`。
+
+每个包都通过了 140 项 WASI 启动检查。浏览器测试从游客查询评测状态开始，覆盖了注册、登录、确认草稿、运行公开样例、提交错解和正确答案，最后删除测试账号。上一版 CPU 包还没有游客重查按钮，复测时按旧版页面跳过了这一步。
+
+两套独立引擎各自解密并恢复了常驻站点当天 09:35 的 `f0f9aa9` 备份，再用对应的四镜像包[试升级](deployment/compose-postgres.md#upgrade-copy)。每次都重新打开迁移后的备份，核对了 36 项迁移记录、业务表和序列，两边的数据摘要相同。这份备份有 29 道题，没有账号、草稿或提交。演练后已删除解密副本。
+
+<a id="guest-status-cuda"></a>
+
+### 单卡启动与提交
+
+两个四镜像包先各通过 10 项无设备检查。实机测试前，核对 Slurm 分配和显卡进程，连续空闲 120 秒后才启动临时站点。站点仅监听本机回环地址，用的显卡与常驻站点不同。两次启动期间都在 320 像素宽的英文页面打开向量加法，在 1366 像素宽的中文页面打开矩阵乘法。两页起初都显示 CUDA 暂不可用。完成 24 项 GPU 自检后，游客在原页面查到评测已经就绪，能够单独撤销最后一次输入。两组页面都没有发出 POST 请求。
+
+在 containerd 站点，第 23 项自检完成后，浏览器检查程序因读取 Docker 容器状态超时而退出。此时还没有提交代码。确认原容器 ID 和启动时间没变后，重新打开的两个页面都显示 CUDA 暂不可用。第 24 项完成后，在这两页查到了恢复。
+
+每个站点用[两个测试账号](deployment/gpu.md#cuda-practice)完成 13 次真实评测，核对了公开样例、参考解、错解、20,000 字节的边界提交、两次评测的逐批用时和私人导出。随后各提交两种[矩阵乘法实现](deployment/gpu.md#matrix-optimization-lab)，模拟第一次提交的确认丢失。重试取回原任务，只扣一次额度。下表是两份正式成绩各自的中位用时。
+
+| 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | ---: | ---: |
+| 经典 | 9.806 ms | 10.212 ms |
+| containerd | 10.126 ms | 10.410 ms |
+
+每个站点只测了每种实现的一份正式成绩，样本量不足以比较两种镜像存储的性能。各站的 15 个任务编号都和 GPU 进程的结算记录一一匹配。删除测试账号后，数据库里没有留下账号、草稿或提交，队列和显卡预约均为空。已移除测试容器、网络和数据库卷。
+
+<a id="practice-package"></a>
+
+## 在题库里查看评测状态
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -16,10 +54,6 @@
 | 经典 | CPU 和单卡 CUDA | `2026-12-30-practice-f0f9aa9-four-image` | `029bfb271af1090ffb9dfb475d9fc89c57edb59bca66181e5516a57f03fc5d14` |
 | containerd | CPU | `2026-12-30-practice-f0f9aa9-cpu-oci` | `4a3898fbcf34a2d180c035466d91265f6710d46163ec9851aa82f4998ef98428` |
 | containerd | CPU 和单卡 CUDA | `2026-12-30-practice-f0f9aa9-four-image-oci` | `f2eb30617417763a536597c1201a3ced6624aeb00c90a5eefdf467ea229b9be2` |
-
-<a id="practice-package"></a>
-
-## 在题库里查看评测状态
 
 2026 年 12 月 30 日，用同一份 `f0f9aa9` 源码构建 CPU 包和单卡 CUDA 包，分别验证经典 Docker 存储和 containerd 格式。四个清单中的 1,291 个文件都与 Git 归档逐项匹配。GPU worker 的源码摘要覆盖题库代码。其中，和 `ce4cc0f` 相比有变化的文件是 `core/discovery.py` 和 `core/views.py`。GPU 执行策略、控制器、任务镜像的执行契约和驱动保持一致。
 

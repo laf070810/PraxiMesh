@@ -6,6 +6,7 @@
 
 ## 安装、升级与日常维护
 
+- [`7f0d408` 四个发布包的验收，含游客查询 CUDA 状态和数据库试升级](acceptance-compose-postgres.md#guest-status-package)
 - [GPU 进程因设备占用退出，检查 CPU、NumPy 和 CUDA 接单状态](acceptance-compose-postgres.md#readiness-monitor)
 - [常驻站点升级到 `f0f9aa9`，检查按评测状态筛题和两次备份恢复](acceptance-compose-postgres.md#practice-upgrade)
 - [运行满一天，CPU 与 GPU 自检期间能否提交和编辑](acceptance-compose-postgres.md#overnight-recheck)
