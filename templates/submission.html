@@ -45,6 +45,7 @@
 {% if is_current %}<a href="{% url 'problem' problem.id %}">{% translate "返回题目" %}</a>{% endif %}
 {% if gpu_score %}<a href="{% url 'problem_history' problem.id %}?baseline={{ job.pk }}">{% translate "以这次计时为基准" %}</a>{% endif %}
 </nav>
+{% include "coaching/plan_progress.html" with progress=active_plan only %}
 {% include "projects/my_projects.html" %}
 {% if tracked_paths %}
   <section class="card result-paths">

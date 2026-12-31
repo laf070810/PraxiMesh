@@ -5,8 +5,6 @@ from core.models import KnowledgeNode, Problem
 from learning.interactive import interactive_example
 from localization.presentation import localized_node, localized_problem, problem_knowledge
 
-DIFFICULTIES = {"入门": 0, "基础": 1, "进阶": 2}
-
 
 def _tutorial(concepts):
     if not concepts:
@@ -56,8 +54,8 @@ def _warmup(version, prerequisites, records):
         data = problem.current.data
         if data["language"] != source["language"]:
             continue
-        difficulty = DIFFICULTIES[data["difficulty"]]
-        if difficulty > DIFFICULTIES[source["difficulty"]]:
+        difficulty = evidence.DIFFICULTY_ORDER[data["difficulty"]]
+        if difficulty > evidence.DIFFICULTY_ORDER[source["difficulty"]]:
             continue
         shared = links.keys() & set(data["concepts"])
         if not shared:

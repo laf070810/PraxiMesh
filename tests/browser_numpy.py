@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from browser_community import delete_account, expect_login_redirect, launch_arguments, register
 from browser_editor import fill
+from browser_plan_progress import exercise_plan, plan_result
 from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_specialists import wait_finished
@@ -257,7 +258,12 @@ def main():
                 )
                 return result
 
+            plan = None
+            if os.environ.get("BROWSER_PLAN_PROGRESS") == "1":
+                plan = exercise_plan(page, base, path, artifact.parent)
             public = submit(answer, "run")
+            if plan:
+                expect(page.locator("[data-plan-progress]")).to_have_count(0)
             assert (
                 public["verdict"] == "accepted"
                 and public["result"]["total"] == 2
@@ -279,6 +285,8 @@ def main():
             expect(page.locator(".metric-list").first).to_contain_text("2 × 1")
             expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
             private_url = page.url
+            if plan:
+                plan_result(page, base, plan, passed=False, artifacts=artifact.parent)
             expect_login_redirect(visitor, base, private_url)
             if os.environ.get("BROWSER_REVIEW_STEPS") == "1":
                 from browser_review_steps import check_warmup
@@ -295,6 +303,9 @@ def main():
             accepted = submit(answer, "submit")
             assert accepted["verdict"] == "accepted" and accepted["formal_result"]
             assert accepted["result"]["passed"] == accepted["result"]["total"] == 7
+            if plan:
+                plan_result(page, base, plan, passed=True, artifacts=artifact.parent)
+                report["learning_plan_progress"] = True
             if os.environ.get("BROWSER_REVIEW_STEPS") == "1":
                 from browser_review_steps import check_comparison
 

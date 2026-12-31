@@ -1,21 +1,94 @@
 """Learner-controlled, version-pinned rule suggestions; never a model inference."""
 
+from collections import defaultdict
 from copy import copy
+from itertools import zip_longest
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.http import Http404
 
-from coaching import evidence
+from coaching import evidence, plan_progress
 from coaching.models import LearningPlan
 from core.content import digest
-from core.models import KnowledgeNode, Problem, ProblemVersion
+from core.models import KnowledgeNode, Problem
 from localization.models import KnowledgeSnapshot
-from localization.presentation import localized_node, localized_problem
+from localization.presentation import localized_node
+
+MAX_TARGETS = 8
+MAX_SUGGESTIONS = 24
 
 
 class PlanError(ValueError):
     pass
+
+
+def _choose(targets, order, previous):
+    """Reserve direct practice before filling space with prerequisite exercises."""
+    ranks = {key: i for i, key in enumerate(order)}
+    selected = set(targets)
+    covered = set()
+    choices = defaultdict(list)
+    suggestions = {}
+    ordering = {}
+    for problem in Problem.objects.filter(published=True, current__isnull=False).select_related(
+        "current"
+    ):
+        version = problem.current
+        data = version.data
+        bindings = set(data["concepts"]) & ranks.keys()
+        if not bindings:
+            continue
+        record = previous.get(version.pk)
+        reason = "goal" if bindings & selected else "prerequisite"
+        if record:
+            if record["latest_verdict"] != "accepted":
+                reason = "recent_result"
+            elif record["stale"]:
+                reason = "spaced_review"
+            else:
+                covered.update(bindings)
+                continue
+        suggestions[version.pk] = {
+            "version_id": version.pk,
+            "digest": version.digest,
+            "concepts": sorted(bindings),
+            "reason": reason,
+        }
+        priority = (
+            len(data["concepts"]) - len(bindings),
+            evidence.DIFFICULTY_ORDER[data["difficulty"]],
+            reason != "recent_result",
+            len(data["concepts"]),
+            problem.pk,
+        )
+        ordering[version.pk] = (max(ranks[key] for key in bindings), priority)
+        for key in bindings:
+            choices[key].append((priority, version.pk))
+
+    chosen = set()
+
+    def include(pk):
+        chosen.add(pk)
+        covered.update(suggestions[pk]["concepts"])
+
+    for key in targets:
+        if choices[key]:
+            include(min(choices[key])[1])
+    for key in reversed(order):
+        if len(chosen) >= MAX_SUGGESTIONS:
+            break
+        if key not in covered and choices[key]:
+            include(min(choices[key])[1])
+    # Give each goal another turn before offering a third exercise on any one goal.
+    alternatives = [sorted(choices[key]) for key in targets]
+    for group in zip_longest(*alternatives):
+        for candidate in group:
+            if candidate is not None and len(chosen) < MAX_SUGGESTIONS:
+                include(candidate[1])
+        if len(chosen) == MAX_SUGGESTIONS:
+            break
+    return [suggestions[pk] for pk in sorted(chosen, key=ordering.get)]
 
 
 @transaction.atomic
@@ -24,7 +97,7 @@ def create(user, target_ids):
         raise Http404
     if (
         not isinstance(target_ids, list)
-        or not 1 <= len(target_ids) <= 8
+        or not 1 <= len(target_ids) <= MAX_TARGETS
         or len(set(target_ids)) != len(target_ids)
     ):
         raise PlanError("invalid_targets")
@@ -32,7 +105,6 @@ def create(user, target_ids):
     nodes = {n.pk: n for n in KnowledgeNode.objects.filter(published=True, kind="concept")}
     if not set(target_ids).issubset(nodes):
         raise PlanError("invalid_targets")
-    selected = set(target_ids)
     order = []
     visited = set()
 
@@ -47,42 +119,13 @@ def create(user, target_ids):
 
     for key in target_ids:
         prerequisites(key)
-    ranks = {key: i for i, key in enumerate(order)}
     previous = {c["version_id"]: c for c in evidence.build(user)["cards"]}
-    candidates = []
-    for problem in Problem.objects.filter(published=True, current__isnull=False).select_related(
-        "current"
-    ):
-        bindings = set(problem.current.data["concepts"]) & visited
-        if not bindings:
-            continue
-        row = previous.get(problem.current_id)
-        reason = "prerequisite" if not bindings & selected else "goal"
-        if row:
-            if row["latest_verdict"] != "accepted":
-                reason = "recent_result"
-            elif row["stale"]:
-                reason = "spaced_review"
-            elif row["accepted"]:
-                continue
-        candidates.append(
-            (
-                min(ranks[key] for key in bindings),
-                problem.pk,
-                {
-                    "version_id": problem.current_id,
-                    "digest": problem.current.digest,
-                    "concepts": sorted(bindings),
-                    "reason": reason,
-                },
-            )
-        )
-    candidates.sort(key=lambda item: (item[0], item[1]))
+    suggestions = _choose(target_ids, order, previous)
     LearningPlan.objects.filter(user=user, active=True).update(active=False)
     return LearningPlan.objects.create(
         user=user,
         targets=[{"id": key, "digest": digest(nodes[key].data)} for key in target_ids],
-        suggestions=[row[2] for row in candidates[:24]],
+        suggestions=suggestions,
     )
 
 
@@ -135,24 +178,5 @@ def present(plan):
         }
         for row in plan.targets
     ]
-    versions = {
-        v.pk: v
-        for v in ProblemVersion.objects.filter(
-            pk__in=[s["version_id"] for s in plan.suggestions],
-            problem__published=True,
-            problem__current__isnull=False,
-        ).select_related("problem")
-    }
-    suggestions = []
-    for row in plan.suggestions:
-        version = versions.get(row["version_id"])
-        visible = version is not None and version.digest == row["digest"]
-        suggestions.append(
-            {
-                **row,
-                "skipped": row["version_id"] in plan.skipped,
-                "problem": localized_problem(version) if visible else None,
-                "archived": visible and version.problem.current_id != version.pk,
-            }
-        )
-    return {"plan": plan, "targets": targets, "suggestions": suggestions}
+    suggestions, progress = plan_progress.for_plan(plan)
+    return {"plan": plan, "targets": targets, "suggestions": suggestions, "active_plan": progress}

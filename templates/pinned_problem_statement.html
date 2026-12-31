@@ -8,7 +8,7 @@
   <p class="note-body" lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
   <h3>{% translate "输入与约束" %}</h3>
   <p class="note-body" lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
-  <h3>{% translate "公开测试" %}</h3>
+  <h3>{% if examples_heading %}{{ examples_heading }}{% else %}{% translate "公开测试" %}{% endif %}</h3>
   {% include "problem_examples.html" with problem=problem only %}
   <h3>{% if grading_heading %}{{ grading_heading }}{% else %}{% translate "评测标准" %}{% endif %}</h3>
   {% include "problem_criteria.html" with problem=problem only %}

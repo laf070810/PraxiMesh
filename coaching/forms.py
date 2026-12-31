@@ -2,8 +2,9 @@ from django import forms
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
+from coaching.plans import MAX_TARGETS
 from core.models import KnowledgeNode
-from localization.presentation import localized_node
+from localization.presentation import localized_graph
 
 
 class GoalForm(forms.Form):
@@ -15,17 +16,17 @@ class GoalForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         choices = []
-        for node in KnowledgeNode.objects.filter(published=True, kind="concept"):
-            public = localized_node(node)
+        nodes = KnowledgeNode.objects.filter(published=True, kind="concept")
+        for key, public in localized_graph(nodes).items():
             label = public["title"]
             if public["translation_fallback"]:
                 label += " · " + gettext("中文原文")
-            choices.append((node.pk, label))
+            choices.append((key, label))
         self.fields["targets"].choices = choices
 
     def clean_targets(self):
         values = self.cleaned_data["targets"]
-        if len(values) > 8:
+        if len(values) > MAX_TARGETS:
             raise forms.ValidationError(_("每份计划最多选择八个目标。"))
         return values
 

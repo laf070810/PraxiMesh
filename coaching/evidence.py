@@ -13,6 +13,7 @@ from localization.presentation import VERDICTS, localized_graph, localized_probl
 
 MAX_RECORDS = 500
 REVIEW_DAYS = 30
+DIFFICULTY_ORDER = {"入门": 0, "基础": 1, "进阶": 2}
 
 
 def recent_versions(user):

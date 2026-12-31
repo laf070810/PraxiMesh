@@ -1,1 +1,28 @@
-{% extends 'workspace_base.html' %}{% load i18n %}{% block content %}{% include 'coaching/nav.html' %}<h1>{% translate "设置私有目标" %}</h1><p>{% translate "选择最多八个概念。保存后生成新的固定版本计划，旧计划保留为私有历史。推荐依据为公开前置关系和本人的可信正式结果。" %}</p><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">{% translate "生成规则学习计划" %}</button></form>{% endblock %}
+{% extends "workspace_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "设置私有目标" %} · PraxiMesh{% endblock %}
+{% block content %}
+  {% include "coaching/nav.html" %}
+  <h1>{% translate "设置私有目标" %}</h1>
+  <p>{% translate "选出你想练的知识点。我们会参考你的正式成绩，先安排热身题，再列出与目标直接相关的练习。你可以从任意一道开始。" %}</p>
+  <div class="goal-search" id="goal-search" hidden>
+    <label for="goal-query">{% translate "查找知识点" %}</label>
+    <input type="search" id="goal-query" autocomplete="off" aria-controls="goal-options"
+           placeholder="{% translate '输入名称或关键词，例如 Attention' %}">
+    <p role="status">
+      {% translate "找到" %} <span data-matches></span> · {% translate "已选" %} <span data-selected></span> / {{ max_targets }}
+      <span data-limit-reached hidden>{% translate "已达上限，取消一项后可以再选。" %}</span>
+    </p>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    <fieldset class="goal-options" id="goal-options" data-limit="{{ max_targets }}">
+      <legend>{{ form.targets.label }}</legend>
+      {{ form.targets.errors }}
+      {{ form.targets }}
+    </fieldset>
+    <p>{% translate "创建新计划后，原计划会关闭，你仍能回看原来的题单。" %}</p>
+    <button type="submit">{% translate "生成规则学习计划" %}</button>
+  </form>
+{% endblock %}

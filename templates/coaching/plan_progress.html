@@ -1,0 +1,37 @@
+{% load i18n %}
+{% if progress %}
+  <section class="card plan-progress" data-plan-progress aria-label="{% translate '学习计划进度' %}">
+    <div class="plan-count">
+      <h2>{% translate "当前学习计划" %}</h2>
+      {% if not on_plan %}
+        <a href="{% url 'coaching:plan' progress.id %}">{% translate "查看计划" %} →</a>
+      {% endif %}
+    </div>
+    <progress value="{{ progress.passed }}" max="{{ progress.total }}" aria-label="{% translate '学习计划进度' %}"></progress>
+    <div class="plan-count">
+      <strong>{% blocktranslate with done=progress.passed total=progress.total %}已通过 {{ done }} / {{ total }} 道练习{% endblocktranslate %}</strong>
+      <div class="plan-breakdown">
+        {% if progress.remaining %}<span>{% blocktranslate with count_left=progress.remaining %}待练习 {{ count_left }}{% endblocktranslate %}</span>{% endif %}
+        {% if progress.skipped %}<span>{% blocktranslate with skipped=progress.skipped %}已跳过 {{ skipped }}{% endblocktranslate %}</span>{% endif %}
+        {% if progress.unavailable %}<span>{% blocktranslate with hidden=progress.unavailable %}暂不可练习 {{ hidden }}{% endblocktranslate %}</span>{% endif %}
+      </div>
+    </div>
+    {% if progress.upcoming %}
+      {% with task=progress.upcoming.problem %}
+        <div class="plan-next">
+          <span>{% translate "建议下一题" %}</span>
+          <a data-plan-next href="{% url 'problem' task.id %}">
+            <span><span lang="{{ task.content_language }}">{{ task.title }}</span>{% include "localization/badge.html" with content=task only %}</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      {% endwith %}
+    {% elif progress.passed == progress.total %}
+      <p data-plan-complete>{% translate "这份计划里的练习都通过了。" %}</p>
+    {% elif progress.skipped %}
+      <p>{% translate "暂时没有待做的题。可以在计划里恢复跳过的练习。" %}</p>
+    {% else %}
+      <p>{% translate "剩余练习的指定版本已无法提交。可以重新选择学习目标。" %}</p>
+    {% endif %}
+  </section>
+{% endif %}

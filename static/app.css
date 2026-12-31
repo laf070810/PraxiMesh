@@ -478,7 +478,7 @@ form.card > p,
   font: 12px var(--mono);
   color: var(--muted);
 }
-.card h3 span {
+.domain.card h3 span {
   float: right;
 }
 .continue-draft {
@@ -744,6 +744,101 @@ form.card > p,
 }
 .steps .next-step small {
   color: var(--green);
+}
+.goal-search,
+.goal-options {
+  max-width: 800px;
+  margin: 0 0 16px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.goal-search input {
+  margin: 6px 0;
+}
+.goal-search p {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 0;
+}
+.goal-options legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.goal-options .choice-list {
+  margin-bottom: 0;
+}
+.plan-progress {
+  background: #eef4e8;
+  border-color: #c4d5bb;
+  margin-block: 18px;
+  padding: clamp(16px, 2.5vw, 24px);
+}
+.plan-count,
+.plan-next,
+.plan-task,
+.plan-task-actions,
+.plan-breakdown {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.plan-count,
+.plan-task {
+  justify-content: space-between;
+}
+.plan-count h2,
+.plan-task.card h3 {
+  margin: 0;
+  font-size: 19px;
+}
+.plan-breakdown,
+.plan-next > span {
+  font-size: 14px;
+  color: #436252;
+}
+.plan-progress progress {
+  display: block;
+  margin: 8px 0;
+  width: 100%;
+  accent-color: var(--green);
+}
+.plan-progress > p,
+.plan-next {
+  margin-top: 12px;
+}
+.plan-progress a,
+.plan-task a:not(.button) {
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.plan-next a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.plan-task > div:first-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.plan-task .badge,
+.plan-task p {
+  margin: 6px 0;
+}
+.plan-task-actions {
+  font-size: 14px;
+  gap: 12px;
+}
+.plan-task-actions button {
+  padding: 7px 12px;
+  min-height: 38px;
+}
+.plan-target code {
+  overflow-wrap: anywhere;
 }
 .learner-projects,
 .section.compact > .project-progress {

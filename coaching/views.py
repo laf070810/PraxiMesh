@@ -1,4 +1,3 @@
-import json
 from functools import wraps
 
 from django.contrib import messages
@@ -9,13 +8,18 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from coaching import configuration, evidence, forms, hints, plans, review_steps
+from coaching import configuration, evidence, forms, hints, plan_progress, plans, review_steps
 from coaching.models import HintRequest, LearningPlan
 from coaching.provider import ProviderError
 from core.limits import consume
 from core.models import Submission
 from core.result_evidence import InvalidResult, safe_result, verified_evidence
-from localization.presentation import VERDICTS, localized_problem, localized_public_cases
+from localization.presentation import (
+    VERDICTS,
+    localized_problem,
+    localized_problem_statement,
+    localized_public_cases,
+)
 
 
 def limited(view):
@@ -37,6 +41,7 @@ def index(request):
         "coaching/index.html",
         {
             "current": current,
+            "active_plan": plan_progress.for_plan(current)[1] if current else None,
             "history": Paginator(LearningPlan.objects.filter(user=request.user), 10).get_page(
                 request.GET.get("page")
             ),
@@ -62,7 +67,7 @@ def goals(request):
     return render(
         request,
         "coaching/goals.html",
-        {"form": form},
+        {"form": form, "max_targets": plans.MAX_TARGETS},
         status=400 if request.method == "POST" else 200,
     )
 
@@ -241,12 +246,9 @@ def plan_task(request, pk, version_id):
         "coaching/task.html",
         {
             "plan": item,
-            "problem": localized_problem(version),
+            "problem": localized_problem_statement(version),
             "version_id": version.pk,
-            "examples": [
-                {"name": case["name"], "data": json.dumps(case, ensure_ascii=False, indent=2)}
-                for case in localized_problem(version)["examples"]
-            ],
+            "revision": version.revision,
             "archived": version.problem.current_id != version.pk,
         },
     )

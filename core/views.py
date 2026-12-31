@@ -19,6 +19,7 @@ from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from coaching import plan_progress
 from coaching.export import export_user_data as export_coaching
 from community.services import export_user_data as export_community
 from core.discovery import (
@@ -708,6 +709,7 @@ def submission_detail(request, job_id):
             "is_current": current_available and parent.current_id == job.version_id,
             "tracked_paths": tracked_paths(request.user, after=job) if current_available else [],
             "learner_projects": learner_projects(request.user, after=job),
+            "active_plan": plan_progress.active_for(request.user, after=job),
         },
     )
 
@@ -796,6 +798,7 @@ def dashboard(request):
             "completed": sum(p["state"] == "completed" for p in cards),
             "tracked_paths": tracked_paths(request.user, cards=cards),
             "learner_projects": learner_projects(request.user)[:3],
+            "active_plan": plan_progress.active_for(request.user),
             "drafts": drafts,
             "latest_draft": latest,
             "unfinished_count": len(unfinished),

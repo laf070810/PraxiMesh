@@ -61,6 +61,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 打开[从零训练一个小型神经网络](docs/tiny-network.md)，在「两只开关，一盏灯」里试着点亮灯。用 Python 列表写出隐藏层和预测，再把误差传回两层，一起更新权重和偏置。
 - 试试[观测站里的动态规划](docs/observatory.md)。用三道 Python 题安排观测夜晚、给运送镜片的车找最省钱的路线、决定望远镜借给哪些团队。第二篇教程里可以点地图封路，逐条查看同样便宜的路线。
 - 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
+- 在源码版的「学习规划与辅导 → 设置私有目标」里搜 `Attention`，选「缩放点积注意力」，生成[自己的练习计划](docs/coaching.md#plan-progress)。可以直接做最后一道题。正式通过后，回到「我的学习」就能看进度，接着练下一题。
 - 想马上提交代码，可以在题库里把[评测状态](docs/challenges.md#practice-readiness)设为「已就绪」。GPU 离线时，仍能做 CPU 题或保存 CUDA 草稿。登录前也可以点[重新检查评测状态](docs/editor.md#recheck)，当前代码和撤销记录都会保留。
 - 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
 - 提交没通过时，在成绩页点[复查建议](docs/coaching.md#review-steps)。可以改这次提交的代码，也可以先读一篇相关教程或做一道热身题。已有同版通过记录时，点「对比这两份代码」查看[改了哪几行](docs/editor.md#source-diff)。更多记录见[我的练习记录](docs/editor.md#subject-records)。

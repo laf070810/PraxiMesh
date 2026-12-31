@@ -4574,3 +4574,105 @@ msgstr "Move the slider, then tick the box. Why does the slope’s standard erro
 
 msgid "动手试试测量误差怎样影响直线拟合（新标签页）"
 msgstr "Explore how measurement errors affect a fit (new tab)"
+
+msgid "学习计划进度"
+msgstr "Learning plan progress"
+
+msgid "当前学习计划"
+msgstr "Current learning plan"
+
+msgid "查看计划"
+msgstr "View plan"
+
+msgid "已通过 %(done)s / %(total)s 道练习"
+msgstr "%(done)s / %(total)s exercises passed"
+
+msgid "待练习 %(count_left)s"
+msgstr "To do %(count_left)s"
+
+msgid "已跳过 %(skipped)s"
+msgstr "Skipped %(skipped)s"
+
+msgid "暂不可练习 %(hidden)s"
+msgstr "Unavailable %(hidden)s"
+
+msgid "建议下一题"
+msgstr "Suggested next exercise"
+
+msgid "这份计划里的练习都通过了。"
+msgstr "You passed every exercise in this plan."
+
+msgid "暂时没有待做的题。可以在计划里恢复跳过的练习。"
+msgstr "Nothing is due. Restore a skipped exercise in your plan to continue."
+
+msgid "剩余练习的指定版本已无法提交。可以重新选择学习目标。"
+msgstr "The remaining versions no longer accept submissions. You can choose new goals."
+
+msgid "从创建计划开始，正式提交通过一道指定版本的练习，进度就增加一题。可以跳题，跳过的题随时能恢复。"
+msgstr "Each exercise counts once when you submit and pass its pinned version after creating the plan. Skip or restore exercises whenever you like."
+
+msgid "计划已关闭。这里保留原来的题单和跳过记录。"
+msgstr "This plan is closed. You can still see the original exercises and the ones you skipped."
+
+msgid "目标已更新"
+msgstr "Goal updated"
+
+msgid "该目标已下线"
+msgstr "Goal no longer available"
+
+msgid "为你的目标打基础"
+msgstr "Build up to your goal"
+
+msgid "制订计划时，这道题的最近一次正式提交没通过。"
+msgstr "Your latest submission for this exercise had not passed when you made the plan."
+
+msgid "制订计划时，这道题已经超过 30 天没练了。"
+msgstr "You had gone over 30 days without practicing this exercise when you made the plan."
+
+msgid "直接练习你选择的知识点"
+msgstr "Practice a concept you chose"
+
+msgid "这道题已改版，计划保留当时的版本。"
+msgstr "The exercise has changed. Your plan keeps its original version."
+
+msgid "查看通过记录"
+msgstr "View passing result"
+
+msgid "开始练习"
+msgstr "Start practicing"
+
+msgid "这道练习已无法打开。"
+msgstr "This exercise is no longer available."
+
+msgid "练习题库"
+msgstr "Practice catalog"
+
+msgid "这个版本只能回看。新版成绩不会计入原计划。"
+msgstr "This version is read-only. Results on the newer version do not count toward the original plan."
+
+msgid "选出你想练的知识点。我们会参考你的正式成绩，先安排热身题，再列出与目标直接相关的练习。你可以从任意一道开始。"
+msgstr "Choose what you want to practise. Your official results help us pick warm-ups and exercises for your goals. Start with any exercise."
+
+msgid "查找知识点"
+msgstr "Find concepts"
+
+msgid "输入名称或关键词，例如 Attention"
+msgstr "Try a name or keyword, such as Attention"
+
+msgid "找到"
+msgstr "Matches"
+
+msgid "已选"
+msgstr "Selected"
+
+msgid "已达上限，取消一项后可以再选。"
+msgstr "Clear a selection to choose another concept."
+
+msgid "创建新计划后，原计划会关闭，你仍能回看原来的题单。"
+msgstr "Creating a new plan closes the current one. You can still view its exercise list."
+
+msgid "选几个想练的知识点，为自己安排一组练习。目标、计划和辅导对话只有你能看见。"
+msgstr "Choose a few concepts for your next set of exercises. Only you can see your goals, plans and tutoring conversations."
+
+msgid "我的学习计划"
+msgstr "My learning plans"

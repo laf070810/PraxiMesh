@@ -28,6 +28,37 @@ if (disclosure && moreLinks && window.matchMedia) {
   }
 }
 
+const goalSearch = document.getElementById("goal-search");
+if (goalSearch) {
+  const search = goalSearch.querySelector("input");
+  const options = document.getElementById("goal-options");
+  const limit = Number(options.dataset.limit);
+  const choices = [...options.querySelectorAll(".choice-list > div")].map((row) => {
+    const box = row.querySelector("input");
+    const text = [row.textContent, box.value, box.value.replaceAll("-", " ")].join(" ");
+    return { row, box, text: text.toLowerCase() };
+  });
+  function filterGoals() {
+    const words = search.value.trim().toLowerCase().split(/\s+/);
+    const selected = choices.filter(({ box }) => box.checked).length;
+    let matches = 0;
+    for (const { row, box, text } of choices) {
+      const match = words.every((word) => text.includes(word));
+      if (match) matches += 1;
+      row.hidden = !match && !box.checked;
+      box.disabled = !box.checked && selected >= limit;
+    }
+    goalSearch.querySelector("[data-selected]").textContent = selected;
+    goalSearch.querySelector("[data-matches]").textContent = matches;
+    goalSearch.querySelector("[data-limit-reached]").hidden = selected < limit;
+  }
+  search.addEventListener("input", filterGoals);
+  options.addEventListener("change", filterGoals);
+  window.addEventListener("pageshow", filterGoals);
+  filterGoals();
+  goalSearch.hidden = false;
+}
+
 const editor = document.querySelector("#editor-form");
 if (editor) {
   const status = document.querySelector("#editor-status");
