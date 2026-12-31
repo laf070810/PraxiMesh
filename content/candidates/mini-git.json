@@ -1,0 +1,2114 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "software-engineering",
+      "kind": "domain",
+      "title": "软件工程",
+      "summary": "让代码的每次修改都能说清楚、查得到。",
+      "body": "两个人从同一份项目出发，各改了一部分。怎样把成果放回一起，又能找出一次意外改动是从哪里来的？从版本管理开始练习。",
+      "outcomes": [],
+      "aliases": [
+        "开发工具"
+      ],
+      "domains": [],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "version-control",
+      "kind": "topic",
+      "title": "版本管理",
+      "summary": "把散在工作区里的改动分成几次可以单独回看的提交。",
+      "body": "一份作业里，代码改完了，报告还没写好。你想先保存代码的版本，再接着写报告。试着把文件看成从路径到内容的字典，每次提交都记住一份完整的字典。",
+      "outcomes": [],
+      "aliases": [
+        "Git",
+        "版本控制"
+      ],
+      "domains": [
+        "software-engineering"
+      ],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "staging-area",
+      "kind": "concept",
+      "title": "暂存区",
+      "summary": "挑选下一次提交应当保存的内容。",
+      "body": "暂存区是一份候选快照。暂存 a 时，记下的是此刻 a 的内容。以后再改 a，候选快照不会跟着变。另一个没有选中的文件也不会被这次操作影响。",
+      "outcomes": [
+        "区分已选中的内容和后续编辑。"
+      ],
+      "aliases": [
+        "索引区",
+        "git add"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "mappings"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "snapshot-diff",
+      "kind": "concept",
+      "title": "快照差异",
+      "summary": "比较两份文件快照，判断哪个文件新增、修改或删除了。",
+      "body": "从旧快照到新快照，先看两边都有哪些路径，再比较同一路径的内容。旧快照里有、现在没有就是删除。空文件依然有自己的路径。",
+      "outcomes": [
+        "根据比较方向解释文件状态。"
+      ],
+      "aliases": [
+        "git status",
+        "文件比较"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "mappings"
+        },
+        {
+          "kind": "recommended",
+          "target": "staging-area"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "three-way-merge",
+      "kind": "concept",
+      "title": "三方合并",
+      "summary": "借助共同起点，辨认两边各自改了什么。",
+      "body": "两个分支现在内容不同，未必需要人来取舍。把两边分别和共同起点比较，能看出哪一边没有改动。两边都改了，且改成的结果不同，才需要处理冲突。",
+      "outcomes": [
+        "逐个文件判断能否自动合并。"
+      ],
+      "aliases": [
+        "共同祖先",
+        "合并冲突"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "snapshot-diff"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "commit-history",
+      "kind": "concept",
+      "title": "提交历史",
+      "summary": "按操作发生的先后顺序保存独立的快照。",
+      "body": "假设你昨天提交了一份程序，今天又改了其中一行。今天的编辑不该改变昨天的版本。用字典模拟时，可以把每次提交看作一张单独的照片。",
+      "outcomes": [
+        "从编辑和暂存记录重建各次提交。"
+      ],
+      "aliases": [
+        "版本快照",
+        "git commit"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "staging-area"
+        },
+        {
+          "kind": "recommended",
+          "target": "snapshot-diff"
+        },
+        {
+          "kind": "recommended",
+          "target": "three-way-merge"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-staging",
+      "kind": "tutorial",
+      "title": "写了三版，交出去的是哪一版？",
+      "summary": "跟着一份报告，从第一次修改走到提交。",
+      "body": "上次交的 report 是 A。现在想修正标题，就把文件改成 B，暂存它。随后你开始重写正文，把同一个文件改成 C。按下提交时，哪个版本会留下来？\n\n先画三列，依次是上次提交、暂存区、工作区。开始时是 A、A、A。改了标题后是 A、A、B。暂存把最后一列的 B 抄进中间，得到 A、B、B。重写正文只改最后一列，所以现在是 A、B、C。\n\n提交取走的是中间那份 B。提交之后三列变成 B、B、C，正文还在工作区里。要把正文一起提交，可以在提交前再暂存一次。\n\n再试一遍。这次把 report 的内容清空，仍然保留这个文件。暂存之后，中间那一列应该是一个空字符串。如果你把文件删掉再暂存，中间那一列就没有 report 这个键了。",
+      "outcomes": [
+        "用三列记录每次编辑和暂存的影响。"
+      ],
+      "aliases": [
+        "工作区",
+        "暂存文件"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [
+        "staging-area"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-two-diffs",
+      "kind": "tutorial",
+      "title": "为什么同一个文件出现两次？",
+      "summary": "看懂已暂存和未暂存的两份改动。",
+      "body": "上次提交的 note 写着“早”，你暂存了“午”，又改成“晚”。现在有两个问题。下一次提交和上次相比会改什么？你还有哪些编辑没放进下一次提交？\n\n从“早”到“午”是一次修改，从“午”到“晚”也是一次修改。把 note 在两个列表里各记一次，才能把两个问题都答清楚。即使你又把工作区改回“早”，这两次比较仍会各报告一次修改。\n\n再看一个容易混淆的情况。把 note 删掉并暂存删除，然后在工作区新建同名文件。和上次提交相比，暂存区少了 note。和暂存区相比，工作区多了一个还没跟踪的 note。",
+      "outcomes": [
+        "说明为何已暂存的删除和同名新文件能同时出现。"
+      ],
+      "aliases": [
+        "未跟踪文件"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [
+        "snapshot-diff"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-merge-table",
+      "kind": "tutorial",
+      "title": "两个人改同一份菜单",
+      "summary": "用共同起点区分单方改动和冲突。",
+      "body": "把菜单的每一道菜存成一个文件。最初 tea 的价格是 5，左边改成 6，右边还是 5。右边保留原价，合并后采用 6。要是右边也改成 6，结果仍然是 6。右边改成 7 时，两种新价格才会发生冲突。\n\n删除也算一次改动。左边把 tea 删了，右边保留原价，应该接受删除。如果右边给 tea 改了价，就得停下来问一问，究竟应该下架，还是继续卖？\n\n最后想想新增。起点没有 pie，两边都新增 pie，内容相同就可以直接收下。这里把每个文件当作一个整体，不尝试把不同段落拼起来。",
+      "outcomes": [
+        "用原价、左边和右边三列解释冲突。"
+      ],
+      "aliases": [
+        "分支合并"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [
+        "three-way-merge"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "tutorial-replay-commits",
+      "kind": "tutorial",
+      "title": "回放一次协作",
+      "summary": "从操作顺序找出提交里漏掉的那次修改。",
+      "body": "你和同伴都从 {“x”: “0”} 开始。你把 x 改成 1，暂存，然后改成 2 并提交。同伴只添加了 y。合并预览中 x 应该是 1，工作区里的 2 还没有提交。\n\n继续把 2 暂存并提交。这时历史里应该先有 x 为 1 的快照，再有 x 为 2 的快照。如果两份记录都变成了 2，检查一下历史里存放的是两份独立的字典，还是同一个会继续变化的对象。\n\n再按一次提交。这门课约定，暂存区和上次提交相同时不新增记录。最后检查三份输出，分别回答交过什么、手里还改了什么，以及只合并已提交内容会怎样。",
+      "outcomes": [
+        "检查历史是否独立，区分合并预览和未提交的编辑。"
+      ],
+      "aliases": [
+        "操作回放"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [
+        "commit-history"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "version-control-lab",
+      "kind": "path",
+      "title": "动手写一个 Mini Git",
+      "summary": "用 Python 字典管理一个小项目的不同版本。",
+      "body": "先练暂存、比较和合并，再把它们接起来回放一次协作。只需要会读写字典，可以直接从任意一题开始。所有文件都在题目给出的数据里。",
+      "outcomes": [
+        "实现一个能保留提交历史和预览合并的版本管理模型。"
+      ],
+      "aliases": [
+        "版本管理入门",
+        "Mini Git"
+      ],
+      "domains": [
+        "software-engineering",
+        "programming"
+      ],
+      "topics": [
+        "version-control"
+      ],
+      "concepts": [
+        "staging-area",
+        "snapshot-diff",
+        "three-way-merge",
+        "commit-history"
+      ],
+      "relations": [],
+      "steps": [
+        {
+          "kind": "tutorial",
+          "target": "tutorial-staging"
+        },
+        {
+          "kind": "problem",
+          "target": "stage-files"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-two-diffs"
+        },
+        {
+          "kind": "problem",
+          "target": "file-status"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-merge-table"
+        },
+        {
+          "kind": "problem",
+          "target": "merge-snapshots"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-replay-commits"
+        },
+        {
+          "kind": "problem",
+          "target": "replay-repository"
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    }
+  ],
+  "problems": [
+    {
+      "id": "stage-files",
+      "revision": 1,
+      "title": "只暂存选中的文件",
+      "summary": "把工作区里选中的改动放进下一次提交。",
+      "statement": "实现 solve(index, work, paths)。index 是原暂存区，work 是现在的工作区，两者都是从路径到文件内容的字典。paths 是本次要暂存的路径列表。返回更新后的完整暂存区字典。\n\n选中的路径在工作区里存在，就把该文件当前的内容放进暂存区。如果工作区已经没有它，就从暂存区移除它。两边都没有时跳过。没有选中的路径保留原暂存内容。重复选择同一路径与只选一次效果相同。",
+      "constraints": "整个输入至多涉及 8 个不同路径。路径是 1 到 16 个字符的字符串，只含英文字母、数字、点、短横线、下划线和 /。精确区分大小写。文件内容是 0 到 24 个字符的字符串。空字符串表示空文件，只有缺少路径才表示文件不存在。 paths 有 0 到 16 项。",
+      "outcomes": [
+        "按路径更新一份快照，区分空文件和删除。"
+      ],
+      "hints": [
+        "只看 paths 中的路径，想想没选中的文件该从哪里取。",
+        "判断路径是否存在时，空字符串也算一种有效内容。",
+        "对于一次删除，考虑该路径可能从没出现在暂存区里。"
+      ],
+      "tags": [
+        "Mini Git",
+        "暂存",
+        "字典"
+      ],
+      "changelog": "首版。包括手算例子和边界情况。",
+      "concepts": [
+        "staging-area"
+      ],
+      "difficulty": "入门",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(index, work, paths):\n    pass\n",
+      "reference": "def solve(index, work, paths):\n    updated = index.copy()\n    for path in paths:\n        if path in work:\n            updated[path] = work[path]\n        else:\n            updated.pop(path, None)\n    return updated\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "tests": [
+        {
+          "name": "只选报告",
+          "args": [
+            {
+              "report": "A",
+              "code": "v1"
+            },
+            {
+              "report": "B",
+              "code": "v2"
+            },
+            [
+              "report"
+            ]
+          ],
+          "expected": {
+            "report": "B",
+            "code": "v1"
+          },
+          "public": true
+        },
+        {
+          "name": "删除和清空",
+          "args": [
+            {
+              "a": "old",
+              "b": "text"
+            },
+            {
+              "b": ""
+            },
+            [
+              "a",
+              "b"
+            ]
+          ],
+          "expected": {
+            "b": ""
+          },
+          "public": true
+        },
+        {
+          "name": "新文件重复选中",
+          "args": [
+            {},
+            {
+              "x": "1",
+              "y": "2"
+            },
+            [
+              "x",
+              "x"
+            ]
+          ],
+          "expected": {
+            "x": "1"
+          },
+          "public": true
+        },
+        {
+          "name": "空选择",
+          "args": [
+            {
+              "report": "A"
+            },
+            {},
+            []
+          ],
+          "expected": {
+            "report": "A"
+          },
+          "public": false
+        },
+        {
+          "name": "两边都不存在",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "B"
+            },
+            [
+              "ghost",
+              "ghost"
+            ]
+          ],
+          "expected": {
+            "report": "A"
+          },
+          "public": false
+        },
+        {
+          "name": "大小写与子目录",
+          "args": [
+            {
+              "src/a": "x",
+              "A": "2"
+            },
+            {
+              "src/a": "y",
+              "a": "3"
+            },
+            [
+              "a",
+              "src/a"
+            ]
+          ],
+          "expected": {
+            "A": "2",
+            "a": "3",
+            "src/a": "y"
+          },
+          "public": false
+        },
+        {
+          "name": "删除后再删除",
+          "args": [
+            {
+              "report": "B"
+            },
+            {},
+            [
+              "report",
+              "report"
+            ]
+          ],
+          "expected": {},
+          "public": false
+        },
+        {
+          "name": "带换行的空白",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "  \n"
+            },
+            [
+              "report"
+            ]
+          ],
+          "expected": {
+            "report": "  \n"
+          },
+          "public": false
+        },
+        {
+          "name": "同名目录前缀不展开",
+          "args": [
+            {
+              "src/a": "old"
+            },
+            {
+              "src/a": "new"
+            },
+            [
+              "src"
+            ]
+          ],
+          "expected": {
+            "src/a": "old"
+          },
+          "public": false
+        },
+        {
+          "name": "八个路径十六次选择",
+          "args": [
+            {
+              "src/item0.py": "0",
+              "src/item1.py": "1",
+              "src/item2.py": "2",
+              "src/item3.py": "3",
+              "src/item4.py": "4",
+              "src/item5.py": "5",
+              "src/item6.py": "6",
+              "src/item7.py": "7"
+            },
+            {
+              "src/item0.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item1.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item2.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item3.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item4.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item5.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item6.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item7.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n"
+            },
+            [
+              "src/item0.py",
+              "src/item1.py",
+              "src/item2.py",
+              "src/item3.py",
+              "src/item4.py",
+              "src/item5.py",
+              "src/item6.py",
+              "src/item7.py",
+              "src/item0.py",
+              "src/item1.py",
+              "src/item2.py",
+              "src/item3.py",
+              "src/item4.py",
+              "src/item5.py",
+              "src/item6.py",
+              "src/item7.py"
+            ]
+          ],
+          "expected": {
+            "src/item0.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item1.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item2.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item3.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item4.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item5.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item6.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+            "src/item7.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n"
+          },
+          "public": false
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "file-status",
+      "revision": 1,
+      "title": "读出已暂存和未暂存的改动",
+      "summary": "同一个文件先后改了两次，分别报告两次变化。",
+      "statement": "实现 solve(head, index, work)。三个字典依次表示上次提交、暂存区、工作区。每份快照把路径映射到文件内容。返回 {\"staged\": {...}, \"unstaged\": {...}}。staged 从 head 比到 index，新增标 \"A\"，修改标 \"M\"，删除标 \"D\"。unstaged 从 index 比到 work，新增标 \"?\"，修改或删除仍标 \"M\" 或 \"D\"。两份字典都以路径为键，省略没有变化的路径。\n\n比较从旧到新进行。只有新快照有该路径，就是新增。只有旧快照有，就是删除。两边都有但文本不同，就是修改。同一路径可以同时出现在两份报告中。",
+      "constraints": "整个输入至多涉及 8 个不同路径。路径是 1 到 16 个字符的字符串，只含英文字母、数字、点、短横线、下划线和 /。精确区分大小写。文件内容是 0 到 24 个字符的字符串。空字符串表示空文件，只有缺少路径才表示文件不存在。",
+      "outcomes": [
+        "选择正确的比较方向，保留两次比较的独立结果。"
+      ],
+      "hints": [
+        "把三份快照按顺序放在一行，只比较相邻两列。",
+        "能否让同一个比较函数同时生成两张表？两次新增的代号不同。",
+        "先删除并暂存，再新建同名文件，应该报告两条变化。"
+      ],
+      "tags": [
+        "Mini Git",
+        "文件状态",
+        "差异"
+      ],
+      "changelog": "首版。包括手算例子和边界情况。",
+      "concepts": [
+        "snapshot-diff"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(head, index, work):\n    pass\n",
+      "reference": "def changes(before, after, added):\n    result = {}\n    for path in before.keys() | after.keys():\n        if path not in after:\n            result[path] = \"D\"\n        elif path not in before:\n            result[path] = added\n        elif before[path] != after[path]:\n            result[path] = \"M\"\n    return result\n\n\ndef solve(head, index, work):\n    return {\n        \"staged\": changes(head, index, \"A\"),\n        \"unstaged\": changes(index, work, \"?\"),\n    }\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "tests": [
+        {
+          "name": "一份文件改了两次",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "B"
+            },
+            {
+              "report": "C"
+            }
+          ],
+          "expected": {
+            "staged": {
+              "report": "M"
+            },
+            "unstaged": {
+              "report": "M"
+            }
+          },
+          "public": true
+        },
+        {
+          "name": "删除后又新建",
+          "args": [
+            {
+              "report": "A"
+            },
+            {},
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "staged": {
+              "report": "D"
+            },
+            "unstaged": {
+              "report": "?"
+            }
+          },
+          "public": true
+        },
+        {
+          "name": "一次看到三类变化",
+          "args": [
+            {
+              "a": "0",
+              "b": "1"
+            },
+            {
+              "b": "1",
+              "c": ""
+            },
+            {
+              "b": "2",
+              "c": ""
+            }
+          ],
+          "expected": {
+            "staged": {
+              "a": "D",
+              "c": "A"
+            },
+            "unstaged": {
+              "b": "M"
+            }
+          },
+          "public": true
+        },
+        {
+          "name": "三份都空",
+          "args": [
+            {},
+            {},
+            {}
+          ],
+          "expected": {
+            "staged": {},
+            "unstaged": {}
+          },
+          "public": false
+        },
+        {
+          "name": "改回初始值",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "B"
+            },
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "staged": {
+              "report": "M"
+            },
+            "unstaged": {
+              "report": "M"
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "暂存的新文件被删除",
+          "args": [
+            {},
+            {
+              "report": ""
+            },
+            {}
+          ],
+          "expected": {
+            "staged": {
+              "report": "A"
+            },
+            "unstaged": {
+              "report": "D"
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "无变化",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "A"
+            },
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "staged": {},
+            "unstaged": {}
+          },
+          "public": false
+        },
+        {
+          "name": "保留大小写",
+          "args": [
+            {
+              "A": "x"
+            },
+            {
+              "a": "x"
+            },
+            {
+              "a": "x",
+              "A": "x"
+            }
+          ],
+          "expected": {
+            "staged": {
+              "A": "D",
+              "a": "A"
+            },
+            "unstaged": {
+              "A": "?"
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "改为空文本",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "A"
+            },
+            {
+              "report": ""
+            }
+          ],
+          "expected": {
+            "staged": {},
+            "unstaged": {
+              "report": "M"
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "全部先改后删",
+          "args": [
+            {
+              "src/item0.py": "0",
+              "src/item1.py": "1",
+              "src/item2.py": "2",
+              "src/item3.py": "3",
+              "src/item4.py": "4",
+              "src/item5.py": "5",
+              "src/item6.py": "6",
+              "src/item7.py": "7"
+            },
+            {
+              "src/item0.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item1.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item2.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item3.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item4.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item5.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item6.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item7.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n"
+            },
+            {}
+          ],
+          "expected": {
+            "staged": {
+              "src/item0.py": "M",
+              "src/item1.py": "M",
+              "src/item2.py": "M",
+              "src/item3.py": "M",
+              "src/item4.py": "M",
+              "src/item5.py": "M",
+              "src/item6.py": "M",
+              "src/item7.py": "M"
+            },
+            "unstaged": {
+              "src/item0.py": "D",
+              "src/item1.py": "D",
+              "src/item2.py": "D",
+              "src/item3.py": "D",
+              "src/item4.py": "D",
+              "src/item5.py": "D",
+              "src/item6.py": "D",
+              "src/item7.py": "D"
+            }
+          },
+          "public": false
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "merge-snapshots",
+      "revision": 1,
+      "title": "哪些文件需要手动合并？",
+      "summary": "找出两个分支能直接合并的文件，列出其余冲突。",
+      "statement": "实现 solve(base, left, right)。三个字典依次是共同起点、左分支和右分支，键是路径，值是文件内容。分支都从 base 出发，输入已经给出各自的最终快照。\n\n每个路径单独处理。两边结果相同就采用这个结果。只有一边相对起点变了，就采用变化的一边，包括删除。两边都变了且结果不同就是冲突。返回 {\"files\": {...}, \"conflicts\": [...]}。files 是合并后的完整快照，保留未变的文件，排除删除和冲突的路径。conflicts 是按 Python 字符串升序排列的所有冲突路径，每个列一次。\n\n本题按整个文件判断。即使两个人改的是不同的行，只要两份修改后的文件不同，也算冲突。",
+      "constraints": "整个输入至多涉及 8 个不同路径。路径是 1 到 16 个字符的字符串，只含英文字母、数字、点、短横线、下划线和 /。精确区分大小写。文件内容是 0 到 24 个字符的字符串。空字符串表示空文件，只有缺少路径才表示文件不存在。",
+      "outcomes": [
+        "借助共同起点识别删除、单方修改和两边不一致的改动。"
+      ],
+      "hints": [
+        "找全三份快照出现过的路径。",
+        "两边新增同样的内容时，先判断两边是否相等。",
+        "用一个不可能成为文件内容的值表示缺少文件。"
+      ],
+      "tags": [
+        "Mini Git",
+        "三方合并",
+        "冲突"
+      ],
+      "changelog": "首版。包括手算例子和边界情况。",
+      "concepts": [
+        "three-way-merge"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(base, left, right):\n    pass\n",
+      "reference": "def solve(base, left, right):\n    files = {}\n    conflicts = []\n    for path in sorted(base.keys() | left.keys() | right.keys()):\n        original = base.get(path)\n        a = left.get(path)\n        b = right.get(path)\n        if a == b or b == original:\n            text = a\n        elif a == original:\n            text = b\n        else:\n            conflicts.append(path)\n            continue\n        if text is not None:\n            files[path] = text\n    return {\"files\": files, \"conflicts\": conflicts}\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "tests": [
+        {
+          "name": "分别改了两个文件",
+          "args": [
+            {
+              "a": "v1",
+              "b": "1"
+            },
+            {
+              "a": "v2",
+              "b": "1"
+            },
+            {
+              "a": "v1",
+              "b": "2"
+            }
+          ],
+          "expected": {
+            "files": {
+              "a": "v2",
+              "b": "2"
+            },
+            "conflicts": []
+          },
+          "public": true
+        },
+        {
+          "name": "删除遇到修改",
+          "args": [
+            {
+              "report": "A"
+            },
+            {},
+            {
+              "report": "B"
+            }
+          ],
+          "expected": {
+            "files": {},
+            "conflicts": [
+              "report"
+            ]
+          },
+          "public": true
+        },
+        {
+          "name": "两边新建相同的文件",
+          "args": [
+            {},
+            {
+              "a": "",
+              "b": "1"
+            },
+            {
+              "a": "",
+              "c": "2"
+            }
+          ],
+          "expected": {
+            "files": {
+              "a": "",
+              "b": "1",
+              "c": "2"
+            },
+            "conflicts": []
+          },
+          "public": true
+        },
+        {
+          "name": "单方删除",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "A"
+            },
+            {}
+          ],
+          "expected": {
+            "files": {},
+            "conflicts": []
+          },
+          "public": false
+        },
+        {
+          "name": "双方删除",
+          "args": [
+            {
+              "report": "A"
+            },
+            {},
+            {}
+          ],
+          "expected": {
+            "files": {},
+            "conflicts": []
+          },
+          "public": false
+        },
+        {
+          "name": "双方相同修改",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "B"
+            },
+            {
+              "report": "B"
+            }
+          ],
+          "expected": {
+            "files": {
+              "report": "B"
+            },
+            "conflicts": []
+          },
+          "public": false
+        },
+        {
+          "name": "空文件与缺少文件",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": ""
+            },
+            {}
+          ],
+          "expected": {
+            "files": {},
+            "conflicts": [
+              "report"
+            ]
+          },
+          "public": false
+        },
+        {
+          "name": "另一侧保留原内容",
+          "args": [
+            {
+              "report": "A"
+            },
+            {
+              "report": "B"
+            },
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "files": {
+              "report": "B"
+            },
+            "conflicts": []
+          },
+          "public": false
+        },
+        {
+          "name": "两侧都未改",
+          "args": [
+            {
+              "report": ""
+            },
+            {
+              "report": ""
+            },
+            {
+              "report": ""
+            }
+          ],
+          "expected": {
+            "files": {
+              "report": ""
+            },
+            "conflicts": []
+          },
+          "public": false
+        },
+        {
+          "name": "三种冲突按路径排序",
+          "args": [
+            {
+              "z": "1",
+              "a": "x",
+              "b": "2",
+              "k": "k"
+            },
+            {
+              "k": "k",
+              "z": "3",
+              "a": "y",
+              "Z": "4"
+            },
+            {
+              "k": "k",
+              "a": "z",
+              "b": "2",
+              "Z": "2"
+            }
+          ],
+          "expected": {
+            "files": {
+              "k": "k"
+            },
+            "conflicts": [
+              "Z",
+              "a",
+              "z"
+            ]
+          },
+          "public": false
+        },
+        {
+          "name": "同一文件不同行的修改",
+          "args": [
+            {
+              "doc": "0\n0"
+            },
+            {
+              "doc": "0\n1"
+            },
+            {
+              "doc": "1\n0"
+            }
+          ],
+          "expected": {
+            "files": {},
+            "conflicts": [
+              "doc"
+            ]
+          },
+          "public": false
+        },
+        {
+          "name": "八个路径全部冲突",
+          "args": [
+            {
+              "src/item0.py": "0",
+              "src/item1.py": "1",
+              "src/item2.py": "2",
+              "src/item3.py": "3",
+              "src/item4.py": "4",
+              "src/item5.py": "5",
+              "src/item6.py": "6",
+              "src/item7.py": "7"
+            },
+            {},
+            {
+              "src/item0.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item1.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item2.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item3.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item4.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item5.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item6.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n",
+              "src/item7.py": "文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n文件🙂\n"
+            }
+          ],
+          "expected": {
+            "files": {},
+            "conflicts": [
+              "src/item0.py",
+              "src/item1.py",
+              "src/item2.py",
+              "src/item3.py",
+              "src/item4.py",
+              "src/item5.py",
+              "src/item6.py",
+              "src/item7.py"
+            ]
+          },
+          "public": false
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    },
+    {
+      "id": "replay-repository",
+      "revision": 1,
+      "title": "回放 Mini Git 仓库",
+      "summary": "重建每次提交，查看剩余的改动，再预览与同伴的合并。",
+      "statement": "实现 solve(initial, actions, peer)。initial 是共同起点，peer 是同伴从起点出发得到的最终提交。快照是路径到文件内容的字典。本地的上次提交 head、暂存区 index、工作区 work 起初都是 initial 的独立副本。\n\n按顺序重放 actions 中的操作。\n[\"write\", 路径, 内容] 在 work 中新增或覆盖整个文件。\n[\"remove\", 路径] 从 work 中删除文件，原来没有就跳过。\n[\"stage\", 路径列表] 把选中路径此刻在 work 的内容复制到 index。work 中不存在的选中路径也从 index 移除，其他路径不变。重复选择没有额外效果。\n[\"commit\"] 仅在 index 与 head 不同时，用 index 更新 head，并将新快照追加到历史。work 和 index 保持原样。\n\n返回恰好有 history、status、merge 三个键的字典。\nhistory 按先后顺序列出每次新增的完整快照，不含起点，后续操作不得改变早先的记录。\nstatus 是重放结束时的改动报告。结构为 {\"staged\": {...}, \"unstaged\": {...}}。staged 从 head 比到 index，新增标 \"A\"，修改标 \"M\"，删除标 \"D\"。unstaged 从 index 比到 work，新增标 \"?\"，修改或删除仍标 \"M\" 或 \"D\"。两份字典都以路径为键，省略没有变化的路径。\nmerge 预览以 initial 为起点合并最终 head 和 peer。按整个文件比较，不带入待提交的编辑。每个路径单独处理。两边结果相同就采用这个结果。只有一边相对起点变了，就采用变化的一边，包括删除。两边都变了且结果不同就是冲突。返回 {\"files\": {...}, \"conflicts\": [...]}。files 是合并后的完整快照，保留未变的文件，排除删除和冲突的路径。conflicts 是按 Python 字符串升序排列的所有冲突路径，每个列一次。",
+      "constraints": "整个输入至多涉及 8 个不同路径。路径是 1 到 16 个字符的字符串，只含英文字母、数字、点、短横线、下划线和 /。精确区分大小写。文件内容是 0 到 24 个字符的字符串。空字符串表示空文件，只有缺少路径才表示文件不存在。 0 到 32 次合法操作，最多 6 次 commit。每个 stage 选择 0 到 16 个路径。",
+      "outcomes": [
+        "把编辑、暂存、提交和合并放在同一段操作记录中，保留每次提交。"
+      ],
+      "hints": [
+        "让三份快照各管各的，先手算一次暂存后再改写的例子。",
+        "每次记录历史时，检查以后修改暂存区会不会影响它。",
+        "最后把 head 作为本地分支。没有提交时它依旧等于 initial。"
+      ],
+      "tags": [
+        "Mini Git",
+        "版本管理",
+        "状态机"
+      ],
+      "changelog": "首版。包括手算例子和边界情况。",
+      "concepts": [
+        "commit-history"
+      ],
+      "difficulty": "进阶",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(initial, actions, peer):\n    pass\n",
+      "reference": "def stage(index, work, paths):\n    updated = index.copy()\n    for path in paths:\n        if path in work:\n            updated[path] = work[path]\n        else:\n            updated.pop(path, None)\n    return updated\n\n\ndef changes(before, after, added):\n    result = {}\n    for path in before.keys() | after.keys():\n        if path not in after:\n            result[path] = \"D\"\n        elif path not in before:\n            result[path] = added\n        elif before[path] != after[path]:\n            result[path] = \"M\"\n    return result\n\n\ndef status(head, index, work):\n    return {\n        \"staged\": changes(head, index, \"A\"),\n        \"unstaged\": changes(index, work, \"?\"),\n    }\n\n\ndef merge(base, left, right):\n    files = {}\n    conflicts = []\n    for path in sorted(base.keys() | left.keys() | right.keys()):\n        original = base.get(path)\n        a = left.get(path)\n        b = right.get(path)\n        if a == b or b == original:\n            text = a\n        elif a == original:\n            text = b\n        else:\n            conflicts.append(path)\n            continue\n        if text is not None:\n            files[path] = text\n    return {\"files\": files, \"conflicts\": conflicts}\n\n\ndef solve(initial, actions, peer):\n    head = initial.copy()\n    index = initial.copy()\n    work = initial.copy()\n    history = []\n    for action in actions:\n        op = action[0]\n        if op == \"write\":\n            work[action[1]] = action[2]\n        elif op == \"remove\":\n            work.pop(action[1], None)\n        elif op == \"stage\":\n            index = stage(index, work, action[1])\n        elif op == \"commit\" and index != head:\n            head = index.copy()\n            history.append(head)\n    return {\n        \"history\": history,\n        \"status\": status(head, index, work),\n        \"merge\": merge(initial, head, peer),\n    }\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "tests": [
+        {
+          "name": "暂存后又改了正文",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "write",
+                "report",
+                "B"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "write",
+                "report",
+                "C"
+              ],
+              [
+                "commit"
+              ]
+            ],
+            {
+              "report": "A",
+              "note": "1"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "report": "B"
+              }
+            ],
+            "status": {
+              "staged": {},
+              "unstaged": {
+                "report": "M"
+              }
+            },
+            "merge": {
+              "files": {
+                "report": "B",
+                "note": "1"
+              },
+              "conflicts": []
+            }
+          },
+          "public": true
+        },
+        {
+          "name": "刚暂存还没提交",
+          "args": [
+            {},
+            [
+              [
+                "write",
+                "x",
+                "1"
+              ],
+              [
+                "stage",
+                [
+                  "x"
+                ]
+              ]
+            ],
+            {
+              "x": "2"
+            }
+          ],
+          "expected": {
+            "history": [],
+            "status": {
+              "staged": {
+                "x": "A"
+              },
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {
+                "x": "2"
+              },
+              "conflicts": []
+            }
+          },
+          "public": true
+        },
+        {
+          "name": "同伴保留了不同的修改",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "remove",
+                "report"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "commit"
+              ]
+            ],
+            {
+              "report": "B"
+            }
+          ],
+          "expected": {
+            "history": [
+              {}
+            ],
+            "status": {
+              "staged": {},
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {},
+              "conflicts": [
+                "report"
+              ]
+            }
+          },
+          "public": true
+        },
+        {
+          "name": "没有操作",
+          "args": [
+            {
+              "report": "A"
+            },
+            [],
+            {
+              "report": "C"
+            }
+          ],
+          "expected": {
+            "history": [],
+            "status": {
+              "staged": {},
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {
+                "report": "C"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "独立的两次提交",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "write",
+                "report",
+                "B"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "report",
+                "C"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "commit"
+              ]
+            ],
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "report": "B"
+              },
+              {
+                "report": "C"
+              }
+            ],
+            "status": {
+              "staged": {},
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {
+                "report": "C"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "删除并重新创建",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "remove",
+                "report"
+              ],
+              [
+                "stage",
+                [
+                  "report",
+                  "report"
+                ]
+              ],
+              [
+                "write",
+                "report",
+                "A"
+              ]
+            ],
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "history": [],
+            "status": {
+              "staged": {
+                "report": "D"
+              },
+              "unstaged": {
+                "report": "?"
+              }
+            },
+            "merge": {
+              "files": {
+                "report": "A"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "提交不清空暂存区",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "write",
+                "z",
+                ""
+              ],
+              [
+                "stage",
+                [
+                  "z"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "a",
+                "2"
+              ],
+              [
+                "stage",
+                [
+                  "a"
+                ]
+              ],
+              [
+                "commit"
+              ]
+            ],
+            {
+              "report": "A"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "report": "A",
+                "z": ""
+              },
+              {
+                "report": "A",
+                "z": "",
+                "a": "2"
+              }
+            ],
+            "status": {
+              "staged": {},
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {
+                "report": "A",
+                "z": "",
+                "a": "2"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "空暂存空提交",
+          "args": [
+            {},
+            [
+              [
+                "remove",
+                "a"
+              ],
+              [
+                "remove",
+                "a"
+              ],
+              [
+                "stage",
+                []
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "x",
+                ""
+              ],
+              [
+                "commit"
+              ]
+            ],
+            {}
+          ],
+          "expected": {
+            "history": [],
+            "status": {
+              "staged": {},
+              "unstaged": {
+                "x": "?"
+              }
+            },
+            "merge": {
+              "files": {},
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "改回起点仍记录新提交",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "write",
+                "report",
+                "B"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "report",
+                "A"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "commit"
+              ]
+            ],
+            {
+              "report": "B"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "report": "B"
+              },
+              {
+                "report": "A"
+              }
+            ],
+            "status": {
+              "staged": {},
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {
+                "report": "B"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "分支同改和冲突并存",
+          "args": [
+            {},
+            [
+              [
+                "write",
+                "z",
+                "x"
+              ],
+              [
+                "write",
+                "a",
+                "1"
+              ],
+              [
+                "write",
+                "b",
+                "2"
+              ],
+              [
+                "stage",
+                [
+                  "a",
+                  "b",
+                  "z"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "remove",
+                "b"
+              ],
+              [
+                "stage",
+                [
+                  "b"
+                ]
+              ],
+              [
+                "write",
+                "z",
+                "2"
+              ]
+            ],
+            {
+              "z": "w",
+              "b": "2",
+              "a": "3"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "a": "1",
+                "b": "2",
+                "z": "x"
+              }
+            ],
+            "status": {
+              "staged": {
+                "b": "D"
+              },
+              "unstaged": {
+                "z": "M"
+              }
+            },
+            "merge": {
+              "files": {
+                "b": "2"
+              },
+              "conflicts": [
+                "a",
+                "z"
+              ]
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "一次提交后留有两种修改",
+          "args": [
+            {
+              "report": "A"
+            },
+            [
+              [
+                "write",
+                "report",
+                "B"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "report",
+                "C"
+              ],
+              [
+                "stage",
+                [
+                  "report"
+                ]
+              ],
+              [
+                "remove",
+                "report"
+              ]
+            ],
+            {
+              "report": "B"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "report": "B"
+              }
+            ],
+            "status": {
+              "staged": {
+                "report": "M"
+              },
+              "unstaged": {
+                "report": "D"
+              }
+            },
+            "merge": {
+              "files": {
+                "report": "B"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        },
+        {
+          "name": "六次提交和三十二次操作",
+          "args": [
+            {
+              "src/item0.py": "0",
+              "src/item1.py": "1",
+              "src/item2.py": "2",
+              "src/item3.py": "3",
+              "src/item4.py": "4",
+              "src/item5.py": "5",
+              "src/item6.py": "6",
+              "src/item7.py": "7"
+            },
+            [
+              [
+                "write",
+                "src/item0.py",
+                "000000000000000000000000"
+              ],
+              [
+                "stage",
+                [
+                  "src/item0.py"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "src/item0.py",
+                "111111111111111111111111"
+              ],
+              [
+                "stage",
+                [
+                  "src/item0.py"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "src/item0.py",
+                "222222222222222222222222"
+              ],
+              [
+                "stage",
+                [
+                  "src/item0.py"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "src/item0.py",
+                "333333333333333333333333"
+              ],
+              [
+                "stage",
+                [
+                  "src/item0.py"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "src/item0.py",
+                "444444444444444444444444"
+              ],
+              [
+                "stage",
+                [
+                  "src/item0.py"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "write",
+                "src/item0.py",
+                "555555555555555555555555"
+              ],
+              [
+                "stage",
+                [
+                  "src/item0.py"
+                ]
+              ],
+              [
+                "commit"
+              ],
+              [
+                "remove",
+                "src/item1.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item1.py"
+                ]
+              ],
+              [
+                "remove",
+                "src/item2.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item2.py"
+                ]
+              ],
+              [
+                "remove",
+                "src/item3.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item3.py"
+                ]
+              ],
+              [
+                "remove",
+                "src/item4.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item4.py"
+                ]
+              ],
+              [
+                "remove",
+                "src/item5.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item5.py"
+                ]
+              ],
+              [
+                "remove",
+                "src/item6.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item6.py"
+                ]
+              ],
+              [
+                "remove",
+                "src/item7.py"
+              ],
+              [
+                "stage",
+                [
+                  "src/item7.py"
+                ]
+              ]
+            ],
+            {
+              "src/item0.py": "0",
+              "src/item1.py": "1",
+              "src/item2.py": "2",
+              "src/item3.py": "3",
+              "src/item4.py": "4",
+              "src/item5.py": "5",
+              "src/item6.py": "6",
+              "src/item7.py": "7"
+            }
+          ],
+          "expected": {
+            "history": [
+              {
+                "src/item0.py": "000000000000000000000000",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              },
+              {
+                "src/item0.py": "111111111111111111111111",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              },
+              {
+                "src/item0.py": "222222222222222222222222",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              },
+              {
+                "src/item0.py": "333333333333333333333333",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              },
+              {
+                "src/item0.py": "444444444444444444444444",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              },
+              {
+                "src/item0.py": "555555555555555555555555",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              }
+            ],
+            "status": {
+              "staged": {
+                "src/item1.py": "D",
+                "src/item2.py": "D",
+                "src/item3.py": "D",
+                "src/item4.py": "D",
+                "src/item5.py": "D",
+                "src/item6.py": "D",
+                "src/item7.py": "D"
+              },
+              "unstaged": {}
+            },
+            "merge": {
+              "files": {
+                "src/item0.py": "555555555555555555555555",
+                "src/item1.py": "1",
+                "src/item2.py": "2",
+                "src/item3.py": "3",
+                "src/item4.py": "4",
+                "src/item5.py": "5",
+                "src/item6.py": "6",
+                "src/item7.py": "7"
+              },
+              "conflicts": []
+            }
+          },
+          "public": false
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 Mini Git 教学模型、练习与合成数据，2027-01-01。"
+    }
+  ]
+}

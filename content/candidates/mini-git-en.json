@@ -1,0 +1,311 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "software-engineering",
+      "revision": 1,
+      "fields": {
+        "title": "Software engineering",
+        "summary": "Keep track of changes to a shared codebase.",
+        "body": "Two people start with the same project and edit different parts. How can they combine their work and trace an unexpected change to its source? Start with version control.",
+        "outcomes": [],
+        "aliases": [
+          "developer tools"
+        ]
+      },
+      "source_digest": "4373ef8e6ad2d02475569a5debb5442ad7c2426d6c8f8babd9b013a6cc6dbc40"
+    },
+    {
+      "id": "version-control",
+      "revision": 1,
+      "fields": {
+        "title": "Version control",
+        "summary": "Group edits into commits you can revisit separately.",
+        "body": "Your code is ready but your report still needs work. Save a version of the code first. Think of the files as a dictionary from paths to text, and each commit as a complete snapshot.",
+        "outcomes": [],
+        "aliases": [
+          "Git",
+          "revision control"
+        ]
+      },
+      "source_digest": "662bd98a597966fcef55de94e35209b90662e9c10642ebb3db775dbc2fc84ccd"
+    },
+    {
+      "id": "staging-area",
+      "revision": 1,
+      "fields": {
+        "title": "Staging area",
+        "summary": "Choose the contents of the next commit.",
+        "body": "The index holds a candidate snapshot. Staging a captures its current contents. Later edits to a do not change that copy. Files you did not select stay as they were in the index.",
+        "outcomes": [
+          "Separate staged contents from later edits."
+        ],
+        "aliases": [
+          "index",
+          "git add"
+        ]
+      },
+      "source_digest": "49d01941552085fe8d731d194d92b085bfe182641f0dc2528bbd63998afa057c"
+    },
+    {
+      "id": "snapshot-diff",
+      "revision": 1,
+      "fields": {
+        "title": "Snapshot differences",
+        "summary": "Identify added, modified and deleted files.",
+        "body": "Compare the paths in two snapshots before comparing the text at each path. A file present only in the old snapshot was deleted. An empty file still has a path.",
+        "outcomes": [
+          "Explain a status code by naming the two snapshots being compared."
+        ],
+        "aliases": [
+          "git status",
+          "file comparison"
+        ]
+      },
+      "source_digest": "f51cd9a39a7fd8c0df598ae0178684cfbff55f4f501f020a8aeb0487d57f45e3"
+    },
+    {
+      "id": "three-way-merge",
+      "revision": 1,
+      "fields": {
+        "title": "Three-way merge",
+        "summary": "Use a common starting point to identify each side’s edits.",
+        "body": "Different branch tips need not imply a conflict. Compare each one with the base. If both changed a file and ended up with different results, someone must choose how to reconcile them.",
+        "outcomes": [
+          "Decide which files can be merged automatically."
+        ],
+        "aliases": [
+          "common ancestor",
+          "merge conflict"
+        ]
+      },
+      "source_digest": "4db42a54cc0c52e7c3f5ba97e7be6d83f3b87a1a5186f0dc862c6c58532d1a94"
+    },
+    {
+      "id": "commit-history",
+      "revision": 1,
+      "fields": {
+        "title": "Commit history",
+        "summary": "Preserve a separate snapshot for each commit.",
+        "body": "Editing one line today must leave yesterday’s submission intact. In a dictionary model, each commit should capture its own copy of the file contents.",
+        "outcomes": [
+          "Reconstruct a sequence of commits from edits and staging operations."
+        ],
+        "aliases": [
+          "version snapshots",
+          "git commit"
+        ]
+      },
+      "source_digest": "a0d5f4f7633e201b7fa30e92104af0ef3e412bdecd7c697894dc8e16cfdc039d"
+    },
+    {
+      "id": "tutorial-staging",
+      "revision": 1,
+      "fields": {
+        "title": "Three drafts, one commit",
+        "summary": "Follow a report from the first edit to the next commit.",
+        "body": "Your last commit contains version A of report. Fix the title to get B and stage it. Then rewrite a paragraph, producing C. Which version goes into the next commit?\n\nDraw three columns for the last commit, the index and the working tree. Start with A, A, A. Editing the title gives A, A, B. Staging copies B from the last column to the middle one. Rewriting the paragraph changes only the last column. You now have A, B, C.\n\nCommitting saves B. The three columns now read B, B, C. Your paragraph is still in the working tree. To include it, stage the file again before you commit.\n\nTry clearing the text in report while keeping the file. After staging, the middle column should contain an empty string. If you delete the file and then stage that path, the key disappears from the index.",
+        "outcomes": [
+          "Trace edits and staging in three columns."
+        ],
+        "aliases": [
+          "working tree",
+          "stage a file"
+        ]
+      },
+      "source_digest": "6e3bfb5ae7d1ed97dfe156b848c5eecfac779083c09c6a4c227f6442b085ed80"
+    },
+    {
+      "id": "tutorial-two-diffs",
+      "revision": 1,
+      "fields": {
+        "title": "Why does the same file appear twice?",
+        "summary": "Read staged and unstaged changes side by side.",
+        "body": "The last commit says “morning” in note. You staged “noon”, then changed it to “evening”. What will the next commit change? Which edits are still waiting to be staged?\n\n“Morning” to “noon” is a modification. So is “noon” to “evening”. Record note once in each list. Even if you edit the working tree back to “morning”, both comparisons still report a modification.\n\nNow delete note, stage the deletion and create a new file with the same name. Compared with the last commit, the index is missing note. Compared with the index, the working tree has an untracked file named note.",
+        "outcomes": [
+          "Explain how a staged deletion and an untracked file can share a path."
+        ],
+        "aliases": [
+          "untracked files"
+        ]
+      },
+      "source_digest": "4315d8aa531aa57e2620e2d7323b5f0fd5f6b5fa0614daa71016485203352b2a"
+    },
+    {
+      "id": "tutorial-merge-table",
+      "revision": 1,
+      "fields": {
+        "title": "Two people edit a menu",
+        "summary": "Distinguish one-sided changes from conflicts.",
+        "body": "Store each menu item in a file. Initially tea costs 5. One branch changes the price to 6 while the other keeps 5. Take 6. If both change it to 6, the result is still 6. Only when the other branch changes it to 7 do the two new prices conflict.\n\nDeleting a file counts as an edit. If one side removes tea and the other keeps its original price, accept the deletion. If the other side changed its price, someone has to decide whether tea is still on the menu.\n\nWhat if pie was missing at the start and both branches added it? Matching contents can be kept. This model compares whole files and makes no attempt to combine paragraphs.",
+        "outcomes": [
+          "Use the original price and both branches to explain a conflict."
+        ],
+        "aliases": [
+          "branch merge"
+        ]
+      },
+      "source_digest": "83f1ccdac237f34e8def4f7fc64bb0eb7e29fdddbd5f55804666324d80ce3b99"
+    },
+    {
+      "id": "tutorial-replay-commits",
+      "revision": 1,
+      "fields": {
+        "title": "Replay a collaboration",
+        "summary": "Find the edit that missed a commit.",
+        "body": "You and a teammate start with x containing “0”. Write “1”, stage it, then write “2” and commit. Your teammate only adds y. The merge preview should contain “1” for x. The “2” in your working tree has yet to be committed.\n\nStage “2” and commit again. History should show x with “1”, then x with “2”. If both entries show “2”, check whether you stored two separate dictionaries or two references to one mutable object.\n\nCommit once more. In this course an unchanged index creates no new entry. Check three outputs separately. What did you commit? What edits are still pending? What would merging only the commits produce?",
+        "outcomes": [
+          "Check snapshot independence and keep pending edits out of a merge preview."
+        ],
+        "aliases": [
+          "operation log"
+        ]
+      },
+      "source_digest": "8baca1e859e6114aa4cd25bdc4908b15cc5977af8723c2941fdc3d23037ee775"
+    },
+    {
+      "id": "version-control-lab",
+      "revision": 1,
+      "fields": {
+        "title": "Build a Mini Git",
+        "summary": "Manage a small project with Python dictionaries.",
+        "body": "Try staging, comparing and merging, then combine those operations to replay a collaboration. Start with any exercise. All files are represented by the supplied data.",
+        "outcomes": [
+          "Build a model that keeps a commit history and previews a merge."
+        ],
+        "aliases": [
+          "version control basics",
+          "Mini Git"
+        ]
+      },
+      "source_digest": "5291da3396b84cb0e3f054299ffeaebee4d1ee537b8315ecff818e5504c85c1f"
+    }
+  ],
+  "problems": [
+    {
+      "id": "stage-files",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Stage selected files",
+        "summary": "Choose which working tree changes to include in the next commit.",
+        "statement": "Implement solve(index, work, paths). The original index and current working tree work are dictionaries mapping paths to file contents. The list paths selects what to stage. Return the complete updated index.\n\nFor each selected path present in work, stage its current contents. When the path is absent from work, remove it from the index if present. Leave all unselected entries as they were in the index. Selecting a path twice has the same effect as selecting it once.",
+        "constraints": "At most 8 distinct paths across the input. Paths are case-sensitive strings of 1–16 characters using ASCII letters, digits, periods, hyphens, underscores and /. Contents are strings of 0–24 characters. An empty string is an empty file. Only an absent key means a missing file. The list paths contains 0–16 entries.",
+        "outcomes": [
+          "Update a snapshot path by path and distinguish an empty file from a deletion."
+        ],
+        "hints": [
+          "Where should you get the files that were never selected?",
+          "An empty string still counts as file contents.",
+          "A deleted path might never have been staged."
+        ],
+        "tags": [
+          "Mini Git",
+          "staging",
+          "dictionaries"
+        ],
+        "changelog": "First edition with worked examples and edge cases.",
+        "examples": [
+          "Stage only the report",
+          "Delete one file and empty another",
+          "Stage a new file twice"
+        ]
+      },
+      "source_digest": "4dd8ff47846fb634df49260b670085f700400c3f43c791ebc5887322b560f1b2"
+    },
+    {
+      "id": "file-status",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Read staged and unstaged changes",
+        "summary": "Report both edits when a file changes before and after staging.",
+        "statement": "Implement solve(head, index, work). The three dictionaries represent the last commit, the index and the working tree. Each maps paths to file contents. Return {\"staged\": {...}, \"unstaged\": {...}}. Compare head to index for staged changes. Use \"A\" for additions, \"M\" for modifications and \"D\" for deletions. Compare index to work for unstaged changes. Use \"?\" for additions and keep \"M\" and \"D\" for modifications and deletions. Both dictionaries map paths to codes. Omit unchanged paths.\n\nRead each comparison from old to new. A path only in the new snapshot is an addition. A path only in the old snapshot is a deletion. Two different texts at the same path mean a modification. A path may appear in both reports.",
+        "constraints": "At most 8 distinct paths across the input. Paths are case-sensitive strings of 1–16 characters using ASCII letters, digits, periods, hyphens, underscores and /. Contents are strings of 0–24 characters. An empty string is an empty file. Only an absent key means a missing file.",
+        "outcomes": [
+          "Compare snapshots in the right direction and keep the two results separate."
+        ],
+        "hints": [
+          "Lay out all three snapshots and compare adjacent columns.",
+          "Can one comparison function handle both reports? The code for an addition changes.",
+          "Stage a deletion, then recreate a file with the same name. Look for two changes."
+        ],
+        "tags": [
+          "Mini Git",
+          "file status",
+          "diff"
+        ],
+        "changelog": "First edition with worked examples and edge cases.",
+        "examples": [
+          "Two edits to one report",
+          "Delete and recreate",
+          "Add, delete and modify"
+        ]
+      },
+      "source_digest": "3db18201d16af6bf9847b9139b490e5bd31c89e511502666b817aec5cf19f5ec"
+    },
+    {
+      "id": "merge-snapshots",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Which files need a manual merge?",
+        "summary": "Combine two snapshots and list the paths that need a decision.",
+        "statement": "Implement solve(base, left, right). Each dictionary maps paths to file contents. Both branches started at base. You are given their final snapshots left and right.\n\nConsider each path separately. If both sides agree, take that result. If only one side changed from the base, take that change, including a deletion. If both changed and disagree, mark a conflict. Return {\"files\": {...}, \"conflicts\": [...]}. The files dictionary is a full snapshot including unchanged files, excluding deletions and conflicts. List each conflicting path once in ascending Python string order.\n\nTreat a file as a single unit. Two different edits to the same file conflict even if they affected separate lines.",
+        "constraints": "At most 8 distinct paths across the input. Paths are case-sensitive strings of 1–16 characters using ASCII letters, digits, periods, hyphens, underscores and /. Contents are strings of 0–24 characters. An empty string is an empty file. Only an absent key means a missing file.",
+        "outcomes": [
+          "Use a common base to distinguish deletions, one-sided edits and conflicts."
+        ],
+        "hints": [
+          "Collect paths appearing in any of the three snapshots.",
+          "What happens when both branches add exactly the same file?",
+          "Represent a missing file with something that can never be file contents."
+        ],
+        "tags": [
+          "Mini Git",
+          "three-way merge",
+          "conflict"
+        ],
+        "changelog": "First edition with worked examples and edge cases.",
+        "examples": [
+          "Edit separate files",
+          "Delete versus edit",
+          "Add matching files"
+        ]
+      },
+      "source_digest": "b62738bf5f1dafebaa7a5b8ba9083912c555906a165c3e7baa69d3198d11c617"
+    },
+    {
+      "id": "replay-repository",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Replay a Mini Git repository",
+        "summary": "Rebuild each commit, inspect pending edits and preview a merge with a teammate.",
+        "statement": "Implement solve(initial, actions, peer). The snapshot initial is the common base. The teammate’s branch ends at peer. Each snapshot maps paths to contents. Start the local last commit head, index and working tree work as separate copies of initial.\n\nProcess actions in order.\n[\"write\", path, text] creates or replaces the entire file in work.\n[\"remove\", path] removes a file from work if present.\n[\"stage\", paths] copies each selected path from work into the index at that moment. Remove selected paths missing from work. Keep unselected entries. Repeated selections have no extra effect.\n[\"commit\"] updates head to the index and appends that snapshot to history only if the index differs from head. Leave work and the index alone.\n\nReturn a dictionary with exactly three keys.\nhistory lists new snapshots in chronological order, excluding the starting point. Later edits must leave earlier snapshots intact.\nstatus reports pending changes at the end. Use {\"staged\": {...}, \"unstaged\": {...}}. Compare head to index for staged changes. Use \"A\" for additions, \"M\" for modifications and \"D\" for deletions. Compare index to work for unstaged changes. Use \"?\" for additions and keep \"M\" and \"D\" for modifications and deletions. Both dictionaries map paths to codes. Omit unchanged paths.\nmerge previews a whole-file merge of the final head and peer using initial as the base. Leave pending edits out of the preview. Consider each path separately. If both sides agree, take that result. If only one side changed from the base, take that change, including a deletion. If both changed and disagree, mark a conflict. Return {\"files\": {...}, \"conflicts\": [...]}. The files dictionary is a full snapshot including unchanged files, excluding deletions and conflicts. List each conflicting path once in ascending Python string order.",
+        "constraints": "At most 8 distinct paths across the input. Paths are case-sensitive strings of 1–16 characters using ASCII letters, digits, periods, hyphens, underscores and /. Contents are strings of 0–24 characters. An empty string is an empty file. Only an absent key means a missing file. There are 0–32 valid actions, including at most 6 commits. Each stage action selects 0–16 paths.",
+        "outcomes": [
+          "Replay edits, staging and commits, then merge from the correct snapshot."
+        ],
+        "hints": [
+          "Keep the three snapshots separate and trace a write after staging.",
+          "Check whether changing the index might alter an earlier commit.",
+          "Use head as the local branch. Without a commit, it still equals initial."
+        ],
+        "tags": [
+          "Mini Git",
+          "version control",
+          "state machine"
+        ],
+        "changelog": "First edition with worked examples and edge cases.",
+        "examples": [
+          "Edit the report after staging",
+          "Stage without committing",
+          "Keep track of a conflict"
+        ]
+      },
+      "source_digest": "642b91873622cec5381917bdfe1541f45c78f6384780b1986d20160beb1ad2fd"
+    }
+  ]
+}
