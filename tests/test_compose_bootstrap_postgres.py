@@ -20,7 +20,7 @@ from psycopg import sql
 
 from core.compose_bootstrap import Bootstrap, configuration_digest
 from core.compose_bootstrap_state import initialize
-from core.content import digest
+from core.content import digest, load_catalog
 from scripts.compose_upgrade_database import PASSWORDS, rotate_database
 from scripts.deploy_database import DeploymentDatabase, DeploymentDatabaseError
 from tests.test_deploy_database_postgres import owned_pg as owned_pg
@@ -129,7 +129,7 @@ def test_interrupted_rotation_rolls_back_both_passwords_and_bootstrap(installati
         )
 
 
-def assert_reviewed_problems(connection):
+def reviewed_problem_digests():
     base = json.loads((settings.CONTENT_ROOT / "starter.json").read_text())
     expected = {problem["id"]: digest(problem) for problem in base["problems"]}
     expected.update(
@@ -137,13 +137,26 @@ def assert_reviewed_problems(connection):
             "cuda-vector-add": "b3173d705a215b8c3f76ddc8f375e614e7cd3657bff9e09c235971734247f4ce",
             "cuda-matrix-product": "2cc626a9ef1cb1077c6ffbbd5207c775a356b2c231084bfbd496aecec876e7d3",
             "numpy-scaled-dot-product-attention": "233ab1e1ba686ae8d9366210e0460165d01c4c95411533b566d7030481d1d296",
+            "observing-nights": "cfaa4fe1b944d3b0b7d4bbb8048dc2c402242fe304c9ab02ba7f5ad988339393",
+            "supply-routes": "0724986f911b4ac4eaae0b609f6025fd29ece86956dddeac3539b5225e4f12a4",
+            "telescope-windows": "f4d471dacc5f0f71bddde59ecf782abfe93da86e7e63b4b5ccc3a697c727940c",
         }
     )
+    return expected
+
+
+def test_default_catalog_matches_the_bootstrap_expectations():
+    # Catch a stale list in the regular suite, even without a PostgreSQL container.
+    catalog = load_catalog()
+    assert {p["id"]: digest(p) for p in catalog["problems"]} == reviewed_problem_digests()
+
+
+def assert_reviewed_problems(connection):
     rows = connection.execute(
         "SELECT p.id, v.digest FROM core_problem p JOIN core_problemversion v "
         "ON v.id=p.current_id WHERE p.published"
     ).fetchall()
-    assert dict(rows) == expected
+    assert dict(rows) == reviewed_problem_digests()
 
 
 def test_real_new_database_full_content_permissions_and_same_version_reopen(installation):

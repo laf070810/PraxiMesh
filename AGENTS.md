@@ -49,6 +49,7 @@
 
 - [观测站里的动态规划](docs/observatory.md)使用 `content/candidates/observatory.json` 和配套英文包。`tests/test_observatory.py` 用子集枚举、路线枚举和大用例的闭式结果核对答案。修改时用[真实 WASI](docs/content.md#reference-review)检查参考解和九份典型错解，再跑 `scripts/browser_acceptance.py --observatory`，核对中英文、手机布局、跳题、正式进度与游客隔离。已有安装保留原来的题目和路径。
   互动地图由 `core/views.py` 按教程 ID 和原文摘要选择。修改 `static/route-map.js` 时核对示例、最优路线的并列与封路、键盘导航和无脚本阅读。题库文件不携带页面脚本。
+- 默认目录新增题目时，把核对过的题目 ID 和版本摘要加入 `tests/test_compose_bootstrap_postgres.py` 的 `reviewed_problem_digests()`。先跑普通测试核对目录，再用 `scripts/postgres_tests.py` 验证全新安装和中断恢复后的实际发布版本。
 - 双账号 CUDA 验收的[中断恢复](docs/deployment/gpu.md#cuda-practice-resume)只处理已记录 ID 的 API 任务。先核对站点、原目录锁和两个账号的导出，再按原 ID 读取并验证成绩。保留旧请求键，未知写入不得自动重发。用 `tests/test_gpu_content_acceptance.py` 验证拒绝场景，在独立单卡站对照中断前后的真实任务编号和总数。
 - 在独立单卡站点用[双账号验收](docs/deployment/gpu.md#cuda-practice)检查默认目录的两道 CUDA 题。运行 `tests/browser_cuda_practice.py` 后核对 13 次真实评测、私有导出、中英文进度和原生表单的字节上限。若中途退出，保留原任务并限制测试账号文件的访问。比较两种矩阵实现时另跑 `tests/browser_cuda_optimization.py --check-submission-editor`。验证网页重试时加 `--check-editor-retry`，核对直接累加内核的两次确认对应同一任务、个人导出中只有两份正式成绩，以及每份的 GPU 额度。旧包没有超时处理时省略此选项。
 - CUDA 内容校验复用 `judge/gpu_contract.py`，不能放宽 CPU schema 或加入 CPU 分派。`content/candidates/` 只存候选新增内容。`content_compose` 生成完整包但不发布、不覆盖 ID。参考解/错解的真实检查使用 [GPU 指南](docs/deployment/gpu.md#cuda-content)中的正常 API 验收入口，只针对独立测试站点和合成账号。观察超时保留请求键、任务和站点，不把协议替身或静态校验当作硬件通过。
