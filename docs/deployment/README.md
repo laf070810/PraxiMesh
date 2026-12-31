@@ -138,6 +138,7 @@ uv sync --frozen
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
 | 当前源码 | 下表全部八项，可一次选择多项 |
+| [已升级的单卡站点 `d4b6509`](../acceptance-compose-postgres.md#classroom-upgrade) | 除 `http-notes` 外的七项 |
 | CPU 推荐包 `bcbe7da` | 除 `mini-git`、`fit-weights` 和 `http-notes` 外的五项 |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡推荐包 `7f0d408` | 尚无增补命令。先[升级到支持它的单卡版](compose-postgres.md#apply-release) |
@@ -153,14 +154,14 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-下面的 PostgreSQL 命令选了 CPU 推荐包支持的五项。SQLite 和源码示例选了八项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
+从 29 题版升级到 `d4b6509` 后，用下面的 PostgreSQL 命令即可一次预览七项增补内容。用 `bcbe7da` 时去掉 `mini-git fit-weights`。SQLite 和源码示例选了八项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
 ```sh
 SITE=/absolute/path/to/existing-installation
 sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
-  python -m core.compose_lessons observatory first-regression-2027 tiny-network diphoton mini-transformer
+  python -m core.compose_lessons observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights
 ```
 
 **SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。

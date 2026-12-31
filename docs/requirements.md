@@ -2,7 +2,7 @@
 
 更新于 2027-01-01。项目目前提供自部署版本。源码默认目录含[观测站里的动态规划](observatory.md)、[从零训练一个小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[手写 Mini Transformer](mini-transformer.md)、[用 Python 写一个 Mini Git](mini-git.md)和[HTTP 便签服务](http-notes.md)，共 122 个双语知识节点和 50 道题。新建 PostgreSQL Compose 站点时，CPU 版默认使用 [`bcbe7da`](acceptance-compose-postgres.md#project-classroom)，单卡 CUDA 版使用 `7f0d408`。[新站内容对照](deployment/README.md#catalog-versions) · [按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
-12 月 31 日，常驻站点已[升级到 `7f0d408`](acceptance-compose-postgres.md#guest-status-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
+1 月 1 日，常驻站点从 [`7f0d408`](acceptance-compose-postgres.md#guest-status-upgrade) [升级到 `d4b6509` 并补齐 46 道题](acceptance-compose-postgres.md#classroom-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
@@ -123,7 +123,7 @@ R-08、R-11、R-14 和 AC-02 的[双光子质量谱路径](diphoton.md)把点积
 
 R-08、R-11 和 AC-02 的[小型神经网络路径](tiny-network.md)可以在普通 CPU 上完成。学员先通过已有的回归热身题，加入新路径时会看到 1/4，再做三道独立的 Python 题。[课程增补和学习过程](content.md#network-review)已在临时站点走通。
 
-AC-06 和 AC-07 的[已有站点增量发布](content.md#add-lessons)在旧目录副本上验证了中英文课程、挑战报名和真实评测。临时 PostgreSQL 上另查了多人发布和回滚。固定包 `7f0d408` 需要先升级应用才能使用这个入口。
+AC-06 和 AC-07 的[已有站点增量发布](content.md#add-lessons)在旧目录副本上验证了中英文课程、挑战报名和真实评测。临时 PostgreSQL 上另查了多人发布和回滚。[常驻站点](acceptance-compose-postgres.md#classroom-upgrade)已从 `7f0d408` 升级，一次发布了七项增补内容。
 
 PRD §3.2、§4.1 与 R-01–03 的直接前置知识已进入练习、工程项目、挑战和课程任务。当前源码按各题目版本的概念 ID 展示练习目标、相关知识与必要或建议前置。一个前置涉及多个概念时，页面分别说明关系。跳过复习可直接练习。应用 `927f4f5` 已在回环 HTTPS 验证四阶段项目、中英浏览、课程与挑战任务以及评测离线时的草稿保存。[使用示例](editor.md#prerequisites) · [知识与版本边界](adr/118-exercise-prerequisites.md) · [浏览器与并发验收](acceptance-editor.md#exercise-prerequisites)
 
