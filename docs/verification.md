@@ -8,6 +8,7 @@
 
 ## 安装、升级与日常维护
 
+- [42 道题的新站、旧题库增补和两种存储的升级检查](acceptance-compose-postgres.md#project-classroom)
 - [连续检查 CPU、GPU 和指定题目，区分中途暂停、题目下线和连接异常](acceptance-compose-postgres.md#readiness-samples)
 - [常驻站点升级到 `7f0d408`，实测停机时间、编辑器和升级前后的备份恢复](acceptance-compose-postgres.md#guest-status-upgrade)
 - [`7f0d408` 四个发布包的验收，含游客查询 CUDA 状态和数据库试升级](acceptance-compose-postgres.md#guest-status-package)

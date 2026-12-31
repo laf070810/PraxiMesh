@@ -21,8 +21,8 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 99 / 13 | 40 / 2 | 包含下列课程，还能[手写 Mini Transformer](../mini-transformer.md)、[分析双光子质量谱](../diphoton.md)、[手写神经网络](../tiny-network.md)、[调整注意力权重](../acceptance-numpy-attention.md#weights) |
-| PostgreSQL Compose 的 CPU 推荐包 `8d36fa2` | 71 / 10 | 30 / 2 | 想做[动态规划](../observatory.md)、参加[回归挑战](../challenges.md#first-regression)、[对比两次练习的代码](../editor.md#source-diff) |
+| 当前源码 | 99 / 13 | 40 / 2 | 和 CPU 推荐包使用同一套课程。另可[在编辑器中看运行结果](../editor.md#run-in-editor)，在网页上[下载互动课堂](../interactive.md#offline) |
+| PostgreSQL Compose 的 CPU 推荐包 `bcbe7da` | 99 / 13 | 40 / 2 | 想做[动态规划](../observatory.md)、[手写神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)或[手写 Mini Transformer](../mini-transformer.md)。包含 7 个互动示例、两个项目和两项示例挑战 |
 | PostgreSQL Compose 的单卡推荐包 `7f0d408` | 63 / 9 | 27 / 2 | 需要在同一个站点提交 CPU 和 CUDA 题。包含 NumPy 注意力练习和 CUDA 矩阵优化实验 |
 
 题数按新安装时导入的目录统计。只用 CPU 的站点能读 CUDA 题和保存草稿。要实际提交 CUDA 代码，需启用单卡评测。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
@@ -133,7 +133,13 @@ uv sync --frozen
 
 ## 在已有站点添加课程或挑战
 
-用 `content_extend` 可以先看哪些内容会加到站点，再决定是否发布。CPU 推荐包 `8d36fa2` 支持观测站课程和回归挑战。手写神经网络、双光子和解码器课程需要分别包含 `tiny-network`、`diphoton` 和 `mini-transformer` 的更新版本。单卡推荐包 `7f0d408` 尚无此命令，使用前需[升级到支持它的单卡版](compose-postgres.md#apply-release)。
+应用升级保留已有题库。要把课程加到现有站点，先确认安装的应用支持哪些内容，再用 `content_extend` 预览。
+
+| 已安装的应用 | 可以增补的内容 |
+| --- | --- |
+| 当前源码、CPU 推荐包 `bcbe7da` | 下表全部五项，可一次选择多项 |
+| CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
+| 单卡推荐包 `7f0d408` | 尚无增补命令。先[升级到支持它的单卡版](compose-postgres.md#apply-release) |
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
@@ -143,14 +149,14 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-下面的 PostgreSQL 示例按 CPU 推荐包选择两项。SQLite 和源码示例选择五项。只想添加解码器项目时，先确认当前应用包含该课程，再把命令末尾的课程名换成 `mini-transformer`。
+以下示例选择全部五项。只想添加解码器项目时，把命令末尾的课程名换成 `mini-transformer`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
 ```sh
 SITE=/absolute/path/to/existing-installation
 sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
-  python -m core.compose_lessons observatory first-regression-2027
+  python -m core.compose_lessons observatory first-regression-2027 tiny-network diphoton mini-transformer
 ```
 
 **SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。

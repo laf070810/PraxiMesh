@@ -55,6 +55,7 @@
 
 ### Changed
 
+- PostgreSQL Compose 新建 CPU 站点时默认安装 `bcbe7da`，含 42 道题、13 条学习路径和 7 个互动示例。已有安装可以在升级后[选择增补的课程](docs/deployment/README.md#add-lessons)。
 - 新建 PostgreSQL Compose 站点时，CPU 版推荐包更新到 `8d36fa2`，单卡 CUDA 版继续使用 `7f0d408`。已有安装保留原版本和题库。[各版本的课程与评测范围](docs/deployment/README.md#catalog-versions)
 
 - [目录计时](docs/deployment/operations.md#catalog-timing)只依赖 Python 标准库。可以从另一台电脑运行，无需安装 PostgreSQL 驱动和部署工具。

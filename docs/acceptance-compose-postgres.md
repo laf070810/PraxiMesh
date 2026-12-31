@@ -1,12 +1,12 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2027-01-01。[当前推荐包](#current-package) · [新课程与旧站升级](#lessons-package) · [常驻站点](#guest-status-upgrade) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [42 道题与旧站升级](#project-classroom) · [上一版](#lessons-package) · [常驻站点](#guest-status-upgrade) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-**只用 CPU** 时推荐 `8d36fa2`。新站有 30 道可提交的 CPU 题，另外 2 道 CUDA 题可以阅读、写代码和保存草稿。这个版本包括[观测站动态规划](observatory.md)、[回归模型挑战](challenges.md#first-regression)、[继续上次的草稿](editor.md#resume-drafts)和[对比两次练习的代码](editor.md#source-diff)。
+**只用 CPU** 时推荐 `bcbe7da`。新站有 40 道可提交的 CPU 题，另有 2 道 CUDA 题可以阅读、写代码和保存草稿。可以在浏览器操作[七个互动示例](interactive.md)，在[项目中继续上次的练习](../projects/README.md#continue-a-project)。从网页下载互动课和在编辑器里看运行结果需要更新的源码。
 
 **需要单卡 CUDA** 时推荐 `7f0d408`。它有 27 道 CPU 题和 2 道 CUDA 题。两个存储版本都在独占显卡上实际提交过[向量加法和矩阵乘法](#guest-status-cuda)。常驻站点使用这个版本。
 
@@ -14,14 +14,54 @@
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
-| 经典 | CPU | `2027-01-01-lessons-8d36fa2-cpu` | `4f2b8487d933a7aac791d9b77337aa7ceb3f7f3927d0e0d299538a03f0c64f69` |
+| 经典 | CPU | `2027-01-01-projects-bcbe7da-cpu` | `e137085f1ed5ef1d79259ccdf1de60b6cfb1e1816315b9d7142e3f1dcdb2dcc5` |
 | 经典 | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image` | `90fbc80b89d0a8814aaa2215280c67c850c4e343dd57d661cb2ad6daa09e44ed` |
-| containerd | CPU | `2027-01-01-lessons-8d36fa2-cpu-oci` | `448518936d9e6ef693e38c2d4fcccf14c96d6df70e0155252853fee4835eaeab` |
+| containerd | CPU | `2027-01-01-projects-bcbe7da-cpu-oci` | `a4392860f9f3a41e35521e002be9d8d87fde8c34d8ff5b404f44155a7cdab0e3` |
 | containerd | CPU 和单卡 CUDA | `2026-12-31-guest-status-7f0d408-four-image-oci` | `ae9cead6ddf7ed4fa29221a3957ea25990432e4f7bd9172473f6860a910fc612` |
+
+<a id="project-classroom"></a>
+
+## 七个互动示例和两个工程项目
+
+2027 年 1 月 1 日，经典存储和 containerd 分别从 `bcbe7da` 构建 CPU 与四镜像包。四份源码清单的 1,397 个文件都与 Git 提交逐个核对过。
+
+两个 CPU 包分别在独立的 PostgreSQL 站点通过了 140 项 WASI 启动检查。浏览器运行了公开样例，分别提交正确和错误的实现。暂停接单、排空队列、恢复接单后，题库筛选都和实际状态一致。
+
+### 从 29 道题接着学
+
+在经典存储的独立站点先安装 `7f0d408`。测试账号通过了传感器项目的总体统计题，又在同一题另存了一份带注释的草稿。在原地址升级到 `bcbe7da` 后，用原会话从成绩页进入第二阶段。旧成绩的代码和草稿分别与升级前逐字相同。这时还有 29 道题，四条新路径没有自动发布。
+
+按[课程增补步骤](deployment/README.md#add-lessons)一起添加四门课和回归挑战。预览和实际新增的 36 个知识节点、13 道题、1 个项目和 1 项挑战逐个 ID 相符。再次预览、重复执行时，所有条目都归入 `keep`。新目录中有 42 道题、7 个互动示例。
+
+这个账号先做了 Mini Transformer 的最后一题。KV 缓存实现通过后，「我的项目」里的两个项目都显示 1/4。传感器项目继续到区间查询，Mini Transformer 则从因果注意力开始。测试账号已删除。
+
+### 从空库安装
+
+在 containerd 引擎上由启动器选择 CPU 包。第二次执行启动命令后，Web 端口和四个容器的 ID 保持不变。预览同一组课程时，每个 ID 都在 `keep` 中，与升级后增补的目录逐项一致。
+
+在这个站点新建账号，直接提交 KV 缓存实现。正式通过后，从「我的项目」可以打开项目的第一阶段。两种安装都在中文桌面和 320 像素宽的英文页面上打开了四个新实验和四阶段项目。
+
+### 单卡候选包
+
+两个四镜像包各通过 10 项无设备检查，还分别通过了 140 项 WASI 启动检查和 CPU 站点的浏览器流程。用 `7f0d408` 的同一份加密备份分别恢复到两个独立引擎。两边试升级后仍有 29 道题和 36 条迁移记录，逐表、逐序列计算的数据摘要一致。这份备份里没有账号、草稿或提交。原站保持原版。
+
+以下两份单卡包仅供独立环境验收，启动器仍选择上表中已有实卡结果的版本。
+
+| 镜像存储 | 单卡候选目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2027-01-01-projects-bcbe7da-four-image` | `0d86513d525fd9bda87345f22fec3aab4f76600cae1b6c6805ce7143b2e9bf00` |
+| containerd | `2027-01-01-projects-bcbe7da-four-image-oci` | `2cb310d40b01f88e119fbde3a0730f6a921714e995429912fd0b35a7a0ec87c7` |
 
 <a id="lessons-package"></a>
 
 ## 观测站、回归模型挑战和代码对比
+
+原 CPU 版的两份安装包保留给已有站点。新建站点使用[当前推荐包](#current-package)。
+
+| 镜像存储 | 旧版 CPU 目录 | `release.json` SHA-256 |
+| --- | --- | --- |
+| 经典 | `2027-01-01-lessons-8d36fa2-cpu` | `4f2b8487d933a7aac791d9b77337aa7ceb3f7f3927d0e0d299538a03f0c64f69` |
+| containerd | `2027-01-01-lessons-8d36fa2-cpu-oci` | `448518936d9e6ef693e38c2d4fcccf14c96d6df70e0155252853fee4835eaeab` |
 
 2027 年 1 月 1 日，用 `8d36fa2` 制作了经典存储和 containerd 的 CPU 包及四镜像包。四份源码清单中的 1,335 个文件都与该提交的 Git 归档一致。后续加入的[注意力滑块](acceptance-numpy-attention.md#weights)和[手写神经网络课程](tiny-network.md)需要更新的源码。
 
