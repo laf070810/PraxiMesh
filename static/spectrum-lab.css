@@ -97,6 +97,9 @@
 .spectrum-lab [data-grid] line {
   stroke: #d4e2df;
 }
+.spectrum-lab [data-grid] .long-tick {
+  stroke: none;
+}
 .spectrum-lab [data-histogram] text {
   font-weight: 700;
   font-size: 19px;
@@ -183,6 +186,7 @@
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
+  white-space: normal;
   margin: 12px 0;
   font-size: 14px;
   background: white;
@@ -192,6 +196,9 @@
   padding: 6px;
   border-bottom: 1px solid var(--rule);
   overflow-wrap: anywhere;
+}
+.spectrum-lab th {
+  vertical-align: bottom;
 }
 .spectrum-lab th:first-child {
   width: 40%;
@@ -211,6 +218,16 @@
   }
   .spectrum-lab svg text {
     font-size: 24px;
+  }
+  .spectrum-lab [data-edge] {
+    font-size: 26px;
+  }
+  .spectrum-lab [data-edge="lower"] {
+    transform: translateY(26px);
+  }
+  .spectrum-lab [data-grid] .long-tick {
+    stroke: #829e9c;
+    stroke-width: 2;
   }
   .spectrum-lab [data-histogram] text {
     font-size: 26px;

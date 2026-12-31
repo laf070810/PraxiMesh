@@ -9,7 +9,7 @@
 - 新增双语课程[从两束光子到一张质量谱](docs/diphoton.md)。三道 Python 题共用 22 个合成事例，可以下载 CSV、改变信号区，查看本底和统计误差。已有站点升级后可以单独添加 `diphoton`。
 - [反向传播实验](docs/tiny-network.md#batch)可以切换训练样本、逐项查看四个参数的梯度，并比较不同学习率下的预测和均方误差。
 - 首页和 Learn 可以直接打开[互动教程](docs/interactive.md)，按领域和关联知识点查找示例。从互动列表进入时先显示操作区，从学习路径进入时先读正文。
-- 用 [`lesson_preview`](docs/interactive.md#offline) 可以把随源码提供的五个互动示例和教程保存成一个 HTML 文件，断网后也能操作。
+- 用 [`lesson_preview`](docs/interactive.md#offline) 可以把随源码提供的六个互动示例和教程保存成一个 HTML 文件，断网后也能操作。
 - 新增双语路径[从零训练一个小型神经网络](docs/tiny-network.md)。在网页上拨动两只开关，观察 ReLU 和输出权重怎样影响预测，再用三道 Python 题完成一轮训练。普通 CPU 站点也能做。
 - 「跟踪一次 Attention 的形状」教程可以[调整查询向量](docs/acceptance-numpy-attention.md#weights)，观察权重和输出，逐步检查为什么给一行分数同时加上 1000 不会改变结果。
 - [传感器项目和两项示例挑战](docs/localization.md#activity-text)新增英文版。题库筛选、阶段要求、任务说明和报名规则都能随界面切换语言。
@@ -71,6 +71,7 @@
 
 ### Fixed
 
+- 双光子课程的质量谱在手机上错开相邻的刻度。英文表头可以换行，避免质量区间和计数两列挤在一起。
 - 恢复已有 PostgreSQL Compose 站点的管理工具兼容性。添加课程的命令独立传递预览结果，保留原站初始化程序的文件摘要。
 - [接单检查](docs/deployment/operations.md#check-readiness)和[目录计时](docs/deployment/operations.md#catalog-timing)会核对服务器声明的响应长度。即使收到的部分恰好能解析，也不会把提前断开的响应计为成功。
 - 修复 PostgreSQL Compose [站点状态](docs/deployment/operations.md#gpu-refresh)在两路日志交错时漏计 GPU 自检进度的问题。现在还可以查看最近一轮到期自检的开始和就绪时间。

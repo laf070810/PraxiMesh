@@ -23,6 +23,12 @@ def exercise_spectrum(page, output, label):
                 && r.top >= box.top && r.bottom <= box.bottom;
         });
     }""")
+    assert lab.locator("[data-edge]").evaluate_all("""labels => {
+        const ticks = labels.map(label => label.getBoundingClientRect());
+        return ticks.length === 7 && ticks.every((tick, i) => i === 0
+            || tick.left >= ticks[i - 1].right + 3
+            || Math.abs(tick.y - ticks[i - 1].y) > 8);
+    }""")
     low, high = lab.get_by_role("combobox").all()
     expect(lab.locator("[data-result]")).to_have_text("12.00 ± 3.81")
     lab.locator('[data-window="1,5"]').press("Enter")
@@ -33,6 +39,13 @@ def exercise_spectrum(page, output, label):
     expect(lab.locator("[data-contamination]")).to_be_visible()
     lab.locator("summary").press("Enter")
     expect(lab.locator("tbody tr")).to_have_count(6)
+    # A generic nowrap rule used to make the first English heading run into Count.
+    assert lab.locator("th, td").evaluate_all("""cells => cells.every(cell => {
+        const box = cell.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return [...range.getClientRects()].every(r => r.left >= box.left + 1 && r.right <= box.right - 1);
+    })""")
     boundaries = [80, 110, 120, 130, 140, 150, 180]
     events = [3, 1, 6, 8, 1, 3]
     bars = lab.locator("[data-histogram] rect")

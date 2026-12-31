@@ -29,7 +29,22 @@
     add(grid, "text", { x: 18, y: y(density) + 6 }, density);
   }
   edges.forEach((edge, i) => {
-    add(grid, "text", { x: x(edge), y: 252 }, edge);
+    const tick = x(edge);
+    const lower = i % 2 === 1;
+    if (lower)
+      add(grid, "line", {
+        class: "long-tick",
+        x1: tick,
+        x2: tick,
+        y1: 226,
+        y2: 253,
+      });
+    add(
+      grid,
+      "text",
+      { x: tick, y: 252, "data-edge": lower ? "lower" : "upper" },
+      edge,
+    );
     if (i > 0 && i < counts.length - 1) low.add(new Option(edge + " MeV", i));
     if (i > 1 && i < counts.length) high.add(new Option(edge + " MeV", i));
   });
