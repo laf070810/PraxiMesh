@@ -1,0 +1,10 @@
+{% load i18n %}
+<a class="card" href="{% url 'node' node.id %}">
+  <div>
+    <span class="badge">{{ node.kind_label }}</span>
+    {% if node.example %}<span class="badge hands-on">{% translate "动手试试" %}</span>{% endif %}
+  </div>
+  <h3>{{ node.title }}{% include "localization/badge.html" with content=node %}</h3>
+  <p>{{ node.summary }}</p>
+  {% if node.example %}<p class="example-prompt">{{ node.example.prompt }}</p>{% endif %}
+</a>

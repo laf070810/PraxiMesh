@@ -52,6 +52,8 @@
 
 ### 常驻站点与临时站点
 
+R-01–04 和 AC-01 的源码版 Learn 可以[集中浏览互动教程](interactive.md)。各站按已发布的教程版本显示可操作的示例。改版后，旧示例会从检索入口和正文一同撤下。[筛选与版本规则](adr/161-discover-interactive-tutorials.md) · [手机与桌面检查](acceptance-editor.md#interactive-tutorials)
+
 R-01–04 的[注意力机制教程](acceptance-numpy-attention.md#weights)在源码版支持逐步查看分数、权重和输出。它沿用原教程和 NumPy 练习，游客无需登录或启动评测即可操作。
 
 R-07 和 AC-03 的[游客评测状态重查](acceptance-editor.md#guest-readiness)已在[`7f0d408` 的四个包](acceptance-compose-postgres.md#guest-status-package)上验证。未登录时可以在原标签页确认 NumPy 或 CUDA 评测恢复，保留未保存的输入和撤销记录。常驻站点已在[升级后](acceptance-compose-postgres.md#guest-status-upgrade)检查中英文游客页面。

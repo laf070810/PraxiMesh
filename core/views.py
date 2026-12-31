@@ -46,6 +46,7 @@ from core.submission_history import batch_times, submission_timing
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
+from learning.interactive import interactive_example
 from learning.models import Bookmark, TutorialReading
 from learning.paths import path_progress, reading_digests, tracked_paths
 from learning.services import export_user_data as export_learning
@@ -64,12 +65,6 @@ from practice_api.services import export_user_data as export_practice_api
 from projects.presentation import filter_practice_projects
 from showcase.services import SharingError, result_metrics
 from showcase.services import export_user_data as export_showcase
-
-# Interactive examples belong to the specific tutorial text they illustrate.
-ROUTE_MAP_DIGEST = "9cfff4f25927f71cf222fefed3b284cdfafeb7f31bbd94169d44a6c25932b5b2"
-GRADIENT_LESSON_DIGEST = "09c818f14249093eab626c73e826c0cc7978ab48ff20bf93c0bcc660dba1be6a"
-ATTENTION_LESSON_DIGEST = "e25afbdf7180c7cdd7007661d2238904b84e22f8620b4b4e064582c2bd30052b"
-XOR_LESSON_DIGEST = "3eb3aec9fc64d2eaed4a19d2c808634e7b11c106078162d558a8b5aabefffdac"
 
 
 def has_node(nodes, target, kind):
@@ -146,11 +141,20 @@ def learn(request):
     query = request.GET.get("q", "")[:100].strip().casefold()
     domain = request.GET.get("domain", "")
     kind = request.GET.get("kind", "")
-    nodes = graph(searchable=bool(query)).values()
+    catalog = graph(searchable=bool(query))
+    for slug, node in catalog.items():
+        node["example"] = interactive_example(slug, node)
+        node["kind_label"] = KNOWLEDGE_KINDS[node["kind"]]
+    nodes = catalog.values()
+    interactive_count = sum(node["example"] is not None for node in nodes)
+    kinds = KNOWLEDGE_KINDS.copy()
+    if interactive_count or kind == "interactive":
+        kinds["interactive"] = gettext("互动教程")
     context = {
         "nodes": nodes,
         "domains": [node for node in nodes if node["kind"] == "domain"],
-        "kinds": KNOWLEDGE_KINDS,
+        "kinds": kinds,
+        "interactive_count": interactive_count,
         "page": None,
     }
     if query or domain or kind:
@@ -158,15 +162,13 @@ def learn(request):
             node
             for node in nodes
             if (not query or query in node["search_text"])
-            and (not kind or node["kind"] == kind)
+            and (not kind or node["kind"] == kind or (kind == "interactive" and node["example"]))
             and (
                 not domain
                 or domain in node["domains"]
                 or (node["kind"] == "domain" and node["id"] == domain)
             )
         ]
-        for node in matches:
-            node["kind_label"] = KNOWLEDGE_KINDS[node["kind"]]
         context["page"] = Paginator(matches, 12).get_page(request.GET.get("page"))
     return render(request, "learn.html", context)
 
@@ -206,13 +208,7 @@ def node_detail(request, slug):
         "node.html",
         {
             "node": data,
-            "route_lab": slug == "tutorial-route-ties"
-            and data["source_digest"] == ROUTE_MAP_DIGEST,
-            "gradient_lab": slug == "tutorial-statistics-to-gradient"
-            and data["source_digest"] == GRADIENT_LESSON_DIGEST,
-            "attention_lab": slug == "tutorial-attention-shapes"
-            and data["source_digest"] == ATTENTION_LESSON_DIGEST,
-            "xor_lab": slug == "tutorial-xor-lights" and data["source_digest"] == XOR_LESSON_DIGEST,
+            "example": interactive_example(slug, data),
             "related": related_nodes,
             "linked_concepts": [nodes[c] for c in data["concepts"]],
             "problems": problems,

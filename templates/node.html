@@ -1,13 +1,13 @@
 {% extends 'base.html' %}{% load i18n localized static %}{% block title %}{{ node.title }} · PraxiMesh{% endblock %}
-{% block extra_head %}{% if route_lab %}
+{% block extra_head %}{% if example.component == "route" %}
   <link rel="stylesheet" href="{% static 'route-map.css' %}">
   <script src="{% static 'route-map.js' %}" defer></script>
-{% elif gradient_lab %}
+{% elif example.component == "gradient" %}
   {% include "learning/gradient_assets.html" %}
-{% elif attention_lab %}
+{% elif example.component == "attention" %}
   <link rel="stylesheet" href="{% static 'attention-lab.css' %}">
   <script src="{% static 'attention-lab.js' %}" defer></script>
-{% elif xor_lab %}
+{% elif example.component == "xor" %}
   <link rel="stylesheet" href="{% static 'xor-lab.css' %}">
   <script src="{% static 'xor-lab.js' %}" defer></script>
 {% endif %}{% endblock %}
@@ -15,10 +15,10 @@
 <div class="reading-layout"><article class="prose">
 {% if node.outcomes %}<div class="notice"><strong>{% translate "你将能够" %}</strong><ul>{% for outcome in node.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul></div>{% endif %}
 {% if node.body %}<div class="article-body" lang="{{ node.content_language }}">{{ node.body|linebreaksbr }}</div>{% endif %}
-{% if route_lab %}{% include "learning/route_map.html" only %}{% endif %}
-{% if gradient_lab %}{% include "learning/gradient_lab.html" only %}{% endif %}
-{% if attention_lab %}{% include "learning/attention_lab.html" only %}{% endif %}
-{% if xor_lab %}{% include "learning/xor_lab.html" only %}{% endif %}
+{% if example.component == "route" %}{% include "learning/route_map.html" only %}{% endif %}
+{% if example.component == "gradient" %}{% include "learning/gradient_lab.html" only %}{% endif %}
+{% if example.component == "attention" %}{% include "learning/attention_lab.html" only %}{% endif %}
+{% if example.component == "xor" %}{% include "learning/xor_lab.html" only %}{% endif %}
 {% if user.is_authenticated %}<div class="workspace-links">
 {% if node.kind == 'domain' or node.kind == 'concept' %}
   <a href="{% url 'learning:progress' node.id %}">{% translate "我的练习记录" %}</a>

@@ -19,6 +19,7 @@ def frozen_browser_features(files):
     """Select browser checks from a verified release, including explicit opt-outs for old sites."""
     markers = {
         "BROWSER_ATTENTION_LAB": "templates/learning/attention_lab.html",
+        "BROWSER_INTERACTIVE_TUTORIALS": "learning/interactive.py",
         "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
@@ -198,6 +199,7 @@ def main():
                 "BROWSER_EDITOR": "codemirror",
                 "BROWSER_ACTIVITY_EN": "1",
                 "BROWSER_ATTENTION_LAB": "1",
+                "BROWSER_INTERACTIVE_TUTORIALS": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",

@@ -21,9 +21,26 @@
   </form>
   {% if page is not None %}
     {% include "learn_results.html" %}
+  {% elif interactive_count %}
+    <div class="interactive-shortcut">
+      <a href="{% url 'learn' %}?kind=interactive#tutorials">
+        {% translate "查看互动教程" %} ({{ interactive_count }}) <span aria-hidden="true">→</span>
+      </a>
+      <span>{% translate "无需登录，打开教程就能动手试。" %}</span>
+    </div>
   {% endif %}
 </section>
 {% if page is None %}
 <section class="section compact"><h2>{% translate "领域与主题" %}</h2><div class="grid">{% for node in nodes %}{% if node.kind == 'domain' or node.kind == 'topic' %}<a class="card" href="{% url 'node' node.id %}"><span class="badge">{% if node.kind == 'domain' %}{% translate "领域" %}{% else %}{% translate "主题" %}{% endif %}</span><h3>{{ node.title }}{% include "localization/badge.html" with content=node %}</h3><p>{{ node.summary }}</p></a>{% endif %}{% endfor %}</div></section>
 <section class="section compact"><h2>{% translate "推荐路径" %}</h2>{% for node in nodes %}{% if node.kind == 'path' %}<a class="path-banner" href="{% url 'node' node.id %}"><div><h3>{{ node.title }}{% include "localization/badge.html" with content=node %}</h3><p>{{ node.summary }}</p></div><span>→</span></a>{% endif %}{% endfor %}</section>
-<section class="section compact"><h2>{% translate "概念与教程" %}</h2><div class="grid">{% for node in nodes %}{% if node.kind == 'concept' or node.kind == 'tutorial' %}<a class="card" href="{% url 'node' node.id %}"><span class="badge">{% if node.kind == 'concept' %}{% translate "知识点" %}{% else %}{% translate "教程" %}{% endif %}</span><h3>{{ node.title }}{% include "localization/badge.html" with content=node %}</h3><p>{{ node.summary }}</p></a>{% endif %}{% endfor %}</div></section>{% endif %}{% endblock %}
+<section class="section compact">
+  <h2>{% translate "概念与教程" %}</h2>
+  <div class="grid">
+    {% for node in nodes %}
+      {% if node.kind == 'concept' or node.kind == 'tutorial' %}
+        {% include "learning/node_card.html" with node=node only %}
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}{% endblock %}

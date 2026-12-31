@@ -4125,3 +4125,27 @@ msgstr "Choose an input pair"
 #: templates/learning/xor_lab.html
 msgid "看 [0, 1] 这一列。右边的单元输出 1，乘以 −1 后得到 −1。输出层没有 ReLU，所以这个负数保留下来。"
 msgstr "Look at the [0, 1] column. The right unit outputs 1. Multiplying by −1 gives −1, which stays negative because the output layer has no ReLU."
+
+msgid "互动教程"
+msgstr "Interactive tutorials"
+
+msgid "查看互动教程"
+msgstr "Explore interactive tutorials"
+
+msgid "无需登录，打开教程就能动手试。"
+msgstr "Open a tutorial and try it without signing in."
+
+msgid "在运送镜片的地图上封掉一格，看看还剩几条最省钱的路线。"
+msgstr "Block a cell on the delivery map and count the cheapest routes left."
+
+msgid "调大学习率，看看权重会靠近目标、来回跳动，还是越走越远。"
+msgstr "Increase the learning rate and see the weight approach the target, bounce or move away."
+
+msgid "拖动查询向量的两个分量，看看输出更接近 2 还是 6。"
+msgstr "Move the two sliders to see whether attention shifts the output toward 2 or 6."
+
+msgid "拨动两个开关，沿着隐藏层找出点亮灯的那条路径。"
+msgstr "Flip two switches and follow the path through the hidden layer that lights the bulb."
+
+msgid "动手试试"
+msgstr "Hands-on"

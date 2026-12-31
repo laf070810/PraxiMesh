@@ -879,6 +879,43 @@ form.card > p,
 .filters + .section-heading {
   margin-top: 30px;
 }
+#tutorials {
+  scroll-margin-top: 16px;
+}
+@supports (grid-template-rows: subgrid) {
+  .interactive-results .card {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 12px;
+  }
+  .interactive-results .card > :is(h3, p) {
+    margin: 0;
+  }
+}
+.interactive-shortcut {
+  display: flex;
+  gap: 4px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.interactive-shortcut a {
+  padding: 9px 0;
+  color: var(--green);
+  font-weight: 650;
+}
+.badge.hands-on {
+  border-color: #c7e49c;
+  background: #e6f6ca;
+}
+.card .example-prompt {
+  margin-top: 12px;
+  color: var(--green);
+  font-weight: 550;
+}
 .problem-list {
   border-top: 1px solid var(--line);
 }

@@ -184,6 +184,47 @@ def practice_readiness(page, base, language, width, artifacts):
     return {"ready": ready, "clear_filter": True}
 
 
+def interactive_tutorials(page, base, language, width, artifacts):
+    page.goto(base + "/learn/")
+    shortcut = page.locator(".interactive-shortcut a")
+    expect(shortcut).to_contain_text(
+        "Explore interactive tutorials (4)" if language == "en" else "查看互动教程 (4)"
+    )
+    shortcut.press("Enter")
+    form = page.locator("form.filters")
+    expect(form.locator('[name="kind"]')).to_have_value("interactive")
+    cards = page.locator("main a.card")
+    expect(cards.locator(".example-prompt")).to_have_count(4)
+    expect(cards.locator(".hands-on")).to_have_text(
+        ["Hands-on" if language == "en" else "动手试试"] * 4
+    )
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.locator("#tutorials")).to_be_in_viewport()
+    if width == 1440:
+        for row in ("h3", "p:first-of-type", ".example-prompt"):
+            tops = cards.locator(row).evaluate_all(
+                "(nodes) => nodes.map(el => el.getBoundingClientRect().top)"
+            )
+            assert len(tops) == 4 and max(tops) - min(tops) < 1
+    page.screenshot(path=artifacts / f"interactive-{language}-{width}.png", full_page=True)
+    form.locator('[name="domain"]').select_option("deep-learning")
+    field = form.get_by_role("searchbox")
+    field.fill("Attention")
+    field.press("Enter")
+    expect(cards).to_have_count(1)
+    expect(cards).to_have_attribute("href", "/learn/tutorial-attention-shapes/")
+    switch_language(page, "en" if language == "zh-hans" else "zh-hans")
+    expect(form.locator('[name="kind"]')).to_have_value("interactive")
+    expect(form.locator('[name="domain"]')).to_have_value("deep-learning")
+    expect(field).to_have_value("Attention")
+    expect(cards).to_have_count(1)
+    cards.press("Enter")
+    expect(page.locator(".article-body")).to_contain_text("1001")
+    expect(page.locator('a[href="/problems/numpy-scaled-dot-product-attention/"]')).to_be_visible()
+    switch_language(page, language)
+    return True
+
+
 def journey(page, base, language, width, artifacts):
     page.goto(base + "/learn/")
     form = page.locator("form.filters")
@@ -367,6 +408,10 @@ def main():
                     ) as context:
                         page = context.new_page()
                         check = {"language": language, "width": width}
+                        if os.environ.get("BROWSER_INTERACTIVE_TUTORIALS") == "1":
+                            check["interactive_tutorials"] = interactive_tutorials(
+                                page, base, language, width, artifacts
+                            )
                         if os.environ.get("BROWSER_ATTENTION_LAB") == "1":
                             check["attention"] = attention_lesson(
                                 browser, base, language, width, artifacts, page

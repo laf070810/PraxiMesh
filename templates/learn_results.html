@@ -1,13 +1,15 @@
 {% load i18n %}
-<div class="section-heading"><h2>{% blocktranslate with total=page.paginator.count %}知识检索结果（{{ total }}）{% endblocktranslate %}</h2></div>
+<div class="section-heading">
+  {% if request.GET.kind == "interactive" %}
+    <h2 id="tutorials" tabindex="-1">{% translate "互动教程" %} ({{ page.paginator.count }})</h2>
+  {% else %}
+    <h2>{% blocktranslate with total=page.paginator.count %}知识检索结果（{{ total }}）{% endblocktranslate %}</h2>
+  {% endif %}
+</div>
 {% if page %}
-  <div class="grid">
+  <div class="grid{% if request.GET.kind == 'interactive' %} interactive-results{% endif %}">
     {% for node in page %}
-      <a class="card" href="{% url 'node' node.id %}">
-        <span class="badge">{{ node.kind_label }}</span>
-        <h3>{{ node.title }}{% include "localization/badge.html" with content=node %}</h3>
-        <p>{{ node.summary }}</p>
-      </a>
+      {% include "learning/node_card.html" with node=node only %}
     {% endfor %}
   </div>
   {% if page.has_other_pages %}

@@ -52,7 +52,7 @@
 - [小型神经网络](docs/tiny-network.md)复用原来的 `gradient-step` 热身。用 `tests/test_tiny_network.py` 核对固定激活状态下的逐参数导数，在 WASI 中运行三份参考解和十份错解。修改 `static/xor-lab.js` 或异或教程后，用 `scripts/browser_acceptance.py --tiny-network` 检查两组输出权重、四种输入和报名之前的成绩。加 `--extend-lessons` 验证在旧目录单独增补。[题库证据](docs/content.md#network-review)
 - [增量发布](docs/deployment/README.md#add-lessons)由 `core/lesson_packs.py` 选择已核对的内容。只新增缺少的 ID，沿用发布锁和原角色。用 `tests/test_lesson_packs.py` 覆盖预览无写入、同名改版、下线、组织归属、译文和整批回滚。用 `scripts/postgres_tests.py` 复查并发与 `tests/test_compose_bootstrap_postgres.py` 中的现有安装。用 `scripts/browser_acceptance.py --observatory --extend-lessons` 从旧目录开始验证练习和挑战。
 - [观测站里的动态规划](docs/observatory.md)使用 `content/candidates/observatory.json` 和配套英文包。`tests/test_observatory.py` 用子集枚举、路线枚举和大用例的闭式结果核对答案。修改时用[真实 WASI](docs/content.md#reference-review)检查参考解和九份典型错解，再跑 `scripts/browser_acceptance.py --observatory`，核对中英文、手机布局、跳题、正式进度与游客隔离。已有安装保留原来的题目和路径。
-  互动地图由 `core/views.py` 按教程 ID 和原文摘要选择。修改 `static/route-map.js` 时核对示例、最优路线的并列与封路、键盘导航和无脚本阅读。题库文件不携带页面脚本。
+  互动地图由 `learning/interactive.py` 按教程 ID 和原文摘要选择。修改 `static/route-map.js` 时核对示例、最优路线的并列与封路、键盘导航和无脚本阅读。题库文件不携带页面脚本。
 - 默认目录新增题目时，把核对过的题目 ID 和版本摘要加入 `tests/test_compose_bootstrap_postgres.py` 的 `reviewed_problem_digests()`。先跑普通测试核对目录，再用 `scripts/postgres_tests.py` 验证全新安装和中断恢复后的实际发布版本。
 - 双账号 CUDA 验收的[中断恢复](docs/deployment/gpu.md#cuda-practice-resume)只处理已记录 ID 的 API 任务。先核对站点、原目录锁和两个账号的导出，再按原 ID 读取并验证成绩。保留旧请求键，未知写入不得自动重发。用 `tests/test_gpu_content_acceptance.py` 验证拒绝场景，在独立单卡站对照中断前后的真实任务编号和总数。
 - 在独立单卡站点用[双账号验收](docs/deployment/gpu.md#cuda-practice)检查默认目录的两道 CUDA 题。运行 `tests/browser_cuda_practice.py` 后核对 13 次真实评测、私有导出、中英文进度和原生表单的字节上限。若中途退出，保留原任务并限制测试账号文件的访问。比较两种矩阵实现时另跑 `tests/browser_cuda_optimization.py --check-submission-editor`。验证网页重试时加 `--check-editor-retry`，核对直接累加内核的两次确认对应同一任务、个人导出中只有两份正式成绩，以及每份的 GPU 额度。旧包没有超时处理时省略此选项。
@@ -62,6 +62,8 @@
 - `content_import` 是发布动作，会撤回官方全量包中缺失的内容。只在新建或明确授权的数据库导入示例包。应用升级默认保留现有目录。不自动覆盖维护者或组织的内容。
 
 ### 翻译、搜索与知识导航
+
+- [互动教程](docs/interactive.md)的入口、筛选和正文共用 `learning/interactive.py` 中的教程 ID 和摘要。更新示例时用 `tests/test_interactive_discovery.py` 检查部分目录、改版和撤回，再用 `scripts/browser_acceptance.py --interface` 检查中英文筛选和键盘跳转。普通教程仍包含所有互动教程。
 
 - [示例项目和挑战](docs/localization.md#activity-text)的英文说明在 `content/activities-en.json`，由 `localization/activities.py` 按完整修订匹配。更新示例时保留历史译文。用 `tests/test_activity_translations.py` 核对摘要、阶段和任务 ID、同名活动、历史报名与题目译文撤回。用 `scripts/browser_acceptance.py --interface` 检查中英筛选和手机页面，`--project` 核对四阶段成绩。冻结包按清单里是否有翻译文件选择检查。
 - 手机导航的「更多」用原生 `details` 展开。语言脚本还没到时就应能操作，关闭 JavaScript 时保留全部链接。`static/app.js` 处理 Escape 和窗口宽度变化时的焦点。用 `scripts/browser_acceptance.py --interface` 核对中英文、游客与登录状态，比较脚本载入前后页头的高度。
