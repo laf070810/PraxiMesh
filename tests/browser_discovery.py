@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -93,7 +94,12 @@ def project_stages(page, base, language, width, artifacts):
     expect(form.locator('select[name="evaluator"]')).to_have_value("python-stdio-v1")
     expect(rows).to_have_attribute("href", "/problems/sensor-analysis-report/")
     if other == "en":
-        expect(projects.locator("option:checked")).to_contain_text("Chinese original")
+        if os.environ.get("BROWSER_ACTIVITY_EN") == "1":
+            expect(projects.locator("option:checked")).to_have_text("Sensor data report")
+        else:
+            expect(projects.locator("option:checked")).to_contain_text("Chinese original")
+    else:
+        expect(projects.locator("option:checked")).to_have_text("传感器读数分析报告")
     link = page.get_by_role(
         "link", name="View the full project" if other == "en" else "查看完整项目"
     )
@@ -107,8 +113,34 @@ def project_stages(page, base, language, width, artifacts):
         )
     page.screenshot(path=str(artifacts / f"project-filter-{other}-{width}.png"), full_page=True)
     link.click()
+    if other == "en" and os.environ.get("BROWSER_ACTIVITY_EN") == "1":
+        expect(page.locator("h1")).to_contain_text("Sensor data report")
+        expect(page.locator(".project-source-language")).to_have_count(0)
     page.locator(f'main a[href="{revision}stages/report/"]').click()
     expect(page.locator('main a[href="/problems/sensor-analysis-report/"]')).to_be_visible()
+    if other == "en" and os.environ.get("BROWSER_ACTIVITY_EN") == "1":
+        expect(page.locator("h1")).to_have_text("Build the sensor analysis program")
+        expect(page.locator(".stage-origin .badge")).to_have_text("Final integration task")
+        expect(page.locator('a[href$="/stages/integration/"] span[lang]')).to_have_text(
+            "Integrate unevenly spaced samples"
+        )
+        suggestions = page.locator(".stage-suggestions li a")
+        expect(suggestions).to_have_count(3)
+        if width == 320:
+            boxes = [link.bounding_box() for link in suggestions.all()]
+            assert all(
+                abs(left["x"] - right["x"]) < 1 and left["y"] + left["height"] < right["y"]
+                for left, right in pairwise(boxes)
+            )
+        else:
+            assert suggestions.evaluate_all(
+                "links => links.every(a => a.offsetTop === links[0].offsetTop)"
+            )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.screenshot(path=artifacts / f"sensor-report-en-{width}.png")
+        page.locator(".stage-suggestions").screenshot(
+            path=artifacts / f"sensor-stages-en-{width}.png"
+        )
     switch_language(page, language)
     return links
 
@@ -241,6 +273,10 @@ def gradient_lesson(browser, base, language, width, artifacts):
         lab.locator("[data-reset]").click()
         expect(metrics).to_have_text(["1", "1.5", "2.5"])
         page.goto(base + "/challenges/first-regression-2027/")
+        if english:
+            expect(page.locator("h1")).to_contain_text("Train your first regression model")
+            expect(page.locator(".note-body")).to_contain_text("during 2027 (UTC)")
+            expect(page.locator(".challenge-source-language")).to_have_count(0)
         page.locator(".gradient-warmup > summary").press("Enter")
         expect(metrics).to_have_text(["1", "1.5", "2.5"])
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -282,6 +318,20 @@ def main():
                             expect(page.locator(".gradient-warmup > p")).to_contain_text("0.40")
                             expect(page.locator(".gradient-lab")).to_be_hidden()
                             expect(page.locator('a[href*="/tasks/"]')).to_have_count(3)
+                            if language == "en":
+                                page.locator('a[href$="/tasks/adjust/"]').press("Enter")
+                                expect(page.locator("h1")).to_have_text("Adjust the slope")
+                                expect(page.locator(".page-heading")).to_contain_text(
+                                    "Keep the line through the origin"
+                                )
+                                assert page.evaluate(
+                                    "document.documentElement.scrollWidth <= innerWidth"
+                                )
+                                page.screenshot(path=artifacts / f"regression-en-{width}.png")
+                                switch_language(page, "zh-hans")
+                                expect(page.locator("h1")).to_have_text("给直线换一个斜率")
+                                switch_language(page, language)
+                                expect(page.locator("h1")).to_have_text("Adjust the slope")
                         if options.prerequisites:
                             check["prerequisites"] = prerequisites(
                                 page, base, language, width, artifacts

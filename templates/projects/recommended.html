@@ -1,0 +1,17 @@
+{% load i18n %}
+{% if stage.recommended %}
+  <div class="stage-suggestions">
+    <p>{% translate "可以先练这些阶段，也可以直接开始本阶段。" %}</p>
+    <ul>
+      {% for dependency in stage.recommended %}
+        <li>
+          {% if dependency.available %}
+            <a href="{% url 'projects:stage' project.id project.revision dependency.key %}"><span lang="{{ project.content_language }}">{{ dependency.title }}</span><span aria-hidden="true">→</span></a>
+          {% else %}
+            <span>{% blocktranslate with value1=dependency.title %}{{ value1 }}（暂不可访问）{% endblocktranslate %}</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+{% endif %}

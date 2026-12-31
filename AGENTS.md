@@ -61,6 +61,7 @@
 
 ### 翻译、搜索与知识导航
 
+- [示例项目和挑战](docs/localization.md#activity-text)的英文说明在 `content/activities-en.json`，由 `localization/activities.py` 按完整修订匹配。更新示例时保留历史译文。用 `tests/test_activity_translations.py` 核对摘要、阶段和任务 ID、同名活动、历史报名与题目译文撤回。用 `scripts/browser_acceptance.py --interface` 检查中英筛选和手机页面，`--project` 核对四阶段成绩。冻结包按清单里是否有翻译文件选择检查。
 - 手机导航的「更多」用原生 `details` 展开。语言脚本还没到时就应能操作，关闭 JavaScript 时保留全部链接。`static/app.js` 处理 Escape 和窗口宽度变化时的焦点。用 `scripts/browser_acceptance.py --interface` 核对中英文、游客与登录状态，比较脚本载入前后页头的高度。
 
 - 界面字符串使用 Django 翻译，维护 `.po` 和编译后的 `.mo`。内容译文绑定准确的源版本。缺少译文明确回退，不能借用另一版本文本。

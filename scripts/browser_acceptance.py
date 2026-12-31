@@ -18,6 +18,7 @@ from pathlib import Path
 def frozen_browser_features(files):
     """Select browser checks from a verified release, including explicit opt-outs for old sites."""
     markers = {
+        "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
         "BROWSER_CONTINUE_DRAFT": "templates/continue_draft.html",
@@ -188,6 +189,7 @@ def main():
                 "JUDGE_RECEIPT": str(Path(temporary) / "receipt.json"),
                 "BROWSER_JUDGE": "1" if options.judge else "0",
                 "BROWSER_EDITOR": "codemirror",
+                "BROWSER_ACTIVITY_EN": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",

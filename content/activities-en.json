@@ -1,0 +1,72 @@
+{
+  "projects": [
+    {
+      "id": "sensor-analysis",
+      "source_revision": 1,
+      "source_digest": "968aa84879d19714b76c6c3d3a44357eeb6c50ba6d547cf51931e830d03aae0a",
+      "title": "Sensor data report",
+      "summary": "Practice three calculations separately, then combine them in a program that reads sensor measurements and produces a report.",
+      "integration_goal": "Write a complete Python program that reads timestamps, sensor readings and half-open range queries from standard input. Print the range sums, population mean and variance, and the signed integral over the unevenly spaced samples. You can skip ahead to the final program, but you must submit the complete program for formal evaluation.",
+      "stages": {
+        "statistics": {
+          "title": "Summarize the readings",
+          "description": "Return the mean and population variance in the required format. Check what happens when there is only one reading."
+        },
+        "ranges": {
+          "title": "Answer range queries",
+          "description": "Use prefix sums to answer half-open range queries. Return the answers in the same order as the queries."
+        },
+        "integration": {
+          "title": "Integrate unevenly spaced samples",
+          "description": "Use the actual time between each pair of samples and keep the sign of negative readings. In the final report, a single sample must give an integral of zero."
+        },
+        "report": {
+          "title": "Build the sensor analysis program",
+          "description": "Read the JSON input, combine all three calculations and print the complete report in the required format. A result from just one component is incomplete."
+        }
+      }
+    }
+  ],
+  "challenges": [
+    {
+      "id": "practice-2026",
+      "source_revision": 1,
+      "source_digest": "255190208caead946f3b3c58df2c7e7290c2896c05fd357abfb46277aa676453",
+      "title": "2026 introductory coding challenge",
+      "summary": "Try two independent tasks on arrays and statistics in either order. Only you can see your progress.",
+      "rules": "Joining is optional. To earn credit, submit a passing solution for the specified version after you join. Both submission and grading must take place during 2026 (UTC). There is no overall ranking, prize or certificate. You can keep practicing after the challenge ends.",
+      "tasks": {
+        "sum-positive": {
+          "title": "Filter and sum",
+          "description": "Start with an array of numbers. Decide which values count as positive and check the edge cases."
+        },
+        "population-stats": {
+          "title": "Compute population statistics",
+          "description": "Choose the correct denominator and check the mean and population variance."
+        }
+      }
+    },
+    {
+      "id": "first-regression-2027",
+      "source_revision": 1,
+      "source_digest": "ad22229636b1a6e81bd15734b03248db342df939a5c49eab79eca9dd5547662d",
+      "title": "2027 challenge · Train your first regression model",
+      "summary": "How well can a straight line predict new observations? Measure errors in two ways, adjust the slope by hand, then test a model on data held out of training.",
+      "rules": "All three tasks use Python. Start with any one of them. To finish the challenge, join first and pass a formal submission for each specified version. Both submission and grading must take place during 2027 (UTC). You can also practice without joining.",
+      "tasks": {
+        "measure": {
+          "title": "How far off are the predictions?",
+          "description": "One prediction is 2 too low and another is 2 too high. Their errors average to zero. Calculate MAE and MSE, then double one of the errors. Which metric changes faster?"
+        },
+        "adjust": {
+          "title": "Adjust the slope",
+          "description": "Keep the line through the origin and change only its slope. Use the same starting line for every sample before taking a step. Try a larger learning rate. Can it make the error grow?"
+        },
+        "predict": {
+          "title": "Predict new observations",
+          "description": "Now you have several features and an intercept. Fit the weights and intercept using just the training data. The grader will apply both metrics from the first task to held-out samples."
+        }
+      }
+    }
+  ]
+}

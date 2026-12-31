@@ -15,6 +15,7 @@ from challenges.models import Challenge, ChallengeRevision, Participation
 from challenges.progress import STATES, state, task_cards
 from core.lesson_packs import REGRESSION, REGRESSION_DIGEST
 from learning.views import limit_writes
+from localization.activities import activity_text
 from localization.presentation import localized_problem_statement
 
 
@@ -29,14 +30,12 @@ def revision_for(slug, number=None):
     return challenge, get_object_or_404(ChallengeRevision, challenge=challenge, revision=number)
 
 
-def revision_card(challenge, revision, now):
+def revision_card(challenge, revision, now, *, tasks=()):
     status = state(revision, now)
     return {
         "id": challenge.pk,
         "revision": revision.revision,
-        "title": revision.data["title"],
-        "summary": revision.data["summary"],
-        "rules": revision.data["rules"],
+        **activity_text("challenges", revision, cards=tasks),
         "state": status,
         "state_label": STATES[status],
         "starts_at": revision.starts_at,
@@ -114,7 +113,7 @@ def detail(request, slug, number=None):
         request,
         "challenges/detail.html",
         {
-            "challenge": revision_card(challenge, revision, now),
+            "challenge": revision_card(challenge, revision, now, tasks=cards),
             "tasks": cards,
             "gradient_lab": slug == REGRESSION
             and revision.digest == REGRESSION_DIGEST
@@ -164,18 +163,20 @@ def task(request, slug, number, key):
     model = get_object_or_404(revision.tasks.select_related("problem_version__problem"), key=key)
     if not model.problem_version.problem.published or not model.problem_version.problem.current_id:
         raise Http404
+    card = {
+        "key": model.key,
+        "title": model.data["title"],
+        "description": model.data["description"],
+        "problem_id": model.problem_version.problem_id,
+        "problem_revision": model.problem_version.revision,
+        "archived": model.problem_version.problem.current_id != model.problem_version_id,
+    }
     return render(
         request,
         "challenges/task.html",
         {
-            "challenge": revision_card(challenge, revision, timezone.now()),
-            "task": {
-                "title": model.data["title"],
-                "description": model.data["description"],
-                "problem_id": model.problem_version.problem_id,
-                "problem_revision": model.problem_version.revision,
-                "archived": model.problem_version.problem.current_id != model.problem_version_id,
-            },
+            "challenge": revision_card(challenge, revision, timezone.now(), tasks=[card]),
+            "task": card,
             "problem": localized_problem_statement(model.problem_version),
         },
     )

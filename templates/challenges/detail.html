@@ -4,10 +4,10 @@
 {% block content %}
 <section class="page-heading"><a href="{% url 'challenges:index' %}">{% translate "挑战活动" %}</a>
 <h1>{{ challenge.title }} · v{{ challenge.revision }}{% if challenge.historical %} {% translate "（历史修订）" %}{% endif %}</h1>
-<p lang="zh-hans">{{ challenge.summary }}</p>{% include 'challenges/source_notice.html' %}
+<p lang="{{ challenge.content_language }}">{{ challenge.summary }}</p>{% include 'challenges/source_notice.html' %}
 <p>{{ challenge.state_label }} · <time datetime="{{ challenge.starts_at|date:'c' }}">{{ challenge.starts_at|date:'c' }}</time> — <time datetime="{{ challenge.ends_at|date:'c' }}">{{ challenge.ends_at|date:'c' }}</time></p>
 </section><section class="section compact">
-<h2>{% translate "活动规则" %}</h2><p class="note-body" lang="zh-hans">{{ challenge.rules|linebreaksbr }}</p>
+<h2>{% translate "活动规则" %}</h2><p class="note-body" lang="{{ challenge.content_language }}">{{ challenge.rules|linebreaksbr }}</p>
 <p class="notice">{% translate "只有加入后且在活动时间内提交并完成的固定版本正式通过才计入。开始时间包含在内，结束时间不包含在内；Run、其他版本和服务错误不计入。任务顺序可以自由选择。" %}</p>
 <p>{% translate "参与记录和进度仅本人可见，不会自动发布到榜单。活动外也可练习；已归档版本仅供阅读。" %}</p>
 {% if participation %}
@@ -27,8 +27,8 @@
     {% include "learning/gradient_lab.html" only %}
   </details>
 {% endif %}
-{% for task in tasks %}<article class="card"><h2>{{ task.position }}. {{ task.title }}</h2>
-{% if task.available %}<p lang="zh-hans">{{ task.description }}</p><p>{{ task.problem_title }} · v{{ task.problem_revision }}{% if task.archived %} {% translate "（已归档版本）" %}{% endif %}</p>
+{% for task in tasks %}<article class="card"><h2>{{ task.position }}. <span lang="{{ challenge.content_language }}">{{ task.title }}</span></h2>
+{% if task.available %}<p lang="{{ challenge.content_language }}">{{ task.description }}</p><p><span lang="{{ task.problem_language }}">{{ task.problem_title }}</span>{% include "localization/badge.html" with content=task %} · v{{ task.problem_revision }}{% if task.archived %} {% translate "（已归档版本）" %}{% endif %}</p>
 <a href="{% url 'challenges:task' challenge.id challenge.revision task.key %}">{% translate "查看固定任务" %}</a>
 {% if participation %}<p>{% if task.evidence %}<a href="{% url 'submission' task.evidence.id %}">{% translate "查看计入本次挑战的正式结果" %}</a>{% else %}{% translate "本次挑战尚无符合规则的通过记录。" %}{% endif %}</p>{% endif %}
 {% else %}<p>{% translate "绑定题目已下线，任务内容与进度暂停显示。" %}</p>{% endif %}</article>{% endfor %}

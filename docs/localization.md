@@ -57,13 +57,29 @@ python manage.py content_import --translations content/en.json
 
 展示先执行现有对象访问检查，再选择精确源版本译文；不存在匹配译文时明确回退。题目下线与社区隐藏等权限不因语言变化。旧提交只使用其绑定版本的译文。阅读记录始终比较原始源 digest。判题结果按稳定 verdict 在 Web 展示层翻译，不重写历史结果或改变 judge 安全策略。
 
+<a id="activity-text"></a>
+
+## 项目与挑战的英文说明
+
+在英文界面选 **Engineering projects → Sensor data report**，四个阶段、最终交付要求和建议先练的组件都有英文说明。题库筛选使用同一个项目名。在 **Challenges** 里可以读到 2026 年入门挑战和 2027 年回归模型挑战的规则和任务说明。「我的挑战」按报名时的修订显示。
+
+这些文字在 [`content/activities-en.json`](../content/activities-en.json) 里，随应用发布。已有站点使用新版应用后，原来发布过的匹配项目和挑战就能显示英文，**无需重新导入题库**。应用升级不会替你发布新活动。如果还没有 2027 年回归模型挑战，可以[单独添加这一项](deployment/README.md#add-lessons)。
+
+维护译文时，先在源文件里找到对应的项目或挑战。用 `core.content.digest()` 对那一项完整定义计算摘要，包括阶段或任务。每份译文要写明原 ID、修订号 `source_revision` 和摘要 `source_digest`，再按各自的 ID 提供每个阶段或任务的标题与说明。更新项目或挑战时追加新条目，保留用于历史页面的旧译文。
+
+**项目说明和练习题可以有不同的显示语言。** 比如项目修订有英文说明，某阶段固定的练习题译文已撤回，项目目标仍用英文显示，那道题会标明「中文原文」。换了项目要求或活动规则，即使沿用同名标题，也须为新修订单独准备译文。
+
+用 `tests/test_activity_translations.py` 核对源摘要、报名记录、同名自建内容、题目撤回和语言切换。规则见 [ADR-158](adr/158-activity-translations.md)。
+
 ## 浏览器验收
 
 `tests/browser_smoke.py` 和 `browser_community.py` 明确使用 `zh-CN`。`tests/browser_i18n.py` 使用 `en-US`，实际切换语言、注册、保存草稿、记录阅读、提交社区审核请求、撤回/删除并删除自己的合成账号；`BROWSER_JUDGE=1` 时还要求真实英文 AC。语言切换本身不依赖评测服务。
 
 英文脚本沿用 `BROWSER_URL`、`BROWSER_TEST_SPKI` 的约束：自签例外仅允许回环 HTTPS 的明确临时 SPKI，不关闭上下文 TLS 校验或安装系统信任。receipt 只记录步骤、布尔结果和失败行号；不保存凭证、恢复码或私有代码。`scripts/browser_acceptance.py` 在一次性数据库中运行中文 smoke、社区、英文个人流程和只读项目页面；`--judge` 还实际执行三种契约的 CLI 提交及自愿分享。
 
-项目目录与阶段页面提供英文界面，计划和阶段说明目前保留中文并明确标注。阶段题目按其固定版本选择译文，不能借用当前另一版本的译文。`tests/browser_projects_i18n.py` 检查四个阶段的英文页面和原文回退。正式成绩、逐阶段完成度及另一账号的访问由 `scripts/browser_acceptance.py --project` 在真实 worker 上核对。[工程项目验收](../projects/README.md#check-the-complete-learner-journey)
+用 `scripts/browser_acceptance.py --interface` 验证题库中的项目筛选、四个阶段、推荐前置和挑战任务。旧发布包没有项目译文时，浏览器仍核对中文原文提示。正式成绩、逐阶段完成度及另一账号的访问由 `scripts/browser_acceptance.py --project` 在真实 worker 上核对。[工程项目验收](../projects/README.md#check-the-complete-learner-journey)
+
+2027 年 1 月 1 日，在临时 WASI 站点完成了传感器项目。先通过最终报告，随后运行样例、提交一次错解，再完成三个组件并重复提交一个组件。题库的已通过数量依次为 1、1、1、2、3、4、4。切换到英文后显示 4/4，四个阶段仍分别链接到最初计入的正式成绩。另一账号在两种语言下都看到 0/4，直接访问四条成绩链接都得到 404。
 
 2026-11-29 在独立的 `1333890` PostgreSQL Compose 站点中，先保存私有草稿并取得真实 CPU 正式成绩，再导入两份新增译文。故意改错第二个包的源摘要时，数据库完整回滚；Web 角色写译文也被拒绝。有效导入后重复一次，两轮得到相同的译文数据。61 个知识节点与 29 道题的中英文页面共 180 次请求均通过，英文浏览器完成 320 像素 CUDA 阅读、语言切换和真实 CPU 正式提交。原会话可读取原成绩，知识快照、题目版本、草稿和成绩的逐表摘要及四个服务的容器与启动时间均一致。最终脚本已在第二个新站点重放，记录位于 `test-results/catalog-english-2026-11-29-final/frozen-compose.json`。
 

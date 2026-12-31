@@ -7,7 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from challenges.models import Participation
 from core.models import Submission
 from core.result_evidence import InvalidResult, verified_evidence
-from localization.presentation import localized_problem
+from localization.presentation import localized_problem_cards
 
 STATES = {"upcoming": _("未开始"), "active": _("进行中"), "ended": _("已结束")}
 
@@ -54,6 +54,7 @@ def task_cards(revision, participation=None, *, now=None):
             except InvalidResult:
                 continue
             accepted.setdefault(record.version_id, {"id": record.pk, "at": record.finished_at})
+    titles = {v.pk: text for v, text in localized_problem_cards(list(versions.values()))}
     return [
         {
             "key": task.key,
@@ -62,9 +63,11 @@ def task_cards(revision, participation=None, *, now=None):
             "description": task.data["description"],
             "problem_id": task.problem_version.problem_id,
             "problem_revision": task.problem_version.revision,
-            "problem_title": localized_problem(task.problem_version, summary_only=True)["title"]
-            if task.problem_version_id in versions
-            else None,
+            "problem_title": titles.get(task.problem_version_id, {}).get("title"),
+            "problem_language": titles.get(task.problem_version_id, {}).get("content_language"),
+            "translation_fallback": titles.get(task.problem_version_id, {}).get(
+                "translation_fallback"
+            ),
             "available": task.problem_version_id in versions,
             "archived": task.problem_version.problem.current_id != task.problem_version_id,
             "evidence": accepted.get(task.problem_version_id),

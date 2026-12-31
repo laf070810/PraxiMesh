@@ -40,6 +40,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-091 从上次保存的代码继续练习](rfcs/091-resume-drafts.md)
 - [RFC-092 用两条数据观察学习率](rfcs/092-regression-challenge.md)
 - [RFC-093 找出两次练习改了哪些代码](rfcs/093-submission-source-comparison.md)
+- [RFC-095 让英文读者看懂项目要求和挑战规则](rfcs/095-activity-translations.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
@@ -51,6 +52,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-154 从未完成的草稿继续练习](adr/154-resume-drafts.md)
 - [ADR-155 回归模型挑战与学习率示例](adr/155-regression-challenge.md)
 - [ADR-156 只对比本人同版练习的代码](adr/156-submission-source-comparison.md)
+- [ADR-158 示例项目与挑战的英文说明](adr/158-activity-translations.md)
 
 <a id="topic-3"></a>
 

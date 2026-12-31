@@ -6,6 +6,7 @@
 
 ### Added
 
+- [传感器项目和两项示例挑战](docs/localization.md#activity-text)新增英文版。题库筛选、阶段要求、任务说明和报名规则都能随界面切换语言。
 - 维护者可以在已有站点[预览并添加课程或挑战](docs/deployment/README.md#add-lessons)。首次支持观测站动态规划和 2027 回归模型挑战，保留已有题目、译文和学习记录。
 - 登录后可以[逐行对比同一题目版本的两份代码](docs/editor.md#source-diff)。在本题历史里任选两次运行或提交，也能从「通过后又失败」或 CUDA 计时页直接查看差异。页面可以标出空格和制表符，用 `CR`、`LF` 和 `CRLF` 区分行尾。
 - 新建示例站点包含[2027 回归模型挑战](docs/challenges.md#first-regression)。活动页和「从描述数据到更新参数」教程都可以调整学习率，逐步查看权重、MAE 和 MSE。活动列表优先显示进行中的挑战。

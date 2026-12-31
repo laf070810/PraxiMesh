@@ -386,6 +386,7 @@ def main():
                         environment,
                         BROWSER_URL=base,
                         BROWSER_JUDGE="1",
+                        BROWSER_ACTIVITY_EN="1",
                         BROWSER_EDITOR="codemirror",
                         BROWSER_PATH_PROGRESS="1",
                         BROWSER_CONTINUE_DRAFT="1",

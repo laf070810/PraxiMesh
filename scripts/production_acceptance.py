@@ -807,6 +807,7 @@ def main():
                 "BROWSER_URL": base,
                 "BROWSER_TEST_SPKI": pin,
                 "BROWSER_JUDGE": "1",
+                "BROWSER_ACTIVITY_EN": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_CONTINUE_DRAFT": "1",

@@ -93,6 +93,13 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert logged_client.get("/me/").context["completed"] == 1
     lesson = logged_client.get("/learn/observatory-planning/", HTTP_ACCEPT_LANGUAGE="en")
     assert b"Dynamic programming at the observatory" in lesson.content
+    activity = logged_client.get(f"/challenges/{REGRESSION}/", HTTP_ACCEPT_LANGUAGE="en")
+    assert b"Train your first regression model" in activity.content
+    assert b"Adjust the slope" in activity.content
+    assert (
+        b"2026 introductory coding challenge"
+        in logged_client.get("/challenges/mine/", HTTP_ACCEPT_LANGUAGE="en").content
+    )
 
     # A maintainer has since hidden the old activity and two translations.
     Challenge.objects.filter(pk=original.pk).update(published=False)

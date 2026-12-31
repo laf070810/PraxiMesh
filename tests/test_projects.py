@@ -345,7 +345,10 @@ def test_public_stage_is_freely_accessible_and_uses_only_public_problem_fields(p
     assert response.status_code == 200 and "no-store" in response["Cache-Control"]
     text = response.content.decode()
     assert "进入练习与提交" in text
-    assert "不会阻止直接完成当前阶段" in text
+    assert "可以先练这些阶段，也可以直接开始本阶段。" in text
+    assert url("stage", published.pk, 1, "stage-0") in text
+    assert url("stage", published.pk, 1, "stage-1") in text
+    assert 'class="button" href="/problems/trapezoid-samples/"' in text
     version = current("trapezoid-samples")
     assert version.data["reference"] not in text
     for case in version.data["tests"]:

@@ -2,8 +2,10 @@
 
 from django.db.models import F
 from django.db.models.fields.json import KT
+from django.utils.translation import get_language
 
-from localization.presentation import localized_problem
+from localization.activities import english_text
+from localization.presentation import localized_problem_cards
 from projects.models import ProjectRevision, ProjectStage
 from projects.progress import stage_cards
 
@@ -13,9 +15,19 @@ def filter_practice_projects(cards, selection):
         ProjectRevision.objects.filter(project__published=True, pk=F("project__current_id"))
         .annotate(title=KT("data__title"))
         .order_by("project_id")
-        .values("project_id", "pk", "revision", "title")
+        .values("project_id", "pk", "revision", "title", "digest")
     )
     choices = {revision["project_id"]: revision for revision in revisions}
+    english = (get_language() or "").split("-")[0] == "en"
+    for slug, choice in choices.items():
+        fingerprint = choice.pop("digest")
+        if not english:
+            continue
+        translation = english_text("projects", slug, choice["revision"], fingerprint)
+        if translation:
+            choice["title"] = translation["title"]
+        else:
+            choice["translation_fallback"] = True
     if not selection:
         return cards, choices
     stages = ProjectStage.objects.filter(
@@ -39,10 +51,11 @@ def localized_stage_cards(revision, user):
         stage.key: stage.problem_version
         for stage in revision.stages.select_related("problem_version")
     }
+    titles = dict(localized_problem_cards([versions[c["key"]] for c in cards if c["available"]]))
     for card in cards:
         # Withdrawn problems have no title projection or accessible stage page.
         if card["available"]:
-            problem = localized_problem(versions[card["key"]], summary_only=True)
+            problem = titles[versions[card["key"]]]
             card["problem_title"] = problem["title"]
             card["problem_language"] = problem["content_language"]
             card["problem_translation_fallback"] = problem["translation_fallback"]

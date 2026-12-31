@@ -5,6 +5,11 @@ sensor analysis project, for example, learners can start with the report
 or practice the three components first. Each completed stage links to the
 learner's own result.
 
+The English interface lists the example as **Sensor data report**. Its four
+stage descriptions and suggested prerequisites follow the selected project
+revision. Each exercise uses its own pinned translation. See the
+[translation guide](../docs/localization.md#activity-text) for custom plans.
+
 ## Publishing a project
 
 Publish the reviewed problem catalog first. The database owner can check a

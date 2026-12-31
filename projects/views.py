@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
+from localization.activities import activity_text
 from localization.presentation import localized_problem_statement
 from projects.models import Project, ProjectRevision
 from projects.presentation import localized_stage_cards
@@ -20,13 +21,11 @@ def revision_for(slug, number=None):
     return project, get_object_or_404(ProjectRevision, project=project, revision=number)
 
 
-def revision_card(project, revision):
+def revision_card(project, revision, *, stages=()):
     return {
         "id": project.pk,
         "revision": revision.revision,
-        "title": revision.data["title"],
-        "summary": revision.data["summary"],
-        "integration_goal": revision.data["integration_goal"],
+        **activity_text("projects", revision, cards=stages),
         "historical": project.current_id != revision.pk,
     }
 
@@ -52,7 +51,7 @@ def detail(request, slug, number=None):
         request,
         "projects/detail.html",
         {
-            "project": revision_card(project, revision),
+            "project": revision_card(project, revision, stages=cards),
             "stages": cards,
             "completed": sum(card["evidence"] is not None for card in cards),
             "all_complete": all(card["evidence"] is not None for card in cards),
@@ -77,7 +76,7 @@ def stage(request, slug, number, key):
         request,
         "projects/stage.html",
         {
-            "project": revision_card(project, revision),
+            "project": revision_card(project, revision, stages=[card]),
             "stage": card,
             "problem": localized_problem_statement(model.problem_version),
         },

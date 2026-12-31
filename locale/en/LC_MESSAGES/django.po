@@ -4031,3 +4031,9 @@ msgstr "No final newline"
 #, python-format
 msgid "编辑 %(side)s 的代码"
 msgstr "Edit code from %(side)s"
+
+msgid "最终集成任务"
+msgstr "Final integration task"
+
+msgid "可以先练这些阶段，也可以直接开始本阶段。"
+msgstr "Try these stages first or start this one right away."

@@ -102,6 +102,28 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
             else:
                 expect(evidence).to_have_count(0)
 
+    def check_english_progress(actor, expected):
+        if os.getenv("BROWSER_ACTIVITY_EN") != "1":
+            return
+        form = actor.locator("form:has(#language-select)")
+        form.locator("select").select_option("en")
+        form.locator("button").click()
+        expect(actor.locator("h1")).to_contain_text("Sensor data report")
+        expect(actor.locator("main")).to_contain_text(
+            f"accepted stages for pinned versions {len(expected)} / 4"
+        )
+        cards = actor.locator("main article.card")
+        expect(cards.last.locator("h2")).to_contain_text("Build the sensor analysis program")
+        for position, stage in enumerate(stages):
+            evidence = cards.nth(position).locator('a[href^="/submissions/"]')
+            if job := expected.get(stage["id"]):
+                expect(evidence).to_have_attribute("href", f"/submissions/{job}/")
+            else:
+                expect(evidence).to_have_count(0)
+        form.locator("select").select_option("zh-hans")
+        form.locator("button").click()
+        expect(actor.locator("main")).to_contain_text(f"固定版本阶段通过 {len(expected)} / 4")
+
     def grade(stage, source, mode, verdict):
         page.locator(f'article.card > a[href="{path}stages/{stage["id"]}/"]').click()
         exercise = page.locator(f'a.button[href="/problems/{stage["problem"]}/"]')
@@ -129,6 +151,7 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
         )
         check_progress()
     expect(page.locator("main")).to_contain_text("全部阶段已有正式通过记录")
+    check_english_progress(page, completed)
     repeat = grade(first, answer, "submit", "通过")
     check_progress()
     assert len({*completed.values(), public_run, wrong, repeat}) == 7
@@ -155,6 +178,7 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
         register(other, base)
         open_plan(guest, {})
         expect(guest.locator("main")).to_contain_text("固定版本阶段通过 0 / 4")
+        check_english_progress(guest, {})
         expect(guest.locator('main a[href^="/submissions/"]')).to_have_count(0)
         for job in completed.values():
             assert guest.goto(base + f"/submissions/{job}/").status == 404

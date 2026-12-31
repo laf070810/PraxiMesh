@@ -1,7 +1,7 @@
 {% extends 'base.html' %}{% load i18n %}
 {% block title %}{{ task.title }} · {{ challenge.title }}{% endblock %}
 {% block content %}<section class="page-heading"><a href="{% url 'challenges:revision' challenge.id challenge.revision %}">{{ challenge.title }} · v{{ challenge.revision }}</a>
-<h1>{{ task.title }}</h1><p lang="zh-hans">{{ task.description }}</p>{% include 'challenges/source_notice.html' %}</section>
+<h1 lang="{{ challenge.content_language }}">{{ task.title }}</h1><p lang="{{ challenge.content_language }}">{{ task.description }}</p>{% include 'challenges/source_notice.html' %}</section>
 <section class="section compact"><h2>{{ problem.title }} · v{{ task.problem_revision }}</h2>
 {% if problem.translation_fallback %}<p class="notice translation-fallback">{% translate "此版本暂无英文译文，以下显示中文原文。" %}</p>{% endif %}
 {% if task.archived %}<p class="notice">{% translate "该固定版本已归档，仅供阅读。当前版本的提交不会替代本活动绑定的版本。" %}</p>
