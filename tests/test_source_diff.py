@@ -66,7 +66,10 @@ def test_large_inputs_keep_exact_regions_without_per_line_markup():
     assert first == {"side": "A", "start": 2, "end": MATCH_LINES + 3, "body": a}
     assert not last["body"]
     different = compare_sources(many + "1", "🌿" * 20_000, whitespace=True)
-    assert different["blocks"][0]["body"].count("␊") == 19_999
+    assert different["blocks"][0]["body"].count("[LF]") == 19_999
+    marked = compare_sources("", "\r\n\r\r\n" * 200, whitespace=True)
+    assert marked["blocks"][1]["body"] == "[CRLF]\n[CR]\n[CRLF]\n" * 200
+    assert patch["max_line"] == 20_000
     assert different["blocks"][1]["body"] == "🌿" * 20_000
 
 
@@ -123,7 +126,8 @@ def test_viewing_code_is_private_and_read_only_after_withdrawal(catalog, logged_
     for item in (first, second):
         assert reverse("edit_submission", args=[item.pk]) in html
     marked = logged_client.get(path, {"whitespace": "1"}).content.decode()
-    assert "→   return·7" in marked and "␍␊" in marked
+    assert "→   return·7" in marked and "<small>CRLF</small>" in marked
+    assert "<small>LF</small>" in marked and "<small>行尾无换行</small>" in marked
     assert f"{url(second, first)}?whitespace=1" in marked
     assert (
         logged_client.get(reverse("compare_submissions", args=[first.pk, second.pk])).status_code

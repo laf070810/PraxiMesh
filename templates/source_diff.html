@@ -25,7 +25,7 @@
       <p class="notice">{% translate "两份代码完全相同。" %}</p>
     {% else %}
       {% if whitespace %}
-        <p class="muted">{% translate "· 表示空格，→ 表示制表符，␍ 和 ␊ 分别表示回车和换行。" %}</p>
+        <p class="muted">{% translate "· 表示空格，→ 表示制表符。CR 是回车，LF 是换行，CRLF 是回车加换行。" %}</p>
       {% endif %}
       {% if diff.blocks %}
         <p class="notice">{% translate "改动范围较大。下面从第一处不同显示到最后一处不同，中间可能有相同的行。" %}</p>
@@ -37,7 +37,7 @@
       {% else %}
         <h2>{% translate "从 A 到 B" %}</h2>
         <p>{% blocktranslate with added=diff.added removed=diff.removed %}新增 {{ added }} 行，删除 {{ removed }} 行。{% endblocktranslate %}</p>
-        <div class="code-diff">
+        <div class="code-diff{% if diff.max_line < 1000 %} compact{% endif %}">
           <div class="diff-line diff-heading"><span>A</span><span>B</span><span></span><strong>{% translate "代码变化" %}</strong></div>
           {% for row in diff.rows %}
             {% if row.gap %}
@@ -46,7 +46,7 @@
               <div class="diff-line{% if row.kind %} diff-{{ row.kind }}{% endif %}">
                 <span>{{ row.left }}</span><span>{{ row.right }}</span>
                 <strong>{% if row.kind == 'add' %}+{% elif row.kind == 'remove' %}−{% endif %}</strong>
-                <code dir="ltr">{{ row.code }}{% if whitespace %}{% if row.ending == 'CRLF' %}␍␊{% elif row.ending == 'CR' %}␍{% elif row.ending %}␊{% endif %}{% elif row.kind and row.ending != "LF" %}<small>{% if row.ending %}{{ row.ending }}{% else %}{% translate "行尾无换行" %}{% endif %}</small>{% endif %}</code>
+                <code dir="ltr">{{ row.code }}{% if whitespace or row.kind and row.ending != "LF" %}<small>{% if row.ending %}{{ row.ending }}{% else %}{% translate "行尾无换行" %}{% endif %}</small>{% endif %}</code>
               </div>
             {% endif %}
           {% endfor %}

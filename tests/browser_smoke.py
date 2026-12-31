@@ -230,6 +230,7 @@ def review_code(page, base, artifacts, passed, latest, language, width):
     page.screenshot(path=artifacts / f"code-diff-{language}-{width}.png", full_page=True)
     page.locator('a[href="?whitespace=1#changes"]').press("Enter")
     expect(page.locator(".diff-remove code").last).to_contain_text("····return·sum")
+    expect(page.locator(".diff-remove small")).to_have_text(["LF", "LF"])
     page.locator('nav a[href*="/diff/"][href$="?whitespace=1"]').click()
     expect(page.locator(".diff-add code")).to_have_count(2)
     page.locator(f'.diff-pair a[href="{latest}edit/"]').press("Enter")

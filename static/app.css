@@ -2136,6 +2136,7 @@ body.editor-expanded {
   unicode-bidi: isolate;
 }
 .diff-line small {
+  display: inline-block;
   font: 12px/1.6 system-ui, sans-serif;
   border: 1px solid currentColor;
   border-radius: 4px;
@@ -2164,6 +2165,9 @@ body.editor-expanded {
   font-size: 13px;
 }
 @media (max-width: 600px) {
+  .code-diff.compact .diff-line {
+    grid-template-columns: 3.5ch 3.5ch 2.5ch minmax(0, 1fr);
+  }
   .diff-line {
     grid-template-columns: 5.25ch 5.25ch 2.5ch minmax(0, 1fr);
     font-size: 13px;

@@ -8,6 +8,7 @@ CONTEXT = 3
 # can still contain 20,000 identical lines, a poor input for SequenceMatcher.
 MATCH_LINES = 400
 LINES = re.compile(r"[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+\Z")
+ENDINGS = {"\n": "LF", "\r": "CR", "\r\n": "CRLF"}
 
 
 def _display(line, whitespace):
@@ -15,7 +16,7 @@ def _display(line, whitespace):
     ending = line[len(code) :]
     if whitespace:
         code = code.replace(" ", "·").replace("\t", "→   ")
-    return {"code": code, "ending": {"\n": "LF", "\r": "CR", "\r\n": "CRLF"}.get(ending)}
+    return {"code": code, "ending": ENDINGS.get(ending)}
 
 
 def compare_sources(before, after, *, whitespace=False):
@@ -38,7 +39,7 @@ def compare_sources(before, after, *, whitespace=False):
             body = "".join(lines[start:end])
             if whitespace:
                 body = body.replace(" ", "·").replace("\t", "→   ")
-                body = body.replace("\r", "␍").replace("\n", "␊\n")
+                body = re.sub(r"\r\n?|\n", lambda m: f"[{ENDINGS[m[0]]}]\n", body)
             blocks.append({"side": label, "start": start + 1, "end": end, "body": body})
         return {"blocks": blocks}
 
@@ -79,4 +80,9 @@ def compare_sources(before, after, *, whitespace=False):
         for n in range(start + k, start + m):
             rows.append({"right": n + 1, "kind": "add", **_display(right[n], whitespace)})
     context(a, b, len(left) - a, keep_last=False)
-    return {"rows": rows, "added": added, "removed": removed}
+    return {
+        "rows": rows,
+        "added": added,
+        "removed": removed,
+        "max_line": max(len(left), len(right)),
+    }

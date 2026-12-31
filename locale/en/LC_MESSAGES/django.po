@@ -3998,8 +3998,8 @@ msgstr "Show whitespace"
 msgid "两份代码完全相同。"
 msgstr "The code is identical."
 
-msgid "· 表示空格，→ 表示制表符，␍ 和 ␊ 分别表示回车和换行。"
-msgstr "A dot (·) marks a space, → a tab, ␍ a carriage return and ␊ a line feed."
+msgid "· 表示空格，→ 表示制表符。CR 是回车，LF 是换行，CRLF 是回车加换行。"
+msgstr "A dot (·) marks a space and → marks a tab. CR means carriage return, LF means line feed and CRLF combines both."
 
 msgid "改动范围较大。下面从第一处不同显示到最后一处不同，中间可能有相同的行。"
 msgstr "The changes span many lines. Both excerpts run from the first difference to the last and may include unchanged lines."
