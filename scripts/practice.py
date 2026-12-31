@@ -134,14 +134,14 @@ def gpu_payload(package):
     return payload
 
 
-def validate_json_tree(value):
+def validate_json_tree(value, *, max_depth=64, max_nodes=100000):
     """Bound untrusted documents before using them as a local exercise."""
     pending = [(value, 0)]
     nodes = 0
     while pending:
         item, depth = pending.pop()
         nodes += 1
-        if depth > 64 or nodes > 100000:
+        if depth > max_depth or nodes > max_nodes:
             raise ValueError("JSON structure limit")
         if isinstance(item, str):
             item.encode("utf-8")
@@ -422,12 +422,16 @@ def read_file(path, maximum):
         ) from None
 
 
-def load_exercise(directory):
-    directory = Path(directory)
-    document = read_json(read_file(directory / "exercise.json", MAX_RESPONSE))
+def load_metadata(directory):
+    document = read_json(read_file(Path(directory) / "exercise.json", MAX_RESPONSE))
     if not isinstance(document, dict) or set(document) != {"server", "package"}:
         raise PracticeError("Invalid exercise metadata.")
-    package = validate_package(document["package"])
+    return document["server"], validate_package(document["package"])
+
+
+def load_exercise(directory):
+    directory = Path(directory)
+    server, package = load_metadata(directory)
     filename = LANGUAGES[package["problem"]["language"]]
     source = read_file(directory / filename, 80000)
     if package["problem"]["evaluator"] == "cuda-kernel-v1":
@@ -439,10 +443,97 @@ def load_exercise(directory):
             )
     if not source.strip() or len(source) > 20000:
         raise PracticeError("Solution must contain between 1 and 20,000 characters.")
-    return document["server"], package, source
+    return server, package, source
 
 
-def local_test(directory, bundle, digest):
+def custom_package(package, path):
+    """Select a private case set for one local run, keeping the original contract."""
+    try:
+        rows = read_json(read_file(Path(path), MAX_RESPONSE))
+    except PracticeError as exc:
+        raise PracticeError(f"Cannot read --cases. {exc}") from None
+    return select_cases(package, rows)
+
+
+def select_cases(package, rows):
+    if package["problem"]["evaluator"] == "cuda-kernel-v1":
+        raise PracticeError("Custom cases require a CPU exercise supported by WASI.")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+        raise PracticeError("--cases requires a JSON array of 1 to 100 examples.")
+    names = set()
+    for index, row in enumerate(rows, 1):
+        name = row.get("name") if isinstance(row, dict) else None
+        if (
+            not isinstance(name, str)
+            or not name.strip()
+            or not name.isprintable()
+            or len(name) > 200
+            or name in names
+        ):
+            raise PracticeError(
+                f"Case {index} needs a unique, printable name of 1 to 200 characters."
+            )
+        names.add(name)
+    try:
+        selected = validate_package({**package, "public_tests": rows})
+    except PracticeError:
+        raise PracticeError(
+            "Invalid --cases data. Follow package.public_tests in exercise.json "
+            "without adding a public flag."
+        ) from None
+
+    problem = selected["problem"]
+    evaluator = problem["evaluator"]
+    if evaluator in SPECIALISTS or evaluator == "python-object-api-v1":
+        # Their validators already check the full dataset or sequence of calls.
+        return selected
+    if evaluator == "javascript-function-v1":
+        sys.path.insert(0, str(ROOT))
+        from judge.javascript import validate_json, validate_request
+
+    for index, row in enumerate(rows, 1):
+        inputs = row["stdin" if evaluator == "python-stdio-v1" else "args"]
+        expected = row["expected"]
+        try:
+            # Use the same input and answer budgets as the catalog importer.
+            if (
+                len(json.dumps(inputs, ensure_ascii=False).encode()) > 100000
+                or len(json.dumps(expected).encode()) > 32000
+            ):
+                raise ValueError
+            validate_json_tree(expected, max_depth=32, max_nodes=20000)
+            if evaluator == "javascript-function-v1":
+                validate_request("", problem["function"], inputs)
+                validate_json(expected)
+        except (ValueError, OverflowError, RecursionError):
+            raise PracticeError(
+                f"Case {index} exceeds the input, answer or number limits for this exercise."
+            ) from None
+    return selected
+
+
+def copy_cases(directory, destination):
+    """Make an editable template without reading the learner's source."""
+    _, package = load_metadata(directory)
+    rows = package["public_tests"]
+    select_cases(package, rows)
+    data = (json.dumps(rows, ensure_ascii=False, indent=2) + "\n").encode()
+    if len(data) > MAX_RESPONSE:
+        data = json.dumps(rows, ensure_ascii=False, separators=(",", ":")).encode()
+    if len(data) > MAX_RESPONSE:
+        raise PracticeError("Examples exceed the local case file size limit.")
+    try:
+        fd = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+    except FileExistsError:
+        raise PracticeError("Case file already exists. Choose a new file.") from None
+    except OSError:
+        raise PracticeError("Cannot create the case file. Check the destination.") from None
+    return {"version_id": package["version_id"], "examples": len(rows), "formal_result": False}
+
+
+def local_test(directory, bundle, digest, *, cases=None):
     _, package, source = load_exercise(directory)
     if package["problem"]["evaluator"] == "cuda-kernel-v1":
         raise PracticeError(
@@ -459,6 +550,8 @@ def local_test(directory, bundle, digest):
     evaluator = problem["evaluator"]
     if evaluator not in EVALUATORS:
         raise PracticeError("This checkout does not support this exercise language.")
+    if cases is not None:
+        package = custom_package(package, cases)
     try:
         sandbox = WasiSandbox(bundle, digest)
         environment = sandbox.preflight()
@@ -490,8 +583,12 @@ def local_test(directory, bundle, digest):
         raise PracticeError(
             "Verified local WASI execution is unavailable. Check bundle and dependencies."
         ) from None
+    scope = "Local public tests only; this does not change server progress or ranking."
+    if cases is not None:
+        scope = "Local custom cases only. Server progress and ranking are unchanged."
+        result["custom_cases"] = result.pop("public_cases")
     return {
-        "scope": "Local public tests only; this does not change server progress or ranking.",
+        "scope": scope,
         "formal_result": False,
         "version_id": package["version_id"],
         "bundle": environment["bundle"],
@@ -601,10 +698,19 @@ def main(argv=None):
     get = commands.add_parser("download", help="Download public examples into a new directory")
     get.add_argument("problem")
     get.add_argument("directory", type=Path)
+    copy = commands.add_parser("copy-cases", help="Copy local public examples to a new JSON file")
+    copy.add_argument("directory", type=Path)
+    copy.add_argument("destination", type=Path)
     run = commands.add_parser(
-        "test", help="Run public examples inside the verified local WASI sandbox"
+        "test", help="Run public or custom examples inside the verified local WASI sandbox"
     )
     run.add_argument("directory", type=Path)
+    run.add_argument(
+        "--cases",
+        type=Path,
+        metavar="FILE",
+        help="Run only this local JSON array in the format of package.public_tests",
+    )
     run.add_argument("--bundle", required=True)
     run.add_argument("--bundle-sha256", required=True)
     compile_command = commands.add_parser(
@@ -673,8 +779,10 @@ def main(argv=None):
     status.add_argument("submission", type=uuid.UUID)
     args = parser.parse_args(argv)
     try:
-        if args.command == "test":
-            result = local_test(args.directory, args.bundle, args.bundle_sha256)
+        if args.command == "copy-cases":
+            result = copy_cases(args.directory, args.destination)
+        elif args.command == "test":
+            result = local_test(args.directory, args.bundle, args.bundle_sha256, cases=args.cases)
         elif args.command in {"compile", "recover-compiler"}:
             result = local_compiler(args)
         elif args.command in {"prepare-gpu", "initialize-gpu", "test-gpu", "recover-gpu"}:

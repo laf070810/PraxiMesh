@@ -61,6 +61,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
         ("BROWSER_PROJECT_PROGRESS", "templates/projects/progress.html"),
         ("BROWSER_INLINE_RUN", "templates/run_feedback.html"),
         ("BROWSER_EDITOR_FILES", "templates/editor_files.html"),
+        ("BROWSER_LOCAL_CASES", "tests/test_practice_cases.py"),
         ("BROWSER_REVIEW_STEPS", "templates/coaching/review_steps.html"),
         ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
         ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),

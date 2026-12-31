@@ -20,7 +20,7 @@ export PRAXIMESH_API_TOKEN
 
 ## 下载与编辑
 
-如果已经在网页上写了一部分，用[「文件 → 下载练习包」](editor.md#files)保留当前代码。解压到自己的目录，把下文的 `./sum-positive-work` 换成解压得到的目录，例如 `./sum-positive-v1`，跳过下载命令。解法可以离线修改和测试。向站点提交时仍需指定包内记录的站点地址，使用 HTTPS 或显式允许的本机回环 HTTP。
+如果已经在网页上写了一部分，用[「文件 → 下载练习包」](editor.md#files)保留当前代码。解压到自己的目录，把下文的 `./sum-positive-work` 换成解压得到的目录，例如 `./sum-positive-v3`，跳过下载命令。解法可以离线修改和测试。向站点提交时仍需指定包内记录的站点地址，使用 HTTPS 或显式允许的本机回环 HTTP。
 
 在仓库根目录执行。下方的 `python` 使用项目声明的 Python 3.11–3.13，仓库默认 3.11。下载题目、提交源码和查询成绩只需要标准库，可以先运行 `python --version` 核对版本。
 
@@ -53,6 +53,39 @@ Python 和 JavaScript 解答使用 UTF-8，最多 20,000 个 Unicode 码点。�
 工具检查 bundle、解释器依赖与沙箱政策，随后在 WASI 内运行学员程序，不执行宿主 Python/Node 或下载的构建脚本。结果带 `formal_result: false`、bundle 和政策摘要。成功退出码为 0，公开测试未通过为 1，配置或传输错误为 2。此功能要求受支持的非 root Linux x86_64 环境；不可用时仍可编辑并提交服务器。
 
 `test` 仅支持 CPU/WASI 题，CUDA 会明确报错并保留本地文件。`test-gpu` 已通过真实完整启动与公开样例验收，适用于明确配置的独占单卡；它不产生服务器正式成绩。镜像构建、首次绑定、运行和 `recover-gpu` 集中在[本地 GPU 指南](deployment/local-gpu.md)。也可用下面的 `submit --mode run` 请求具有已验收 GPU 环境的服务器执行公开样例。服务器不可用时返回 503，不会改用宿主编译器或普通容器。
+
+<a id="custom-cases"></a>
+
+## 只跑自己写的用例
+
+假设你正在做「只累加正数」。代码能处理正负混合的列表，遇到空列表会怎样？把[这份示例](examples/sum-positive-cases.json)另存为 `cases.json`，改成你想试的输入。
+
+```json
+[
+  {"name": "空列表", "args": [[]], "expected": 0},
+  {"name": "全是负数", "args": [[-7, -2]], "expected": 0},
+  {"name": "正数、负数和零", "args": [[4, 0, -9, 2]], "expected": 6}
+]
+```
+
+`args` 的外层数组列出函数的所有参数。这道题只接收一个列表，所以 `[[]]` 表示调用 `solve([])`，写成 `[]` 就会调用 `solve()`。
+
+```sh
+.venv/bin/python scripts/practice.py test ./sum-positive-work \
+  --cases ./cases.json \
+  --bundle /absolute/path/to/verified-bundle \
+  --bundle-sha256 MANIFEST_SHA256
+```
+
+这次只跑文件中的用例。查看 `result.custom_cases`，第一条没通过的用例就是本次停止的位置。比如把第三条的预期值改成 `-3`，正确解法会在这里被判错，`difference.actual` 会显示 `6`。去掉 `--cases` 再运行，就能复查原来的公开样例。两次运行都不改写练习包，正式提交只发送解法、题目版本和提交模式。
+
+换一道题时，用 `copy-cases` 从练习目录复制公开样例，省去手写 JSON 结构的步骤。文件名可以自己取。这个命令离线可用，目标文件已经存在时会提示换一个名字。
+
+```sh
+python scripts/practice.py copy-cases ./sum-positive-work ./my-examples.json
+```
+
+改好后用 `--cases ./my-examples.json` 运行。文件格式沿用 `exercise.json` 里的 `package.public_tests`。完整程序用 `stdin` 字符串，类题用 `operations`，模型和工具调用题沿用各自的数据结构。文件须为 UTF-8 JSON 数组，最多 512,000 字节，包含 1 至 100 个用例。名称须可打印、不重复、最长 200 个字符。题型本身的限制仍然适用。CUDA 题使用[单卡公开样例](deployment/local-gpu.md)。
 
 <a id="answer-feedback"></a>
 

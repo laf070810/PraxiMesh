@@ -27,6 +27,24 @@ sys.path.insert(0, str(ROOT))
 from scripts.practice import Client, PracticeError  # noqa: E402
 
 
+def custom_examples(slug):
+    if slug == "sum-positive":
+        return [
+            {"name": "empty", "args": [[]], "expected": 0},
+            {"name": "negative", "args": [[-7, -2]], "expected": 0},
+        ]
+    if slug == "js-run-length":
+        return [{"name": "one run", "args": [[-4, -4, -4]], "expected": [[-4, 3]]}]
+    assert slug == "sensor-analysis-report"
+    return [
+        {
+            "name": "one reading",
+            "stdin": '{"times":[1],"values":[-5],"queries":[]}\n',
+            "expected": {"mean": -5, "variance": 0, "integral": 0, "range_sums": []},
+        }
+    ]
+
+
 def edit_cli_submission(page, base, original_id, source):
     # The API saved this immutable source without replacing the browser draft.
     problem_url = page.url
@@ -347,7 +365,7 @@ def main():
                     directory = export_directory(page, base, slug, directory, package["solution"])
                     source_file = directory / package["solution"]
                     receipt.setdefault("editor_packs", []).append(slug)
-                local = cli(
+                test = (
                     "test",
                     str(directory),
                     "--bundle",
@@ -355,6 +373,22 @@ def main():
                     "--bundle-sha256",
                     os.environ["JUDGE_WASI_SHA256"],
                 )
+                if os.environ.get("BROWSER_LOCAL_CASES") == "1":
+                    original = (directory / "exercise.json").read_bytes()
+                    cases = custom_examples(slug)
+                    path = Path(temporary) / f"{slug}-cases.json"
+                    path.write_text(json.dumps(cases))
+                    custom = cli(*test, "--cases", str(path))
+                    assert custom["formal_result"] is False
+                    assert custom["result"]["verdict"] == "accepted"
+                    assert [row["name"] for row in custom["result"]["custom_cases"]] == [
+                        case["name"] for case in cases
+                    ]
+                    assert (directory / "exercise.json").read_bytes() == original
+                    assert source_file.read_bytes() == source_bytes
+                    receipt.setdefault("local_custom_cases", {})[slug] = len(cases)
+                local = cli(*test)
+                assert "public_cases" in local["result"] and "custom_cases" not in local["result"]
                 assert local["formal_result"] is False and local["result"]["verdict"] == "accepted"
                 key = str(uuid.uuid4())
                 queued = cli(*connection, "submit", str(directory), "--request-key", key)

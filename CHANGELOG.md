@@ -6,6 +6,7 @@
 
 ### Added
 
+- 命令行 `copy-cases` 可以把公开样例另存为 JSON。改好后用 `test --cases` [只跑自己的用例](docs/local-practice.md#custom-cases)。用例保存在本机，去掉参数即可再跑公开样例。
 - 编辑器可以[下载当前代码或整份练习包](docs/editor.md#files)，也可以预览并导入本地解法。练习包带有同一版本的题面和公开样例，解压后可直接交给命令行工具。
 - 新增 [`practice_book`](docs/concept-map.md#practice-book) 命令，一次导出中英文练习目录、知识图和互动课堂。离线也能搜索题面，生成时可选填在线做题的站点地址。
 - [知识图](docs/concept-map.md)从一个学习目标展开必要前置。可以沿不同分支找教程、挑练习，查看自己的通过记录，或把当前知识点选作学习计划的目标。新命令 `concept_preview` 可以[生成中英文离线知识图](docs/concept-map.md#offline)，断网也能阅读教程和题面。

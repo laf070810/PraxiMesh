@@ -121,6 +121,7 @@ def test_release_readiness_checks_follow_each_template(practice, guest):
         ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
         ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
         ("BROWSER_EDITOR_FILES", "templates/editor_files.html"),
+        ("BROWSER_LOCAL_CASES", "tests/test_practice_cases.py"),
     ],
 )
 def test_release_enables_private_editor_features_only_with_the_matching_template(flag, template):
