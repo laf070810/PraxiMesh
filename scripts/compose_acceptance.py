@@ -389,6 +389,7 @@ def main():
                         BROWSER_ACTIVITY_EN="1",
                         BROWSER_EDITOR="codemirror",
                         BROWSER_PATH_PROGRESS="1",
+                        BROWSER_PROJECT_PROGRESS="1",
                         BROWSER_CONTINUE_DRAFT="1",
                         BROWSER_SOURCE_DIFF="1",
                         BROWSER_SUBJECT_PROGRESS="1",

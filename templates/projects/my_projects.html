@@ -1,0 +1,12 @@
+{% load i18n %}
+{% if learner_projects %}
+  <section class="card learner-projects">
+    <div class="section-heading">
+      <h2>{% translate "我的项目" %}</h2>
+      <a href="{% url 'projects:index' %}">{% translate "查看全部项目" %}</a>
+    </div>
+    {% for project in learner_projects %}
+      {% include "projects/progress.html" with project=project show_title=True job_id=job.pk only %}
+    {% endfor %}
+  </section>
+{% endif %}

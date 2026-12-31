@@ -4,16 +4,14 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET
 
-from localization.activities import activity_text
 from localization.presentation import localized_problem_statement
-from projects.models import Project, ProjectRevision
-from projects.presentation import localized_stage_cards
+from projects.models import ProjectRevision
+from projects.presentation import localized_stage_cards, project_cards, revision_card
+from projects.progress import published_projects, stage_progress
 
 
 def revision_for(slug, number=None):
-    project = get_object_or_404(
-        Project.objects.select_related("current"), pk=slug, published=True, current__isnull=False
-    )
+    project = get_object_or_404(published_projects(), pk=slug)
     if number is None:
         return project, project.current
     if number > 2**31 - 1:
@@ -21,24 +19,15 @@ def revision_for(slug, number=None):
     return project, get_object_or_404(ProjectRevision, project=project, revision=number)
 
 
-def revision_card(project, revision, *, stages=()):
-    return {
-        "id": project.pk,
-        "revision": revision.revision,
-        **activity_text("projects", revision, cards=stages),
-        "historical": project.current_id != revision.pk,
-    }
-
-
 @require_GET
 @never_cache
 def index(request):
-    rows = Project.objects.filter(published=True, current__isnull=False).select_related("current")
+    rows = published_projects()
     page = Paginator(rows, 20).get_page(request.GET.get("page"))
     return render(
         request,
         "projects/index.html",
-        {"page": page, "projects": [revision_card(item, item.current) for item in page]},
+        {"page": page, "projects": project_cards(page, request.user)},
     )
 
 
@@ -47,14 +36,16 @@ def index(request):
 def detail(request, slug, number=None):
     project, revision = revision_for(slug, number)
     cards = localized_stage_cards(revision, request.user)
+    plan = revision_card(project, revision, stages=cards)
+    plan.update(stage_progress(cards))
     return render(
         request,
         "projects/detail.html",
         {
-            "project": revision_card(project, revision, stages=cards),
+            "project": plan,
             "stages": cards,
-            "completed": sum(card["evidence"] is not None for card in cards),
-            "all_complete": all(card["evidence"] is not None for card in cards),
+            "completed": plan["completed"],
+            "all_complete": plan["all_complete"],
             "history": Paginator(project.revisions.only("revision"), 20).get_page(
                 request.GET.get("page")
             ),

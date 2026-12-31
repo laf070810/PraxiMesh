@@ -72,6 +72,29 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
     path = "/projects/sensor-analysis/revisions/1/"
     completed = {stages[-1]["id"]: final_job}
     filtered_counts = []
+    resume = os.getenv("BROWSER_PROJECT_PROGRESS") == "1"
+    selector = '[data-project-progress="sensor-analysis"]'
+
+    def expect_count(actor, passed, *, english=False):
+        count = f"{len(passed)} / 4"
+        if resume:
+            wording = f"{count} stages passed" if english else f"已通过 {count} 个阶段"
+            progress = actor.locator(selector)
+            expect(progress.locator("progress")).to_have_attribute("value", str(len(passed)))
+            todo = next((s["id"] for s in stages if s["id"] not in passed), None)
+            if todo:
+                expect(progress.locator("[data-next-stage]")).to_have_attribute(
+                    "href", f"{path}stages/{todo}/"
+                )
+            else:
+                expect(progress.locator("[data-next-stage]")).to_have_count(0)
+        else:
+            wording = (
+                f"accepted stages for pinned versions {count}"
+                if english
+                else f"固定版本阶段通过 {count}"
+            )
+        expect(actor.locator("main")).to_contain_text(wording)
 
     def open_plan(actor, passed_stages):
         if project_filter:
@@ -88,7 +111,7 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
 
     def check_progress():
         open_plan(page, completed)
-        expect(page.locator("main")).to_contain_text(f"固定版本阶段通过 {len(completed)} / 4")
+        expect_count(page, completed)
         cards = page.locator("main article.card")
         expect(cards).to_have_count(len(stages))
         for position, stage in enumerate(stages):
@@ -109,9 +132,7 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
         form.locator("select").select_option("en")
         form.locator("button").click()
         expect(actor.locator("h1")).to_contain_text("Sensor data report")
-        expect(actor.locator("main")).to_contain_text(
-            f"accepted stages for pinned versions {len(expected)} / 4"
-        )
+        expect_count(actor, expected, english=True)
         cards = actor.locator("main article.card")
         expect(cards.last.locator("h2")).to_contain_text("Build the sensor analysis program")
         for position, stage in enumerate(stages):
@@ -122,7 +143,7 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
                 expect(evidence).to_have_count(0)
         form.locator("select").select_option("zh-hans")
         form.locator("button").click()
-        expect(actor.locator("main")).to_contain_text(f"固定版本阶段通过 {len(expected)} / 4")
+        expect_count(actor, expected)
 
     def grade(stage, source, mode, verdict):
         page.locator(f'article.card > a[href="{path}stages/{stage["id"]}/"]').click()
@@ -134,6 +155,11 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
         expect(page.get_by_role("heading", name=verdict, exact=True)).to_be_visible(timeout=120000)
         job = str(uuid.UUID(page.url.rstrip("/").rsplit("/", 1)[-1]))
         assert page.url == base + f"/submissions/{job}/"
+        if resume:
+            if mode == "submit" and verdict == "通过":
+                expect_count(page, {**completed, stage["id"]: job})
+            else:
+                expect(page.locator(selector)).to_have_count(0)
         return job
 
     check_progress()
@@ -150,11 +176,21 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
             stage, problems[stage["problem"]]["reference"], "submit", "通过"
         )
         check_progress()
-    expect(page.locator("main")).to_contain_text("全部阶段已有正式通过记录")
+    expect(page.locator("main")).to_contain_text(
+        "项目已完成" if resume else "全部阶段已有正式通过记录"
+    )
     check_english_progress(page, completed)
     repeat = grade(first, answer, "submit", "通过")
     check_progress()
     assert len({*completed.values(), public_run, wrong, repeat}) == 7
+    if resume:
+        page.goto(base + "/me/")
+        expect_count(page, completed)
+        page.locator(".learner-projects .section-heading a").click()
+        expect_count(page, completed)
+        page.locator(f"{selector} .project-result").click()
+        expect(page).to_have_url(base + f"/submissions/{final_job}/")
+        expect(page.locator(f"{selector} .project-result")).to_have_count(0)
     for stage in stages:
         job = completed[stage["id"]]
         page.goto(base + path)
@@ -177,9 +213,12 @@ def complete_sensor_project(page, guest, base, problems, final_job, *, project_f
     try:
         register(other, base)
         open_plan(guest, {})
-        expect(guest.locator("main")).to_contain_text("固定版本阶段通过 0 / 4")
+        expect_count(guest, {})
         check_english_progress(guest, {})
         expect(guest.locator('main a[href^="/submissions/"]')).to_have_count(0)
+        if resume:
+            guest.goto(base + "/me/")
+            expect(guest.locator(selector)).to_have_count(0)
         for job in completed.values():
             assert guest.goto(base + f"/submissions/{job}/").status == 404
     finally:
@@ -355,11 +394,21 @@ def main():
             receipt["phase"] = "project_progress_and_public_consent"
             page.goto(base + "/projects/sensor-analysis/")
             expect(page.locator("main")).to_contain_text("1 / 4")
+            final_job = next(
+                row["accepted"] for row in results if row["problem"] == "sensor-analysis-report"
+            )
+            if os.getenv("BROWSER_PROJECT_PROGRESS") == "1":
+                page.goto(base + f"/submissions/{final_job}/")
+                project = page.locator('[data-project-progress="sensor-analysis"]')
+                expect(project.locator("progress")).to_have_attribute("value", "1")
+                expect(project.locator(".project-result")).to_have_count(0)
+                project.locator("[data-next-stage]").click()
+                expect(page).to_have_url(
+                    base + "/projects/sensor-analysis/revisions/1/stages/statistics/"
+                )
+                expect(page.locator('a.button[href="/problems/population-stats/"]')).to_be_visible()
             if options.complete_project:
                 receipt["phase"] = "four_formal_project_stages"
-                final_job = next(
-                    row["accepted"] for row in results if row["problem"] == "sensor-analysis-report"
-                )
                 receipt["project_progress"] = complete_sensor_project(
                     page, guest, base, problems, final_job, project_filter=options.project_filter
                 )

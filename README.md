@@ -66,7 +66,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - 在源码和 CPU 推荐包的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
 - 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
 - 在[手写 Mini Transformer](docs/mini-transformer.md)项目里，用 Python 列表实现因果注意力和层归一化。先计算整段的预测分数，再带上 KV 缓存逐个词元地算，对照两次结果。
-- 想把几道题串起来做，可以选[四阶段传感器项目](projects/README.md)。项目、挑战和课程都能查看对应版本的样例与评分规则。私有课程只向获得授权的组织成员开放。
+- 想把几道题串起来做，可以试试[四阶段传感器项目](projects/README.md)。你可以先交最终报告。通过后，从成绩页点进还没做的第一步。下次登录，在「我的学习」里就能[接着做项目](projects/README.md#continue-a-project)。
 - 切换到英文后，源码和 CPU 推荐包里可以按 [Sensor data report](docs/localization.md#activity-text) 筛选传感器项目，读到四个阶段的英文说明。两项示例挑战也有英文规则和任务介绍。
 
 网页编辑器支持 Python、JavaScript 和 CUDA 的语法高亮、补全、检查、格式化与查找替换。想暂时收起题面和导航，点「放大编辑器」。

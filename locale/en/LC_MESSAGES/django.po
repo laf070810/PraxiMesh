@@ -2915,18 +2915,35 @@ msgstr "%(value1)s · Project v%(value2)s"
 msgid "最终要交付什么"
 msgstr "What you will deliver"
 
-msgid "每个阶段固定绑定下列题目版本。只有本人对该版本的正式通过结果计入；Run、未结束记录和服务错误均不计入。当前题目更新不会抹掉这个项目修订的历史通过，新版题目的通过也不会代替固定版本。推荐前置不限制跳转。"
-msgstr "Each stage is pinned to the problem version shown below. Only your own accepted formal submissions for that version count; Run results, unfinished records, and service errors do not. Updating the current problem does not erase accepted results for this project revision, and results for newer problem versions do not replace results for the pinned version. Recommended prerequisites do not restrict navigation."
+msgid "可以跳过前面的阶段。正式提交通过后，这个阶段就算完成。每个阶段只认下方指定的题目版本，题目改版后原成绩仍然有效。"
+msgstr "Start at any stage. Pass a formal submission for the version listed below to complete that stage. Your progress carries over if the exercise changes."
+
+msgid "我的项目"
+msgstr "My projects"
+
+msgid "查看全部项目"
+msgstr "All projects"
 
 #, python-format
-msgid "仅本人可见：固定版本阶段通过 %(value1)s / %(value2)s。"
-msgstr "Visible only to you: accepted stages for pinned versions %(value1)s / %(value2)s."
+msgid "%(title)s 的项目进度"
+msgstr "Project progress for %(title)s"
 
-msgid "全部阶段已有正式通过记录。"
-msgstr "Every stage has an accepted formal submission."
+#, python-format
+msgid "已通过 %(done)s / %(total)s 个阶段"
+msgstr "%(done)s / %(total)s stages passed"
 
-msgid "通过记录不等于知识掌握度。"
-msgstr "An accepted submission is not a measure of knowledge mastery."
+#, python-format
+msgid "前往第 %(number)s 阶段"
+msgstr "Go to stage %(number)s"
+
+msgid "项目已完成"
+msgstr "Project complete"
+
+msgid "查看集成任务成绩"
+msgstr "View integration result"
+
+msgid "剩余阶段的题目已改版或下线，暂时无法提交。已通过的阶段仍计入进度。"
+msgstr "The remaining exercises have changed or been withdrawn. You can no longer submit those versions. You keep credit for stages you passed."
 
 msgid "登录后查看本人的项目进度"
 msgstr "Sign in to see your project progress"
@@ -2979,8 +2996,8 @@ msgstr "Multi-stage projects · PraxiMesh"
 msgid "多阶段项目"
 msgstr "Multi-stage projects"
 
-msgid "先分解组件，再完成实际集成任务。阶段顺序是建议，可以自由跳转；项目修订固定绑定题目版本。"
-msgstr "Build individual components, then complete an integration task. The stage order is a suggestion: you can navigate freely. Each project revision is pinned to specific problem versions."
+msgid "可以先练各个组件，也可以直接挑战最后的集成任务。项目进度只有你能看到。"
+msgstr "Practice the components first or jump straight to the final integration task. Only you can see your progress."
 
 msgid "暂未发布项目。"
 msgstr "No projects have been published yet."

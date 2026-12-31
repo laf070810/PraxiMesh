@@ -4,10 +4,10 @@ from django.db.models import F
 from django.db.models.fields.json import KT
 from django.utils.translation import get_language
 
-from localization.activities import english_text
+from localization.activities import activity_text, english_text
 from localization.presentation import localized_problem_cards
 from projects.models import ProjectRevision, ProjectStage
-from projects.progress import stage_cards
+from projects.progress import candidate_projects, stage_cards, stage_progress, stages_by_revision
 
 
 def filter_practice_projects(cards, selection):
@@ -43,6 +43,37 @@ def filter_practice_projects(cards, selection):
         stages = stages.filter(revision_id=choices[selection]["pk"])
     versions = set(stages.order_by().values_list("problem_version_id", flat=True).distinct())
     return [card for card in cards if card["version_id"] in versions], choices
+
+
+def revision_card(project, revision, *, stages=()):
+    return {
+        "id": project.pk,
+        "revision": revision.revision,
+        **activity_text("projects", revision, cards=stages),
+        "historical": project.current_id != revision.pk,
+    }
+
+
+def project_cards(projects, user):
+    if not user.is_authenticated:
+        return [revision_card(project, project.current) for project in projects]
+    groups = stages_by_revision([project.current_id for project in projects], user)
+    summaries = []
+    for project in projects:
+        stages = groups.get(project.current_id, [])
+        plan = revision_card(project, project.current, stages=stages)
+        plan.update(stage_progress(stages))
+        summaries.append(plan)
+    return summaries
+
+
+def learner_projects(user, *, after=None):
+    plans = project_cards(candidate_projects(user, after), user)
+    return sorted(
+        (plan for plan in plans if plan["completed"]),
+        key=lambda plan: plan["latest_completion"],
+        reverse=True,
+    )
 
 
 def localized_stage_cards(revision, user):

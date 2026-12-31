@@ -29,6 +29,7 @@
 
 ### 题目、项目和组织课程
 
+- [项目进度](docs/adr/165-continue-projects.md)在 `projects/progress.py` 按项目指定的题目版本核对本人首次正式通过。目录、项目详情、成绩页和「我的学习」共用下一阶段的选择规则。用 `tests/test_projects.py` 检查共享阶段、题目改版、下线和账号隔离。用 `scripts/browser_acceptance.py --project` 和 `--mini-transformer` 核对先做集成题、命令行成绩、手机键盘和中英文继续入口。旧包按 `templates/projects/progress.html` 选择检查。
 - [注意力权重示例](docs/acceptance-numpy-attention.md#weights)按教程 ID 和原文摘要启用。用 `tests/test_attention_lesson.py` 检查改版、撤回与旧包。用 `scripts/browser_acceptance.py --interface` 对照两键公式，核对键盘操作、分数平移、中英手机布局及无脚本练习入口。冻结包按清单中的 `templates/learning/attention_lab.html` 选择检查。
 - [回归模型挑战](docs/challenges.md#first-regression)与统计教程共用 `templates/learning/gradient_lab.html`，分别按活动修订和教程原文的摘要启用。固定的两点示例仅供演示。用 `tests/test_regression_challenge.py` 检查旧活动、报名时间、版本和下线。用 `scripts/browser_acceptance.py --interface` 检查中英文滑块、六步更新与无脚本热身题。新增默认活动时核对 `scripts/compose_acceptance.py` 的初装数量。
 - 路径页、「我的学习」和成绩页共用 `learning/paths.py`。按本人通过的当前练习版本计算进度，选读教程沿用内容摘要，保留自由跳题。改动时用 `tests/test_learning.py`、`tests/test_localization.py` 和 `tests/test_organizations.py` 检查改版、撤回、译文与多路径进度。用 `scripts/browser_acceptance.py --interface` 核对手机布局和键盘跳转，用 `--judge` 验证 Run、错解与正式通过。旧发布包只运行其归档中已有功能的检查。[路径进度规则](docs/adr/119-continue-learning-paths.md)

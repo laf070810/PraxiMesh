@@ -17,6 +17,7 @@
 </section>
 <section class="section compact">
   {% if latest_draft %}{% include "continue_draft.html" with exercise=latest_draft %}{% endif %}
+  {% include "projects/my_projects.html" %}
   <div class="grid">
     <section class="card">
       <h2>{% translate "我的路径" %}</h2>

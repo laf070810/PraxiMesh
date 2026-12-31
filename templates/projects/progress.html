@@ -1,0 +1,31 @@
+{% load i18n %}
+{% if project.stage_count %}
+  <div class="project-progress" data-project-progress="{{ project.id }}">
+    {% if show_title %}
+      <h3>
+        <a href="{% url 'projects:revision' project.id project.revision %}" lang="{{ project.content_language }}">{{ project.title }}{% include "localization/badge.html" with content=project %}</a>
+        <small>v{{ project.revision }}</small>
+      </h3>
+    {% endif %}
+    <div class="path-progress">
+      <progress value="{{ project.completed }}" max="{{ project.stage_count }}"
+                aria-label="{% blocktranslate with title=project.title %}{{ title }} 的项目进度{% endblocktranslate %}"></progress>
+      <span>{% blocktranslate with done=project.completed total=project.stage_count %}已通过 {{ done }} / {{ total }} 个阶段{% endblocktranslate %}</span>
+    </div>
+    {% if project.next_stage %}
+      {% with step=project.next_stage %}
+        <a class="path-action" data-next-stage="{{ step.key }}" href="{% url 'projects:stage' project.id project.revision step.key %}">
+          <span>{% blocktranslate with number=step.position %}前往第 {{ number }} 阶段{% endblocktranslate %}</span>
+          <strong lang="{{ project.content_language }}">{{ step.title }}</strong>
+        </a>
+      {% endwith %}
+    {% elif project.all_complete %}
+      <strong>{% translate "项目已完成" %}</strong>
+      {% if not detail and job_id != project.final_result %}
+        <a class="project-result" href="{% url 'submission' project.final_result %}">{% translate "查看集成任务成绩" %}</a>
+      {% endif %}
+    {% else %}
+      <p>{% translate "剩余阶段的题目已改版或下线，暂时无法提交。已通过的阶段仍计入进度。" %}</p>
+    {% endif %}
+  </div>
+{% endif %}

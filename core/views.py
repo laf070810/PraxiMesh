@@ -62,7 +62,7 @@ from organizations.export import export_user_data as export_organizations
 from practice_api.models import AccessToken
 from practice_api.services import RequestMismatch
 from practice_api.services import export_user_data as export_practice_api
-from projects.presentation import filter_practice_projects
+from projects.presentation import filter_practice_projects, learner_projects
 from showcase.services import SharingError, result_metrics
 from showcase.services import export_user_data as export_showcase
 
@@ -687,6 +687,7 @@ def submission_detail(request, job_id):
             "current_available": current_available,
             "is_current": current_available and parent.current_id == job.version_id,
             "tracked_paths": tracked_paths(request.user, after=job) if current_available else [],
+            "learner_projects": learner_projects(request.user, after=job),
         },
     )
 
@@ -738,6 +739,7 @@ def dashboard(request):
             "page": Paginator(jobs, 20).get_page(request.GET.get("page")),
             "completed": sum(p["state"] == "completed" for p in cards),
             "tracked_paths": tracked_paths(request.user, cards=cards),
+            "learner_projects": learner_projects(request.user)[:3],
             "drafts": drafts,
             "latest_draft": latest,
             "unfinished_count": len(unfinished),

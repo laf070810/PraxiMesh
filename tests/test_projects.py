@@ -537,3 +537,129 @@ def test_directory_and_revision_history_are_reachably_paginated(project_package,
     assert len(first.context["history"]) == 20 and len(second.context["history"]) == 1
     assert "?page=2" in first.content.decode()
     assert second.context["history"][0].revision == 1
+
+
+def test_continue_project_after_final_first_and_repeat(published, logged_client, user, other_user):
+    first, second, final = [s.problem_version for s in published.current.stages.all()]
+    score = record(user, final)
+    record(user, final)
+    record(other_user, first)
+    endpoint = reverse("submission", args=[score.pk])
+    target = url("stage", published.pk, 1, "stage-0")
+    for page in (url("index"), url("detail", published.pk), reverse("dashboard"), endpoint):
+        response = logged_client.get(page)
+        assert "no-store" in response["Cache-Control"]
+        body = response.content.decode()
+        assert 'data-project-progress="fixture-project"' in body
+        assert "已通过 1 / 3 个阶段" in body
+        assert f'data-next-stage="stage-0" href="{target}"' in body
+        if page != endpoint:
+            assert "PRIVATE-PROJECT-SOURCE" not in body
+    assert "data-project-progress" not in Client().get(url("index")).content.decode()
+    record(user, first)
+    record(user, second)
+    result = logged_client.get(reverse("dashboard"))
+    project = result.context["learner_projects"][0]
+    assert project["all_complete"] and project["final_result"] == score.pk
+    assert f'class="project-result" href="{endpoint}"' in result.content.decode()
+    assert 'class="project-result"' not in logged_client.get(endpoint).content.decode()
+    logged_client.force_login(other_user)
+    assert logged_client.get(endpoint).status_code == 404
+    dashboard = logged_client.get(reverse("dashboard"))
+    assert dashboard.context["learner_projects"][0]["next_stage"]["key"] == "stage-1"
+    assert str(score.pk) not in dashboard.content.decode()
+
+
+def test_results_require_the_specific_verified_submit_even_after_another_pass(
+    published, logged_client, user, other_user
+):
+    from projects.presentation import learner_projects
+
+    version = current("population-stats")
+    bad = [
+        record(user, version, result={}),
+        record(user, version, environment={}),
+        record(user, version, mode="run"),
+        record(user, version, verdict="wrong_answer"),
+        record(user, version, status="queued"),
+    ]
+    assert not learner_projects(user)
+    good = record(user, version)
+    assert not learner_projects(other_user, after=good)
+    for job in bad:
+        response = logged_client.get(reverse("submission", args=[job.pk]))
+        assert response.status_code == 200 and not response.context["learner_projects"]
+    assert learner_projects(user, after=good)[0]["latest_completion"] == good.finished_at
+    Project.objects.filter(pk=published.pk).update(published=False)
+    assert not learner_projects(user) and not learner_projects(user, after=good)
+
+
+def test_suggestions_skip_archives_and_withdrawals_but_keep_the_denominator(
+    published, logged_client, user
+):
+    first, second, final = [s.problem_version for s in published.current.stages.all()]
+    replacement = next_problem_revision(first)
+    newer = record(user, replacement)
+    assert not logged_client.get(reverse("submission", args=[newer.pk])).context["learner_projects"]
+    job = record(user, final)
+    endpoint = reverse("submission", args=[job.pk])
+    page = logged_client.get(endpoint)
+    assert page.context["learner_projects"][0]["next_stage"]["key"] == "stage-1"
+    Problem.objects.filter(pk=second.problem_id).update(published=False)
+    page = logged_client.get(endpoint)
+    card = page.context["learner_projects"][0]
+    assert card["completed"] == 1 and card["stage_count"] == 3
+    assert not card["all_complete"] and card["next_stage"] is None
+    body = page.content.decode()
+    assert "剩余阶段的题目已改版或下线" in body
+    assert "data-next-stage" not in body and second.data["title"] not in body
+    Problem.objects.filter(pk=final.problem_id).update(published=False)
+    assert not logged_client.get(endpoint).context["learner_projects"]
+    assert logged_client.get(reverse("dashboard")).context["learner_projects"][0]["completed"] == 1
+
+
+def test_project_revision_switch_recomputes_progress_for_the_selected_plan(
+    project_package, published, logged_client, user
+):
+    version = current("population-stats")
+    old = record(user, version)
+    endpoint = reverse("submission", args=[old.pk])
+    replacement = next_problem_revision(version)
+    assert logged_client.get(endpoint).context["learner_projects"][0]["completed"] == 1
+    plan = project_package["projects"][0]
+    plan["revision"] = 2
+    plan["stages"][0].update(problem_revision=2, problem_digest=replacement.digest)
+    import_package(project_package)
+    assert not logged_client.get(endpoint).context["learner_projects"]
+    assert not logged_client.get(reverse("dashboard")).context["learner_projects"]
+    assert logged_client.get(url("index")).context["projects"][0]["completed"] == 0
+    history = logged_client.get(url("revision", published.pk, 1))
+    assert history.context["completed"] == 1
+    assert (
+        'data-next-stage="stage-1" href="{}"'.format(url("stage", published.pk, 1, "stage-1"))
+        in history.content.decode()
+    )
+
+
+def test_projects_sharing_one_pass_use_batched_queries_and_independent_steps(
+    project_package, published, logged_client, user, django_assert_num_queries
+):
+    from projects.presentation import learner_projects
+
+    score = record(user, current("trapezoid-samples"))
+    for index in range(5):
+        plan = copy.deepcopy(project_package)
+        other = plan["projects"][0]
+        other["id"] = f"other-{index}"
+        other["stages"][0], other["stages"][1] = other["stages"][1], other["stages"][0]
+        import_package(plan)
+    # Match the submission view, which already has the problem and pinned version.
+    score = Submission.objects.select_related("version__problem").get(pk=score.pk)
+    with django_assert_num_queries(3):
+        projects = learner_projects(user, after=score)
+    with django_assert_num_queries(3):
+        assert learner_projects(user) == projects
+    assert len(projects) == 6
+    assert [p["next_stage"]["key"] for p in projects] == ["stage-0"] + ["stage-1"] * 5
+    assert len(logged_client.get(reverse("dashboard")).context["learner_projects"]) == 3
+    assert len(logged_client.get(url("index")).context["projects"]) == 6

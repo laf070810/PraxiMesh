@@ -148,6 +148,18 @@ def main():
             "deleted": False,
         }
 
+        def check_decoder(tab):
+            project = tab.locator('[data-project-progress="mini-transformer"]')
+            expect(project.locator("progress")).to_have_attribute("max", "4")
+            expect(project.locator("progress")).to_have_attribute("value", str(len(accepted)))
+            step = project.locator("[data-next-stage]")
+            missing = [key for index, key in enumerate(stages) if index not in accepted]
+            if missing:
+                expect(step).to_have_attribute("href", f"{project_path}stages/{missing[0]}/")
+            else:
+                expect(step).to_have_count(0)
+            return project
+
         def progress(count):
             page.goto(base + path)
             bar = page.locator(".path-progress progress")
@@ -157,7 +169,8 @@ def main():
                 page.goto(base + "/practice/?project=mini-transformer&state=completed")
                 expect(page.locator("a.problem-row")).to_have_count(count)
                 page.locator(f'main a[href="{project_path}"]').click()
-                expect(page.locator("main")).to_contain_text(f"固定版本阶段通过 {count} / 4")
+                check_decoder(page)
+                expect(page.locator("main")).to_contain_text(f"已通过 {count} / 4 个阶段")
                 cards = page.locator("main article.card")
                 expect(cards).to_have_count(4)
                 for i, card in enumerate(cards.all()):
@@ -181,6 +194,13 @@ def main():
             jobs.append(identity)
             if mode == "submit" and title == "通过":
                 accepted[index] = identity
+                if decoder:
+                    project = check_decoder(page)
+                    if len(accepted) == 1:
+                        project.locator("h3 a").click()
+                        assert page.url == base + project_path
+            elif decoder:
+                expect(page.locator("[data-project-progress]")).to_have_count(0)
 
         try:
             for tab, title, language in (
@@ -266,6 +286,33 @@ def main():
                 grade(index, problems[index]["reference"], "submit", "通过")
                 progress(count)
                 page.goto(base + "/me/")
+                if decoder:
+                    project = check_decoder(page)
+                    if count == 1:
+                        page.locator("main .learner-projects").screenshot(
+                            path=output / "decoder-resume-zh.png"
+                        )
+                        plain = browser.new_page(
+                            locale="en-US",
+                            java_script_enabled=False,
+                            storage_state=page.context.storage_state(),
+                            viewport={"width": 320, "height": 740},
+                        )
+                        plain.goto(base + "/me/")
+                        step = check_decoder(plain).locator("[data-next-stage]")
+                        expect(step).to_contain_text("Attend to a prefix")
+                        assert plain.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        plain.locator(".learner-projects").screenshot(
+                            path=output / "decoder-resume-en-mobile.png"
+                        )
+                        step.focus()
+                        step.press("Enter")
+                        expect(plain).to_have_url(base + project_path + "stages/attention/")
+                        plain.close()
+                    elif count == len(stages):
+                        expect(project.locator(".project-result")).to_have_attribute(
+                            "href", f"/submissions/{accepted[3]}/"
+                        )
                 summary = page.locator(f'[data-path-progress="{slug}"]')
                 expect(summary.locator("progress")).to_have_attribute("value", str(count))
                 if count < len(paths):

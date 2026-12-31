@@ -745,11 +745,31 @@ form.card > p,
 .steps .next-step small {
   color: var(--green);
 }
+.learner-projects,
+.section.compact > .project-progress {
+  margin-bottom: 20px;
+}
+.learner-projects .section-heading {
+  gap: 6px 16px;
+  margin-bottom: 14px;
+}
+.learner-projects h2 {
+  margin: 0;
+}
+.project-progress small {
+  font: 14px var(--mono);
+  color: var(--muted);
+}
+.project-result {
+  margin-inline-start: 10px;
+}
+.project-progress + .project-progress,
 .path-summary + .path-summary {
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
+.card .project-progress h3,
 .card .path-summary h3 {
   margin: 0;
   font-size: 18px;
@@ -772,6 +792,7 @@ form.card > p,
   max-width: 100%;
   accent-color: var(--green);
 }
+.project-progress .path-action,
 .path-summary .path-action {
   display: flex;
   gap: 0 12px;

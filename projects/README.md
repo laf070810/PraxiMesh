@@ -18,6 +18,23 @@ stage descriptions and suggested prerequisites follow the selected project
 revision. Each exercise uses its own pinned translation. See the
 [translation guide](../docs/localization.md#activity-text) for custom plans.
 
+## Continue a project
+
+Try the final report first. Once it passes, your result page shows **1 / 4**
+and links to **Summarize the readings**. You can do that next or choose any
+other stage. A pass from the command line counts just like a pass on the web.
+
+When you come back, open **My learning → My projects**. The three projects
+where you most recently passed a new stage appear first. **All projects**
+opens the full directory. After you complete a project, **View integration
+result** takes you back to your first accepted solution for the final task.
+
+No signup for a project is needed. If two projects use the same version of
+an exercise, each shows its own next stage. A newer exercise can count
+toward a learning path while the project still uses your earlier result.
+The next link skips exercises you can no longer submit. Their stages stay
+in the total.
+
 ## Publishing a project
 
 The current `content/projects.json` pins the exercises for both projects.
@@ -78,7 +95,8 @@ Run `.venv/bin/python scripts/browser_acceptance.py --mini-transformer` to
 check all four decoder stages and the learning path. Add `--extend-lessons`
 to begin with the earlier 29-exercise catalog and the sensor project.
 The temporary learner can solve the cache task first. The project links to
-the same private submissions that count toward the path.
+the same private submissions that count toward the path. The check follows
+the next stage with the keyboard on a 320 px screen with JavaScript off.
 
 Configure a WASI functions bundle in a development environment with the judge
 and browser dependencies, then run the following command. It starts a temporary
