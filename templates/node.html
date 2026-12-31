@@ -10,6 +10,7 @@
 {% if node.outcomes %}<div class="notice"><strong>{% translate "你将能够" %}</strong><ul>{% for outcome in node.outcomes %}<li>{{ outcome }}</li>{% endfor %}</ul></div>{% endif %}
 {% if node.body %}<div class="article-body" lang="{{ node.content_language }}">{{ node.body|linebreaksbr }}</div>{% endif %}
 {% if example and not example_first %}{% include example.template only %}{% endif %}
+{% if node.kind == 'concept' %}<a class="open-map" href="{% url 'concept_map' %}?goal={{ node.id }}">{% translate "查看知识图" %} →</a>{% endif %}
 {% if user.is_authenticated %}<div class="workspace-links">
 {% if node.kind == 'domain' or node.kind == 'concept' %}
   <a href="{% url 'learning:progress' node.id %}">{% translate "我的练习记录" %}</a>

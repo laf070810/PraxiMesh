@@ -57,6 +57,10 @@ def index(request):
 @limited
 def goals(request):
     form = forms.GoalForm(request.POST if request.method == "POST" else None)
+    if request.method == "GET":
+        target = request.GET.get("target")
+        if target and target in dict(form.fields["targets"].choices):
+            form.initial["targets"] = [target]
     if request.method == "POST" and form.is_valid():
         try:
             plan = plans.create(request.user, form.cleaned_data["targets"])

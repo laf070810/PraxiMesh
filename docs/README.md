@@ -6,6 +6,7 @@
 
 | 我想做什么 | 读哪一页 |
 | --- | --- |
+| 找出应该先练哪些基础，再挑一道题开始写 | [从目标看知识图](concept-map.md) · [学习计划](coaching.md#plan-progress) |
 | 试试反向传播、注意力和路线选择，或把教程带到没有网络的教室 | [十篇互动教程](interactive.md) · [生成离线课堂](interactive.md#offline) |
 | 试着用旧版本保存便签，再实现能识别冲突的服务 | [HTTP 便签项目](http-notes.md) |
 | 学会暂存、提交和三方合并，再动手写一个版本管理工具 | [用 Python 写一个 Mini Git](mini-git.md) |

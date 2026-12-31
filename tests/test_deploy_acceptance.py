@@ -62,6 +62,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
         ("BROWSER_INLINE_RUN", "templates/run_feedback.html"),
         ("BROWSER_REVIEW_STEPS", "templates/coaching/review_steps.html"),
         ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
+        ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
     ]
     files = {path: "a" * 64 for _, path in features[:feature_count]}
     expected = {}

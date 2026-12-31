@@ -10,6 +10,13 @@
       <a href="{% url 'node' concept.id %}"><span lang="{{ concept.content_language }}">{{ concept.title }}</span>{% include "localization/badge.html" with content=concept %}<span aria-hidden="true">→</span></a>
     {% endfor %}
   </div>
+  <div class="concept-map-links">
+    {% for concept in concepts %}
+      <a href="{% url 'concept_map' %}?goal={{ concept.id }}" target="_blank" rel="noopener">
+        {% translate "知识图" %} · <span lang="{{ concept.content_language }}">{{ concept.title }}</span>{% include "localization/badge.html" with content=concept only %} ↗
+      </a>
+    {% endfor %}
+  </div>
 {% endif %}
 {% if prerequisites %}
   <h3>{% translate "前置知识" %}</h3>

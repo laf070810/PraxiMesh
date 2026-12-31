@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from browser_community import delete_account, expect_login_redirect, launch_arguments, register
+from browser_concept_map import check_passes
 from browser_editor import fill
 from browser_plan_progress import exercise_plan, plan_result
 from browser_run_feedback import open_run_record
@@ -262,6 +263,8 @@ def main():
             if os.environ.get("BROWSER_PLAN_PROGRESS") == "1":
                 plan = exercise_plan(page, base, path, artifact.parent)
             public = submit(answer, "run")
+            if os.environ.get("BROWSER_CONCEPT_MAP") == "1":
+                check_passes(page, base, passed=False)
             if plan:
                 expect(page.locator("[data-plan-progress]")).to_have_count(0)
             assert (
@@ -287,6 +290,8 @@ def main():
             private_url = page.url
             if plan:
                 plan_result(page, base, plan, passed=False, artifacts=artifact.parent)
+            if os.environ.get("BROWSER_CONCEPT_MAP") == "1":
+                check_passes(page, base, passed=False)
             expect_login_redirect(visitor, base, private_url)
             if os.environ.get("BROWSER_REVIEW_STEPS") == "1":
                 from browser_review_steps import check_warmup
@@ -306,6 +311,9 @@ def main():
             if plan:
                 plan_result(page, base, plan, passed=True, artifacts=artifact.parent)
                 report["learning_plan_progress"] = True
+            if os.environ.get("BROWSER_CONCEPT_MAP") == "1":
+                check_passes(page, base, passed=True, artifacts=artifact.parent)
+                report["concept_map"] = True
             if os.environ.get("BROWSER_REVIEW_STEPS") == "1":
                 from browser_review_steps import check_comparison
 

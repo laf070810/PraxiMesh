@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from browser_backward import backward_lesson
 from browser_causal import exercise_causal_mask
 from browser_community import launch_arguments
+from browser_concept_map import check_discovery
 from browser_fit import online_fit
 from browser_pinned import check_pinned_statement
 from browser_runtime import launch_chromium
@@ -598,6 +599,10 @@ def main():
                         if options.prerequisites:
                             check["prerequisites"] = prerequisites(
                                 page, base, language, width, artifacts
+                            )
+                        if os.environ.get("BROWSER_CONCEPT_MAP") == "1":
+                            check["concept_map"] = check_discovery(
+                                browser, page, base, language, width, artifacts
                             )
                         if options.project_filter:
                             check["project_stages"] = project_stages(

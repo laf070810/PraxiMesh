@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load i18n static localized %}
+{% block title %}{% if goal %}{{ goal.title }} · {% endif %}{% translate "知识图" %} · PraxiMesh{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'concept-map.css' %}">
+  <script src="{% static 'concept-map.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+  <header class="page-heading map-heading">
+    <a class="crumb" href="{% url 'learn' %}">← {% translate "知识与路径" %}</a>
+    <h1>{% translate "知识图" %}</h1>
+    <p>{% translate "从上往下看，箭头从必要前置指向用到它的概念。选一个知识点就能查看教程和练习，可以从任意一处开始。" %}</p>
+  </header>
+  <div class="section compact map-section">
+    {% if goal %}
+      <form method="get" class="map-picker">
+        <label for="map-goal">{% translate "我想学" %}</label>
+        <select name="goal" id="map-goal">
+          {% for item in choices %}
+            <option value="{{ item.id }}"{% if item.id == goal.id %} selected{% endif %}>{{ item.title }}{% if item.translation_fallback %} · {% translate "中文原文" %}{% endif %}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="button">{% translate "查看知识图" %}</button>
+      </form>
+      {% if changed %}<p class="notice">{% translate "原来查看的知识点已不在这张图上，已回到学习目标。" %}</p>{% endif %}
+      <div class="map-columns">
+        <section class="map-board" aria-label="{% translate '必要前置关系' %}" id="map-board">
+          {% if levels %}
+            <div class="map-canvas" data-map>
+              <svg class="map-lines" aria-hidden="true" focusable="false"></svg>
+              {% for level in levels %}
+                <div class="map-level">
+                  {% for item in level %}
+                    <a class="map-node{% if item.node.id == goal.id %} map-target{% endif %}" data-key="{{ item.node.id }}"
+                       data-requires="{% for parent in item.requires %}{{ parent.id }} {% endfor %}"
+                       href="?goal={{ goal.id }}&amp;focus={{ item.node.id }}#map-focus"
+                       {% if item.node.id == focus.id %}aria-current="true"{% endif %}>
+                      {% if item.node.id == goal.id %}<small>{% translate "学习目标" %}</small>{% endif %}
+                      <strong lang="{{ item.node.content_language }}">{{ item.node.title }}</strong>
+                      {% include "localization/badge.html" with content=item.node only %}
+                      <span class="map-score">
+                        {% if not item.total %}
+                          {% translate "暂无关联练习" %}
+                        {% elif user.is_authenticated %}
+                          {% blocktranslate with done=item.passed total=item.total %}已通过 {{ done }} / {{ total }}{% endblocktranslate %}
+                        {% else %}
+                          {% blocktranslate with total=item.total %}{{ total }} 道练习{% endblocktranslate %}
+                        {% endif %}
+                      </span>
+                      {% if item.requires %}
+                        <span class="map-parents">
+                          {% translate "必要前置" %}
+                          {% for parent in item.requires %}<span lang="{{ parent.content_language }}">{{ parent.title }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}
+                        </span>
+                      {% endif %}
+                    </a>
+                  {% endfor %}
+                </div>
+              {% endfor %}
+            </div>
+            {% if user.is_authenticated %}
+              <p class="map-note">{% translate "只统计当前版本的正式通过。一道题可能同时关联几个知识点，做对一次也不代表已经完全掌握。" %}</p>
+            {% endif %}
+          {% else %}
+            <p>{% translate "这些知识点的前置关系形成了循环。仍可直接阅读和练习。" %}</p>
+          {% endif %}
+        </section>
+
+        <section class="map-detail" id="map-focus" tabindex="-1" aria-labelledby="map-focus-title" data-focus="{{ focus.id }}">
+          <h2 id="map-focus-title"><span lang="{{ focus.content_language }}">{{ focus.title }}</span>{% include "localization/badge.html" with content=focus only %}</h2>
+          <p lang="{{ focus.content_language }}">{{ focus.summary }}</p>
+          <div class="map-jump">
+            <a href="{% url 'node' focus.id %}">{% translate "阅读知识点" %} →</a>
+            {% if focus.id != goal.id %}
+              <a href="?goal={{ focus.id }}">{% translate "以此为目标" %}</a>
+            {% endif %}
+            {% if user.is_authenticated %}
+              <a href="{% url 'coaching:goals' %}?target={{ focus.id }}" data-map-plan>{% translate "用它制订计划" %} →</a>
+            {% endif %}
+            <a href="#map-board">{% translate "回到图上" %} ↑</a>
+          </div>
+          {% if tutorials %}
+            <h3>{% translate "相关教程" %}</h3>
+            <ul>
+              {% for tutorial in tutorials %}
+                <li>
+                  <a href="{% url 'node' tutorial.node.id %}{% if tutorial.experiment %}?experiment=1{% endif %}">
+                    <span lang="{{ tutorial.node.content_language }}">{{ tutorial.node.title }}</span>{% include "localization/badge.html" with content=tutorial.node only %}
+                    {% if tutorial.experiment %}<small>{% translate "动手试试" %} →</small>{% endif %}
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <h3>{% translate "用练习验证理解" %}</h3>
+          {% if exercises %}
+            <ul data-map-practice>
+            {% for task in exercises|slice:":4" %}
+              <li>
+                <a href="{% url 'problem' task.id %}">
+                  <span lang="{{ task.content_language }}">{{ task.title }}</span>{% include "localization/badge.html" with content=task only %}
+                  <small>{{ task.difficulty|difficulty_text }} · {{ task.language|language_text }}{% if task.state == "completed" %} · {% translate "已通过" %}{% endif %} →</small>
+                </a>
+              </li>
+            {% endfor %}
+            </ul>
+            {% if exercises|length > 4 %}
+              <a href="{% url 'practice' %}?concept={{ focus.id }}">{% translate "查看全部关联练习" %} →</a>
+            {% endif %}
+          {% else %}<p>{% translate "暂无关联练习" %}</p>{% endif %}
+          {% translate "必要前置" as must %}
+          {% translate "建议前置" as suggested %}
+          {% translate "哪些概念需要它" as later %}
+          {% translate "哪些概念建议先学它" as optional %}
+          {% translate "相关概念" as related_label %}
+          {% include "learning/map_links.html" with links=required heading=must kind="required" goal=goal only %}
+          {% include "learning/map_links.html" with links=recommended heading=suggested kind="recommended" goal=goal only %}
+          {% include "learning/map_links.html" with links=required_by heading=later kind="required-by" goal=goal only %}
+          {% include "learning/map_links.html" with links=recommended_by heading=optional kind="recommended-by" goal=goal only %}
+          {% include "learning/map_links.html" with links=related heading=related_label kind="related" goal=goal only %}
+        </section>
+      </div>
+    {% else %}
+      <p class="empty">{% translate "还没有公开的知识点。" %}</p>
+    {% endif %}
+  </div>
+{% endblock %}

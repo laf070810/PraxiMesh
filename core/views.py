@@ -48,6 +48,7 @@ from core.submission_history import batch_times, submission_timing
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
+from learning.concept_map import build as build_concept_map
 from learning.interactive import interactive_example
 from learning.models import Bookmark, TutorialReading
 from learning.offline import download_lessons
@@ -186,6 +187,17 @@ def learn(request):
             return download_lessons(matches)
         context["page"] = Paginator(matches, 12).get_page(request.GET.get("page"))
     return render(request, "learn.html", context)
+
+
+@require_GET
+def concept_map(request):
+    context = build_concept_map(
+        graph(),
+        problem_cards(request.user),
+        goal=request.GET.get("goal", ""),
+        focus=request.GET.get("focus", ""),
+    )
+    return render(request, "learning/concept_map.html", context)
 
 
 @require_GET

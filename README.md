@@ -36,6 +36,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 | 想试什么 | 从这里开始 |
 | --- | --- |
+| 想学 Attention，先练什么 | 在 Learn 打开[知识图](docs/concept-map.md)，选「缩放点积注意力」。沿矩阵乘法和 Softmax 两条线往回看，找到它们共用的基础。 |
 | 刚学 Python | 加入「从 Python 基础走向数值计算」。通过一道题后，在「我的学习」找[下一道练习和选读教程](docs/editor.md#continuing-paths)。 |
 | 动态规划 | 在[观测站地图](docs/observatory.md)上封掉一格，算算还剩几条最省钱的路线。 |
 | 数据分析 | 用[两个光子重建质量谱](docs/diphoton.md)。扩大信号区，多收了两个事例，净产额为什么没变？ |

@@ -17,6 +17,7 @@ urlpatterns = [
     path("community/", include("community.urls")),
     path("", views.home, name="home"),
     path("learn/", views.learn, name="learn"),
+    path("concept-map/", views.concept_map, name="concept_map"),
     path("learn/<slug:slug>/", views.node_detail, name="node"),
     path("learn/<slug:slug>/enroll/", views.enroll, name="enroll"),
     path("practice/", views.practice, name="practice"),

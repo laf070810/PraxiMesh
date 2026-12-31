@@ -1626,7 +1626,25 @@ form.card > p,
 .exercise-concepts > a > :first-child {
   margin-right: auto;
 }
-.exercise-concepts + h3 {
+.open-map,
+.concept-map-links a {
+  color: var(--green);
+  font-weight: 600;
+  text-underline-offset: 3px;
+  text-decoration: underline;
+}
+.open-map {
+  display: inline-block;
+  margin-bottom: 16px;
+}
+.concept-map-links {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.concept-map-links + h3 {
   margin-top: 1.5rem;
 }
 .prerequisite-list {

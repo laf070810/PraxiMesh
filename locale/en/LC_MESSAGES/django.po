@@ -4724,3 +4724,66 @@ msgstr "Last read"
 
 msgid "两人同时编辑一条便签。先改时间，再加地点，想办法把两处修改都留下。"
 msgstr "Edit a shared note. Change the time in one draft and add a room in the other. Can you keep both changes?"
+
+msgid "知识图"
+msgstr "Concept map"
+
+msgid "从上往下看，箭头从必要前置指向用到它的概念。选一个知识点就能查看教程和练习，可以从任意一处开始。"
+msgstr "Read from top to bottom. Arrows point from a prerequisite to a concept that uses it. Choose any concept to find tutorials and exercises."
+
+msgid "我想学"
+msgstr "I want to learn"
+
+msgid "查看知识图"
+msgstr "View concept map"
+
+msgid "用它制订计划"
+msgstr "Plan practice for this concept"
+
+msgid "原来查看的知识点已不在这张图上，已回到学习目标。"
+msgstr "That concept is no longer on this map. You’re back at the goal."
+
+msgid "必要前置关系"
+msgstr "Required prerequisites"
+
+msgid "学习目标"
+msgstr "Learning goal"
+
+msgid "暂无关联练习"
+msgstr "No exercises yet"
+
+msgid "已通过 %(done)s / %(total)s"
+msgstr "Passed %(done)s / %(total)s"
+
+msgid "%(total)s 道练习"
+msgstr "Exercises: %(total)s"
+
+msgid "只统计当前版本的正式通过。一道题可能同时关联几个知识点，做对一次也不代表已经完全掌握。"
+msgstr "Counts use official passes on current versions. A single exercise can appear under several concepts. Passing once gives only part of the picture."
+
+msgid "这些知识点的前置关系形成了循环。仍可直接阅读和练习。"
+msgstr "These prerequisites form a cycle. You can still read and practise."
+
+msgid "阅读知识点"
+msgstr "Read about this concept"
+
+msgid "以此为目标"
+msgstr "Set as map goal"
+
+msgid "回到图上"
+msgstr "Back to the map"
+
+msgid "查看全部关联练习"
+msgstr "All related exercises"
+
+msgid "哪些概念需要它"
+msgstr "Required for"
+
+msgid "哪些概念建议先学它"
+msgstr "Recommended for"
+
+msgid "还没有公开的知识点。"
+msgstr "There are no published concepts yet."
+
+msgid "切换目标"
+msgstr "Switch goal"

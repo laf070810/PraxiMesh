@@ -1,0 +1,20 @@
+{% load i18n %}
+{% if links %}
+  <div class="map-relations" data-map-links="{{ kind }}">
+    <h3>{{ heading }}</h3>
+    <ul>
+    {% for link in links %}
+      <li>
+        {% if link.in_map %}
+          <a href="?goal={{ goal.id }}&amp;focus={{ link.node.id }}#map-focus">
+        {% else %}
+          <a href="?goal={{ link.node.id }}">
+        {% endif %}
+          <span lang="{{ link.node.content_language }}">{{ link.node.title }}</span>{% include "localization/badge.html" with content=link.node only %}
+          {% if not link.in_map %}<small>{% translate "切换目标" %} ↗</small>{% endif %}
+        </a>
+      </li>
+    {% endfor %}
+    </ul>
+  </div>
+{% endif %}
