@@ -4532,3 +4532,45 @@ msgstr "The column count matches. The expected height is %(expected)s and the re
 
 msgid "行数和列数都不同。逐步写下每个数组的形状，找出第一次偏离预期的地方。"
 msgstr "Both counts differ. Write down the shape at each step and find the first one that differs from what you expected."
+
+msgid "改变最后一次测量的误差，看看哪几个点把拟合直线拉向了自己。"
+msgstr "Change the last measurement’s uncertainty and watch which points pull the fitted line toward them."
+
+msgid "哪个点牵着直线走？"
+msgstr "Which point pulls the line?"
+
+msgid "输入从 0 到 4，读数是 1、2、3、4、8。前四个点排成直线，最后一个点比这条线高了 3。"
+msgstr "For inputs 0 to 4, the readings are 1, 2, 3, 4 and 8. The last point sits three units above the line through the first four."
+
+msgid "五个标定点、上下各一个标准差的误差条和加权拟合直线"
+msgstr "Five calibration points, error bars of one standard deviation in each direction and a weighted fit"
+
+msgid "实线是当前拟合，虚线是等权拟合。竖线表示 ±1 个标准差。"
+msgstr "The solid line shows the current fit. The dashed line shows the equal-weight fit. Each error bar spans ±1 standard deviation."
+
+msgid "标准差之比（末点 ÷ 首点）"
+msgstr "Standard deviation ratio (last / first)"
+
+msgid "把所有标准差都翻倍"
+msgstr "Double all error bars"
+
+msgid "权重之比（末点 ÷ 首点）"
+msgstr "Last / first weight"
+
+msgid "截距 a"
+msgstr "Intercept a"
+
+msgid "斜率 b ± 标准误"
+msgstr "Slope b ± standard error"
+
+msgid "卡方 χ²"
+msgstr "Chi-square χ²"
+
+msgid "自由度"
+msgstr "Degrees of freedom"
+
+msgid "先调滑块，再勾选翻倍。直线没动时，为什么斜率的标准误变大了？"
+msgstr "Move the slider, then tick the box. Why does the slope’s standard error grow while the line stays put?"
+
+msgid "动手试试测量误差怎样影响直线拟合（新标签页）"
+msgstr "Explore how measurement errors affect a fit (new tab)"

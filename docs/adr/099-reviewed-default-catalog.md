@@ -23,3 +23,5 @@
 ## 2027 年 1 月 1 日的版本管理项目
 
 [Mini Git](168-mini-git.md) 增加软件工程领域、四道 Python 题和对应的四阶段项目。源码默认目录共有 110 个知识节点、46 道练习和 14 条路径，完整摘要为 `e6d4ec33fe4706cb0275bef4da574f9db895c3a9a5d2c94134660ef016deeda4`。[用例与错解](../content.md#mini-git-review)
+
+[加权拟合教程](170-weighted-fit.md)追加一个双语节点，复用原有拟合题。默认目录共有 111 个双语知识节点，46 道题保持原版本。目录摘要为 `5fb3e40375e4f4ed3a85f19fb014e7dd3e37eeb947ccf4c5afbc5cae97a0a7ac`。

@@ -56,6 +56,11 @@ EXAMPLES = {
         "d7107828ec7e0b3146dc997a093d3a702b2bbdbc187c71176a6219b017f94914",
         _("改变最后一个词元的值，比较有无因果掩码时前三行的输出。"),
     ),
+    "tutorial-fit-weights": Example(
+        "fit",
+        "96a7604212fbf1a63ade8a10e03d92aee75abfe82ca0dd094f3d39f7e8daef29",
+        _("改变最后一次测量的误差，看看哪几个点把拟合直线拉向了自己。"),
+    ),
     "tutorial-staging": Example(
         "staging",
         "6e3bfb5ae7d1ed97dfe156b848c5eecfac779083c09c6a4c227f6442b085ed80",

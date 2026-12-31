@@ -50,9 +50,11 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 可以试试这些练习
 
-想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。八个示例都可以直接操作，不用注册。源码版可以[下载离线课堂](docs/interactive.md#offline)。在教程页保存一节课，或在互动列表里筛选后一起下载。断网也能拖动滑块、查看推导。
+在 Learn 搜「卡方」，打开[加权拟合实验](docs/interactive.md#fit)。试着把一个点的误差调大，再把所有误差同时翻倍。观察直线、斜率和标准误，读完推导后可以直接写拟合函数。
 
-用当前源码新建站点有 46 道中英双语题目，其中 44 道用 CPU 评测，2 道用 CUDA。Learn 中有 110 个知识节点，包含 14 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 42 道题，尚未包含 Mini Git。单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
+想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。九个示例都可以直接操作，不用注册。源码版可以[下载离线课堂](docs/interactive.md#offline)。在教程页保存一节课，或在互动列表里筛选后一起下载。断网也能拖动滑块、查看推导。
+
+用当前源码新建站点有 46 道中英双语题目，其中 44 道用 CPU 评测，2 道用 CUDA。Learn 中有 111 个知识节点，包含 14 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 42 道题，尚未包含 Mini Git 和加权拟合互动教程。单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
 
 - 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
 - 试试[从两束光子到一张质量谱](docs/diphoton.md)。用 22 个合成事例算不变质量、填直方图、扣除本底。互动图可以改变信号区，观察为什么多收了两个事例，净产额却没变。

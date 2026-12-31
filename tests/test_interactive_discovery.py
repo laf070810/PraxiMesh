@@ -6,6 +6,7 @@ from scripts.browser_acceptance import frozen_browser_features
 
 TUTORIALS = {
     "tutorial-staging",
+    "tutorial-fit-weights",
     "tutorial-causal-mask",
     "tutorial-mass-window",
     "tutorial-first-backward-pass",

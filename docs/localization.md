@@ -20,7 +20,7 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-当前源码的默认目录含 110 个知识节点（其中 14 条学习路径）和 46 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+当前源码的默认目录含 111 个知识节点（其中 14 条学习路径）和 46 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
 
 | 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
 | --- | --- | ---: | ---: |
@@ -34,6 +34,7 @@ python -m pytest tests/test_localization.py
 | `candidates/diphoton-en.json` | 从两束光子到一张质量谱 | 9 | 3 |
 | `candidates/mini-transformer-en.json` | 从零实现 Mini Transformer | 11 | 4 |
 | `candidates/mini-git-en.json` | 用 Python 写一个 Mini Git | 11 | 4 |
+| `candidates/fit-weights-en.json` | 加权直线拟合 | 1 | 0 |
 
 ```sh
 # 在新建空库发布当前默认目录及十份英文包

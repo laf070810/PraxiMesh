@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from browser_causal import exercise_causal_mask
+from browser_fit import weighted_fit
 from browser_runtime import launch_chromium
 from browser_spectrum import exercise_spectrum
 from browser_staging import exercise_staging
@@ -19,8 +20,10 @@ def check_page(page, file, language, width, artifacts):
     page.on("pageerror", lambda error: errors.append(type(error).__name__))
     page.goto(url)
     expect(page.locator("html")).to_have_attribute("lang", language)
-    expect(page.locator("article > section:visible")).to_have_count(8)
-    expect(page.locator("nav a")).to_have_count(8)
+    expect(page.locator("article > section:visible")).to_have_count(9)
+    expect(page.locator("nav a")).to_have_count(9)
+    page.locator('a[href="#tutorial-fit-weights"]').press("Enter")
+    weighted_fit(page, artifacts, f"offline-{language}-{width}")
     page.locator('a[href="#tutorial-staging"]').press("Enter")
     exercise_staging(page, artifacts, f"{language}-offline-{width}")
     page.locator('a[href="#tutorial-causal-mask"]').press("Enter")
@@ -78,7 +81,7 @@ def main(directory):
                     expect(article.locator("details")).to_contain_text("0.25")
         finally:
             browser.close()
-    print("Eight interactive tutorials worked offline in both languages")
+    print("Nine interactive tutorials worked offline in both languages")
 
 
 if __name__ == "__main__":

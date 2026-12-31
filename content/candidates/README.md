@@ -2,6 +2,7 @@
 
 新站只导入 `core.content.load_catalog` 列出的已审核片段。把文件放进这个目录不会自动发布题目。已有站点升级时保留原目录，更新内容要单独发布。
 
+- `fit-weights.json` 和 `fit-weights-en.json` 为[加权拟合题](../../docs/interactive.md#fit)添加一篇教程。五个标定点只用于演示。
 - `mini-git.json` 和 `mini-git-en.json` 用 Python 字典模拟[暂存、提交与分支合并](../../docs/adr/168-mini-git.md)。四道题可以单独练习，也能组合成一个工程项目。
 - `cuda.json` 提供线程索引、向量相加和矩阵乘法。`cuda-en.json` 提供同一版本的英文知识路径、教程、题面与公开样例名称。[CUDA 内容验收](../../docs/acceptance-compose-postgres.md#default-catalog-site)
 - `cuda-optimization.json` 和 `cuda-optimization-en.json` 提供中英文[矩阵乘法优化实验](../../docs/deployment/gpu.md#matrix-optimization-lab)，沿用原有的矩阵乘法题。

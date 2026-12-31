@@ -51,6 +51,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-102 做完项目题后去哪儿](rfcs/102-continue-projects.md)
 - [RFC-105 暂存之后又改了文件，这次会提交哪个版本？](rfcs/105-mini-git.md)
 - [RFC-104 在互动教程里下载一组课](rfcs/104-download-lessons.md)
+- [RFC-107 给最后一个点多大的权重？](rfcs/107-weighted-fit.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
@@ -73,6 +74,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-165 按项目指定的题目版本继续练习](adr/165-continue-projects.md)
 - [ADR-168 用三份文件快照练习版本管理](adr/168-mini-git.md)
 - [ADR-167 从公开检索结果生成离线课堂](adr/167-download-lessons.md)
+- [ADR-170 用五次测量区分相对权重和绝对误差](adr/170-weighted-fit.md)
 
 <a id="topic-3"></a>
 

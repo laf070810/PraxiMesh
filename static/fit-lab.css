@@ -1,0 +1,153 @@
+.fit-lab {
+  container-type: inline-size;
+  margin: 22px 0;
+  padding: clamp(12px, 3vw, 26px);
+  border-radius: 16px;
+  border: 1px solid #bdd7ca;
+  color: #143c32;
+  background: #eef6f0;
+  font: 15px/1.55 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.fit-lab header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fit-lab h2 {
+  flex: 1 1 140px;
+  font: 700 1.25rem/1.35 system-ui, sans-serif;
+  margin: 0;
+}
+.fit-lab button {
+  border: 1px solid #9fbbae;
+  color: inherit;
+  background: white;
+  border-radius: 8px;
+  padding: 7px 14px;
+  min-height: 42px;
+  cursor: pointer;
+}
+.fit-lab p {
+  font: inherit;
+  margin: 12px 0;
+}
+.fit-grid {
+  display: grid;
+  gap: 18px;
+  align-items: center;
+}
+.fit-grid figure {
+  margin: 0;
+  padding: 10px 6px 12px;
+  background: #fff;
+  border-radius: 12px;
+}
+.fit-grid svg {
+  width: 100%;
+  display: block;
+}
+.fit-ticks {
+  font: 16px system-ui, sans-serif;
+  fill: #495e56;
+}
+.fit-rules path {
+  stroke: #dbe6e0;
+}
+.fit-baseline {
+  stroke: #79878d;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.fit-current {
+  stroke: #126952;
+  stroke-width: 3;
+}
+.fit-grid [data-points] {
+  color: #214773;
+}
+.fit-grid [data-points] g:last-child {
+  color: #aa470d;
+}
+.fit-grid [data-points] path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+.fit-grid [data-points] circle {
+  fill: currentColor;
+  stroke: white;
+  stroke-width: 1.5;
+}
+.fit-grid figcaption {
+  font-size: 13px;
+  color: #3b554c;
+  padding: 6px 9px 0;
+}
+.fit-lab label {
+  font: inherit;
+  display: flex;
+  margin: 0;
+  gap: 6px;
+}
+.fit-range {
+  flex-direction: column;
+}
+.fit-range b {
+  color: #933f0c;
+  margin-inline-start: 4px;
+}
+.fit-scale {
+  align-items: center;
+}
+.fit-lab input[type="range"],
+.fit-lab input[type="checkbox"] {
+  accent-color: #126952;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+.fit-lab input[type="range"] {
+  width: 100%;
+  height: 38px;
+}
+.fit-lab input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.fit-controls dl {
+  margin: 12px 0 0;
+  padding: 4px 12px;
+  background: #fff;
+  border-radius: 12px;
+}
+.fit-controls dl > div {
+  display: flex;
+  gap: 2px 12px;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 0;
+  flex-wrap: wrap;
+}
+.fit-controls dl > div + div {
+  border-top: 1px solid #dde6e0;
+}
+.fit-controls dd {
+  margin: 0 0 0 auto;
+  font-weight: 700;
+}
+.fit-lab .fit-note {
+  margin: 16px 0 0;
+  color: #325146;
+}
+.fit-lab :focus-visible {
+  outline: 3px solid #14624b;
+  outline-offset: 3px;
+}
+@container (min-width: 670px) {
+  .fit-grid {
+    grid-template-columns: 1.2fr 1fr;
+  }
+}

@@ -46,6 +46,9 @@
     <article class="problem-statement">
       <h2>{% translate "你的任务" %}</h2>
       <p lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
+      {% if fit_experiment %}
+        <p><a href="{% url 'node' 'tutorial-fit-weights' %}?experiment=1" target="_blank" rel="noopener">{% translate "动手试试测量误差怎样影响直线拟合（新标签页）" %}</a></p>
+      {% endif %}
       <h3>{% translate "输入与约束" %}</h3>
       <p lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
       <h3>{% translate "公开样例" %}</h3>

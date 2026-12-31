@@ -23,6 +23,7 @@ DEFAULT_ENGLISH_SUPPLEMENTS = (
     "candidates/diphoton-en.json",
     "candidates/mini-transformer-en.json",
     "candidates/mini-git-en.json",
+    "candidates/fit-weights-en.json",
 )
 
 

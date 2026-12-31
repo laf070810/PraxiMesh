@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "tutorial-fit-weights",
+      "revision": 1,
+      "fields": {
+        "title": "How much weight should the last measurement carry?",
+        "summary": "Fit a line to five readings. Change one uncertainty, then double them all. Watch the slope, its standard error and chi-square.",
+        "aliases": [
+          "weighted least squares",
+          "measurement uncertainty",
+          "chi-square",
+          "parameter covariance"
+        ],
+        "outcomes": [
+          "Turn standard deviations into fit weights",
+          "Distinguish a change in slope from a change in its standard error"
+        ],
+        "body": "An instrument is calibrated at inputs x = 0, 1, 2, 3, 4. The readings are y = 1, 2, 3, 4, 8. The first four points lie on y = 1 + x. The last is three units higher. Assume the inputs are exact, the measurement errors are independent and a separate calibration gives each standard deviation σ.\n\nStart with σ = 1 for every reading\n\nMinimize χ² = Σ[(yᵢ − a − b xᵢ) / σᵢ]². Each residual is divided by its own σ before squaring, so its weight is wᵢ = 1 / σᵢ².\n\nThe means are 2 for x and 3.6 for y. Center both columns. The sum of their pairwise products is 16 and the sum of the squared x deviations is 10. The slope is b = 16 / 10 = 1.6 and the intercept is a = 3.6 − 2 × 1.6 = 0.4. Substituting the five points gives χ² = 3.6. Fitting two parameters leaves 5 − 2 = 3 degrees of freedom.\n\nWhat if the last reading has σ = 2?\n\nMove the slider all the way to the right. The last point now carries one quarter of the weight of each other point. Compute the weighted means x̄ = Σwᵢxᵢ / Σwᵢ and ȳ = Σwᵢyᵢ / Σwᵢ. Let Sxx = Σwᵢ(xᵢ − x̄)² and Sxy = Σwᵢ(xᵢ − x̄)(yᵢ − ȳ). This gives b = Sxy / Sxx ≈ 1.273 and a = ȳ − b x̄ ≈ 0.727. The line moves closer to the first four points. In real measurements, use uncertainties justified by the instrument. A large residual alone is no reason to inflate an error bar.\n\nWhat if every reading is less precise than we thought?\n\nReset the example, then double every standard deviation. All weights are multiplied by 1/4, leaving the means unchanged. Both Sxy and Sxx shrink by a factor of four, so the slope and intercept stay put.\n\nWhy does the standard error of the slope grow? For known absolute uncertainties, Var(b) = 1 / Sxx. Its square root increases from √0.1 ≈ 0.316 to √0.4 ≈ 0.632. Every standardized residual halves and χ² drops from 3.6 to 0.9. The smaller chi-square comes with less precise measurements.\n\nWhen writing your solution, use [1, xᵢ] for each row of the design matrix X and wᵢ on the diagonal of W. The parameter covariance is (XᵀWX)⁻¹. Multiplying again by χ² / 3 would cancel the fourfold change in variance you just saw. Try both sets of uncertainties as a pair of test inputs."
+      },
+      "source_digest": "96a7604212fbf1a63ade8a10e03d92aee75abfe82ca0dd094f3d39f7e8daef29"
+    }
+  ],
+  "problems": []
+}

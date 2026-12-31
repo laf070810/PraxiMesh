@@ -816,6 +816,7 @@ def main():
                 "BROWSER_CAUSAL_LAB": "1",
                 "BROWSER_DECODER_PROJECT": "1",
                 "BROWSER_MINI_GIT": "1",
+                "BROWSER_FIT_LAB": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_PROJECT_PROGRESS": "1",

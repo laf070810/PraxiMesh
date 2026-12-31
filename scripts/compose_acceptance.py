@@ -74,8 +74,8 @@ if sys.argv[1] == 'overdue':
     print(json.dumps(dict(id=str(job.pk), session_key=session_key)))
     sys.exit(0)
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=110, problems=46, paths=14, projects=3, stages=12,
-        challenges=2, translated_nodes=110, translated_problems=46), counts
+    assert counts == dict(nodes=111, problems=46, paths=14, projects=3, stages=12,
+        challenges=2, translated_nodes=111, translated_problems=46), counts
     user, session_key = learner('compose-preview-learner')
     if 'restore' in sys.argv[2:]:
         _, restore_session = learner('compose-restore-learner')
@@ -586,6 +586,7 @@ def main():
                 "diphoton",
                 "mini-transformer",
                 "mini-git",
+                "fit-weights",
                 "first-regression-2027",
             )
         )
@@ -603,6 +604,7 @@ def main():
         assert plan["mini-transformer"]["projects"] == {"add": [], "keep": ["mini-transformer"]}
         assert len(plan["mini-git"]["problems"]["keep"]) == 4
         assert plan["mini-git"]["projects"] == {"add": [], "keep": ["mini-git"]}
+        assert plan["fit-weights"]["nodes"] == {"add": [], "keep": ["tutorial-fit-weights"]}
         assert plan["first-regression-2027"]["challenges"] == {
             "add": [],
             "keep": ["first-regression-2027"],

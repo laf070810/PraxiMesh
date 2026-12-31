@@ -11,6 +11,7 @@ from urllib.parse import parse_qs, urlsplit
 from browser_backward import backward_lesson
 from browser_causal import exercise_causal_mask
 from browser_community import launch_arguments
+from browser_fit import online_fit
 from browser_pinned import check_pinned_statement
 from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
@@ -270,6 +271,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
         + int(os.environ.get("BROWSER_SPECTRUM_LAB") == "1")
         + int(has_mask)
         + int(os.environ.get("BROWSER_MINI_GIT") == "1")
+        + int(os.environ.get("BROWSER_FIT_LAB") == "1")
     )
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")
@@ -291,7 +293,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
     if width == 1440:
         card_tops = cards.evaluate_all("(items) => items.map(c => c.getBoundingClientRect().top)")
         assert len(card_tops) == count
-        assert len(set(card_tops)) == (2 if count > 4 else 1)
+        assert len(set(card_tops)) == (3 if count == 9 else 2 if count > 4 else 1)
         for selector in ("h3", "p:first-of-type", ".example-prompt"):
             tops = cards.locator(selector).evaluate_all(
                 "(items) => items.map(c => c.getBoundingClientRect().top)"
@@ -528,6 +530,10 @@ def main():
                                 tab.locator('a[href="/problems/causal-attention/"]').first.click()
                                 assert urlsplit(tab.url).path == "/problems/causal-attention/"
                             check["causal_mask"] = True
+                        if os.environ.get("BROWSER_FIT_LAB") == "1":
+                            check["weighted_fit"] = online_fit(
+                                browser, page, base, language, width, artifacts
+                            )
                         if os.environ.get("BROWSER_BACKWARD_LAB") == "1":
                             check["backward"] = backward_lesson(
                                 browser, base, language, width, artifacts, page

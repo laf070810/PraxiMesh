@@ -21,7 +21,7 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 110 / 14 | 44 / 2 | 包含 CPU 推荐包里的课程和[用 Python 写一个 Mini Git](../mini-git.md)。另可[在编辑器中看运行结果](../editor.md#run-in-editor)，在网页上[下载互动课堂](../interactive.md#offline) |
+| 当前源码 | 111 / 14 | 44 / 2 | 包含 CPU 推荐包里的课程、[用 Python 写一个 Mini Git](../mini-git.md)和[加权拟合实验](../interactive.md#fit)。另可[在编辑器中看运行结果](../editor.md#run-in-editor)，在网页上[下载互动课堂](../interactive.md#offline) |
 | PostgreSQL Compose 的 CPU 推荐包 `bcbe7da` | 99 / 13 | 40 / 2 | 想做[动态规划](../observatory.md)、[手写神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)或[手写 Mini Transformer](../mini-transformer.md)。包含 7 个互动示例、两个项目和两项示例挑战 |
 | PostgreSQL Compose 的单卡推荐包 `7f0d408` | 63 / 9 | 27 / 2 | 需要在同一个站点提交 CPU 和 CUDA 题。包含 NumPy 注意力练习和 CUDA 矩阵优化实验 |
 
@@ -137,13 +137,14 @@ uv sync --frozen
 
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
-| 当前源码 | 下表全部六项，可一次选择多项 |
-| CPU 推荐包 `bcbe7da` | 除 `mini-git` 外的五项 |
+| 当前源码 | 下表全部七项，可一次选择多项 |
+| CPU 推荐包 `bcbe7da` | 除 `mini-git` 和 `fit-weights` 外的五项 |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡推荐包 `7f0d408` | 尚无增补命令。先[升级到支持它的单卡版](compose-postgres.md#apply-release) |
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
+| `fit-weights` | [误差条和直线拟合](../interactive.md#fit)，增加一篇双语互动教程 | 原有数值计算领域、数值建模主题、回归误差、总体统计和矩阵乘法概念。已有的加权拟合题保持原版 |
 | `mini-git` | [用 Python 写一个 Mini Git](../mini-git.md)，含 11 个双语知识节点、4 道 Python 题、暂存区演示和四阶段工程项目 | 编程语言与基础领域、字典与映射知识点。原基础包已包含 |
 | `mini-transformer` | [手写 Mini Transformer](../mini-transformer.md)，含 11 个双语知识节点和 4 道 Python 题，同时发布对应的四阶段工程项目 | 深度学习领域、缩放点积注意力及其基础知识。原 29 题默认目录已包含这些内容，无需 NumPy 评测进程 |
 | `diphoton` | [从两束光子到一张质量谱](../diphoton.md)，含 9 个中英知识节点、3 道 Python 题和互动图 | 数值计算、向量、序列、总体统计、二分查找及原点积热身题。基础包和旧版默认目录已具备 |
@@ -151,7 +152,7 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-下面的 PostgreSQL 命令选了 CPU 推荐包支持的五项。SQLite 和源码示例选了六项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
+下面的 PostgreSQL 命令选了 CPU 推荐包支持的五项。SQLite 和源码示例选了七项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
@@ -165,13 +166,13 @@ sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
 
 ```sh
 docker compose run --rm --no-deps -T web \
-  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git
+  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights
 ```
 
 **源码部署** 在原数据库 owner 的管理环境执行。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git
+python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。

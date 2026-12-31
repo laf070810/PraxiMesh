@@ -19,6 +19,7 @@ from core.content import ContentError, compose_package, digest, import_package
 from core.lesson_packs import (
     DECODER,
     DIPHOTON,
+    FIT_WEIGHTS,
     MINI_GIT,
     OBSERVATORY,
     PACKS,
@@ -119,13 +120,15 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert plan[MINI_GIT]["projects"] == {"add": [MINI_GIT], "keep": []}
     assert len(plan[MINI_GIT]["problems"]["add"]) == 4
     assert len(plan[MINI_GIT]["nodes"]["add"]) == 11
+    assert plan[FIT_WEIGHTS]["nodes"]["add"] == ["tutorial-fit-weights"]
+    assert plan[FIT_WEIGHTS]["problems"] == {"add": [], "keep": []}
     assert not Project.objects.exists()
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
     assert Problem.objects.filter(published=True).count() == 47
-    assert KnowledgeNode.objects.filter(published=True).count() == 110
+    assert KnowledgeNode.objects.filter(published=True).count() == 111
     assert ProblemTranslation.objects.filter(published=True).count() == 17
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 47
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 48
     project = Project.objects.get(pk=DECODER, published=True)
     assert project.current.stages.count() == 4
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at

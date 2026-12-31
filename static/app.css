@@ -906,8 +906,11 @@ form.card > p,
 .interactive-results {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 296px), 1fr));
 }
-.interactive-results:has(> .card:nth-child(7)) {
+.interactive-results:has(> .card:nth-child(7)):not(:has(> .card:nth-child(9))) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 266px), 1fr));
+}
+.interactive-results:has(> .card:nth-child(9)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
 }
 #tutorials {
   scroll-margin-top: 16px;

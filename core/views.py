@@ -448,6 +448,11 @@ def render_problem(
             else None,
             **knowledge,
             "tutorials": tutorials,
+            "fit_experiment": data["evaluator"] == "python-weighted-fit-v1"
+            and any(
+                n["id"] == "tutorial-fit-weights" and interactive_example(n["id"], n)
+                for n in tutorials
+            ),
             "judge_available": status["available"],
             "judge_message": status["message"],
             "runtime_description": runtime_description(problem.current),
