@@ -234,21 +234,24 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 
 ## 按任务查阅
 
-| 任务 | 操作入口 |
+| 日常维护 | 操作入口 |
 | --- | --- |
-| 原 PostgreSQL 主机不可用，在另一套 Docker 演练恢复 | [准备私有恢复文件与恢复数据库副本](compose-postgres.md#portable-recovery) |
-| 为 PostgreSQL Compose 定时备份，检查缺失的日期 | [加密备份](compose-postgres.md#scheduled-backups) · [另存校验值](compose-postgres.md#backup-checksums) · [按日核对](compose-postgres.md#backup-history) |
-| Compose 的完整生命周期 | [compose.md](compose.md) |
-| PostgreSQL/HTTPS 安装、发布、升级与中断恢复 | [production.md](production.md) |
-| 监控、排障、数据库备份与恢复演练 | [operations.md](operations.md) |
-| 查看容器日志，确认大小限制和保留文件数 | [日志设置](operations.md#container-logs) · [用临时容器验证轮换](operations.md#probe-log-rotation) |
-| 制作、校验和导入不可变发布包 | [releases.md](releases.md) |
-| 接入 GitHub CI、部署 runner 和检查作业等待原因 | [ci.md](ci.md) |
-| 准备 GPU 节点或排查 CPU 控制器委派 | [gpu.md](gpu.md)、[生产 GPU 入口](production.md#gpu-release) |
-| 单独构建 WASI 或开发执行后端 | [wasi.md](wasi.md) |
-| 研究尚未验收的 gVisor 后端 | [gvisor.md](gvisor.md)，不作为已交付部署方案 |
-| 已有模型接入、协议限制及模型验证 | [ai.md](ai.md) |
-| 比较升级前后题库、搜索和做题页的响应时间 | [现有站点的只读检查](operations.md#catalog-timing) |
-| 重放临时 HTTPS 验收 | [validation.md](validation.md) |
+| 启动、停止或更新站点 | [SQLite Compose](compose.md) · [PostgreSQL Compose](compose-postgres.md) · [HTTPS 发布协调器](production.md) |
+| 开课前确认学生能否提交 | [检查指定题目](operations.md#check-readiness) · [连续观察一堂课](operations.md#readiness-samples) |
+| 查排队情况和评测自检进度 | [站点状态](operations.md#compose-status) · [CPU 空闲复查](operations.md#cpu-recheck) · [GPU 到期自检](operations.md#gpu-refresh) |
+| 在共享主机运行 CUDA 评测 | [等待空闲](compose-postgres.md#wait-for-gpu) · [恢复接单](compose-postgres.md#idle-worker-restart) · [更换显卡](compose-postgres.md#switch-gpu) |
+| 排查服务异常 | [排障手册](operations.md) · [按时间查日志](operations.md#log-history) · [查看大小上限](operations.md#container-logs) · [验证轮换](operations.md#probe-log-rotation) |
+| 定时备份 PostgreSQL | [每日加密备份](compose-postgres.md#scheduled-backups) · [另存校验值](compose-postgres.md#backup-checksums) · [检查缺失日期](compose-postgres.md#backup-history) |
+| 原主机不可用或需要换机 | [在另一套引擎恢复副本](compose-postgres.md#portable-recovery) · [重建站点](compose-postgres.md#site-from-backup) · [更换服务凭据](compose-postgres.md#rotate-secrets) |
+| 维护 HTTPS 服务 | [systemd 服务](production.md#systemd-services) · [证书续期](production.md#external-tls-renewal) · [发布演练](production.md#full-deployment-validation) |
 
-实际交付结果另见 [Compose 验收](../acceptance-compose.md)和 [10 月 24 日题目反馈版的发布与升级验收](../acceptance-f.md)。历史记录保留当次版本与范围，不能代替新主机或新制品的检查。
+| 构建和验收 | 操作入口 |
+| --- | --- |
+| 制作、校验或导入发布包 | [发布指南](releases.md) · [从源码构建](releases.md#self-build) · [转换为 containerd 格式](releases.md#containerd-release) |
+| 接入 GitHub CI 和部署 runner | [工作流与作业排队](ci.md) · [安装和验证部署入口](ci.md#installed-runner) |
+| 准备评测主机 | [显卡、驱动与 CPU 控制器](gpu.md) · [生产 GPU 入口](production.md#gpu-release) · [WASI](wasi.md) · [其他 gVisor 后端的开发记录](gvisor.md) |
+| 接入已有的辅导模型 | [协议与模型验证](ai.md) |
+| 比较升级前后的响应时间 | [只读访问题库、搜索和做题页](operations.md#catalog-timing) |
+| 估算多人同时交作业时要等多久 | [临时 HTTPS 站点](validation.md) · [分别测量浏览、排队与评测耗时](validation.md#capacity) |
+
+查阅已验证的版本与范围，请看 [SQLite Compose](../acceptance-compose.md)、[PostgreSQL Compose](../acceptance-compose-postgres.md#current-package) 和[历次验收记录](../verification.md)。[早期题目反馈版的升级记录](../acceptance-f.md)保留了旧版的安装和迁移步骤。

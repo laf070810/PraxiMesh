@@ -26,67 +26,46 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 这个配置用 SQLite 保存数据。`docker compose down` 会保留数据卷，**加上 `-v` 会删除卷里的账号、草稿和成绩**。备份方法见 [SQLite 备份与恢复](docs/deployment/compose.md#sqlite-backup)。
 
-## 想用 CUDA 或 PostgreSQL
-
-按 Docker 镜像存储和评测类型[选一份发布包](docs/deployment/compose-postgres.md#选哪个包)，也可以[从源码构建](docs/deployment/releases.md#self-build)。用 `scripts/start_compose.py` [启动 PostgreSQL 和 CPU 评测](docs/deployment/compose-postgres.md#启动-cpu-站点)。加上 `--gpu` 和显卡的完整 UUID 可启用 CUDA，`--ai` 可启用本地辅导。[两者可以同时启用](docs/deployment/compose-postgres.md#full-site)。CUDA 评测期间需要独占所选显卡。
-
-已有站点重新启动时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再按[维护步骤](docs/deployment/compose-postgres.md#apply-release)切换。需要域名、HTTPS 和受控发布时，参阅[发布协调器](docs/deployment/production.md)。
-
-| 维护任务 | 操作指南 |
-| --- | --- |
-| 选方案，确认主机要求、数据位置和备份方法 | [部署方案对照](docs/deployment/README.md) |
-| 确认 CPU、GPU 或指定题目能否接单 | [开课前查一次](docs/deployment/operations.md#check-readiness) · [连续检查一堂课](docs/deployment/operations.md#readiness-samples) |
-| 查看 PostgreSQL 站点的排队情况和评测自检进度 | [站点状态](docs/deployment/operations.md#compose-status) · [CPU 空闲复查](docs/deployment/operations.md#cpu-recheck) · [GPU 到期自检](docs/deployment/operations.md#gpu-refresh) |
-| 排查服务异常，确认故障时的日志是否还在 | [按时间查日志](docs/deployment/operations.md#log-history) · [查看保留上限](docs/deployment/operations.md#container-logs) · [验证日志轮换](docs/deployment/operations.md#probe-log-rotation) |
-| 估算多人同时交作业时要等多久 | [在临时 HTTPS 站点比较浏览、排队和评测耗时](docs/deployment/validation.md#capacity) |
-| 定时备份 PostgreSQL，确认备份可以恢复 | [每日加密备份](docs/deployment/compose-postgres.md#scheduled-backups) · [另存校验值](docs/deployment/compose-postgres.md#backup-checksums) · [检查缺失日期和演练恢复](docs/deployment/compose-postgres.md#backup-history) |
-| 换机器后保留账号、草稿和成绩 | [从加密备份恢复 PostgreSQL Compose 站点](docs/deployment/compose-postgres.md#site-from-backup) · [恢复时更换服务凭据](docs/deployment/compose-postgres.md#rotate-secrets) |
-| 在共享主机运行 CUDA 评测 | [等待空闲](docs/deployment/compose-postgres.md#wait-for-gpu) · [恢复评测并确认可用](docs/deployment/compose-postgres.md#idle-worker-restart) · [更换显卡](docs/deployment/compose-postgres.md#switch-gpu) |
-| 制作发布包或迁移 Docker 存储 | [从源码构建](docs/deployment/releases.md#self-build) · [转换已有包](docs/deployment/releases.md#containerd-release) |
-| 维护 HTTPS 服务 | [systemd 服务](docs/deployment/production.md#systemd-services) · [证书续期](docs/deployment/production.md#external-tls-renewal) · [发布演练](docs/deployment/production.md#full-deployment-validation) |
-| 通过 GitHub 发布到 HTTPS 站点 | [CI 与部署 runner](docs/deployment/ci.md) · [安装发布入口并验证](docs/deployment/ci.md#installed-runner) |
-
 <a id="可以做什么"></a>
 
 ## 可以试试这些练习
 
-在 Learn 搜「卡方」，打开[加权拟合实验](docs/interactive.md#fit)。试着把一个点的误差调大，再把所有误差同时翻倍。观察直线、斜率和标准误，读完推导后可以直接写拟合函数。
+在首页打开[互动教程](docs/interactive.md)，搜「卡方」，不用注册就能开始。把「标准差之比」从 1 调到 2，观察拟合直线怎样移动。再勾选「把所有标准差都翻倍」。这次直线没动，为什么斜率的标准误却变了？[对照推导](docs/interactive.md#fit)
 
-想先试一节课，点首页的[互动教程](docs/interactive.md)。试着只用一个样本训练小网络，再换成两个，看看哪些参数会改变。九个示例都可以直接操作，不用注册。源码版可以[下载离线课堂](docs/interactive.md#offline)。在教程页保存一节课，或在互动列表里筛选后一起下载。断网也能拖动滑块、查看推导。
+用当前源码新建的站点有 46 道中英双语题目、111 个知识节点和 14 条学习路径。九个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
-用当前源码新建站点有 46 道中英双语题目，其中 44 道用 CPU 评测，2 道用 CUDA。Learn 中有 111 个知识节点，包含 14 条可以自由跳转的学习路径。[PostgreSQL Compose 的 CPU 推荐包](docs/deployment/README.md#catalog-versions)有 42 道题，尚未包含 Mini Git 和加权拟合互动教程。单卡 CUDA 推荐包有 29 道。已有站点升级后可以保留原题库，再[添加课程或挑战](docs/deployment/README.md#add-lessons)，也可以[单独补充译文](docs/deployment/README.md#catalog-translations)。
+| 想试什么 | 从这里开始 |
+| --- | --- |
+| 刚学 Python | 加入「从 Python 基础走向数值计算」。通过一道题后，在「我的学习」找[下一道练习和选读教程](docs/editor.md#continuing-paths)。 |
+| 动态规划 | 在[观测站地图](docs/observatory.md)上封掉一格，算算还剩几条最省钱的路线。 |
+| 数据分析 | 用[两个光子重建质量谱](docs/diphoton.md)。扩大信号区，多收了两个事例，净产额为什么没变？ |
+| 机器学习 | 在[回归模型挑战](docs/challenges.md#first-regression)里试试不同的学习率，再给[两层神经网络](docs/tiny-network.md)写反向传播。 |
+| 版本管理 | 在 [Mini Git](docs/mini-git.md) 里暂存版本 B，再把文件改成 C。提交时会保存哪一版？ |
+| 模型推理 | 先[看注意力权重如何变化](docs/acceptance-numpy-attention.md#weights)，再用 Python 列表[写一个带 KV 缓存的 Mini Transformer](docs/mini-transformer.md)。 |
+| CUDA 优化 | 分别用直接累加和共享内存分块实现矩阵乘法。在相同环境下提交两份正确解，[逐批比较计时](docs/editor.md#practice-history)。 |
 
-- 在 Learn 中打开「从 Python 基础走向数值计算」，点「加入我的路径」。在「我的学习」和正式通过后的成绩页都能找到[下一道练习和选读教程](docs/editor.md#continuing-paths)。
-- 试试[从两束光子到一张质量谱](docs/diphoton.md)。用 22 个合成事例算不变质量、填直方图、扣除本底。互动图可以改变信号区，观察为什么多收了两个事例，净产额却没变。
-- 打开[从零训练一个小型神经网络](docs/tiny-network.md)，在「两只开关，一盏灯」里试着点亮灯。用 Python 列表写出隐藏层和预测，再把误差传回两层，一起更新权重和偏置。
-- 试试[观测站里的动态规划](docs/observatory.md)。用三道 Python 题安排观测夜晚、给运送镜片的车找最省钱的路线、决定望远镜借给哪些团队。第二篇教程里可以点地图封路，逐条查看同样便宜的路线。
-- 在 Practice 选「矩阵」，再搜「交换」。不熟悉题目里的概念时，点开[题面上的知识链接](docs/editor.md#prerequisites)复习，随时都能回来继续做题。
-- 在源码版的「学习规划与辅导 → 设置私有目标」里搜 `Attention`，选「缩放点积注意力」，生成[自己的练习计划](docs/coaching.md#plan-progress)。可以直接做最后一道题。正式通过后，回到「我的学习」就能看进度，接着练下一题。
-- 想马上提交代码，可以在题库里把[评测状态](docs/challenges.md#practice-readiness)设为「已就绪」。GPU 离线时，仍能做 CPU 题或保存 CUDA 草稿。登录前也可以点[重新检查评测状态](docs/editor.md#recheck)，当前代码和撤销记录都会保留。
-- 试做「只累加正数」。如果第一个样例返回了 `-1`，成绩页会把它和预期值 `7` [放在一起对照](docs/editor.md#answer-feedback)。点「编辑这次提交的代码」就能接着改。页面还会告诉你[等了多久、其中多久在排队](docs/editor.md#submission-timing)。
-- 提交没通过时，在成绩页点[复查建议](docs/coaching.md#review-steps)。可以改这次提交的代码，也可以先读一篇相关教程或做一道热身题。已有同版通过记录时，点「对比这两份代码」查看[改了哪几行](docs/editor.md#source-diff)。更多记录见[我的练习记录](docs/editor.md#subject-records)。
-- 在 Learn 搜「跟踪一次 Attention 的形状」。源码版可以[拖动两个滑块](docs/acceptance-numpy-attention.md#weights)，试试让输出从 4 靠近 6，再回到 4。接着用 NumPy 实现缩放点积注意力，对照数组形状和最大绝对误差排查问题。[NumPy 运行条件](docs/deployment/wasi.md#numpy)
-- 在源码和 CPU 推荐包的[回归模型挑战](docs/challenges.md#first-regression)里，先拖动滑块，看看学习率为什么会让模型在两个值之间来回跳。再用三道 Python 题练习衡量误差、调整权重和检验预测。无需报名也能做题。
-- 在「CUDA 矩阵乘法优化实验」里，先实现直接累加，再试共享内存分块。两次提交在同一题目版本和环境下通过后，可以[对比自己的计时](docs/editor.md#practice-history)。还可以逐批查看用时，看看差距是否集中在某一批。没有显卡也能读题、保存草稿和[离线编译检查](docs/deployment/local-compiler.md)。
-- 在[用 Python 写一个 Mini Git](docs/mini-git.md)里，把报告暂存为 B，再改成 C。看看提交保存了哪一版，再动手写出暂存、查看改动和三方合并。最后用这三个组件重放一次完整的协作过程。
-- 在[手写 Mini Transformer](docs/mini-transformer.md)项目里，用 Python 列表实现因果注意力和层归一化。先计算整段的预测分数，再带上 KV 缓存逐个词元地算，对照两次结果。
-- 想把几道题串起来做，可以试试[四阶段传感器项目](projects/README.md)。你可以先交最终报告。通过后，从成绩页点进还没做的第一步。下次登录，在「我的学习」里就能[接着做项目](projects/README.md#continue-a-project)。
-- 切换到英文后，源码和 CPU 推荐包里可以按 [Sensor data report](docs/localization.md#activity-text) 筛选传感器项目，读到四个阶段的英文说明。两项示例挑战也有英文规则和任务介绍。
+可以先做[传感器项目](projects/README.md)的最终报告。通过后，从成绩页回到第一阶段，或下次从「我的学习」[接着做](projects/README.md#continue-a-project)。切换到英文后，按 [Sensor data report](docs/localization.md#activity-text) 查找同一个项目。
 
-网页编辑器支持 Python、JavaScript 和 CUDA 的语法高亮、补全、检查、格式化与查找替换。想暂时收起题面和导航，点「放大编辑器」。
+在源码版的「学习规划与辅导 → 设置私有目标」里搜 `Attention`，选「缩放点积注意力」，生成[自己的练习计划](docs/coaching.md#plan-progress)。可以直接做最后一道题。正式通过后，回到「我的学习」就能看进度，接着练下一题。
 
-- **先写代码再登录**。在支持[保留游客输入](docs/editor.md#guest-draft)的版本里，登录或注册后切回原标签页，核对账号再保存。遇到不同的旧草稿，可以先对照两份内容。
-- **接着上次写**。在源码版的「我的学习」点[继续编辑](docs/editor.md#resume-drafts)，打开最近保存、还没通过的练习。点「未完成草稿」可以找回其他没做完的题。
-- **在电脑上**，左边读题，右边写代码。新版编辑器默认把约七成宽度留给代码。[拖动分隔条](docs/editor.md#workspace)可以调宽任意一侧。浏览器会记住你的选择，双击分隔条就能恢复默认比例。
-- **在手机上**，点「写代码」进入通栏编辑区。点左上角的「查看题目」返回题面，点「工具」检查或格式化代码。保存、运行和提交都在代码下方。
+## 写代码，查看结果
 
-你也可以[用自己的编辑器和命令行提交](docs/local-practice.md)，从成绩页打开当时的代码。网页和命令行都接受最多 20,000 个 Unicode 码点的源码，CUDA 运行和提交还限 20,000 个 UTF-8 字节。
+编辑器支持 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。电脑上默认把约七成宽度留给代码。可以[拖动分隔条或放大编辑器](docs/editor.md#workspace)，双击分隔条恢复默认宽度。手机上点「写代码」进入通栏编辑区，点左上角的「查看题目」返回。
 
-点击运行或提交后网络中断，等按钮恢复，就可以[在原页面用相同代码重试](docs/editor.md#submission-retry)。服务器已经收到请求时，重试会打开原任务。旧版页面没有重试提示时，请先查「我的本题提交」。
-
-用手机访问时，可以从页首直接进入 Learn 和 Practice。在「更多」里可以找到社区、项目、组织和账号设置。关闭 JavaScript 后，菜单会直接展开。
+- **先试一遍**。在「只累加正数」里写 `return sum(values)` 并运行样例。对照[预期值 7 和实际值 4](docs/editor.md#answer-feedback)，想想 `-3` 应该怎样处理。要复习列表或函数，打开[题面上的知识链接](docs/editor.md#prerequisites)。
+- **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
+- **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
+- **暂时不能提交**。先[重查本题状态](docs/editor.md#recheck)，也可以在题库里[只看已就绪的题](docs/challenges.md#practice-readiness)。提交途中断网，按[原页面的重试提示](docs/editor.md#submission-retry)继续。没有显卡也可以[离线检查 CUDA 编译](docs/deployment/local-compiler.md)。
 
 草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
+
+## 想用 CUDA 或 PostgreSQL
+
+按 Docker 镜像存储和评测类型[选一份发布包](docs/deployment/compose-postgres.md#选哪个包)，也可以[从源码构建](docs/deployment/releases.md#self-build)。用 `scripts/start_compose.py` [启动 PostgreSQL 和 CPU 评测](docs/deployment/compose-postgres.md#启动-cpu-站点)。加上 `--gpu` 和显卡的完整 UUID 可启用 CUDA，`--ai` 可启用本地辅导。[两者可以同时启用](docs/deployment/compose-postgres.md#full-site)。CUDA 评测期间需要独占所选显卡。
+
+已有站点重启时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再[在原地址切换版本](docs/deployment/compose-postgres.md#apply-release)。应用升级保留原题库，可以另选要[增补的课程](docs/deployment/README.md#add-lessons)或[英文译文](docs/deployment/README.md#catalog-translations)。
+
+[各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 
 ## 开发与检查
 
