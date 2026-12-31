@@ -52,7 +52,7 @@
 
 ### 常驻站点与临时站点
 
-R-01–04、R-11 与 AC-01–03 的源码版提供六个互动教程入口。读者可以从首页按关联知识点找到[反向传播示例](tiny-network.md#batch)，在单样本和两样本之间切换。随源码提供的教程也能[保存为离线 HTML](interactive.md#offline)。站点和离线文件共用演示代码。正式提交仍在站点完成。[实现与范围](adr/163-shared-tutorial-examples.md)
+R-01–04、R-11 与 AC-01–03 的源码版提供七篇互动教程。读者可以从首页按关联知识点找到[反向传播示例](tiny-network.md#batch)和[因果掩码](mini-transformer.md#mask)，切换样本或遮住未来位置，再看预测怎样变化。随源码提供的教程也能[保存为离线 HTML](interactive.md#offline)。站点和离线文件共用演示代码。正式提交仍在站点完成。[实现与范围](adr/163-shared-tutorial-examples.md)
 
 R-01–04 和 AC-01 的源码版 Learn 可以[集中浏览互动教程](interactive.md)。各站按已发布的教程版本显示可操作的示例。改版后，旧示例会从检索入口和正文一同撤下。[筛选与版本规则](adr/161-discover-interactive-tutorials.md) · [手机与桌面检查](acceptance-editor.md#interactive-tutorials)
 
