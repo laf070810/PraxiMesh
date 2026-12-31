@@ -1,0 +1,4099 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "web-development",
+      "kind": "domain",
+      "title": "Web 与应用开发",
+      "summary": "从一条请求到两个协作的客户端。",
+      "body": "在手机和电脑上打开同一条便签。两处输入各自留在本地，服务器却只保存一份正文。怎样让两处修改都不丢？",
+      "outcomes": [],
+      "aliases": [
+        "Web 开发"
+      ],
+      "domains": [],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "http-resources",
+      "kind": "topic",
+      "title": "用 HTTP 读写资源",
+      "summary": "从路径、方法和字段读出一次请求想做什么。",
+      "body": "GET 读出便签，PUT 保存完整正文，DELETE 删除它。路径决定是哪一条，请求中的条件决定此刻能否修改。",
+      "outcomes": [],
+      "aliases": [
+        "HTTP 服务",
+        "请求处理"
+      ],
+      "domains": [
+        "web-development"
+      ],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "http-routing",
+      "kind": "concept",
+      "title": "请求目标与路由",
+      "summary": "分清路径和查询部分。",
+      "body": "请求目标 /notes/shift?view=print 里，问号前是路径，后面是查询。本项目的便签名只取决于路径。换一个服务，查询也可能改变所选内容。",
+      "outcomes": [
+        "从请求目标提取便签名，区分没有路由的路径。"
+      ],
+      "aliases": [
+        "路由匹配",
+        "request target"
+      ],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "sequences"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "entity-tags",
+      "kind": "concept",
+      "title": "实体标签",
+      "summary": "记住读到的那一版内容。",
+      "body": "服务器返回正文时，可以在 ETag 字段里附上一个标签。客户端把它连同双引号一起保存。标签只需在对应资源上比较，两个不同的资源完全可以各有一个标签 \"1\"。",
+      "outcomes": [
+        "把响应中的标签和本地草稿的起始版本联系起来。"
+      ],
+      "aliases": [
+        "ETag",
+        "强标签"
+      ],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "mappings"
+        },
+        {
+          "kind": "recommended",
+          "target": "http-routing"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "http-preconditions",
+      "kind": "concept",
+      "title": "条件写入",
+      "summary": "动笔前看到的版本还在吗？",
+      "body": "带 If-Match 的修改先核对当前标签。条件不成立时，本项目返回 412，并保留原数据。创建时使用 If-None-Match 和星号，避免覆盖已经存在的便签。",
+      "outcomes": [
+        "区分创建、替换和删除的前提条件。"
+      ],
+      "aliases": [
+        "If-Match",
+        "If-None-Match",
+        "丢失更新"
+      ],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "entity-tags"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "resource-lifecycle",
+      "kind": "concept",
+      "title": "资源的生命周期",
+      "summary": "删除一条便签后，原来的请求会怎样？",
+      "body": "同名便签可以删除后重建。迟到的修改仍可能引用删除前的版本。这里让每个名字各有一个写入计数器，即使删除也保留它。",
+      "outcomes": [
+        "保持不同资源、不同服务实例的状态彼此独立。"
+      ],
+      "aliases": [
+        "删除后重建",
+        "版本号"
+      ],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "object-api-contracts"
+        },
+        {
+          "kind": "required",
+          "target": "http-routing"
+        },
+        {
+          "kind": "required",
+          "target": "http-preconditions"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "tutorial-note-routes",
+      "kind": "tutorial",
+      "title": "问号后面还算便签名吗？",
+      "summary": "把打印视图和普通视图指向同一条便签。",
+      "body": "值班表的地址是 /notes/shift。有人想打印它，打开了 /notes/shift?view=print。服务器该查哪个键？\n\n先从第一个问号处切开，得到 /notes/shift 和 view=print。再按斜杠分段。开头的斜杠会给出一个空段，接下来应当是 notes，最后才是名字 shift。\n\n试试 /notes/shift/?view=print。切开后多了一个空段。在这套约定里，请求找不到对应的路由，返回 404。再试试 /notes/shift?next=/notes/desk。查询里的斜杠会影响结果吗？\n\n这里只处理课程给定的路径格式。网络层已经接收了报文，处理程序拿到的是分好的方法、目标、字段和正文。",
+      "outcomes": [],
+      "aliases": [],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [
+        "http-routing"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "tutorial-note-tags",
+      "kind": "tutorial",
+      "title": "一张空白便签，还是根本没这张便签？",
+      "summary": "先看状态，再看正文。",
+      "body": "想象抽屉里有张名叫 door 的纸条。你把字全擦掉了，纸条还在。GET /notes/door 仍然成功，返回 200，正文是空字符串。等你扔掉这张纸，再读才得到 404。\n\n现在读另一张纸条。正文写着“下午两点”，响应里还有 ETag: \"7\"。你在自己的草稿里改成“下午三点”时，手里的标签还是 \"7\"。它记录的是你从哪一版开始改的。\n\n实际服务里的标签有许多写法。本项目用带双引号的数字。即使能看懂里面的数字，客户端也只比较标签或原样发回。",
+      "outcomes": [],
+      "aliases": [],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [
+        "entity-tags"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "tutorial-stale-edit",
+      "kind": "tutorial",
+      "title": "两个人同时改值班表",
+      "summary": "保留自己的草稿，再决定怎样合并。",
+      "body": "小林和阿宁都读到“14:00”，手里各有标签 \"1\"。小林把时间改成 15:00，保存时带上 If-Match: \"1\"。服务收到请求，发现标签相同，于是保存，返回 204 和新标签 \"2\"。\n\n阿宁想补上地点，草稿写着“14:00 · B 室”。如果直接覆盖，小林改过的时间就丢了。阿宁的请求也带着 \"1\"，这次与 \"2\" 不同。服务返回 412，服务器上还是 15:00，阿宁的草稿也还在。\n\n先读取最新内容，对照两边，决定保留 15:00 和 B 室。以这次读到的 \"2\" 为基础再提交。只换标签就重发原文，仍然会把时间改回去。\n\n两个窗口不必真的同一时刻点保存。只要两次读取都发生在第一次保存之前，这个顺序就可能出现。",
+      "outcomes": [],
+      "aliases": [
+        "ETag",
+        "冲突处理"
+      ],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [
+        "http-preconditions"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "tutorial-note-service",
+      "kind": "tutorial",
+      "title": "同名便签删了又建，旧请求还能用吗？",
+      "summary": "跟着一次迟到的删除检查服务的记忆。",
+      "body": "门口的便签 door 写着“进来吧”，标签是 \"1\"。小林删除它，随后阿宁用同一个名字创建“请安静”。这时，一份先前发出的删除请求才到达，还带着 If-Match: \"1\"。\n\n如果把计数器放在正文旁边，删除时一起扔掉，新建后标签就可能又是 \"1\"。迟到的请求会删掉阿宁的新便签。把最后一次分配的编号留在另一张表里，新便签就会用 \"2\"。\n\n把这段过程画成四行，记下每一步的状态码、当前正文和上一次编号。再加一条 desk，确认它从自己的第一版开始。\n\n题目按顺序调用同一个对象。真正允许并发的服务还要把比较版本与写入放在同一个原子操作里，否则两个请求都可能在写入前通过检查。",
+      "outcomes": [],
+      "aliases": [],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [
+        "resource-lifecycle"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "http-notes-lab",
+      "kind": "path",
+      "title": "用 Python 写一个 HTTP 便签服务",
+      "summary": "让两位同学一起修改值班表。",
+      "body": "先找便签，再读取它的版本。写入时检查草稿依据的那一版是否仍在，最后实现能处理连续请求的 NoteService。四道题都可以独立做。",
+      "outcomes": [
+        "实现一个能发现过期修改的便签服务。"
+      ],
+      "aliases": [
+        "HTTP",
+        "Web API"
+      ],
+      "domains": [
+        "web-development",
+        "programming"
+      ],
+      "topics": [
+        "http-resources"
+      ],
+      "concepts": [
+        "http-routing",
+        "entity-tags",
+        "http-preconditions",
+        "resource-lifecycle"
+      ],
+      "relations": [],
+      "steps": [
+        {
+          "kind": "tutorial",
+          "target": "tutorial-note-routes"
+        },
+        {
+          "kind": "problem",
+          "target": "note-route"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-note-tags"
+        },
+        {
+          "kind": "problem",
+          "target": "read-note"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-stale-edit"
+        },
+        {
+          "kind": "problem",
+          "target": "conditional-save"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-note-service"
+        },
+        {
+          "kind": "problem",
+          "target": "note-service"
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    }
+  ],
+  "problems": [
+    {
+      "id": "note-route",
+      "revision": 1,
+      "title": "找到请求里的便签名",
+      "summary": "从带查询的请求目标找到要读写的便签。",
+      "statement": "实现 solve(target)。返回名称字符串。路径不符合规则时返回 None。\n\n合法路径是 /notes/ 加 1 到 12 个字符的名称。首字符是小写英文字母，后续只能是小写英文字母、数字 0 到 9 或短横线 -。从第一个问号起忽略查询，不解码百分号，也不补斜杠。\n\n/notes/room-2?print=yes 和 /notes/room-2 指向同一条便签。/notes/Room-2 没有匹配的路由。",
+      "constraints": "target 是 0 到 120 个字符的字符串，可能含非 ASCII 字符。题目已经拆出请求目标，无需联网。",
+      "outcomes": [
+        "按给定语法区分路径和查询。"
+      ],
+      "tags": [
+        "HTTP",
+        "路由",
+        "字符串"
+      ],
+      "hints": [
+        "查询里也可能出现斜杠。",
+        "先确认前缀，再单独检查名称。",
+        "检查字母和数字时，注意题目规定的字符范围。"
+      ],
+      "changelog": "首版，包含公开样例与边界用例。",
+      "concepts": [
+        "http-routing"
+      ],
+      "difficulty": "入门",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(target):\n    pass\n",
+      "tests": [
+        {
+          "name": "普通地址",
+          "public": true,
+          "args": [
+            "/notes/shift"
+          ],
+          "expected": "shift"
+        },
+        {
+          "name": "查询里有另一个地址",
+          "public": true,
+          "args": [
+            "/notes/desk-7?next=/notes/a?x"
+          ],
+          "expected": "desk-7"
+        },
+        {
+          "name": "多一条斜杠",
+          "public": true,
+          "args": [
+            "/notes/door/"
+          ],
+          "expected": null
+        },
+        {
+          "name": "没有名字",
+          "public": false,
+          "args": [
+            "/notes/?a"
+          ],
+          "expected": null
+        },
+        {
+          "name": "不能用数字开头",
+          "public": false,
+          "args": [
+            "/notes/5pm"
+          ],
+          "expected": null
+        },
+        {
+          "name": "大小写不同",
+          "public": false,
+          "args": [
+            "/notes/amB"
+          ],
+          "expected": null
+        },
+        {
+          "name": "同形字符",
+          "public": false,
+          "args": [
+            "/notes/a１"
+          ],
+          "expected": null
+        },
+        {
+          "name": "单个字母",
+          "public": false,
+          "args": [
+            "/notes/t?"
+          ],
+          "expected": "t"
+        },
+        {
+          "name": "上限",
+          "public": false,
+          "args": [
+            "/notes/z-0123456789"
+          ],
+          "expected": "z-0123456789"
+        },
+        {
+          "name": "多一个字符",
+          "public": false,
+          "args": [
+            "/notes/z-01234567890"
+          ],
+          "expected": null
+        },
+        {
+          "name": "名字里有编码",
+          "public": false,
+          "args": [
+            "/notes/a%20b"
+          ],
+          "expected": null
+        },
+        {
+          "name": "开头多一段",
+          "public": false,
+          "args": [
+            "/team/notes/x"
+          ],
+          "expected": null
+        },
+        {
+          "name": "短横线结尾",
+          "public": false,
+          "args": [
+            "/notes/test-"
+          ],
+          "expected": "test-"
+        },
+        {
+          "name": "缺少斜杠",
+          "public": false,
+          "args": [
+            "/notes"
+          ],
+          "expected": null
+        },
+        {
+          "name": "空目标",
+          "public": false,
+          "args": [
+            ""
+          ],
+          "expected": null
+        },
+        {
+          "name": "最长目标",
+          "public": false,
+          "args": [
+            "/notes/r?xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          ],
+          "expected": "r"
+        }
+      ],
+      "reference": "def solve(target):\n    path = target.partition(\"?\")[0]\n    if not path.startswith(\"/notes/\"):\n        return None\n    name = path[7:]\n    letters = \"abcdefghijklmnopqrstuvwxyz\"\n    if not 1 <= len(name) <= 12 or name[0] not in letters:\n        return None\n    if any(ch not in letters + \"0123456789-\" for ch in name):\n        return None\n    return name\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "read-note",
+      "revision": 1,
+      "title": "读出便签和版本标签",
+      "summary": "空便签和已删除的便签，GET 的结果有什么不同？",
+      "statement": "实现 solve(notes, name)，返回列表 [状态码, 响应字段字典, 正文]。notes 把每个现有的名称映射到 [版本号, 正文字符串]。\n\n找不到名称时返回 [404, {}, None]。找到时返回 200，正文逐字保留。字段字典只有 ETag 一项，值为用一对英文双引号包住的十进制版本号。例如版本 12 的标签是三个部分，双引号、12、双引号，共四个字符。",
+      "constraints": "0 到 12 条便签，版本号是 1 到 1000 的整数，正文长 0 到 80 个字符。名称互异并按完整字符串匹配。",
+      "outcomes": [
+        "构造含强实体标签的读取响应。"
+      ],
+      "tags": [
+        "HTTP",
+        "GET",
+        "ETag"
+      ],
+      "hints": [
+        "先判断键是否存在，再看它的值。",
+        "空字符串和 None 的含义不同。",
+        "标签里的两个双引号都是字符串的一部分。"
+      ],
+      "changelog": "首版，包含公开样例与边界用例。",
+      "concepts": [
+        "entity-tags"
+      ],
+      "difficulty": "入门",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(notes, name):\n    pass\n",
+      "tests": [
+        {
+          "name": "读取值班表",
+          "public": true,
+          "args": [
+            {
+              "shift": [
+                7,
+                "14:00"
+              ]
+            },
+            "shift"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"7\""
+            },
+            "14:00"
+          ]
+        },
+        {
+          "name": "空便签",
+          "public": true,
+          "args": [
+            {
+              "a": [
+                1,
+                ""
+              ]
+            },
+            "a"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"1\""
+            },
+            ""
+          ]
+        },
+        {
+          "name": "另一个名字",
+          "public": true,
+          "args": [
+            {
+              "ab": [
+                2,
+                "see"
+              ]
+            },
+            "a"
+          ],
+          "expected": [
+            404,
+            {},
+            null
+          ]
+        },
+        {
+          "name": "空服务",
+          "public": false,
+          "args": [
+            {},
+            "door"
+          ],
+          "expected": [
+            404,
+            {},
+            null
+          ]
+        },
+        {
+          "name": "前后空格",
+          "public": false,
+          "args": [
+            {
+              "a": [
+                15,
+                "  到了  "
+              ]
+            },
+            "a"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"15\""
+            },
+            "  到了  "
+          ]
+        },
+        {
+          "name": "同一编号",
+          "public": false,
+          "args": [
+            {
+              "p": [
+                3,
+                "first"
+              ],
+              "q": [
+                3,
+                "next"
+              ]
+            },
+            "q"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"3\""
+            },
+            "next"
+          ]
+        },
+        {
+          "name": "同样的正文",
+          "public": false,
+          "args": [
+            {
+              "ab": [
+                9,
+                "x"
+              ],
+              "a": [
+                10,
+                "x"
+              ]
+            },
+            "a"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"10\""
+            },
+            "x"
+          ]
+        },
+        {
+          "name": "数字和换行",
+          "public": false,
+          "args": [
+            {
+              "z": [
+                1000,
+                "0\n1"
+              ]
+            },
+            "z"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"1000\""
+            },
+            "0\n1"
+          ]
+        },
+        {
+          "name": "双引号",
+          "public": false,
+          "args": [
+            {
+              "lab-1": [
+                2,
+                "\"hi\""
+              ]
+            },
+            "lab-1"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"2\""
+            },
+            "\"hi\""
+          ]
+        },
+        {
+          "name": "最长正文",
+          "public": false,
+          "args": [
+            {
+              "lab": [
+                42,
+                "⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐"
+              ]
+            },
+            "lab"
+          ],
+          "expected": [
+            200,
+            {
+              "ETag": "\"42\""
+            },
+            "⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐⭐"
+          ]
+        }
+      ],
+      "reference": "def solve(notes, name):\n    if name not in notes:\n        return [404, {}, None]\n    version, text = notes[name]\n    return [200, {\"ETag\": f'\"{version}\"'}, text]\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "conditional-save",
+      "revision": 1,
+      "title": "这次保存能成功吗？",
+      "summary": "在写入之前，判断草稿的版本还能不能用。",
+      "statement": "实现 solve(method, current, headers)，返回一个整数状态码。current 是当前便签的标签字符串，不存在时为 None。headers 是请求字段字典。\n\nPUT 有两种请求。带 {\"If-None-Match\": \"*\"} 时只创建新便签，名称不存在则返回 201，已存在则返回 412。带 If-Match 时只替换已有便签，当前标签完全相同才返回 204，缺少便签或标签不符都返回 412。\n\nDELETE 总带 If-Match。便签不存在先返回 404。存在时匹配返回 204，不匹配返回 412。\n\n标签包含双引号，\"01\" 和 \"1\" 不同。",
+      "constraints": "方法只有 PUT 和 DELETE。每次请求恰有上面指定的一个字段。If-Match 和 current 非空时都含 1 到 4 个十进制数字及两侧的双引号，可能有前导零。",
+      "outcomes": [
+        "按请求条件判断是否可以创建、替换或删除便签。"
+      ],
+      "tags": [
+        "HTTP",
+        "If-Match",
+        "412"
+      ],
+      "hints": [
+        "两个同学都以为名字还没人用，会发生什么？",
+        "删除时先检查资源是否存在。",
+        "如果比较前转成整数，哪些不同的标签会变得相同？"
+      ],
+      "changelog": "首版，包含公开样例与边界用例。",
+      "concepts": [
+        "http-preconditions"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(method, current, headers):\n    pass\n",
+      "tests": [
+        {
+          "name": "首次创建",
+          "public": true,
+          "args": [
+            "PUT",
+            null,
+            {
+              "If-None-Match": "*"
+            }
+          ],
+          "expected": 201
+        },
+        {
+          "name": "过期的草稿",
+          "public": true,
+          "args": [
+            "PUT",
+            "\"2\"",
+            {
+              "If-Match": "\"1\""
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "已经删除",
+          "public": true,
+          "args": [
+            "DELETE",
+            null,
+            {
+              "If-Match": "\"1\""
+            }
+          ],
+          "expected": 404
+        },
+        {
+          "name": "重试创建",
+          "public": false,
+          "args": [
+            "PUT",
+            "\"1\"",
+            {
+              "If-None-Match": "*"
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "更新已删除的便签",
+          "public": false,
+          "args": [
+            "PUT",
+            null,
+            {
+              "If-Match": "\"1\""
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "替换成功",
+          "public": false,
+          "args": [
+            "PUT",
+            "\"9\"",
+            {
+              "If-Match": "\"9\""
+            }
+          ],
+          "expected": 204
+        },
+        {
+          "name": "删除成功",
+          "public": false,
+          "args": [
+            "DELETE",
+            "\"9\"",
+            {
+              "If-Match": "\"9\""
+            }
+          ],
+          "expected": 204
+        },
+        {
+          "name": "迟到的删除",
+          "public": false,
+          "args": [
+            "DELETE",
+            "\"4\"",
+            {
+              "If-Match": "\"1\""
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "编号较大也不能写",
+          "public": false,
+          "args": [
+            "PUT",
+            "\"2\"",
+            {
+              "If-Match": "\"22\""
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "标签按字符串比较",
+          "public": false,
+          "args": [
+            "PUT",
+            "\"1\"",
+            {
+              "If-Match": "\"01\""
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "另一条资源的版本",
+          "public": false,
+          "args": [
+            "DELETE",
+            "\"33\"",
+            {
+              "If-Match": "\"3\""
+            }
+          ],
+          "expected": 412
+        },
+        {
+          "name": "完全相等的长标签",
+          "public": false,
+          "args": [
+            "PUT",
+            "\"1000\"",
+            {
+              "If-Match": "\"1000\""
+            }
+          ],
+          "expected": 204
+        }
+      ],
+      "reference": "def solve(method, current, headers):\n    if method == \"DELETE\" and current is None:\n        return 404\n    if \"If-None-Match\" in headers:\n        return 201 if current is None else 412\n    return 204 if headers[\"If-Match\"] == current else 412\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    },
+    {
+      "id": "note-service",
+      "revision": 1,
+      "title": "实现有版本保护的便签服务",
+      "summary": "在同一服务上处理多个客户端的连续请求，避免过期写入。",
+      "statement": "实现无参数类 NoteService。每个实例起初为空，彼此独立。方法 handle(method, target, headers, text) 接收已经拆开的请求，返回 [状态码, 响应字段字典, 正文]。同一实例会反复调用，不需要网络和文件。\n\n1. 先匹配路径。合法路径是 /notes/ 加 1 到 12 个字符的名称。首字符是小写英文字母，后续只能是小写英文字母、数字 0 到 9 或短横线 -。从第一个问号起忽略查询，不解码百分号，也不补斜杠。匹配失败，任何方法都返回 404。\n2. 合法路径上的 POST 返回 [405, {\"Allow\": \"GET, PUT, DELETE\"}, None]。GET 查不到便签返回 404，找到时返回 [200, {\"ETag\": 标签}, 正文字符串]，空字符串也算找到。\n3. PUT 有两种请求。带 {\"If-None-Match\": \"*\"} 时只创建新便签，名称不存在则返回 201，已存在则返回 412。带 If-Match 时只替换已有便签，当前标签完全相同才返回 204，缺少便签或标签不符都返回 412。\n\nDELETE 总带 If-Match。便签不存在先返回 404。存在时匹配返回 204，不匹配返回 412。\n4. 每个名字独立编号。每次成功 PUT 保存 text 原文，分配下一个号码，第一次用 1。即使内容相同也用新号。标签是十进制编号的字符串，两端各有一个英文双引号，例如 \"1\"。返回 [201 或 204, {\"ETag\": 新标签}, None]。成功 DELETE 移除正文，保留已用编号，返回 [204, {}, None]。重建时接着编号。\n5. 404 和 412 的字段都为 {}，正文都为 None。只有成功的 PUT 和 DELETE 改变状态。\n\n样例先 new 一个实例，再逐次 call。expected 里的 value 对应这一步的返回值，构造时记作 null。例如两个客户端都读到 \"1\"，先到的替换可得到 \"2\"，后到的旧修改应失败。",
+      "constraints": "每个场景 2 到 64 步，至多 8 个实例。method 为 GET、POST、PUT 或 DELETE。target 长度 0 到 120。GET 和 POST 的 headers 为空字典，PUT 和 DELETE 恰有规定的一个字段，If-Match 值为双引号包住的 1 到 4 个数字，按字符串比较。PUT 的 text 为 0 到 80 个字符，其他方法为 None。",
+      "outcomes": [
+        "组合路由、条件写入和每个资源的版本历史。"
+      ],
+      "tags": [
+        "HTTP",
+        "Python",
+        "对象 API",
+        "并发修改"
+      ],
+      "hints": [
+        "先分别写出路由失败、方法不支持、查无此项的响应。",
+        "按名称分开保存过去用过的编号和当前正文。",
+        "只有在所有检查都通过之后才改变状态。"
+      ],
+      "changelog": "首版，包含公开样例与边界用例。",
+      "concepts": [
+        "resource-lifecycle"
+      ],
+      "difficulty": "进阶",
+      "language": "python",
+      "evaluator": "python-object-api-v1",
+      "interface": {
+        "class_name": "NoteService",
+        "constructor_arity": 0,
+        "methods": {
+          "handle": {
+            "arity": 4,
+            "raises": []
+          }
+        }
+      },
+      "starter": "class NoteService:\n    def __init__(self):\n        pass\n\n    def handle(self, method, target, headers, text):\n        pass\n",
+      "tests": [
+        {
+          "name": "空白便签仍然存在",
+          "public": true,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                ""
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a?print=yes",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "name": "两位同学先后保存",
+          "public": true,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/shift",
+                {
+                  "If-None-Match": "*"
+                },
+                "14:00"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/shift",
+                {
+                  "If-Match": "\"1\""
+                },
+                "15:00"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/shift",
+                {
+                  "If-Match": "\"1\""
+                },
+                "14:00 B"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/shift",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"2\""
+                },
+                "15:00"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "删除后重建",
+          "public": true,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "A"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/a",
+                {
+                  "If-Match": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "B"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/a",
+                {
+                  "If-Match": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"2\""
+                },
+                "B"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "独立计数",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/b",
+                {
+                  "If-None-Match": "*"
+                },
+                "B"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "A"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"1\""
+                },
+                "A"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/b",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "B"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"2\""
+                },
+                "A"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "不同实例",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "new": "t",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "one"
+              ]
+            },
+            {
+              "call": "t",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "t",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "two"
+              ]
+            },
+            {
+              "call": "t",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/a",
+                {
+                  "If-Match": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "t",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "one"
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "先看路由",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "POST",
+                "/notes/a/extra",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "POST",
+                "/notes/desk",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/123",
+                {
+                  "If-None-Match": "*"
+                },
+                "no"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/z-01234567890",
+                {
+                  "If-None-Match": "*"
+                },
+                "no"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/A",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/door/",
+                {
+                  "If-None-Match": "*"
+                },
+                "x"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/door",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                405,
+                {
+                  "Allow": "GET, PUT, DELETE"
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "重复创建和删除",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/x",
+                {
+                  "If-None-Match": "*"
+                },
+                "1"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/x",
+                {
+                  "If-None-Match": "*"
+                },
+                "2"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/x",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/x",
+                {
+                  "If-Match": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/x",
+                {
+                  "If-Match": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/x",
+                {
+                  "If-Match": "\"1\""
+                },
+                "3"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/x",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "1"
+              ]
+            },
+            {
+              "value": [
+                204,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "不能让失败占用编号",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/d",
+                {
+                  "If-Match": "\"1\""
+                },
+                "a"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/d",
+                {
+                  "If-None-Match": "*"
+                },
+                "b"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/d",
+                {
+                  "If-Match": "\"8\""
+                },
+                "c"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/d",
+                {
+                  "If-None-Match": "*"
+                },
+                "d"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/d",
+                {
+                  "If-Match": "\"1\""
+                },
+                "e"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/d",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"2\""
+                },
+                "e"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "多个问号",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/q-5?next=/notes/y?x",
+                {
+                  "If-None-Match": "*"
+                },
+                " 饭后\n"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/q-5",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/y",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/q-5?",
+                {
+                  "If-Match": "\"1\""
+                },
+                "🍵"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/q-5?p",
+                {
+                  "If-Match": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/q-5",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                " 饭后\n"
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "前导零不同",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/n",
+                {
+                  "If-None-Match": "*"
+                },
+                "n"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/n",
+                {
+                  "If-Match": "\"01\""
+                },
+                "N"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/n",
+                {
+                  "If-Match": "\"01\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/n",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "n"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "读和不支持的方法不改状态",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/desk",
+                {
+                  "If-None-Match": "*"
+                },
+                "start"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "POST",
+                "/notes/desk",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/desk",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/desk",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/desk",
+                {
+                  "If-Match": "\"1\""
+                },
+                "end"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "POST",
+                "/notes/desk",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/desk",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                405,
+                {
+                  "Allow": "GET, PUT, DELETE"
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "start"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "start"
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                405,
+                {
+                  "Allow": "GET, PUT, DELETE"
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"2\""
+                },
+                "end"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "八个独立实例",
+          "public": false,
+          "operations": [
+            {
+              "new": "a",
+              "args": []
+            },
+            {
+              "new": "b",
+              "args": []
+            },
+            {
+              "new": "c",
+              "args": []
+            },
+            {
+              "new": "d",
+              "args": []
+            },
+            {
+              "new": "e",
+              "args": []
+            },
+            {
+              "new": "f",
+              "args": []
+            },
+            {
+              "new": "g",
+              "args": []
+            },
+            {
+              "new": "h",
+              "args": []
+            },
+            {
+              "call": "a",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "a"
+              ]
+            },
+            {
+              "call": "b",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "b"
+              ]
+            },
+            {
+              "call": "c",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "c"
+              ]
+            },
+            {
+              "call": "d",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "d"
+              ]
+            },
+            {
+              "call": "e",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "e"
+              ]
+            },
+            {
+              "call": "f",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "f"
+              ]
+            },
+            {
+              "call": "g",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "g"
+              ]
+            },
+            {
+              "call": "h",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "h"
+              ]
+            },
+            {
+              "call": "h",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "g",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "f",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "e",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "d",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "c",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "b",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "a",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "h"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "g"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "f"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "e"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "d"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "c"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "b"
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "a"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "长正文与目标",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/z-0123456789",
+                {
+                  "If-None-Match": "*"
+                },
+                "你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/z-0123456789?rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/z-012345678９",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"1\""
+                },
+                "你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾你🌾"
+              ]
+            },
+            {
+              "value": [
+                404,
+                {},
+                null
+              ]
+            }
+          ]
+        },
+        {
+          "name": "多次更新与重建",
+          "public": false,
+          "operations": [
+            {
+              "new": "s",
+              "args": []
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "start"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"1\""
+                },
+                "1"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"2\""
+                },
+                "2"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"3\""
+                },
+                "3"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"4\""
+                },
+                "4"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"5\""
+                },
+                "5"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"6\""
+                },
+                "6"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"7\""
+                },
+                "7"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"8\""
+                },
+                "8"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"9\""
+                },
+                "9"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"10\""
+                },
+                "10"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"11\""
+                },
+                "11"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"12\""
+                },
+                "12"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"13\""
+                },
+                "13"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"14\""
+                },
+                "14"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"15\""
+                },
+                "15"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"16\""
+                },
+                "16"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"17\""
+                },
+                "17"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"18\""
+                },
+                "18"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"19\""
+                },
+                "19"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"20\""
+                },
+                "20"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"21\""
+                },
+                "21"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"22\""
+                },
+                "22"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"23\""
+                },
+                "23"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"24\""
+                },
+                "24"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"25\""
+                },
+                "25"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"26\""
+                },
+                "26"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"27\""
+                },
+                "27"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"28\""
+                },
+                "28"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"29\""
+                },
+                "29"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"30\""
+                },
+                "30"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"31\""
+                },
+                "31"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"32\""
+                },
+                "32"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"33\""
+                },
+                "33"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"34\""
+                },
+                "34"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"35\""
+                },
+                "35"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"36\""
+                },
+                "36"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"37\""
+                },
+                "37"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"38\""
+                },
+                "38"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"39\""
+                },
+                "39"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"40\""
+                },
+                "40"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"41\""
+                },
+                "41"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"42\""
+                },
+                "42"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"43\""
+                },
+                "43"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"44\""
+                },
+                "44"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"45\""
+                },
+                "45"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"46\""
+                },
+                "46"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"47\""
+                },
+                "47"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"48\""
+                },
+                "48"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"49\""
+                },
+                "49"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"50\""
+                },
+                "50"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"51\""
+                },
+                "51"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"52\""
+                },
+                "52"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"53\""
+                },
+                "53"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"54\""
+                },
+                "54"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"55\""
+                },
+                "55"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"56\""
+                },
+                "56"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "DELETE",
+                "/notes/a",
+                {
+                  "If-Match": "\"57\""
+                },
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-None-Match": "*"
+                },
+                "again"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"57\""
+                },
+                "late"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "PUT",
+                "/notes/a",
+                {
+                  "If-Match": "\"58\""
+                },
+                "final"
+              ]
+            },
+            {
+              "call": "s",
+              "method": "handle",
+              "args": [
+                "GET",
+                "/notes/a",
+                {},
+                null
+              ]
+            }
+          ],
+          "expected": [
+            {
+              "value": null
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"1\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"2\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"3\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"4\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"5\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"6\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"7\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"8\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"9\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"10\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"11\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"12\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"13\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"14\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"15\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"16\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"17\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"18\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"19\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"20\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"21\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"22\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"23\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"24\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"25\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"26\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"27\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"28\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"29\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"30\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"31\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"32\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"33\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"34\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"35\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"36\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"37\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"38\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"39\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"40\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"41\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"42\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"43\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"44\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"45\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"46\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"47\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"48\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"49\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"50\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"51\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"52\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"53\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"54\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"55\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"56\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"57\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                204,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                201,
+                {
+                  "ETag": "\"58\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                412,
+                {},
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"58\""
+                },
+                "again"
+              ]
+            },
+            {
+              "value": [
+                204,
+                {
+                  "ETag": "\"59\""
+                },
+                null
+              ]
+            },
+            {
+              "value": [
+                200,
+                {
+                  "ETag": "\"59\""
+                },
+                "final"
+              ]
+            }
+          ]
+        }
+      ],
+      "reference": "def route(target):\n    path = target.partition(\"?\")[0]\n    if not path.startswith(\"/notes/\"):\n        return None\n    name = path[7:]\n    letters = \"abcdefghijklmnopqrstuvwxyz\"\n    if not 1 <= len(name) <= 12 or name[0] not in letters:\n        return None\n    if any(ch not in letters + \"0123456789-\" for ch in name):\n        return None\n    return name\n\ndef decision(method, current, headers):\n    if method == \"DELETE\" and current is None:\n        return 404\n    if \"If-None-Match\" in headers:\n        return 201 if current is None else 412\n    return 204 if headers[\"If-Match\"] == current else 412\n\nclass NoteService:\n    def __init__(self):\n        self.notes = {}\n        self.versions = {}\n\n    def handle(self, method, target, headers, text):\n        name = route(target)\n        if name is None:\n            return [404, {}, None]\n        if method == \"POST\":\n            return [405, {\"Allow\": \"GET, PUT, DELETE\"}, None]\n        current = f'\"{self.versions[name]}\"' if name in self.notes else None\n        if method == \"GET\":\n            if current is None:\n                return [404, {}, None]\n            return [200, {\"ETag\": current}, self.notes[name]]\n        status = decision(method, current, headers)\n        if status >= 400:\n            return [status, {}, None]\n        if method == \"DELETE\":\n            del self.notes[name]\n            return [204, {}, None]\n        self.notes[name] = text\n        self.versions[name] = self.versions.get(name, 0) + 1\n        return [status, {\"ETag\": f'\"{self.versions[name]}\"'}, None]\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创 HTTP 便签项目与合成请求，2027-01-01。条件请求参考 RFC 9110 第 13 节。"
+    }
+  ]
+}

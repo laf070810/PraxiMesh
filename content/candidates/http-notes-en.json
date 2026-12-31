@@ -1,0 +1,299 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "web-development",
+      "revision": 1,
+      "fields": {
+        "title": "Web and application development",
+        "summary": "From a single request to two clients working together.",
+        "body": "Open the same note on a phone and a laptop. Both have local drafts, but the server stores a single text. How can we keep both edits?",
+        "outcomes": [],
+        "aliases": [
+          "Web development"
+        ]
+      },
+      "source_digest": "596af1d3b2945f84a33ec7191559f1b73e5184f23170070200d5abdad6f04c21"
+    },
+    {
+      "id": "http-resources",
+      "revision": 1,
+      "fields": {
+        "title": "Reading and writing HTTP resources",
+        "summary": "Read a request by looking at the path, method and fields.",
+        "body": "GET reads a note, PUT stores its full text and DELETE removes it. The path tells us which note to use. Conditions tell us whether a change can proceed.",
+        "outcomes": [],
+        "aliases": [
+          "HTTP service",
+          "request handlers"
+        ]
+      },
+      "source_digest": "0f1875e046417c80611d5fba46c7222a0a2b05fa166a6d16266f4e790d26caef"
+    },
+    {
+      "id": "http-routing",
+      "revision": 1,
+      "fields": {
+        "title": "Request targets and routing",
+        "summary": "Separate the path from the query.",
+        "body": "In /notes/shift?view=print the path ends at the question mark. The rest is the query. Only the path identifies a note in this project. Other services can use the query to select different content.",
+        "outcomes": [
+          "Extract a note name and detect unmatched paths."
+        ],
+        "aliases": [
+          "route matching",
+          "request target"
+        ]
+      },
+      "source_digest": "e30a6bc00a601d929d227f14b925091bdd45a352aa54a3e840a1b0be1fc02340"
+    },
+    {
+      "id": "entity-tags",
+      "revision": 1,
+      "fields": {
+        "title": "Entity tags",
+        "summary": "Remember which representation you read.",
+        "body": "A server can include an ETag field with a response. Save the tag with its double quotes. Compare it only for the same resource. Two notes can both have the tag \"1\".",
+        "outcomes": [
+          "Associate a tag with the version behind a local draft."
+        ],
+        "aliases": [
+          "ETag",
+          "strong validator"
+        ]
+      },
+      "source_digest": "e794dcfc25f4f36bd3d54b588dbcf7492392ec67cb7c59dbcddc563cc5c6ccf9"
+    },
+    {
+      "id": "http-preconditions",
+      "revision": 1,
+      "fields": {
+        "title": "Conditional writes",
+        "summary": "Is the version you read still current?",
+        "body": "A write with If-Match checks the current tag first. This project returns 412 and preserves the stored data on a failed condition. For creation, If-None-Match with an asterisk protects existing notes.",
+        "outcomes": [
+          "Distinguish conditions for creating, replacing and deleting a resource."
+        ],
+        "aliases": [
+          "If-Match",
+          "If-None-Match",
+          "lost update"
+        ]
+      },
+      "source_digest": "e0532442943968588744f30c750f26ca331c5ad9d5d0eb46ebb4905dea7423c3"
+    },
+    {
+      "id": "resource-lifecycle",
+      "revision": 1,
+      "fields": {
+        "title": "Resource lifecycle",
+        "summary": "What happens to a delayed request after a deletion?",
+        "body": "A name can be reused after a note is deleted. A delayed request may still refer to an earlier note under that name. We keep a separate write counter for each name even after deletion.",
+        "outcomes": [
+          "Keep state separate for each resource and service instance."
+        ],
+        "aliases": [
+          "recreation",
+          "version counter"
+        ]
+      },
+      "source_digest": "19050f29df775492328b1e131ec8ba174268b7296e04c5a31c487874c1ea532a"
+    },
+    {
+      "id": "tutorial-note-routes",
+      "revision": 1,
+      "fields": {
+        "title": "Does the query belong to the note name?",
+        "summary": "Send the print view and the regular view to the same note.",
+        "body": "The rota lives at /notes/shift. Someone opens /notes/shift?view=print. Which key should the service look up?\n\nSplit at the first question mark. That leaves /notes/shift and view=print. Split the path at each slash. The leading slash gives an empty part. Then come notes and the name shift.\n\nTry /notes/shift/?view=print. There is an extra empty part. Under these routing rules the service returns 404. Now try /notes/shift?next=/notes/desk. Do the slashes in the query matter?\n\nThis exercise uses a small path grammar. The network layer has already split the message into a method, target, fields and body.",
+        "outcomes": [],
+        "aliases": []
+      },
+      "source_digest": "de133b6c44a5c81116e43656350fedf4718b571f175b1b4a99b81cebf6a90ed7"
+    },
+    {
+      "id": "tutorial-note-tags",
+      "revision": 1,
+      "fields": {
+        "title": "Is the note blank or missing?",
+        "summary": "Read the status before looking at the body.",
+        "body": "Imagine a piece of paper called door. Erase all the writing. The paper is still there, so GET /notes/door returns 200 with an empty string. Throw the paper away. Only now does the same request return 404.\n\nAnother note says “2 pm” and its response includes ETag: \"7\". Change your draft to “3 pm”. You still hold \"7\" because it identifies the version you started with.\n\nReal tags take many forms. This project uses quoted numbers. Even when the digits look familiar, the client should compare tags or echo them exactly.",
+        "outcomes": [],
+        "aliases": []
+      },
+      "source_digest": "1776637446f1baceea862fe1678e72f873553165825cd9dac787b73b47e8e458"
+    },
+    {
+      "id": "tutorial-stale-edit",
+      "revision": 1,
+      "fields": {
+        "title": "Two people edit the same rota",
+        "summary": "Keep your draft while you decide how to merge.",
+        "body": "Lin and Ning both read “14:00” with tag \"1\". Lin changes the time to 15:00 and sends If-Match: \"1\". The tag matches, so the service saves the text and returns 204 with the new tag \"2\".\n\nNing has added a room. Saving “14:00 · Room B” directly would lose the new time. The request still carries \"1\", which no longer matches \"2\". The service replies 412. It still holds 15:00, and Ning still has the draft.\n\nRead the latest note, compare the two texts and keep both 15:00 and Room B. Save against the newly read tag \"2\". Simply swapping in the fresh tag and sending the old draft would set the time back.\n\nThe two saves can be far apart. What matters is that both reads happened before the first save.",
+        "outcomes": [],
+        "aliases": [
+          "ETag",
+          "handling conflicts"
+        ]
+      },
+      "source_digest": "c28fd2c20213758030ab6b89a3957231760ac3afc58b58f8ba7eb78af17104a0"
+    },
+    {
+      "id": "tutorial-note-service",
+      "revision": 1,
+      "fields": {
+        "title": "A new note with an old name",
+        "summary": "Follow a delayed deletion through a service.",
+        "body": "The door note says “Come in” and has tag \"1\". Lin deletes it. Ning creates “Quiet please” under the same name. A delayed DELETE now arrives with If-Match: \"1\".\n\nIf the counter disappeared with the old text, the new tag could be \"1\" again. The delayed request would delete the new note. Remember the last number in a separate table and the new note gets \"2\".\n\nSketch four rows showing each response, current text and last number. Add a desk note and check that it starts with its own first version.\n\nThis exercise calls one object in sequence. A concurrent service needs an atomic comparison and write, otherwise two requests might pass the check before either one writes.",
+        "outcomes": [],
+        "aliases": []
+      },
+      "source_digest": "a40d04557270b7fc8417935b4fe2fe35b948e0e6f25ddffa1faf1fdb336b22ef"
+    },
+    {
+      "id": "http-notes-lab",
+      "revision": 1,
+      "fields": {
+        "title": "Build an HTTP notes service in Python",
+        "summary": "Let two classmates edit a shared rota.",
+        "body": "Find the note and read its version. Check that the draft is still based on the current version before writing. Finish with a NoteService that handles a sequence of requests. Start at any exercise.",
+        "outcomes": [
+          "Implement a notes service that detects stale edits."
+        ],
+        "aliases": [
+          "HTTP",
+          "Web API"
+        ]
+      },
+      "source_digest": "b8ce154c3d67c9dc9cb08885114fbaed68d550c7a3270a7d689970590a834b6d"
+    }
+  ],
+  "problems": [
+    {
+      "id": "note-route",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Route a note request",
+        "summary": "Identify a note from a request target with an optional query.",
+        "statement": "Implement solve(target). Return the name as a string, or None if the path does not match.\n\nA valid path is /notes/ followed by a name of 1 to 12 characters. Start with a lowercase ASCII letter. The rest can only be lowercase ASCII letters, digits 0 to 9 or hyphens. Ignore everything from the first question mark on. Do not decode percent escapes or add a slash.\n\n/notes/room-2?print=yes and /notes/room-2 refer to the same note. /notes/Room-2 has no matching route.",
+        "constraints": "target is a string of 0 to 120 characters and can include non-ASCII characters. The target is supplied. No network access is needed.",
+        "outcomes": [
+          "Separate paths from queries under a given grammar."
+        ],
+        "tags": [
+          "HTTP",
+          "routing",
+          "strings"
+        ],
+        "hints": [
+          "The query can also contain slashes.",
+          "Check the prefix before inspecting the name.",
+          "Look closely at which letters and digits are allowed."
+        ],
+        "changelog": "First edition with worked examples and boundary cases.",
+        "examples": [
+          "Ordinary path",
+          "A second path in the query",
+          "Extra slash"
+        ]
+      },
+      "source_digest": "8fd2f1ed9b9e5fae571d32390bad967a55b2cf8697379dfa435341c2b2bca461"
+    },
+    {
+      "id": "read-note",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Read a note and its tag",
+        "summary": "How does GET distinguish a blank note from a deleted one?",
+        "statement": "Implement solve(notes, name). Return [status, response fields, body]. The notes dictionary maps each existing name to [version number, text].\n\nReturn [404, {}, None] when the name is absent. Otherwise return 200 and preserve the text exactly. The response fields dictionary contains only ETag, with the decimal version enclosed in double quotes. For version 12, the tag contains four characters including the quotes.",
+        "constraints": "0 to 12 notes. Versions are integers from 1 to 1000. Text has 0 to 80 characters. Names are unique and matched as whole strings.",
+        "outcomes": [
+          "Build a read response with a strong entity tag."
+        ],
+        "tags": [
+          "HTTP",
+          "GET",
+          "ETag"
+        ],
+        "hints": [
+          "Check membership before examining the value.",
+          "An empty string and None have different meanings.",
+          "The two quotes are actual characters in the tag."
+        ],
+        "changelog": "First edition with worked examples and boundary cases.",
+        "examples": [
+          "Read the rota",
+          "A blank note",
+          "Different name"
+        ]
+      },
+      "source_digest": "489dff4e77447a82f8f135591cddacd27766ed0a6cb8fdad388cee0549378b2a"
+    },
+    {
+      "id": "conditional-save",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Will this write succeed?",
+        "summary": "Decide whether a draft is still based on an applicable version.",
+        "statement": "Implement solve(method, current, headers) and return an integer status code. The current tag is a string or None for an absent note. The headers dictionary holds the request fields.\n\nPUT has two forms. With {\"If-None-Match\": \"*\"} it only creates a note. Return 201 if absent or 412 if present. With If-Match it only replaces an existing note. Return 204 for an exact match and 412 for a missing note or a mismatch.\n\nDELETE always comes with If-Match. Check for a missing note first and return 404 in that case. Otherwise return 204 for a match or 412 for a mismatch.\n\nThe quotes belong to the tag. \"01\" differs from \"1\".",
+        "constraints": "Only PUT and DELETE occur, with exactly one of the fields specified above. Non-null tags contain 1 to 4 decimal digits inside double quotes, possibly with leading zeros.",
+        "outcomes": [
+          "Decide when a note may be created, replaced or deleted."
+        ],
+        "tags": [
+          "HTTP",
+          "If-Match",
+          "412"
+        ],
+        "hints": [
+          "What if two people both think the name is free?",
+          "Check for a missing resource before a deletion.",
+          "What distinction is lost if you convert tags to integers?"
+        ],
+        "changelog": "First edition with worked examples and boundary cases.",
+        "examples": [
+          "First creation",
+          "Stale draft",
+          "Already deleted"
+        ]
+      },
+      "source_digest": "a27aace4609da0b7d255293e9000dc98612c8e4023c1271d449b47133972451a"
+    },
+    {
+      "id": "note-service",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Implement a versioned notes service",
+        "summary": "Handle requests from multiple clients without losing updates.",
+        "statement": "Implement NoteService with no constructor arguments. Each instance starts empty and independent. Its handle(method, target, headers, text) method takes a parsed request and returns [status, response fields, body]. The same instance receives many calls. No sockets or files are needed.\n\n1. Match the path first. A valid path is /notes/ followed by a name of 1 to 12 characters. Start with a lowercase ASCII letter. The rest can only be lowercase ASCII letters, digits 0 to 9 or hyphens. Ignore everything from the first question mark on. Do not decode percent escapes or add a slash. An unmatched path returns 404 for every method.\n2. POST on a valid path returns [405, {\"Allow\": \"GET, PUT, DELETE\"}, None]. GET returns 404 for a missing note or [200, {\"ETag\": tag}, text] for a present note, even if the text is empty.\n3. PUT has two forms. With {\"If-None-Match\": \"*\"} it only creates a note. Return 201 if absent or 412 if present. With If-Match it only replaces an existing note. Return 204 for an exact match and 412 for a missing note or a mismatch.\n\nDELETE always comes with If-Match. Check for a missing note first and return 404 in that case. Otherwise return 204 for a match or 412 for a mismatch.\n4. Count writes separately for each name. Each successful PUT stores text unchanged and takes the next number starting at 1, even for identical text. A tag is that decimal number enclosed in double quotes, for example \"1\". Return [201 or 204, {\"ETag\": new tag}, None]. A successful DELETE removes the text, keeps the last number and returns [204, {}, None]. Recreation takes the next number.\n5. Both 404 and 412 return {} for the fields and None for the body. Only a successful PUT or DELETE changes state.\n\nExamples construct an instance with new and then call it. Each expected value is the result of one step, with null for construction. If two editors read \"1\", the first replacement can get \"2\" and the delayed edit with \"1\" must fail.",
+        "constraints": "2 to 64 steps per scenario, up to 8 instances. Methods are GET, POST, PUT and DELETE. Targets have 0 to 120 characters. GET and POST have empty headers. PUT and DELETE have exactly one of the specified fields. If-Match contains 1 to 4 digits inside double quotes, compared as a string. Only PUT carries text of 0 to 80 characters. All other requests pass None.",
+        "outcomes": [
+          "Combine routing, preconditions and a separate version history for each name."
+        ],
+        "tags": [
+          "HTTP",
+          "Python",
+          "object API",
+          "concurrent edits"
+        ],
+        "hints": [
+          "Start with the responses for unmatched paths, unsupported methods and missing notes.",
+          "Keep a record of used numbers independently of the current text.",
+          "Change state only after every relevant check has passed."
+        ],
+        "changelog": "First edition with worked examples and boundary cases.",
+        "examples": [
+          "A blank note still exists",
+          "Two editors save in turn",
+          "Delete and recreate"
+        ]
+      },
+      "source_digest": "c8010f07cbe03a98405af7b708e4374916c826e883986368c35abbb7d94a2dc2"
+    }
+  ]
+}
