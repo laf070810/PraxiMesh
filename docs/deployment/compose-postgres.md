@@ -23,16 +23,17 @@
 
 ### 选哪个包
 
-先检查将要运行站点的 Docker 引擎。如果启动命令要指定 `--docker-socket`，请先把同一个路径赋给 `DOCKER_SOCKET`。
+在准备运行站点的主机上，进入仓库根目录，用当前启动器查询。
 
-    docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" info --format '{{json .DriverStatus}}'
+```sh
+.venv/bin/python scripts/start_compose.py packages
+```
 
-| `DriverStatus` 的内容 | 只用 CPU | 同时启用 CUDA |
-| --- | --- | --- |
-| 有 `driver-type`，值为 `io.containerd.snapshotter.v1` | `-cpu-oci` | `-four-image-oci` |
-| 列表中没有 `driver-type`（经典镜像存储） | `-cpu` | `-four-image` |
+如果站点使用独立引擎，在 `packages` 后加 `--docker-socket "$DOCKER_SOCKET"`，启动时也指定这个路径。查询只读取 Docker 信息，机器上暂时没有安装包或显卡也能用。
 
-按表中的后缀找到[推荐包的完整目录名和摘要](../acceptance-compose-postgres.md#current-package)。只需向维护者获取这一份包，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下的对应目录。启动时会自动选包并校验摘要。四种包都可选配本地辅导。
+1. 看 `image_store`，它会显示 `classic` 或 `containerd`。只用 CPU 选 `cpu`，需要单卡评测选 `cuda`。两种包都能启用本地辅导。
+2. 从所选行的 `release` 取目标目录，向维护者获取对应的包。将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 放进该目录。目录名与 `sha256` 可对照[发布记录](../acceptance-compose-postgres.md#current-package)。
+3. 按下方命令启动，启动器会检查实际文件的摘要。查询结果只用于选择新站的包，已有站点重启时仍用原版本。
 
 只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。首次安装要使用自建包或其他已核对的版本，同时传入 `--release` 和独立确认的 `--sha256`。启动器找不到推荐包时会提示缺少的目录和摘要，不会自动改用其他版本。[从仓库源码构建](releases.md#self-build)
 

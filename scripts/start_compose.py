@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from judge.container_journal import private  # noqa: E402
 from judge.container_service import LocalEngine  # noqa: E402
+from judge.sandbox import SandboxUnavailable  # noqa: E402
 from scripts.compose_generation import CURRENT, current_generation  # noqa: E402
 from scripts.compose_gpu_availability import GPUAvailabilityError  # noqa: E402
 from scripts.prepare_compose import (  # noqa: E402
@@ -59,21 +60,29 @@ def saved_installation(state):
     return None
 
 
+def recommended_packages(socket_path):
+    """Look up both new-install choices without requiring either archive on disk."""
+    info = LocalEngine(socket_path).verify()
+    try:
+        oci = uses_containerd(info.get("DriverStatus"))
+    except ValueError:
+        raise StartupInputError(
+            "Docker image store is unknown. Supply --release and --sha256 when starting the site."
+        ) from None
+    suffix = "-oci" if oci else ""
+    return "containerd" if oci else "classic", {
+        "cpu": PACKAGES["cpu" + suffix],
+        "cuda": PACKAGES["four-image" + suffix],
+    }
+
+
 def select_release(options, saved):
     if saved is not None:
         active = current_generation(options.state, saved) or saved
         return Path(active["release"]), active["release_sha256"]
 
-    info = LocalEngine(options.docker_socket).verify()
-    variant = "four-image" if options.gpu else "cpu"
-    try:
-        if uses_containerd(info.get("DriverStatus")):
-            variant += "-oci"
-    except ValueError:
-        raise StartupInputError(
-            "Docker image store is unknown. Supply --release and --sha256."
-        ) from None
-    directory, digest = PACKAGES[variant]
+    _, choices = recommended_packages(options.docker_socket)
+    directory, digest = choices["cuda" if options.gpu else "cpu"]
     path = ROOT / "var/releases" / directory
     if not path.is_dir():
         raise StartupInputError(
@@ -165,14 +174,47 @@ def start_services(launcher, *, ai):
         compose("up", "--no-build", "--detach")
 
 
+def show_packages(argv, default_socket):
+    parser = argparse.ArgumentParser(
+        prog="start_compose.py packages",
+        description="Show the recommended CPU and CUDA archives for a new installation. "
+        "Checks the rootless Docker engine without reading site state or probing a GPU.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("--docker-socket", default=default_socket, required=default_socket is None)
+    options = parser.parse_args(argv)
+    try:
+        store, choices = recommended_packages(options.docker_socket)
+    except StartupInputError as error:
+        print(error, file=sys.stderr)
+        return 1
+    except (OSError, ValueError, SandboxUnavailable, subprocess.SubprocessError):
+        print(
+            "Cannot verify the rootless Docker engine. Check --docker-socket and "
+            "the cgroup limits in docs/deployment/operations.md#rootless-cpu.",
+            file=sys.stderr,
+        )
+        return 1
+    report = {"image_store": store}
+    for mode, (directory, digest) in choices.items():
+        report[mode] = {"release": str(ROOT / "var/releases" / directory), "sha256": digest}
+    print(json.dumps(report, indent=2))
+    return 0
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    argv = sys.argv[1:] if argv is None else argv
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    default_socket = str(Path(runtime) / "docker.sock") if runtime else None
+    if argv and argv[0] == "packages":
+        return show_packages(argv[1:], default_socket)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Run start_compose.py packages [--docker-socket PATH] to find the archives to copy.",
+    )
     parser.add_argument("--release", type=Path, help="Use an explicitly selected frozen release")
     parser.add_argument("--sha256", help="Trusted release.json SHA-256 for --release")
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    add_site_arguments(
-        parser, default_socket=str(Path(runtime) / "docker.sock") if runtime else None
-    )
+    add_site_arguments(parser, default_socket=default_socket)
     options = parser.parse_args(argv)
     if (options.release is None) != (options.sha256 is None):
         parser.error("--release and --sha256 must be supplied together")

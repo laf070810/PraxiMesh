@@ -34,6 +34,67 @@ def published_packages():
     return choices
 
 
+@pytest.mark.parametrize("oci", [False, True])
+@pytest.mark.parametrize("explicit", [False, True])
+def test_packages_reports_the_two_new_install_choices_before_copying(
+    tmp_path, monkeypatch, capsys, oci, explicit
+):
+    published = published_packages()
+    monkeypatch.setattr(start_compose, "ROOT", tmp_path)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", "/selected")
+    args = ["packages"]
+    if explicit:
+        args += ["--docker-socket", "/isolated/docker.sock"]
+    calls = []
+
+    def engine(socket_path):
+        calls.append(socket_path)
+        rows = [["driver-type", "io.containerd.snapshotter.v1"]] if oci else []
+        return SimpleNamespace(verify=lambda: {"DriverStatus": rows})
+
+    def unexpected(*_args, **_kwargs):
+        pytest.fail("Package lookup must not read an installation, reserve ports or start services")
+
+    monkeypatch.setattr(start_compose, "LocalEngine", engine)
+    for operation in ("saved_installation", "selected_ports", "prepare", "start_services"):
+        monkeypatch.setattr(start_compose, operation, unexpected)
+    assert start_compose.main(args) == 0
+    assert calls == ["/isolated/docker.sock" if explicit else "/selected/docker.sock"]
+    store = "containerd" if oci else "经典"
+    expected = {"image_store": "containerd" if oci else "classic"}
+    for mode, label in (("cpu", "CPU"), ("cuda", "CPU 和单卡 CUDA")):
+        name, digest = published[store, label]
+        expected[mode] = {"release": str(tmp_path / "var/releases" / name), "sha256": digest}
+    assert json.loads(capsys.readouterr().out) == expected
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("extra", [[], ["--state", "/existing"], ["--ai"], ["--gpu", "0"]])
+def test_packages_rejects_missing_socket_and_start_options(monkeypatch, extra):
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setattr(start_compose, "LocalEngine", lambda *_: pytest.fail("Engine contacted"))
+    socket = ["--docker-socket", "/unused"] if extra else []
+    with pytest.raises(SystemExit) as failure:
+        start_compose.main(["packages", *socket, *extra])
+    assert failure.value.code == 2
+
+
+@pytest.mark.parametrize("fault", ["unknown", "socket", "limits"])
+def test_packages_cannot_guess_a_store_or_leak_engine_errors(monkeypatch, capsys, fault):
+    def verify():
+        if fault == "socket":
+            raise OSError("private path")
+        if fault == "limits":
+            raise start_compose.SandboxUnavailable("private settings")
+        return {"DriverStatus": [["driver-type", "unknown"]]}
+
+    monkeypatch.setattr(start_compose, "LocalEngine", lambda _: SimpleNamespace(verify=verify))
+    assert start_compose.main(["packages", "--docker-socket", "/unused"]) == 1
+    captured = capsys.readouterr()
+    assert not captured.out and "private" not in captured.err
+    assert ("unknown" if fault == "unknown" else "--docker-socket") in captured.err
+
+
 @pytest.mark.parametrize("partial", [["--release", "/some/release"], ["--sha256", "a" * 64]])
 def test_custom_release_requires_its_own_digest(tmp_path, partial):
     with pytest.raises(SystemExit) as failure:

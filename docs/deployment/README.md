@@ -101,7 +101,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 协调器在维护窗口排空任务、备份/恢复到候选库、迁移、分别提交正确解和错解，再开放服务。升级期间会返回维护页，一旦新站点可能已经接收写入，恢复时就沿用当前数据库，以保留新增数据和账号删除记录。
 
-一键启动工具按 Docker 镜像存储和所选评测类型为新站选择推荐包。发布记录列出四种包的目录、摘要、CPU 版旧站升级结果，以及 CUDA 版在独占单卡上的评测和恢复情况。CPU 与 CUDA 的可用状态可从站点健康接口查询。[推荐版本与实测范围](../acceptance-compose-postgres.md#current-package) · [评测状态与运维指标](operations.md#problem-readiness)
+首次安装前，用 [start_compose.py packages](compose-postgres.md#选哪个包) 查本机适用的 CPU 包和单卡包。发布记录列出四种包的目录、摘要、CPU 版旧站升级结果，以及 CUDA 版在独占单卡上的评测和恢复情况。CPU 与 CUDA 的可用状态可从站点健康接口查询。[推荐版本与实测范围](../acceptance-compose-postgres.md#current-package) · [评测状态与运维指标](operations.md#problem-readiness)
 
 GitHub 托管 runner 已运行应用与 WASI 检查。从 GitHub 操作长期站点时，还需要在受信运维仓库接入专用部署 runner，并在目标主机验证证书续期、容量及常驻服务。公开运营和项目许可证由维护者后续确定。[CI 与部署 runner](ci.md) · [长期站点待验收事项](../requirements.md#remaining-gates)
 
