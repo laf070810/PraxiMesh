@@ -60,7 +60,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 编辑器支持 Python、JavaScript 和 CUDA 的高亮、补全、检查、格式化与查找替换。电脑上默认把约七成宽度留给代码。可以[拖动分隔条或放大编辑器](docs/editor.md#workspace)，双击分隔条恢复默认宽度。手机上点「写代码」进入通栏编辑区，点左上角的「查看题目」返回。
 
 - **一次带走几道练习**。在 Practice 筛选 Mini Git 项目，点[选题下载](docs/local-practice.md#exercise-pack)，勾选四个阶段。解压后打开 `index.html`，每道题都有自己的起始代码。写完后可以[用一条命令检查四题的公开样例](docs/local-practice.md#batch-test)。
-- **换到本地接着写**。点[「文件」](docs/editor.md#files)把正在写的代码和同版公开样例一起下载。改好后再选中解法文件，预览并替换网页里的代码。游客也能用。用命令行[试自己的输入](docs/local-practice.md#custom-cases)时，可以从空列表和全负数开始。
+- **换到本地接着写**。点[「文件」](docs/editor.md#files)把正在写的代码和同版公开样例一起下载。改好后再选中解法文件，预览并替换网页里的代码。游客也能用。在本地自测命令末尾加上 [`--explain zh-hans`](docs/local-practice.md#explain)，可以查看每道题的第一个失败样例。用命令行[试自己的输入](docs/local-practice.md#custom-cases)时，可以从空列表和全负数开始。
 - **先试一遍**。在「只累加正数」里写 `return sum(values)` 并运行样例。对照[预期值 7 和实际值 4](docs/editor.md#answer-feedback)，想想 `-3` 应该怎样处理。要复习列表或函数，打开[题面上的知识链接](docs/editor.md#prerequisites)。
 - **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
 - **看矩阵里哪个数算错了**。运行 NumPy 注意力题的样例。形状正确但数值有误时，点[「查看这个位置附近的预期值」](docs/editor.md#matrix-feedback)，可以对照出错的行、列和允许的误差。

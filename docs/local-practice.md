@@ -87,6 +87,36 @@ Python 和 JavaScript 解答使用 UTF-8，最多 20,000 个 Unicode 码点。�
 
 `test` 仅支持 CPU/WASI 题，CUDA 会明确报错并保留本地文件。`test-gpu` 已通过真实完整启动与公开样例验收，适用于明确配置的独占单卡；它不产生服务器正式成绩。镜像构建、首次绑定、运行和 `recover-gpu` 集中在[本地 GPU 指南](deployment/local-gpu.md)。也可用下面的 `submit --mode run` 请求具有已验收 GPU 环境的服务器执行公开样例。服务器不可用时返回 503，不会改用宿主编译器或普通容器。
 
+<a id="explain"></a>
+
+### 在终端读懂自测结果
+
+想先看哪道题、哪个用例出了问题，可以在 `test` 命令末尾加上 `--explain zh-hans`。用 `--explain en` 看英文说明。用例名沿用练习包或自定义文件里的原文。
+
+假设手头有一道 NumPy 注意力题和一道 JavaScript 游程编码题。把两个练习目录都写上，看看第一题没通过时，第二题能否独立完成。
+
+```sh
+.venv/bin/python scripts/practice.py test ./numpy-scaled-dot-product-attention ./js-run-length \
+  --bundle /absolute/path/to/verified-bundle \
+  --bundle-sha256 MANIFEST_SHA256 --explain zh-hans
+```
+
+```text
+本地自测 · 公开样例 · 不计入正式成绩
+numpy-scaled-dot-product-attention  答案有误  通过 0/2 个用例
+  第 1 个用例  '两个标量值'
+  [1][0]  预期 4.924234314520019  实际 4.0
+  形状 2 × 1  最大绝对误差 0.9242343145200191
+js-run-length  通过 2/2 个用例
+通过的练习 1/2
+```
+
+这份解法对两个查询都取了 2 和 6 的平均数。矩阵形状正确，但[第二行第一项](editor.md#matrix-feedback)应该更接近 6。下标从 0 开始，用例、字符和类方法的调用次序从 1 开始。每道题在第一条失败的用例处停止，再继续下一题。
+
+回归题会列出超出上限的指标。拟合题会指出参数、协方差和驻点检查中没通过的项目。工具调用题会提示具体原因，例如漏读了记录。想看某道题的完整指标和运行环境摘要，可以只写这道题的目录，省略 `--explain`，按原来的 JSON 格式读取结果。两种输出的退出码相同。
+
+也可以加上 [`--cases`](#custom-cases) 单独验证自己写的样例。简报使用本次文件里的预期值。用例名和差异会出现在终端，分享截图前记得看看里面有没有私人数据。
+
 <a id="custom-cases"></a>
 
 ## 只跑自己写的用例

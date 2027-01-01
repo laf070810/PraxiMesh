@@ -582,7 +582,7 @@ def local_test(directory, bundle, digest, *, cases=None):
     return local_tests([directory], bundle, digest, cases=cases)
 
 
-def local_tests(directories, bundle, digest, *, cases=None):
+def _run_examples(directories, bundle, digest, *, cases):
     """Read exactly the requested exercises before opening a verified WASI sandbox."""
     if not 1 <= len(directories) <= MAX_EXERCISES:
         raise PracticeError(f"Select between 1 and {MAX_EXERCISES} exercise directories.")
@@ -614,21 +614,28 @@ def local_tests(directories, bundle, digest, *, cases=None):
         raise PracticeError(
             "Verified local WASI execution is unavailable. Check bundle and dependencies."
         ) from None
+    return environment, [
+        (package, result) for (package, _), result in zip(prepared, results, strict=True)
+    ]
+
+
+def local_tests(directories, bundle, digest, *, cases=None):
+    environment, attempts = _run_examples(directories, bundle, digest, cases=cases)
     report = {
         "scope": "Local public tests only; this does not change server progress or ranking.",
         "formal_result": False,
         "bundle": environment["bundle"],
         "policy_digest": environment["policy_digest"],
     }
-    if not multiple:
-        result = results[0]
+    if len(attempts) == 1:
+        package, result = attempts[0]
         if cases is not None:
             report["scope"] = "Local custom cases only. Server progress and ranking are unchanged."
             result["custom_cases"] = result.pop("public_cases")
-        return {**report, "version_id": prepared[0][0]["version_id"], "result": result}
+        return {**report, "version_id": package["version_id"], "result": result}
 
     rows = []
-    for (package, _), result in zip(prepared, results, strict=True):
+    for package, result in attempts:
         row = {
             "id": package["problem"]["id"],
             "version_id": package["version_id"],
@@ -769,6 +776,11 @@ def main(argv=None):
         metavar="FILE",
         help="Run only this local JSON array in the format of package.public_tests",
     )
+    run.add_argument(
+        "--explain",
+        choices=("zh-hans", "en"),
+        help="Show a short report and the first failed case per exercise instead of JSON",
+    )
     run.add_argument("--bundle", required=True)
     run.add_argument("--bundle-sha256", required=True)
     compile_command = commands.add_parser(
@@ -839,6 +851,14 @@ def main(argv=None):
     try:
         if args.command == "copy-cases":
             result = copy_cases(args.directory, args.destination)
+        elif args.command == "test" and args.explain:
+            _, attempts = _run_examples(
+                args.directories, args.bundle, args.bundle_sha256, cases=args.cases
+            )
+            from scripts.practice_report import explain
+
+            print(explain(attempts, args.explain, custom=args.cases is not None))
+            return int(any(row["verdict"] != "accepted" for _, row in attempts))
         elif args.command == "test":
             result = local_tests(
                 args.directories, args.bundle, args.bundle_sha256, cases=args.cases
