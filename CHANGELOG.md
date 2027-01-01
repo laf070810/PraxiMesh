@@ -8,6 +8,7 @@
 
 - 新增强化学习入门路径[探测车的最后一天](docs/rover.md)。在互动实验里试试什么时候值得爬坡，再用三道 Python 练习算出每一步的最佳选择。已有题库可以单独增补 `rover`。
 - 换卡失败后，如果原 GPU 评测进程在维护前就已退出，可以[单独恢复这个进程](docs/deployment/compose-postgres.md#resume-source-gpu)，再由原回退流程检查两类评测是否就绪。
+- 从练习页打开[同一版题目的讨论](docs/community.md#find)，可以搜索公开文章、按版本提问、查找还没有公开回复的问题。题解标题在混合列表中默认收起，正文和评论保留代码缩进。
 - 在题库里直接[收藏题目](docs/editor.md#bookmarks)，按评测状态、通过情况和草稿筛选收藏。在题面点收藏后，仍可继续写代码或撤销上一步输入。
 - [私人笔记](docs/editor.md#notebook)可以搜索标题和正文。做题时在新标签页写笔记、查同一道题的旧笔记，回来后仍能继续编辑和撤销。
 - Practice 支持[勾选多道题一起下载](docs/local-practice.md#exercise-pack)。解压后可以离线读题、看公开样例，在每题的起始文件里写代码。命令行 `test` 可以[一次检查多道 CPU 题](docs/local-practice.md#batch-test)，逐题列出首个失败样例。

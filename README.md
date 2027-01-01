@@ -65,6 +65,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。记得是哪天改对的，可以直接翻[练习日历](docs/editor.md#practice-calendar)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
 - **暂时不能提交**。先[重查本题状态](docs/editor.md#recheck)，也可以在题库里[只看已就绪的题](docs/challenges.md#practice-readiness)。提交途中断网，按[原页面的重试提示](docs/editor.md#submission-retry)继续。没有显卡也可以[离线检查 CUDA 编译](docs/deployment/local-compiler.md)。
 - **留到下次做**。点题目旁的书签。下次在题库里同时选[「只看收藏」和「未完成草稿」](docs/editor.md#bookmarks)，就能从上次保存的代码接着写。
+- **找同一版题的讨论**。点题面里的[相关讨论与题解](docs/community.md#find)，可以搜关键词、提问，或只看还在等回复的问题。原标签页里的代码会保留。
 - **回看思路**。从题面打开[本题笔记](docs/editor.md#notebook)，搜一个变量名或一段报错。笔记在新标签页打开，刚才写的代码还留在原处。
 
 草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。

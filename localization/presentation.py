@@ -213,6 +213,16 @@ def localized_problem_statement(version):
     }
 
 
+def translated_title_versions(query):
+    """Versions whose currently visible English title matches the public search."""
+    return (
+        _visible_english(ProblemTranslation, "version_id")
+        .filter(fields__title__icontains=query)
+        .order_by()
+        .values("version_id")
+    )
+
+
 def _problem_translations(versions):
     rows = _visible_english(ProblemTranslation, "version_id").filter(
         version_id__in=[version.pk for version in versions]

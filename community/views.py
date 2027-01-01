@@ -11,9 +11,10 @@ from django.utils.translation import gettext
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from community import forms, services
+from community.discovery import directory
 from community.models import Appeal, Comment, Post, Report, State
 from core.limits import consume
-from core.models import Problem
+from localization.presentation import localized_problem
 
 
 def guarded(view):
@@ -66,25 +67,7 @@ def writing_for_reader(user, kind, pk):
 
 @require_GET
 def index(request):
-    posts = services.public_posts().select_related("author", "version__problem")
-    kind = request.GET.get("kind", "")
-    if kind in Post.Kind.values:
-        posts = posts.filter(kind=kind)
-    elif kind:
-        raise Http404
-    problem = request.GET.get("problem", "")
-    if problem:
-        target = get_object_or_404(Problem, pk=problem, published=True, current__isnull=False)
-        posts = posts.filter(version__problem=target)
-    return render(
-        request,
-        "community/index.html",
-        {
-            "page": Paginator(posts, 20).get_page(request.GET.get("page")),
-            "kind": kind,
-            "problem": problem,
-        },
-    )
+    return render(request, "community/index.html", directory(request.GET))
 
 
 def blog_directory(request, username=None):
@@ -148,6 +131,8 @@ def detail_context(request, kind, item):
 def detail(request, pk):
     post = writing_for_reader(request.user, "post", pk)
     context = detail_context(request, "post", post)
+    if post.version_id and post.version.problem.published and post.version.problem.current_id:
+        context["exercise"] = localized_problem(post.version, summary_only=True)
     context["comments"] = Paginator(services.visible_comments(post, request.user), 20).get_page(
         request.GET.get("page")
     )

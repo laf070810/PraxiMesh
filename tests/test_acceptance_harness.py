@@ -121,6 +121,7 @@ def test_release_readiness_checks_follow_each_template(practice, guest):
         ("BROWSER_PRACTICE_CALENDAR", "templates/learning/activity.html"),
         ("BROWSER_NOTEBOOK", "templates/learning/note_search.html"),
         ("BROWSER_INLINE_BOOKMARK", "templates/learning/bookmark_control.html"),
+        ("BROWSER_PUBLIC_DISCUSSIONS", "templates/community/exercise_ref.html"),
         ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
         ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
         ("BROWSER_EDITOR_FILES", "templates/editor_files.html"),

@@ -20,6 +20,7 @@ from browser_community import (
     submit,
 )
 from browser_runtime import launch_chromium
+from browser_smoke import open_community_from_editor
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -34,7 +35,9 @@ def journey(browser, base, accounts, artifacts, receipt):
     login(review, base, reviewer["username"], reviewer["password"])
     receipt["phase"] = "versioned_private_draft"
     page.goto(base + "/problems/sum-positive/")
-    page.get_by_role("link", name="反馈此题", exact=True).click()
+    page = open_community_from_editor(page, "反馈此题")
+    if page is not author["page"]:
+        page.on("pageerror", lambda error: errors.append(type(error).__name__))
     expect(page.locator("#id_kind")).to_have_value("feedback")
     version = page.locator("#id_version").input_value()
     assert version
@@ -61,7 +64,11 @@ def journey(browser, base, accounts, artifacts, receipt):
     expect(review.locator(f'a[href="{urlsplit(target).path}"]')).to_be_visible()
     moderate(review, base, target, "post", "publish", "反馈可以公开讨论，题目尚未修订。")
     guest.goto(base + "/problems/sum-positive/")
-    guest.get_by_role("link", name="Problem feedback", exact=True).click()
+    original = guest
+    guest = open_community_from_editor(original, "Problem feedback")
+    if guest is not original:
+        guest.on("pageerror", lambda error: errors.append(type(error).__name__))
+        expect(guest.locator("select[name=revision]")).not_to_have_value("")
     guest.get_by_role("link", name=title, exact=True).click()
     expect(guest.locator("main")).to_contain_text(body)
     expect(guest.locator("main")).to_contain_text("does not mean the problem has been corrected")

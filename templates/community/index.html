@@ -1,7 +1,99 @@
-{% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "社区 · PraxiMesh" %}{% endblock %}{% block content %}
-<section class="page-heading">{% include 'community/nav.html' %}<h1>{% translate "一起讨论，分享理解" %}</h1><p>{% translate "讨论、提问、题解、博文和题目反馈由作者主动送审，审核通过后公开。题解及反馈会明确标注对应题目版本。" %}</p></section>
-<section class="section compact">
-{% if problem %}<p>{% blocktranslate with value1=problem %}关联题目：{{ value1 }} ·{% endblocktranslate %} <a href="{% url 'community:index' %}">{% translate "查看全部题目的社区内容" %}</a></p>{% endif %}
-<nav aria-label="{% translate '内容类型' %}"><a href="?problem={{ problem|urlencode }}">{% translate "全部" %}</a> · <a href="?kind=discussion&amp;problem={{ problem|urlencode }}">{% translate "讨论" %}</a> · <a href="?kind=question&amp;problem={{ problem|urlencode }}">{% translate "提问" %}</a> · <a href="?kind=solution&amp;problem={{ problem|urlencode }}">{% translate "题解（含答案）" %}</a> · <a href="?kind=blog&amp;problem={{ problem|urlencode }}">{% translate "博文" %}</a> · <a href="?kind=feedback&amp;problem={{ problem|urlencode }}">{% translate "题目反馈" %}</a></nav>
-{% for post in page %}<article class="card"><span>{{ post.get_kind_display }}</span><h2><a href="{% url 'community:detail' post.pk %}">{{ post.title }}</a></h2><p>{{ post.author.username }} · {{ post.created_at|date:'Y-m-d H:i' }}{% if post.version_id %} · {{ post.version.problem_id }} v{{ post.version.revision }}{% endif %}</p></article>{% empty %}<p>{% translate "这个分类暂时没有公开内容。可以先写一份私有草稿。" %}</p>{% endfor %}
-{% include 'community/pagination.html' %}</section>{% endblock %}
+{% extends 'base.html' %}{% load i18n l10n %}
+{% block title %}{% translate "社区 · PraxiMesh" %}{% endblock %}
+{% block content %}
+<section class="page-heading discussion-heading">
+  {% include "community/nav.html" %}
+  {% if exercise %}
+    <h1>
+      <span lang="{{ exercise.content_language }}">{{ exercise.title }}</span>{% include "localization/badge.html" with content=exercise %}
+      {% if revision and revision != current_revision %}<span class="badge">{% translate "历史版本" %} · v{{ revision }}</span>{% endif %}
+    </h1>
+    <div class="discussion-links">
+      <a href="{% url 'problem' problem %}" target="_blank" rel="noopener">{% translate "打开当前题目" %} · v{{ current_revision }} ↗</a>
+      <a href="{% url 'community:index' %}{% querystring filters problem=None revision=None %}">{% translate "不限题目" %}</a>
+    </div>
+  {% else %}
+    <h1>{% translate "一起讨论，分享理解" %}</h1>
+    <p>{% translate "讨论、提问、题解、博文和题目反馈由作者主动送审，审核通过后公开。题解及反馈会明确标注对应题目版本。" %}</p>
+  {% endif %}
+</section>
+<section class="section compact discussion-directory">
+  <form method="get" class="discussion-search" role="search">
+    {% if problem %}<input type="hidden" name="problem" value="{{ problem }}">{% endif %}
+    {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+    {% if unanswered %}<input type="hidden" name="unanswered" value="1">{% endif %}
+    <label>{% translate "搜索公开文章" %}
+      <input name="q" type="search" value="{{ query }}" maxlength="100" placeholder="{% translate '标题、正文、作者或题名' %}">
+    </label>
+    {% if problem %}
+      <label>{% translate "题目版本" %}
+        <select name="revision">
+          <option value="">{% translate "全部版本" %}</option>
+          {% for number in versions %}
+            <option value="{{ number }}"{% if number == revision %} selected{% endif %}>v{{ number }}{% if number == current_revision %} · {% translate "当前版本" %}{% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
+    <div class="discussion-links">
+      <button class="button">{% translate "搜索" %}</button>
+      {% if query %}<a href="{% querystring filters q=None %}">{% translate "清空搜索" %}</a>{% endif %}
+    </div>
+  </form>
+  <nav class="discussion-kinds" aria-label="{% translate '内容类型' %}">
+    <a href="{% querystring filters kind=None unanswered=None %}#discussion-list"{% if not kind %} aria-current="page"{% endif %}>{% translate "全部" %}</a>
+    <a href="{% querystring filters kind='discussion' unanswered=None %}#discussion-list"{% if kind == "discussion" %} aria-current="page"{% endif %}>{% translate "讨论" %}</a>
+    <a href="{% querystring filters kind='question' unanswered=None %}#discussion-list"{% if kind == "question" and not unanswered %} aria-current="page"{% endif %}>{% translate "提问" %}</a>
+    <a href="{% querystring filters kind='question' unanswered='1' %}#discussion-list"{% if unanswered %} aria-current="page"{% endif %}>{% translate "等待回复" %}</a>
+    <a href="{% querystring filters kind='feedback' unanswered=None %}#discussion-list"{% if kind == "feedback" %} aria-current="page"{% endif %}>{% translate "题目反馈" %}</a>
+    <a href="{% querystring filters kind='blog' unanswered=None %}#discussion-list"{% if kind == "blog" %} aria-current="page"{% endif %}>{% translate "博文" %}</a>
+    <a class="discussion-solutions" href="{% querystring filters kind='solution' unanswered=None %}#discussion-list"{% if kind == "solution" %} aria-current="page"{% endif %}>{% translate "题解（含答案）" %}</a>
+  </nav>
+  <div class="section-heading" id="discussion-list" tabindex="-1">
+    <p class="muted">
+      {% if unanswered %}{% blocktranslate with total=page.paginator.count %}{{ total }} 个问题还没有公开回复{% endblocktranslate %}
+      {% else %}{% blocktranslate with total=page.paginator.count %}{{ total }} 篇公开文章{% endblocktranslate %}{% endif %}
+    </p>
+    {% if selected_id %}
+      <a href="{% url 'community:create' %}?version={{ selected_id|unlocalize }}&amp;kind=question">{% blocktranslate %}为 v{{ revision }} 提问{% endblocktranslate %} →</a>
+    {% else %}
+      <a href="{% url 'community:create' %}?kind=question">{% translate "写一篇提问" %} →</a>
+    {% endif %}
+  </div>
+  {% for post in page %}
+    <article class="card discussion-card">
+      <div class="discussion-meta">
+        <span class="badge">{{ post.get_kind_display }}</span>
+        <span>{{ post.author.username }}</span>
+        <time datetime="{{ post.created_at|date:'c' }}">{{ post.created_at|date:"Y-m-d" }}</time>
+        {% if post.kind == "question" %}
+          {% if post.has_reply %}<span>{% translate "已有公开回复" %}</span>
+          {% else %}<strong>{% translate "等待回复" %}</strong>{% endif %}
+        {% endif %}
+      </div>
+      {% if post.kind == "solution" and kind != "solution" %}
+        <details>
+          <summary>{% translate "展开题解标题，可能包含解法" %}</summary>
+          <h2><a href="{% url 'community:detail' post.pk %}">{{ post.title }}</a></h2>
+        </details>
+      {% else %}
+        <h2><a href="{% url 'community:detail' post.pk %}">{{ post.title }}</a></h2>
+      {% endif %}
+      {% if post.exercise %}
+        {% include "community/exercise_ref.html" with version=post.version exercise=post.exercise only %}
+      {% endif %}
+    </article>
+  {% empty %}
+    <p class="empty">{% translate "这里还没有符合条件的公开文章。" %}
+      {% if revision %}<a href="{% querystring filters revision=None %}">{% translate "在全部版本中查找" %}</a>{% endif %}
+    </p>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="{% translate '分页' %}">
+      {% if page.has_previous %}<a href="{% querystring filters page=page.previous_page_number %}#discussion-list">{% translate "上一页" %}</a>{% endif %}
+      <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="{% querystring filters page=page.next_page_number %}#discussion-list">{% translate "下一页" %}</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

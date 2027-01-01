@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n localized static %}
+{% load i18n l10n localized static %}
 {% block title %}{{ problem.title }} · PraxiMesh{% endblock %}
 {% block main_class %}practice-workspace{% endblock %}
 {% block extra_head %}
@@ -29,12 +29,13 @@
         <a href="{% url 'coaching:hint_create' version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a>
         <a href="{% url 'learning:note_create' %}?version={{ version_id }}" target="_blank" rel="noopener">{% translate "写私人笔记" %} <span aria-hidden="true">↗</span><span class="sr-only">{% translate "（新标签页）" %}</span></a>
         <a href="{% url 'learning:problem_notes' problem.id %}" target="_blank" rel="noopener">{% translate "本题笔记" %} <span aria-hidden="true">↗</span><span class="sr-only">{% translate "（新标签页）" %}</span></a>
-        <a href="{% url 'community:create' %}?version={{ version_id }}&amp;kind=solution">{% translate "写题解" %}</a>
-        <a href="{% url 'community:create' %}?version={{ version_id }}&amp;kind=feedback">{% translate "反馈此题" %}</a>
+        <a href="{% url 'community:create' %}?version={{ version_id|unlocalize }}&amp;kind=solution" target="_blank" rel="noopener" aria-describedby="community-tab">{% translate "写题解" %} <span aria-hidden="true">↗</span></a>
+        <a href="{% url 'community:create' %}?version={{ version_id|unlocalize }}&amp;kind=feedback" target="_blank" rel="noopener" aria-describedby="community-tab">{% translate "反馈此题" %} <span aria-hidden="true">↗</span></a>
       {% endif %}
-      <a href="{% url 'community:index' %}?kind=feedback&amp;problem={{ problem.id }}">{% translate "题目反馈" %}</a>
-      <a href="{% url 'community:index' %}?problem={{ problem.id }}">{% translate "相关讨论与题解" %}</a>
+      <a href="{% url 'community:index' %}?kind=feedback&amp;problem={{ problem.id }}&amp;revision={{ problem.revision|unlocalize }}" target="_blank" rel="noopener" aria-describedby="community-tab">{% translate "题目反馈" %} <span aria-hidden="true">↗</span></a>
+      <a href="{% url 'community:index' %}?problem={{ problem.id }}&amp;revision={{ problem.revision|unlocalize }}" target="_blank" rel="noopener" aria-describedby="community-tab">{% translate "相关讨论与题解" %} <span aria-hidden="true">↗</span></a>
     </nav>
+    <span id="community-tab" class="sr-only">{% translate "（新标签页）" %}</span>
     <article class="problem-statement">
       <h2>{% translate "你的任务" %}</h2>
       <p lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
