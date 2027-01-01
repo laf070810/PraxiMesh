@@ -91,7 +91,14 @@ def check_readiness(page, visitor, base, path, directory, source):
         expect(native.locator("#editor-status")).to_contain_text("temporarily unavailable")
         expect(native_submit).to_be_disabled()
         expect(native.locator("#source")).to_have_value(native_source)
-        assert native.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        # The native 503 replaces the whole document. The textarea and disabled
+        # button can be present while the browser is still loading the stylesheet.
+        native.wait_for_load_state("load")
+        layout = native.evaluate("""() => ({
+            page: document.documentElement.scrollWidth, viewport: innerWidth,
+            editor: document.querySelector('#editor-panel').clientWidth,
+        })""")
+        assert layout["page"] <= layout["viewport"] + 1, layout
         native.locator('button[data-action="draft"]').press("Enter")
         expect(native).to_have_url(base + path)
         expect(native.locator("#source")).to_have_value(native_source)
