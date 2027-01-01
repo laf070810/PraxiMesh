@@ -294,7 +294,13 @@ scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]
 - `phase=unchanged` 表示已经在用这张卡。若评测进程已退出，按[在线恢复](#idle-worker-restart)处理。
 - 如果提示目标卡上次启动未完成且环境不同，换一张卡检查，或在原环境查明中断原因。即使 `nvidia-smi` 显示空闲，也要保留原来的设备记录和任务日志。
 
-确认可以停站后，去掉 `--check-only`。工具会重新检查同一张卡。
+确认可以停站后，先记下**原**显卡的 UUID 和原 GPU 容器的完整 ID。容器已经退出时也能查到。保留这两项，以便换卡失败时回退。
+
+```sh
+ORIGINAL_GPU_WORKER_ID=$(sh "$SITE/compose.sh" ps --all --quiet gpu-worker)
+```
+
+去掉 `--check-only` 后，工具会重新检查目标卡。
 
 ```sh
 .venv/bin/python scripts/upgrade_compose.py switch-gpu --gpu 1
@@ -311,6 +317,24 @@ scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]
 ```sh
 .venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"
 ```
+
+<a id="resume-source-gpu"></a>
+#### 回退时，原 GPU 进程在停站前就已退出
+
+如果原网页已能访问、CPU 自检已通过，执行 `recover` 却仍不能恢复接单，先查维护时原 GPU 进程是否已经退出。通常的回退只重启本次维护停止的进程。站点启用了 GPU，就要等原卡也通过自检才能重新接单。
+
+下面的命令只用于已经选回原站、候选服务已停止、原站还处于本次维护暂停的情况。使用当前源码里的维护命令。把 `WINDOW` 设为这次换卡的 `gpu-switch-*` 目录绝对路径，`ORIGINAL_GPU` 设为**原卡**的完整 UUID，`ORIGINAL_GPU_WORKER_ID` 使用换卡前保存的完整 ID。保留原安装目录和两个数据库卷。
+
+```sh
+.venv/bin/python scripts/resume_source_gpu.py \
+  --state "$SITE" --output "$WINDOW" \
+  --gpu "$ORIGINAL_GPU" --worker-id "$ORIGINAL_GPU_WORKER_ID" \
+  --wait-gpu 600 --idle-for 90 --slurm-idle --start
+```
+
+- 先看能否启动时，去掉 `--start`。返回 `idle` 表示这次检查通过，显卡仍可被其他进程使用。非 Slurm 主机去掉 `--slurm-idle`。
+- 返回 `workers-ready` 后，执行 `.venv/bin/python scripts/upgrade_compose.py recover --state "$SITE"`。确认 `admission` 为 `open`，再查看 `/health/` 中 CPU 和 GPU 的状态。
+- 如果启动响应中断，用原来的 `--start` 命令检查已记录的启动。无法确认是否启动时保留现场。只有上次启动已经确认、同一容器随后又退出时，才在原命令末尾加 `--retry-exited`。这会重新核对原卡、队列和预约。
 
 <a id="maintenance"></a>
 ### 排空后重建同一版本

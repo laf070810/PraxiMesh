@@ -26,6 +26,9 @@ def guarded_pg():
     database._operation_connection = None
     database._lock_key = uuid.uuid4().int % (2**63)
     parameters = connection.get_connection_params()
+    # Use the deployment controller's native psycopg JSONB decoding. Django's
+    # adapter instead returns raw JSON text for its own model fields.
+    parameters.pop("context", None)
 
     def connect(name, *, autocommit=False):
         return psycopg.connect(**parameters, autocommit=autocommit)

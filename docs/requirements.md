@@ -98,7 +98,7 @@ R-16 与 AC-08 的 `04d37d9` 在独立站点完成了 15 次单卡评测。浏�
 
 R-09、R-16 与 AC-07 的 PostgreSQL Compose 站点已使用独立 rootless Docker 和用户级备份定时器完成部署。维护命令 `7ff6e1e` 实测从一张 RTX 3090 切换到另一张，原会话、草稿和成绩均保留。换卡前后的手动触发备份均通过恢复校验。12 月 13 日 03:15 首次定时备份也通过了恢复与加密校验。[双卡切换记录](acceptance-compose-postgres.md#switch-gpu)
 
-R-09 与 AC-07 的[换卡预览](adr/179-gpu-switch-preflight.md)核对显卡占用和旧设备记录。源码版会在停站前拒绝有预约或上次启动环境无法核实的目标卡。
+R-09 与 AC-07 的[换卡预览](adr/179-gpu-switch-preflight.md)核对显卡占用和旧设备记录。源码版会在停站前拒绝有预约或上次启动环境无法核实的目标卡。[回退时补启原 GPU 进程](adr/181-resume-source-gpu.md)已用模拟进程核对启动响应丢失和重复请求，在独立 PostgreSQL 中验证了暂停、排队和预约检查。新命令仍需在独立单卡站点走完整个回退过程。
 
 R-09、R-16 与 AC-04 的[在线恢复命令](deployment/compose-postgres.md#idle-worker-restart)可以先等原卡空闲，再等站点恢复接单。源码版在这两段等待中分别提示原因和剩余时间。独立站点在同一容器重新启动、通过 24 项自检后返回 `ready`。常驻站点已在原进程运行时验证就绪确认。[等待、超时和恢复实测](acceptance-compose-postgres.md#recover-gpu-ready)
 

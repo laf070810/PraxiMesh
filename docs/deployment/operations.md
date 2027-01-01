@@ -11,7 +11,8 @@
 | Rootless Docker 的 CPU 配额显示 `false` | 先对照[部署账号和实际 Docker 服务的控制器](#rootless-cpu)，再用断网容器验证限额。 |
 | Compose 跑了一天左右，CPU 评测短暂停止 | 看上次自检通过的时间和 `worker` 日志，确认是否正在[重新检查 WASI 环境](#cpu-recheck)。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
-| PostgreSQL Compose 的 GPU worker 已退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
+| 换卡回退后，原网页已恢复，CPU 自检通过，但评测还暂停 | 如果原 GPU 进程在停站前就已经退出，按[回退时补启原进程](compose-postgres.md#resume-source-gpu)核对。 |
+| PostgreSQL Compose 已开放，GPU worker 退出，GPU 没有排队、运行中的任务或预约 | 按[在线恢复](compose-postgres.md#idle-worker-restart)等待原卡空闲。用 `--wait-ready` 等到站点能接单，或在启动后自行检查 `/health/`。 |
 | Slurm 显示空闲，站点却一直在等显卡 | [检查各张卡上的进程](#gpu-occupancy)，确认站点当前用的是哪一张。 |
 | Docker 重启后 CPU 恢复了，GPU 命令却要求原 socket | 核对[备份来源](compose-postgres.md#backup-source)并保留最新数据。可以[在独立引擎重建站点](compose-postgres.md#site-from-backup)，重新选择空闲卡。保留旧安装和挂载记录。 |
 | 主机重启后网页正常，NFS 上的安装记录却无法通过备份检查 | 核对原共享和锁文件。根据登记时是否指定 NFS 挂载点，选择[重新挂载后的备份步骤](compose-postgres.md#nfs-backup)。 |

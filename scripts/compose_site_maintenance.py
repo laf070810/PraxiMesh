@@ -435,9 +435,34 @@ class SiteMaintenance:
         self.record["starts"][role]["started"] = info["State"]["StartedAt"]
         self.save()
 
-    def require_ready(self):
+    def recovery_roles(self):
         members = self.record["services"]
         roles = [r for r in ("worker", "gpu-worker") if members.get(r, {}).get("running")]
+        # A switch may start with the original GPU offline. A supplemental start
+        # needs the same evidence as a worker we stopped during maintenance.
+        attempt = self.record["starts"].get("gpu-worker")
+        if "gpu-worker" not in roles and attempt is not None:
+            if (
+                attempt.get("source_gpu") is not True
+                or not attempt.get("started")
+                or attempt["started"] == attempt["previous"]
+                or self.record.get("phase") != "opening"
+            ):
+                raise UpgradeError("Confirm the original GPU startup before resuming admission.")
+            state = self.original("gpu-worker")["State"]
+            if (
+                state["StartedAt"] != attempt["started"]
+                or not state["Running"]
+                or state["Status"] != "running"
+                or state["Paused"]
+                or state["Restarting"]
+            ):
+                raise UpgradeError("The recorded GPU worker changed or exited during rollback.")
+            roles.append("gpu-worker")
+        return roles
+
+    def require_ready(self):
+        roles = self.recovery_roles()
         if not roles or not self.record["stops"]:
             return
         self.observe_workers(roles, self.original, self.record["token"], self.record["starts"])
@@ -578,10 +603,11 @@ class SiteMaintenance:
             self.record["recovered_health"] = public_health(
                 self.original("web"), self.saved["bind"]
             )
+            recovered_roles = self.recovery_roles()
             for key, service in (("evaluation", "worker"), ("gpu_evaluation", "gpu-worker")):
                 if (
                     gate["admission"] == "open"
-                    and self.record["services"].get(service, {}).get("running")
+                    and service in recovered_roles
                     and self.record["recovered_health"].get(key) != "available"
                 ):
                     raise UpgradeError(
