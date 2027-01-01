@@ -29,16 +29,17 @@ def _english():
     return english
 
 
-def public_catalog(language):
+def public_catalog(language, *, include_paths=False):
     catalog = load_catalog()
     english = _english() if language == "en" else {}
     nodes, cards = {}, []
+    kinds = ("concept", "tutorial", "path") if include_paths else ("concept", "tutorial")
     for section, fields in (
         ("nodes", ("kind", "relations", "body", "license", "attribution")),
         ("problems", ("statement", "constraints", "difficulty", "language")),
     ):
         for source in catalog[section]:
-            if section == "nodes" and source["kind"] not in {"concept", "tutorial"}:
+            if section == "nodes" and source["kind"] not in kinds:
                 continue
             key = source["id"]
             checksum = digest(source)
@@ -55,6 +56,10 @@ def public_catalog(language):
                 for name in ("id", "title", "summary", "concepts", *fields)
             }
             if section == "nodes":
+                if source["kind"] == "path":
+                    public["steps"] = [
+                        {"kind": step["kind"], "target": step["target"]} for step in source["steps"]
+                    ]
                 nodes[key] = dict(public, content_language=language, source_digest=checksum)
             else:
                 cards.append(dict(public, state="new"))

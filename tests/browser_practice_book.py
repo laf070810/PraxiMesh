@@ -12,7 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_controls(page):
     # A native select can clip its text even when the page fits the viewport.
-    for width in (320, 361, 366, 390, 760, 761, 900, 901, 1366):
+    for width in (320, 361, 366, 390, 540, 541, 760, 761, 900, 901, 960, 961, 1366):
         page.set_viewport_size({"width": width, "height": 840})
         available = page.locator("#filters input, #filters select").evaluate_all(
             """fields => fields.map(field => {
@@ -28,7 +28,98 @@ def check_controls(page):
             })"""
         )
         assert len(available) == 3 and min(available) >= 0, (width, available)
+        hero = page.locator(".hero")
+        assert hero.evaluate("""hero => {
+            const plot = hero.querySelector("svg").getBoundingClientRect();
+            const links = [...hero.querySelectorAll("nav a")];
+            const boxes = links.map(el => el.getBoundingClientRect());
+            return boxes.length === 4 &&
+                boxes.every(box => innerWidth <= 960 || box.right < plot.left) &&
+                (innerWidth <= 540 || [0, 2].every(i => boxes[i].top === boxes[i + 1].top &&
+                   boxes[i].bottom === boxes[i + 1].bottom &&
+                   boxes[i].right < boxes[i + 1].left));
+        }"""), width
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_paths(page, index, locale, artifacts):
+    english = locale == "en"
+    page.locator('.hero a[href="#paths"]').press("Enter")
+    paths = page.locator(".book-paths")
+    expect(page.locator("#paths")).to_be_focused()
+    expect(paths.locator(".book-path")).to_have_count(17)
+    route = page.locator('[data-path="rover-expedition"]')
+    route.locator(":scope > summary").press("Enter")
+    expect(route.locator("ol")).to_be_visible()
+    expect(route.locator("ol > li")).to_have_count(6)
+    reading = route.locator('[data-step="tutorial-four-tickets"]')
+    reading.locator("summary").press("Enter")
+    expect(reading.locator("p")).to_be_visible()
+    expect(reading.locator("p")).to_contain_text("5.5")
+    expect(route.locator(".path-task")).to_have_count(3)
+    titles = route.locator("li strong").evaluate_all(
+        "items => items.map(el => el.getBoundingClientRect().left)"
+    )
+    assert len(titles) == 6 and max(titles) - min(titles) < 1, titles
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    width = page.viewport_size["width"]
+    route.screenshot(path=artifacts / f"paths-{locale}-{width}.png")
+    reading.locator("summary").press("Enter")
+
+    # A route can lead to a previously hidden card. Keep compatible filters.
+    page.select_option("#language", "cuda")
+    task = route.locator('a[href="#exercise-rover-planner"]')
+    task.press("Enter")
+    card = page.locator('[data-exercise="rover-planner"]')
+    expect(card.locator("summary")).to_be_focused()
+    expect(card.locator(".description")).to_be_in_viewport()
+    expect(card.locator(".cleared-filter")).to_be_visible()
+    expect(page.locator("#language")).to_have_value("")
+    expect(page.locator("#total")).to_have_text("56 / 56")
+    page.select_option("#language", "python")
+    expect(card.locator(".cleared-filter")).to_be_hidden()
+    card.locator('.path-links a[href="#path-rover-expedition"]').press("Enter")
+    expect(route.locator(":scope > summary")).to_be_focused()
+    task.press("Enter")
+    expect(card.locator("summary")).to_be_focused()
+    expect(page.locator("#language")).to_have_value("python")
+    page.go_back()
+    expect(route.locator(":scope > summary")).to_be_focused()
+    route.locator(".path-intro a").press("Enter")
+    expect(page.locator("html")).to_have_attribute("lang", "zh-hans" if english else "en")
+    expect(route.locator(":scope > summary")).to_be_focused()
+    expect(route.locator("ol")).to_be_visible()
+    task.press("Enter")
+    expect(card.locator("summary")).to_be_focused()
+    expect(card.locator(".exercise-label a")).to_be_visible()
+    card.locator(".exercise-label a").press("Enter")
+    expect(page.locator("html")).to_have_attribute("lang", locale)
+    expect(card.locator(".description")).to_be_visible()
+    expect(card.locator("summary")).to_be_focused()
+    card.locator(".path-links a").press("Enter")
+    expect(route.locator(":scope > summary")).to_be_focused()
+    expect(route.locator("ol")).to_be_visible()
+    lesson = route.locator('[data-step="tutorial-rover-horizon"]')
+    lesson.locator("summary").press("Enter")
+    lesson.locator(".lab-link").press("Enter")
+    expect(page.locator(".rover-lab")).to_be_in_viewport()
+    page.locator('.rover-lab [data-choice="1"]').press("Enter")
+    expect(page.locator(".rover-calculation b")).to_have_text(["4", "5.5"])
+    page.goto(index.as_uri())
+
+
+def check_plain_path(page):
+    page.locator("#paths").press("Enter")
+    page.locator("#path-diphoton-spectrum").press("Enter")
+    page.locator('[data-path="diphoton-spectrum"] .path-task').first.press("Enter")
+    card = page.locator('[data-exercise="dot-product"]')
+    expect(card).to_be_in_viewport()
+    card.locator("summary").press("Enter")
+    expect(card.locator(".description")).to_be_visible()
+    expect(card.locator(".path-links a")).to_have_count(2)
+    card.locator('a[href="#path-python-to-numerical"]').press("Enter")
+    expect(page.locator("#path-python-to-numerical")).to_be_in_viewport()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def check_index(page, index, locale, artifacts):
@@ -41,7 +132,7 @@ def check_index(page, index, locale, artifacts):
     page.goto(index.as_uri())
     expect(page.locator("#filters")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", locale)
-    expect(page.locator("details")).to_have_count(56)
+    expect(page.locator("details[data-exercise]")).to_have_count(56)
     expect(page.locator(".jumps a")).to_have_count(12)
     expect(page.locator("a.code")).to_have_count(56)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -54,6 +145,7 @@ def check_index(page, index, locale, artifacts):
     page.screenshot(path=artifacts / f"practice-book-{locale}-{page.viewport_size['width']}.png")
     if page.viewport_size["width"] == 1366:
         check_controls(page)
+    check_paths(page, index, locale, artifacts)
     page.fill("#q", "WRITEBACK-PAGER")
     expect(page.locator("#total")).to_have_text("1 / 56")
     match = page.locator('details[data-exercise="writeback-pager"]')
@@ -78,7 +170,7 @@ def check_index(page, index, locale, artifacts):
     row.locator("nav a").first.press("Enter")
     expect(page.locator('.map-detail:visible [data-exercise="sum-positive"]')).to_be_visible()
     page.goto(index.as_uri())
-    page.locator('a[href$="#tutorial-fit-weights"]').press("Enter")
+    page.locator('.jumps a[href$="#tutorial-fit-weights"]').press("Enter")
     expect(page.locator("#tutorial-fit-weights .fit-lab")).to_be_visible()
     page.goto(index.as_uri())
     page.locator(".languages a").press("Enter")
@@ -109,9 +201,12 @@ def main(archive):
                         offline=True, viewport=dict(width=width, height=840)
                     ) as page:
                         check_index(page, index, lang, artifacts)
-                with browser.new_page(offline=True, java_script_enabled=False) as plain:
+                with browser.new_page(
+                    offline=True, java_script_enabled=False, viewport={"width": 320, "height": 700}
+                ) as plain:
                     plain.goto(index.as_uri())
                     expect(plain.locator("#filters")).not_to_be_visible()
+                    check_plain_path(plain)
                     row = plain.locator('[data-exercise="sum-positive"]')
                     row.locator("summary").press("Enter")
                     expect(row.locator(".description")).to_be_visible()

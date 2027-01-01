@@ -40,13 +40,33 @@ def site_origin(value):
     return value.removesuffix("/")
 
 
+def reading_paths(nodes, cards):
+    """Keep the published step order and link shared exercises to every path."""
+    exercises = {card["id"]: card for card in cards}
+    paths = []
+    for node in nodes.values():
+        if node["kind"] != "path":
+            continue
+        steps = []
+        for step in node["steps"]:
+            slug = step["target"]
+            if step["kind"] == "problem":
+                card = exercises[slug]
+                card["paths"].append({"id": node["id"], "title": node["title"]})
+                steps.append({"id": slug, "title": card["title"], "exercise": True})
+            else:
+                steps.append({**nodes[slug], "interactive": slug in EXAMPLES})
+        paths.append({**node, "steps": steps})
+    return paths
+
+
 def write_language(archive, language, site):
-    nodes, problems = public_catalog(language)
+    nodes, problems = public_catalog(language, include_paths=True)
     concepts = {key: item for key, item in nodes.items() if item["kind"] == "concept"}
     lessons = [nodes[slug] for slug in EXAMPLES]
     levels = ("入门", "基础", "进阶")
     cards = [
-        {**problem, "topics": [concepts[key] for key in problem["concepts"]]}
+        {**problem, "topics": [concepts[key] for key in problem["concepts"]], "paths": []}
         for problem in sorted(problems, key=lambda p: levels.index(p["difficulty"]))
     ]
     static = settings.BASE_DIR / "static"
@@ -59,6 +79,7 @@ def write_language(archive, language, site):
                 "lessons": lessons,
                 "concept_count": len(concepts),
                 "cards": cards,
+                "paths": reading_paths(nodes, cards),
                 "levels": levels,
                 "languages": sorted({p["language"] for p in problems}),
                 "nonce": secrets.token_urlsafe(24),
@@ -72,7 +93,7 @@ def write_language(archive, language, site):
 
 
 class Command(BaseCommand):
-    help = "Export a bilingual ZIP of exercises, concept maps and lessons from this checkout."
+    help = "Export a bilingual ZIP of learning paths, exercises, concept maps and lessons from this checkout."
     requires_system_checks = []
 
     def add_arguments(self, parser):

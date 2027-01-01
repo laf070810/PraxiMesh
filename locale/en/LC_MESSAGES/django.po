@@ -5266,3 +5266,34 @@ msgstr "Guess again"
 
 msgid "改变爬坡成功率和剩余天数，帮探测车选出今天的动作。"
 msgstr "Choose a move for the rover by changing the climb success rate and the days left."
+
+msgid "按路径学习"
+msgstr "Learning paths"
+
+msgid "选择学习路径"
+msgstr "Choose a path"
+
+msgid "按顺序学，或跳到想练的那一步。展开教程就能读，点练习可以查看题面。"
+msgstr "Go in order or skip to any step. Expand a reading here or follow an exercise to its statement."
+
+#, python-format
+msgid "%(n)s 步"
+msgstr "%(n)s steps"
+
+msgid "阅读"
+msgstr "Read"
+
+msgid "练习"
+msgstr "Practice"
+
+msgid "打开互动实验"
+msgstr "Try the experiment"
+
+msgid "查看全部路径"
+msgstr "See all paths"
+
+msgid "所属学习路径"
+msgstr "Learning paths for this exercise"
+
+msgid "原筛选条件隐藏了这道题，已清空筛选。"
+msgstr "Filters cleared to show this exercise."

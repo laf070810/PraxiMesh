@@ -1,0 +1,54 @@
+{% load i18n %}
+<details class="book-paths">
+  <summary id="paths">
+    <strong>{% translate "按路径学习" %}</strong>
+    <span>{{ paths|length }}</span>
+  </summary>
+  <div class="path-index">
+    <p class="quiet">{% translate "按顺序学，或跳到想练的那一步。展开教程就能读，点练习可以查看题面。" %}</p>
+    {% for path in paths %}
+      <details class="book-path" data-path="{{ path.id }}">
+        <summary id="path-{{ path.id }}">
+          <span class="number">{{ forloop.counter|stringformat:"02d" }}</span>
+          <strong>{{ path.title }}</strong>
+          <small>{% blocktranslate with n=path.steps|length %}{{ n }} 步{% endblocktranslate %}</small>
+        </summary>
+        <div class="path-intro">
+          <p>{{ path.body|linebreaksbr }}</p>
+          {% if language == "en" %}
+            <a href="index.html#path-{{ path.id }}" lang="zh-hans">简体中文</a>
+          {% else %}
+            <a href="index-en.html#path-{{ path.id }}" lang="en">English</a>
+          {% endif %}
+        </div>
+        <ol>
+          {% for step in path.steps %}
+            <li data-step="{{ step.id }}">
+              {% if step.exercise %}
+                <a class="path-task" href="#exercise-{{ step.id }}">
+                  <small>{% translate "练习" %}</small>
+                  <strong>{{ step.title }}</strong><span aria-hidden="true">→</span>
+                </a>
+              {% else %}
+                <details class="path-reading">
+                  <summary><small>{% translate "阅读" %}</small><strong>{{ step.title }}</strong></summary>
+                  <div class="path-body">
+                    {% if step.interactive %}
+                      <a class="lab-link" href="lessons-{{ language }}.html#{{ step.id }}">{% translate "打开互动实验" %} →</a>
+                    {% endif %}
+                    <p>{{ step.body|linebreaksbr }}</p>
+                    <small>{{ step.attribution }} · {{ step.license }}</small>
+                  </div>
+                </details>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+        <div class="path-credits">
+          <small>{{ path.attribution }} · {{ path.license }}</small>
+          <a href="#paths">{% translate "查看全部路径" %} ↑</a>
+        </div>
+      </details>
+    {% endfor %}
+  </div>
+</details>

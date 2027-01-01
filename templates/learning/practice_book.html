@@ -32,6 +32,7 @@
       </p>
       <nav>
         <a href="#problems">{% translate "查找题目" %} ↓</a>
+        <a href="#paths">{% translate "选择学习路径" %} ↓</a>
         <a href="map-{{ language }}.html">{% translate "打开知识图" %} →</a>
         <a href="lessons-{{ language }}.html">{% translate "互动课堂" %} →</a>
       </nav>
@@ -41,6 +42,7 @@
         <g fill="#fffdf2" stroke="#fffdf2" stroke-width="2"><path d="M28 207v58M101 178v58M174 149v58M247 120v58"/><circle cx="28" cy="236" r="5"/><circle cx="101" cy="207" r="5"/><circle cx="174" cy="178" r="5"/><circle cx="247" cy="149" r="5"/></g>
         <g stroke="#fdad65" fill="#fdad65" stroke-width="3"><path d="M320 4v58M310 4h20M310 62h20"/><circle cx="320" cy="33" r="7"/></g></svg>
     </section>
+    {% include "learning/book_paths.html" %}
     <div class="row">
       <h2>{% translate "动手试一试" %}</h2>
       <a href="lessons-{{ language }}.html">{% translate "所有互动课" %} →</a>
@@ -70,20 +72,34 @@
     <p id="empty" hidden>{% translate "没有符合条件的题。试试更短的关键词，或清空筛选。" %}</p>
     {% for card in cards %}
       <details data-exercise="{{ card.id }}" data-lang="{{ card.language }}" data-level="{{ card.difficulty }}">
-        <summary>
+        <summary id="exercise-{{ card.id }}">
           <span class="number">{{ forloop.counter|stringformat:"02d" }}</span>
           <strong>{{ card.title }}</strong>
           <small>{{ card.language|language_text }}</small>
           <small>{{ card.difficulty|difficulty_text }}</small>
         </summary>
         <div class="description">
-          <code class="exercise-id">{{ card.id }}</code>
+          <p class="quiet cleared-filter" hidden>{% translate "原筛选条件隐藏了这道题，已清空筛选。" %}</p>
+          <div class="exercise-label">
+            <code class="exercise-id">{{ card.id }}</code>
+            {% if language == "en" %}
+              <a href="index.html#exercise-{{ card.id }}" lang="zh-hans">简体中文</a>
+            {% else %}
+              <a href="index-en.html#exercise-{{ card.id }}" lang="en">English</a>
+            {% endif %}
+          </div>
           <p>{{ card.statement }}</p>
           <h3>{% translate "输入与限制" %}</h3>
           <p>{{ card.constraints }}</p>
           {% if card.topics %}
             <h3>{% translate "从知识图复习" %}</h3>
             <nav>{% for topic in card.topics %}<a href="map-{{ language }}.html#route-{{ topic.id }}">{{ topic.title }}</a>{% endfor %}</nav>
+          {% endif %}
+          {% if card.paths %}
+            <div class="path-links">
+              <h3>{% translate "所属学习路径" %}</h3>
+              <nav>{% for path in card.paths %}<a href="#path-{{ path.id }}">{{ path.title }}</a>{% endfor %}</nav>
+            </div>
           {% endif %}
           {% if site %}
             <a class="code" target="_blank" rel="noreferrer noopener" href="{{ site }}{% url 'problem' card.id %}">{% translate "在线写代码" %} ↗</a>

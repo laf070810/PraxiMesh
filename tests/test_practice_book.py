@@ -117,3 +117,65 @@ def test_missing_exact_translation_leaves_no_partial_archive(tmp_path, monkeypat
     with pytest.raises(CommandError, match="Missing matching translation"):
         call_command("practice_book", output=path)
     assert not path.exists()
+
+
+def test_full_path_order_and_links_in_both_languages(tmp_path):
+    tasks = load_catalog()
+    expected = {node["id"]: node for node in tasks["nodes"] if node["kind"] == "path"}
+    assert len(expected) == 17
+    out = tmp_path / "paths.zip"
+    call_command("practice_book", output=out)
+    with ZipFile(out) as archive:
+        for language, index, alternate in (
+            ("zh-hans", "index.html", "index-en.html"),
+            ("en", "index-en.html", "index.html"),
+        ):
+            page = archive.read(index).decode()
+            assert page.count('class="book-path"') == len(expected)
+            for exercise in tasks["problems"]:
+                assert f'href="{alternate}#exercise-{exercise["id"]}"' in page
+            for key, node in expected.items():
+                section = page.split(f'id="path-{key}">')[1].split("</ol>")[0]
+                assert f'href="{alternate}#path-{key}"' in section
+                entries = re.findall(r'<li data-step="([^"]+)">(.*?)</li>', section, re.S)
+                assert [slug for slug, _ in entries] == [s["target"] for s in node["steps"]]
+                for (slug, body), step in zip(entries, node["steps"], strict=True):
+                    if step["kind"] == "problem":
+                        assert f'href="#exercise-{slug}"' in body
+                        question = page.split(f'id="exercise-{slug}"')[1].split("</details>")[0]
+                        assert f'href="#path-{key}"' in question
+                    else:
+                        assert 'class="path-reading"' in body and 'class="path-body"' in body
+                        assert (f'href="lessons-{language}.html#{slug}"' in body) == (
+                            slug in EXAMPLES
+                        )
+            note = (
+                "探测车的最后一天" if language == "zh-hans" else "The last day of a rover mission"
+            )
+            assert note in page
+            assert "tutorial-four-tickets" in page
+            links = page.split('id="exercise-dot-product"')[1].split("</details>")[0]
+            assert set(re.findall('href="#path-([^"]+)"', links)) == {
+                "python-to-numerical",
+                "diphoton-spectrum",
+            }
+
+
+def test_only_handbook_needs_path_translation_and_escapes_its_text(tmp_path, monkeypatch):
+    translations = concept_preview._english()
+    key = next(k for k in translations if k[1] == "rover-expedition")
+    row = translations[key]
+    row["fields"]["body"] = "</p><script>unexpected()</script>"
+    monkeypatch.setattr(concept_preview, "_english", lambda: translations)
+    output = tmp_path / "escaped.zip"
+    call_command("practice_book", output=output)
+    with ZipFile(output) as archive:
+        text = archive.read("index-en.html").decode()
+        assert "<script>unexpected()" not in text
+        assert "&lt;script&gt;unexpected()&lt;/script&gt;" in text
+    translations[("nodes", key[1], "0" * 64)] = translations.pop(key)
+    assert key[1] not in concept_preview.public_catalog("en")[0]
+    bad = tmp_path / "untranslated.zip"
+    with pytest.raises(CommandError, match="Missing matching translation for rover-expedition"):
+        call_command("practice_book", output=bad)
+    assert not bad.exists()

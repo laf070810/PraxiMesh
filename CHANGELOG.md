@@ -6,6 +6,7 @@
 
 ### Added
 
+- [中英文练习手册](docs/concept-map.md#practice-book)可以按路径阅读，展开普通教程、操作离线实验，或从一道练习跳到另一条也用到它的路径。
 - 新增强化学习入门路径[探测车的最后一天](docs/rover.md)。在互动实验里试试什么时候值得爬坡，再用三道 Python 练习算出每一步的最佳选择。已有题库可以单独增补 `rover`。
 - 换卡失败后，如果原 GPU 评测进程在维护前就已退出，可以[单独恢复这个进程](docs/deployment/compose-postgres.md#resume-source-gpu)，再由原回退流程检查两类评测是否就绪。
 - 在题库里直接[收藏题目](docs/editor.md#bookmarks)，按评测状态、通过情况和草稿筛选收藏。在题面点收藏后，仍可继续写代码或撤销上一步输入。
