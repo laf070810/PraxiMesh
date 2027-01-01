@@ -21,6 +21,28 @@ class LeaseLost(Exception):
     """Discard deleted/expired tasks without disabling other users' worker."""
 
 
+def evaluate_job(job, sandbox, heartbeat):
+    if job.mode != "custom" and getattr(job, "custom_case", None) is None:
+        return evaluate(job.version.data, job.source, job.mode, sandbox, heartbeat)
+
+    from core.resources import BUDGET_POLICY, reservation_units
+    from judge.custom_cases import InvalidCase, prepare, run
+
+    # Never hand corrupted custom input to a guest or fall back to catalog tests.
+    try:
+        if (
+            job.mode != "custom"
+            or job.budget_policy != BUDGET_POLICY
+            or job.budget_state not in {"reserved", "consumed"}
+            or job.budget_units != reservation_units(job.version, "custom")
+        ):
+            raise InvalidCase("reservation")
+        payload = prepare(job.version.data, job.custom_case, source=job.source)
+    except ValueError:
+        return {"verdict": "internal_error", "label": LABELS["internal_error"]}
+    return run(payload, job.source, sandbox, heartbeat)
+
+
 class Command(BaseCommand):
     help = "Run the explicitly configured isolated backend with pinned artifacts and a fresh sandbox_check receipt."
 
@@ -79,9 +101,7 @@ class Command(BaseCommand):
                         health(True)
 
                     try:
-                        result = evaluate(
-                            job.version.data, job.source, job.mode, sandbox, heartbeat
-                        )
+                        result = evaluate_job(job, sandbox, heartbeat)
                     except LeaseLost:
                         logger.info("judge_result_discarded job=%s reason=lease_lost", job.id)
                     except Exception:

@@ -77,6 +77,7 @@ class Submission(models.Model):
 
     class Mode(models.TextChoices):
         RUN = "run", _("公开样例")
+        CUSTOM = "custom", _("自测")
         SUBMIT = "submit", _("正式提交")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -86,6 +87,7 @@ class Submission(models.Model):
     source_digest = models.CharField(max_length=64)
     evaluation_fingerprint = models.CharField(max_length=64, blank=True, default="")
     mode = models.CharField(max_length=10, choices=Mode.choices)
+    custom_case = models.TextField(null=True, editable=False)
     status = models.CharField(
         max_length=12, choices=Status.choices, default=Status.QUEUED, db_index=True
     )
@@ -129,6 +131,16 @@ class Submission(models.Model):
             models.CheckConstraint(
                 condition=(
                     models.Q(
+                        mode="custom", custom_case__isnull=False, budget_policy="cpu-invocations-v1"
+                    )
+                    & ~models.Q(custom_case="")
+                )
+                | (~models.Q(mode="custom") & models.Q(custom_case__isnull=True)),
+                name="custom_case_only_on_cpu_self_test",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(
                         budget_state="legacy",
                         budget_policy="",
                         budget_day__isnull=True,
@@ -151,7 +163,7 @@ class Submission(models.Model):
                     )
                 ),
                 name="submission_resource_reservation",
-            )
+            ),
         ]
 
 

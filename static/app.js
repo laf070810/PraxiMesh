@@ -146,7 +146,51 @@ if (editor) {
   const judgeMessage = document.querySelector("#judge-message");
   const draftHint = document.querySelector("#judge-draft-hint");
   const recheck = notice?.querySelector("[data-readiness-url]");
-  const grading = [...editor.querySelectorAll('button[name="mode"]')];
+  const customCase = document.getElementById("custom-case");
+  const customMessage = document.getElementById("custom-message");
+  let savedCase = customCase?.dataset.rejected === "1" ? null : customCase?.value;
+  const caseChanged = () => customCase && customCase.value !== savedCase;
+  if (customCase) {
+    const picker = document.getElementById("custom-example");
+    picker.parentElement.hidden = false;
+    const reset = document.getElementById("custom-reset");
+    let undo;
+    function activeCaseField() {
+      return document.querySelector("#custom-fields:not([hidden]) textarea") || customCase;
+    }
+    function updateReset() {
+      const initial = picker.selectedOptions[0]?.dataset.text;
+      reset.disabled = !initial || (undo == null && customCase.value === initial);
+      reset.textContent = undo == null ? gettext("带入样例") : gettext("撤销带入");
+    }
+    picker.addEventListener("change", () => {
+      undo = undefined;
+      updateReset();
+    });
+    customCase.addEventListener("input", () => {
+      undo = undefined;
+      customMessage.textContent = "";
+      updateReset();
+    });
+    reset.addEventListener("click", () => {
+      const previous = customCase.value;
+      const restoring = undo == null;
+      customCase.value = restoring ? picker.selectedOptions[0].dataset.text : undo;
+      customCase.dispatchEvent(new Event("input", { bubbles: true }));
+      if (restoring) undo = previous;
+      updateReset();
+      activeCaseField().focus();
+    });
+    updateReset();
+    document.getElementById("self-test-link").addEventListener("click", (event) => {
+      event.preventDefault();
+      document.getElementById("self-test").open = true;
+      const field = activeCaseField();
+      field.focus();
+      field.scrollIntoView({ block: "center" });
+    });
+  }
+  const grading = [...editor.elements].filter((button) => button.matches('button[name="mode"]'));
   let ready = grading.some((button) => !button.disabled);
   let checking = false;
   let sending = false;
@@ -154,7 +198,7 @@ if (editor) {
   const requestKey = editor.elements.namedItem("submission_key");
   const lastSubmission = document.getElementById("last-submission");
   const panel = document.getElementById("run-feedback");
-  const runs = panel && setupRunFeedback(panel, source, readJsonReply);
+  const runs = panel && setupRunFeedback(panel, source, readJsonReply, customCase);
   let dirty = Boolean(conflict && !conflict.hidden);
 
   const cudaSize = editor.querySelector("#cuda-source-size");
@@ -229,7 +273,7 @@ if (editor) {
     status.textContent = gettext("尚未保存");
   });
   window.addEventListener("beforeunload", (event) => {
-    if (dirty) {
+    if (dirty || caseChanged()) {
       event.preventDefault();
       event.returnValue = "";
     }
@@ -249,6 +293,7 @@ if (editor) {
   }
 
   editor.addEventListener("submit", async (event) => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     const button = event.submitter;
     if (!button || sending) return;
@@ -257,8 +302,12 @@ if (editor) {
     const data = new FormData(editor);
     if (replacing) data.set(button.name, button.value);
     const sentSource = source.value;
+    const custom = !draft && button.value === "custom";
+    const sentCase = custom ? customCase.value : null;
+    if (!custom) data.delete("custom_case");
+    else customMessage.textContent = gettext("正在提交…");
     if (!draft) data.set("mode", button.value);
-    const buttons = [...editor.querySelectorAll('button[type="submit"]')];
+    const buttons = [...editor.elements].filter((item) => item.matches('button[type="submit"]'));
     const previous = buttons.map((b) => b.disabled);
     sending = true;
     updateButtons();
@@ -283,6 +332,7 @@ if (editor) {
       if (response.status < 500 || (response.status === 503 && body.error)) unconfirmed = false;
       if (!draft && response.status === 503 && notice && typeof body.error === "string") {
         showReadiness(body.error, false, false);
+        if (custom) customMessage.textContent = body.error;
         status.textContent = dirty ? gettext("尚未保存") : "";
         return;
       }
@@ -296,6 +346,7 @@ if (editor) {
         editor.elements.replace_draft.value = body.draft_conflict.revision;
         conflict.querySelector("details").open = false;
         conflict.hidden = false;
+        if (custom) customMessage.textContent = body.error;
         conflict.querySelector("summary").focus();
         return;
       }
@@ -308,19 +359,29 @@ if (editor) {
         editor.elements.replace_draft.value = "";
       }
       dirty = source.value !== sentSource;
-      const inlineRun = runs && !draft && button.value === "run" && body.run_feedback_url;
+      if (custom) savedCase = sentCase;
+      const inlineRun = runs && !draft && (custom || button.value === "run") && body.run_feedback_url;
       if (draft) {
         status.textContent = dirty
           ? gettext("上一份草稿已保存；当前还有修改。")
           : gettext("草稿已私密保存");
-      } else if (dirty || inlineRun) {
+      } else if (dirty || inlineRun || caseChanged()) {
         if (requestKey && body.next_submission_key) requestKey.value = body.next_submission_key;
         status.textContent = dirty ? gettext("上次代码已提交。刚才的修改尚未保存。") : "";
         if (inlineRun) {
           lastSubmission.hidden = true;
-          runs.show(body, sentSource, editor.elements.version.value);
+          runs.show(body, sentSource, editor.elements.version.value, sentCase);
+          if (custom) {
+            customMessage.textContent = caseChanged()
+              ? gettext("用例已修改，结果对应运行时的数据。")
+              : gettext("自测已提交。结果显示在代码下方。");
+            if (!dirty && !caseChanged() && !window.matchMedia("(min-width: 900px)").matches) {
+              panel.scrollIntoView({ block: "center" });
+            }
+          }
         } else if (lastSubmission) {
           runs?.clear();
+          if (!dirty && caseChanged()) status.textContent = gettext("自测数据尚未保存，可以在新标签页查看提交结果。");
           lastSubmission.href = body.url;
           lastSubmission.hidden = false;
         }
@@ -341,6 +402,11 @@ if (editor) {
       } else {
         status.textContent = error.message || gettext("连接中断，请稍后重试。");
       }
+      if (custom) {
+        customMessage.textContent = unconfirmed
+          ? gettext("还没收到确认。请用相同的代码和自测数据重试，或查看提交历史。")
+          : status.textContent;
+      }
     } finally {
       buttons.forEach((b, i) => {
         b.disabled = previous[i];
@@ -351,7 +417,10 @@ if (editor) {
   });
 }
 
-function setupRunFeedback(panel, source, request) {
+function setupRunFeedback(panel, source, request, customCase) {
+  const kind = panel.querySelector("#run-kind");
+  const normalLabel = kind.textContent;
+  const normalTitle = panel.getAttribute("aria-label");
   const state = panel.querySelector("#run-state");
   const modified = panel.querySelector("#run-modified");
   const link = panel.querySelector("#run-link");
@@ -366,9 +435,14 @@ function setupRunFeedback(panel, source, request) {
     details.hidden = !open;
   }
   function compareSource() {
-    modified.hidden = !current || source.value === current.source;
+    const changedCase = current?.sentCase != null && customCase.value !== current.sentCase;
+    modified.hidden = !current || (source.value === current.source && !changedCase);
+    modified.textContent = changedCase
+      ? gettext("用例已修改，结果对应运行时的数据。")
+      : gettext("代码已修改，结果对应运行时的代码。");
   }
   source.addEventListener("input", compareSource);
+  customCase?.addEventListener("input", compareSource);
   toggle.addEventListener("click", () => expand(details.hidden));
   refresh.addEventListener("click", () => poll(current));
 
@@ -396,7 +470,7 @@ function setupRunFeedback(panel, source, request) {
         body.status !== "finished" || typeof body.details !== "string" ||
         typeof body.accepted !== "boolean"
       ) throw new Error();
-      // Only the server-rendered, autoescaped public sample fragment goes here.
+      // Only the server-rendered, autoescaped owner feedback goes here.
       details.innerHTML = body.details;
       state.textContent = body.label;
       panel.dataset.outcome = body.accepted ? "passed" : "failed";
@@ -416,9 +490,12 @@ function setupRunFeedback(panel, source, request) {
     details.replaceChildren();
     expand(false);
   }
-  function show(job, sentSource, version) {
+  function show(job, sentSource, version, sentCase) {
     clear();
-    current = { id: job.id, url: job.run_feedback_url, source: sentSource, version };
+    const custom = sentCase !== null;
+    kind.textContent = custom ? gettext("自测") : normalLabel;
+    panel.setAttribute("aria-label", custom ? gettext("自测") : normalTitle);
+    current = { id: job.id, url: job.run_feedback_url, source: sentSource, version, sentCase };
     link.href = job.url;
     toggle.disabled = true;
     compareSource();

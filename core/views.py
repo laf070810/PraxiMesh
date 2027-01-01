@@ -45,6 +45,7 @@ from core.result_evidence import (
     is_formal_evidence,
     safe_result,
 )
+from core.self_tests import editor_case, result_cases, submitted_case
 from core.submission_history import batch_times, submission_timing
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
@@ -59,7 +60,6 @@ from localization.presentation import VERDICTS as LABELS
 from localization.presentation import (
     localized_graph,
     localized_problem_cards,
-    localized_public_cases,
     problem_knowledge,
     result_label,
 )
@@ -474,6 +474,7 @@ def render_problem(
             "draft_conflict": conflict,
             "cuda_source_bytes": CUDA_SOURCE_BYTES,
             "editing_submission": submission is not None,
+            "self_test": editor_case(request, problem.current, submission, data["examples"]),
             "editor_budget": editor_budget(request.user, problem.current)
             if request.user.is_authenticated
             else None,
@@ -513,7 +514,12 @@ def editor_error(request, problem, source, message, status=400):
             return render(
                 request,
                 "unsaved_code.html",
-                {"source": source},
+                {
+                    "source": source,
+                    "custom_case": submitted_case(request.POST)
+                    if request.POST.get("mode") == "custom"
+                    else None,
+                },
                 status=404 if problem is None else 409,
             )
         return render_problem(
@@ -641,6 +647,8 @@ def submit(request, slug):
     problem = current_problem(slug, required=False)
     source = editor_source(request.POST)
     form = SourceForm({"source": source, "mode": request.POST.get("mode")})
+    if len(request.POST.getlist("mode")) != 1:
+        return editor_error(request, problem, source, gettext("请选择一种评测方式。"))
     if not form.is_valid():
         return editor_error(
             request, problem, source, gettext("请提供不超过 20000 字符的源代码及有效的提交方式。")
@@ -653,6 +661,9 @@ def submit(request, slug):
         )
     if not consume("submit", str(request.user.pk), 12, 60):
         return editor_error(request, problem, source, gettext("提交过于频繁，请稍后再试。"), 429)
+    custom = form.cleaned_data["mode"] == "custom"
+    if custom and (key is None or len(request.POST.getlist("custom_case")) != 1):
+        return editor_error(request, problem, source, gettext("请从当前题目页发起一次自测。"))
     expected = request.POST.get("draft_revision")
     source = form.cleaned_data["source"]
     try:
@@ -665,6 +676,7 @@ def submit(request, slug):
             form.cleaned_data["mode"],
             expected,
             key,
+            custom_case=submitted_case(request.POST) if custom else None,
         )
     except DraftConflict as conflict:
         return draft_conflict_response(request, problem, source, conflict)
@@ -692,7 +704,7 @@ def submit(request, slug):
         data = {"id": str(job.id), "url": reverse("submission", args=[job.id])}
         if key is not None:
             data["next_submission_key"] = str(uuid.uuid4())
-            if job.mode == Submission.Mode.RUN:
+            if job.mode in {Submission.Mode.RUN, Submission.Mode.CUSTOM}:
                 data["run_feedback_url"] = reverse("run_feedback", args=[job.id])
             if problem and job.version_id == problem.current_id:
                 data["editor_budget"] = editor_budget(request.user, problem.current)
@@ -730,7 +742,7 @@ def submission_detail(request, job_id):
             "evaluation_image": result_environment_label(
                 job.environment, job.evaluation_fingerprint
             ),
-            "public_cases": localized_public_cases(job.version, result, problem),
+            "public_cases": result_cases(job, result, problem),
             "reservation": reservation_data(job),
             "shareable": metrics is not None and current_available,
             "gpu_score": gpu_score,
@@ -761,14 +773,14 @@ def submission_status(request, job_id):
 @require_GET
 @never_cache
 def run_feedback(request, job_id):
-    """A read-only update for a single Run, even if the problem has since changed."""
+    """An owner-only update for a public Run or private test on its original version."""
     if not request.user.is_authenticated:
         return JsonResponse({}, status=401)
     job = get_object_or_404(
         Submission.objects.defer("source"),
         id=job_id,
         user=request.user,
-        mode=Submission.Mode.RUN,
+        mode__in=[Submission.Mode.RUN, Submission.Mode.CUSTOM],
     )
     data = {
         "id": str(job.pk),
@@ -787,7 +799,8 @@ def run_feedback(request, job_id):
                 {
                     "result": result,
                     "problem": problem,
-                    "public_cases": localized_public_cases(job.version, result, problem),
+                    "public_cases": result_cases(job, result, problem),
+                    "self_test": job.mode == Submission.Mode.CUSTOM,
                 },
             ),
         )
@@ -797,7 +810,11 @@ def run_feedback(request, job_id):
 @require_GET
 @login_required
 def dashboard(request):
-    jobs = Submission.objects.filter(user=request.user).select_related("version")
+    jobs = (
+        Submission.objects.filter(user=request.user)
+        .select_related("version")
+        .defer("source", "custom_case")
+    )
     cards = problem_cards(request.user)
     unfinished = attach_current_drafts(request.user, cards)
     latest = unfinished[0] if unfinished else None
@@ -963,6 +980,7 @@ def export_account(request):
                 "problem_digest": j.version.digest,
                 "source": j.source,
                 "mode": j.mode,
+                **({"custom_case": j.custom_case} if j.mode == Submission.Mode.CUSTOM else {}),
                 "status": j.status,
                 "verdict": j.verdict,
                 "result": safe_result(j),

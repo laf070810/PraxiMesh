@@ -18,7 +18,9 @@ PREVIOUS_ADDITIONS = {
     ("showcase", "0002_shared_metric_scope"),
 }
 
-ADDED_MIGRATIONS = PREVIOUS_ADDITIONS | {("core", "0006_workerhealth_numpy_ready")}
+NUMPY_ADDITIONS = PREVIOUS_ADDITIONS | {("core", "0006_workerhealth_numpy_ready")}
+ADDED_MIGRATIONS = NUMPY_ADDITIONS | {("core", "0007_custom_case")}
+REVIEWED_ADDITIONS = (PREVIOUS_ADDITIONS, NUMPY_ADDITIONS, ADDED_MIGRATIONS)
 
 
 def f_migrations():
@@ -50,8 +52,7 @@ def validate_f_upgrade(previous, target):
         raise ValueError("The previous release must match the frozen F migration inventory")
     additions = project_migrations(target).keys() - baseline.keys()
     expected = [
-        {f"{app}/migrations/{name}.py" for app, name in variant}
-        for variant in (PREVIOUS_ADDITIONS, ADDED_MIGRATIONS)
+        {f"{app}/migrations/{name}.py" for app, name in variant} for variant in REVIEWED_ADDITIONS
     ]
     if additions not in expected or any(
         target["source_files"][path] != hashlib.sha256((ROOT / path).read_bytes()).hexdigest()
@@ -102,6 +103,16 @@ class CurrentRehearsal(FRehearsal):
     def snapshot(self, generation, usernames):
         result = super().snapshot(generation, usernames)
         with self.connection(generation) as connection:
+            # Only a null new column may disappear from the old row comparison.
+            # Keep every reservation field and any unexpected private input.
+            result["tables"]["core_submission"] = row_digest(
+                connection.execute(
+                    "SELECT CASE WHEN to_jsonb(t)->'custom_case' = 'null'::jsonb "
+                    "THEN to_jsonb(t)-'custom_case' ELSE to_jsonb(t) END "
+                    "FROM core_submission t WHERE user_id=ANY(%s) ORDER BY id",
+                    (result["user_ids"],),
+                ).fetchall()
+            )
             # PostgreSQL removes an absent JSON key harmlessly on the old schema.
             # Its new value is independently checked after migration.
             rows = connection.execute(
@@ -203,7 +214,7 @@ class CurrentRehearsal(FRehearsal):
             for path in target_files.keys() - f_migrations().keys()
         }
         assert (
-            expected_delta in (PREVIOUS_ADDITIONS, ADDED_MIGRATIONS)
+            expected_delta in REVIEWED_ADDITIONS
             and new_migrations - old_migrations == expected_delta
         )
         assert old_migrations <= new_migrations

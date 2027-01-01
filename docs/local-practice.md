@@ -121,6 +121,8 @@ js-run-length  通过 2/2 个用例
 
 ## 只跑自己写的用例
 
+想在站点试一组输入，可以直接用[网页自测](editor.md#custom-case)。它会消耗站点 CPU 额度，保留本人的输入和代码。下面的 `--cases` 命令可以一次试多组，只在本地运行。
+
 假设你正在做「只累加正数」。代码能处理正负混合的列表，遇到空列表会怎样？把[这份示例](examples/sum-positive-cases.json)另存为 `cases.json`，改成你想试的输入。
 
 ```json

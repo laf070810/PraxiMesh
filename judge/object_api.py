@@ -279,9 +279,9 @@ def python_object_api_v1(version, source, mode, sandbox, on_case=lambda: None):
     return _evaluate(version, source, mode, sandbox, on_case)
 
 
-def evaluate_public(problem, source, sandbox):
+def evaluate_public(problem, source, sandbox, on_case=lambda: None):
     validate_problem(problem, public_only=True)
-    return _evaluate(problem, source, "run", sandbox, lambda: None)
+    return _evaluate(problem, source, "run", sandbox, on_case)
 
 
 def _operation_difference(results, expected):

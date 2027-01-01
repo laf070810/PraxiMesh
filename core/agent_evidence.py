@@ -44,7 +44,10 @@ def _integer(value, lower, upper):
 def public_feedback(version, result, mode):
     invalid = ValueError("Invalid Agent result evidence")
     tests = version.data.get("tests")
-    if mode not in {"submit", "run"} or type(tests) is not list or not 2 <= len(tests) <= 8:
+    if mode == "custom":
+        if type(tests) is not list or len(tests) != 1 or tests[0].get("public") is not True:
+            raise invalid
+    elif mode not in {"submit", "run"} or type(tests) is not list or not 2 <= len(tests) <= 8:
         raise invalid
     selected = [case for case in tests if mode == "submit" or case["public"]]
     if not _exact(result, {"verdict", "label", "passed", "total", "elapsed_ms", "public_cases"}):

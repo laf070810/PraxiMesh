@@ -143,6 +143,8 @@ R-13、R-15、R-16 和 R-17 的固定版本任务页共用练习页的公开样�
 
 ### 提交、草稿和成绩比较
 
+R-05 至 R-07、R-15、R-16 和 AC-03 至 AC-05 的[网页自测](editor.md#custom-case)覆盖源码版 58 道 CPU 题。登录后可以修改一组数据，自测结果和输入保存在个人历史。正式成绩只采纳 Submit。[真实自测、原题复测和旧库迁移](acceptance-editor.md#custom-case)
+
 R-07 与 R-15 的[本地自测简报](local-practice.md#explain)可用于单题、批量练习和自定义输入。真实 WASI 运行核对了 Python 错解后继续 JavaScript、自定义预期值、NumPy 行列定位，以及回归指标、拟合协方差和工具调用顺序。默认 JSON 仍保留各题的原始判定。
 
 R-07、R-16 和 AC-03 至 AC-05 的[矩阵样例反馈](editor.md#matrix-feedback)已接入源码版。形状相符时可以核对首个超出容差的元素及其周围的预期值。题目页、复查、个人导出和本地自测使用相同的下标。[注意力和图像练习的检查](acceptance-numpy-attention.md#matrix-feedback)

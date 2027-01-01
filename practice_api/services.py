@@ -68,12 +68,14 @@ class RequestMismatch(AdmissionError):
         super().__init__("The idempotency key was already used with a different request.", 409)
 
 
-def request_digest(slug, version_id, source, mode, *, editor=False):
+def request_digest(slug, version_id, source, mode, *, editor=False, custom_case=None):
     # Keep the original API representation byte-for-byte. Browser admission
     # also writes a draft, so even identical code is a different operation.
     parts = [slug, version_id, source, mode]
     if editor:
         parts.insert(0, "editor")
+        if mode == "custom":
+            parts.append(custom_case)
     payload = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(payload.encode()).hexdigest()
 

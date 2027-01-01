@@ -223,8 +223,41 @@ def _expire(query, now, label):
     )
 
 
+def _validate_custom(version, text, source):
+    from judge.custom_cases import InvalidCase, prepare
+
+    try:
+        prepare(version.data, text, source=source)
+    except InvalidCase as error:
+        code = error.args[0]
+        if code == "json":
+            message = gettext("请检查自测 JSON 第 %(line)s 行、第 %(column)s 列的写法。") % {
+                "line": error.args[1],
+                "column": error.args[2],
+            }
+        elif code == "wire":
+            message = gettext("代码和自测输入合起来太长了，请缩短后重试。")
+        elif code == "size":
+            message = gettext("一组自测数据最多 16 KiB。")
+        elif code == "duplicate":
+            message = gettext("同一对象里有重名字段，请只保留一个。")
+        elif code == "limits":
+            message = gettext("请把 limits_from 设为公开样例的序号，从 1 开始。")
+        elif code == "args":
+            message = gettext("请用数组列出函数的参数。传入一个空列表时，args 要写成 [[]]。")
+        elif code in {"text", "number", "depth"}:
+            message = gettext("请检查嵌套层数、空字符和超出范围的数字。")
+        else:
+            message = gettext("请按本题样例填写一组自测数据，保留原有字段和数据类型。")
+        raise AdmissionError(message, 400) from None
+
+
 @transaction.atomic
-def enqueue(user, version, source, mode):
+def enqueue(user, version, source, mode, *, custom_case=None):
+    if mode == "custom":
+        _validate_custom(version, custom_case, source)
+    elif custom_case is not None:
+        raise AdmissionError(gettext("只有自测可以指定用例。"), 400)
     lock_queue()
     gpu = version.data.get("evaluator") == GPU_EVALUATOR
     target = None
@@ -273,6 +306,7 @@ def enqueue(user, version, source, mode):
         source_digest=hashlib.sha256(source.encode()).hexdigest(),
         evaluation_fingerprint=target.fingerprint if gpu else configured_fingerprint(),
         mode=mode,
+        custom_case=custom_case,
         budget_policy=policy,
         budget_day=day,
         budget_units=units,

@@ -211,13 +211,18 @@ def test_core_migration_preserves_old_jobs_without_backcharging():
             result={"passed": 1},
         )
         executor = MigrationExecutor(connection)
-        executor.migrate([("core", "0003_cpu_reservations")])
-        migrated = Submission.objects.get(pk=old.pk)
+        target = [("core", "0003_cpu_reservations")]
+        executor.migrate(target)
+        historical = executor.loader.project_state(target).apps
+        migrated = historical.get_model("core", "Submission").objects.get(pk=old.pk)
         assert migrated.source == "private source" and migrated.result == {"passed": 1}
         assert migrated.budget_state == "legacy" and migrated.budget_day is None
         assert migrated.budget_units == 0 and migrated.execution_started_at is None
     finally:
         MigrationExecutor(connection).migrate(current_targets)
+    upgraded = Submission.objects.get(pk=old.pk)
+    assert upgraded.custom_case is None and upgraded.budget_state == "legacy"
+    assert upgraded.source == "private source" and upgraded.result == {"passed": 1}
 
 
 @pytest.mark.parametrize("started", [False, True])

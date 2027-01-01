@@ -169,6 +169,11 @@ def main():
         action="store_true",
         help="Check all four project stages with real submissions and private progress",
     )
+    parser.add_argument(
+        "--custom-cases",
+        action="store_true",
+        help="Run private examples in the editor with a verified NumPy-capable CPU worker",
+    )
     path = parser.add_mutually_exclusive_group()
     path.add_argument(
         "--observatory",
@@ -240,6 +245,10 @@ def main():
     )
     options = parser.parse_args()
     lesson = options.lesson
+    if options.custom_cases:
+        if lesson or options.interface or options.gpu_results or options.project or options.numpy:
+            parser.error("--custom-cases runs the editor journey separately")
+        options.judge = True
     if options.extend_lessons and not lesson:
         parser.error(
             "--extend-lessons requires --observatory, --tiny-network, --diphoton, "
@@ -472,6 +481,11 @@ def main():
                         )
                         return
                     identity = json.loads(Path(env["JUDGE_RECEIPT"]).read_text())["identity"]
+                    if options.custom_cases:
+                        if not identity.get("numpy"):
+                            raise RuntimeError("Custom case acceptance requires NumPy.")
+                        run("tests/browser_custom_cases.py", timeout=240)
+                        return
                     if options.numpy and not identity.get("numpy"):
                         raise RuntimeError(
                             "NumPy browser acceptance requires a verified numerical WASI bundle."

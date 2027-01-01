@@ -38,6 +38,21 @@ def test_f_to_current_release_pair_has_its_own_upgrade_branch():
     assert validate_upgrade_manifests(*manifests()) == "post-f"
 
 
+def test_allow_only_reviewed_successors_before_and_after_custom_tests():
+    previous, target = manifests()
+    files = target["source_files"]
+    trial = "core/migrations/0007_custom_case.py"
+    original = files.pop(trial)
+    assert validate_upgrade_manifests(previous, target) == "post-f"
+    files[trial] = "0" * 64
+    with pytest.raises(ValueError):
+        validate_upgrade_manifests(previous, target)
+    files[trial] = original
+    files.pop("core/migrations/0006_workerhealth_numpy_ready.py")
+    with pytest.raises(ValueError):
+        validate_upgrade_manifests(previous, target)
+
+
 def test_f_upgrade_compares_image_contents_across_storage_formats():
     previous, target = manifests()
     target.update(format=3, image_configs=target["images"].copy())

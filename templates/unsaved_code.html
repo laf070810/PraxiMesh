@@ -7,5 +7,9 @@
   <label for="source">{% translate "源代码" %}</label>
   <textarea id="source" rows="16" readonly spellcheck="false" autocomplete="off" aria-describedby="copy-help">
 {{ source }}</textarea>
+  {% if custom_case %}<label for="unsaved-case">{% translate "自测数据" %}</label>
+    <textarea id="unsaved-case" rows="8" readonly spellcheck="false" autocomplete="off">
+{{ custom_case }}</textarea>
+  {% endif %}
   <p class="actions"><a class="button" href="{% url 'practice' %}">{% translate "返回题库 →" %}</a></p>
 {% endblock %}

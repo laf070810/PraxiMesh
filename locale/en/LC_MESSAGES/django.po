@@ -5479,3 +5479,104 @@ msgstr "Rows and columns start at 0. The marked cell is in row %(row)s, column %
 
 msgid "行 / 列"
 msgstr "Row / col"
+
+msgid "自测"
+msgstr "Custom test"
+
+#, python-format
+msgid "请检查自测 JSON 第 %(line)s 行、第 %(column)s 列的写法。"
+msgstr "Check your test JSON at line %(line)s, column %(column)s."
+
+msgid "一组自测数据最多 16 KiB。"
+msgstr "A custom case can use up to 16 KiB."
+
+msgid "代码和自测输入合起来太长了，请缩短后重试。"
+msgstr "The code and input together are too long. Shorten them and try again."
+
+msgid "同一对象里有重名字段，请只保留一个。"
+msgstr "Each field name can appear only once per object."
+
+msgid "请用数组列出函数的参数。传入一个空列表时，args 要写成 [[]]。"
+msgstr "Use an array of function arguments. To pass one empty list, set args to [[]]."
+
+msgid "请检查嵌套层数、空字符和超出范围的数字。"
+msgstr "Check for deep nesting, null characters and out-of-range numbers."
+
+msgid "请按本题样例填写一组自测数据，保留原有字段和数据类型。"
+msgstr "Enter one test case using the same fields and data types as the example."
+
+msgid "只有自测可以指定用例。"
+msgstr "Only a custom test accepts your own case."
+
+msgid "请从当前题目页发起一次自测。"
+msgstr "Start a new custom test on the current exercise page."
+
+msgid "请选择一种评测方式。"
+msgstr "Choose one evaluation mode."
+
+msgid "我的用例"
+msgstr "My case"
+
+msgid "用自己的数据试一试"
+msgstr "Try your own input"
+
+msgid "把标准输入写在 stdin 里，用反斜杠加 n 表示换行。expected 是预期的 JSON 输出。"
+msgstr "Enter standard input in stdin. Use a backslash followed by n for a line break. Put the expected JSON output in expected."
+
+msgid "在 operations 中修改调用，在 expected 中依次写出预期结果或异常。"
+msgstr "Edit the calls in operations and list their expected results or exceptions in order in expected."
+
+msgid "训练集与留出集需要相同的特征列数。limits_from 指定沿用哪个公开样例的误差上限，序号从 1 开始。"
+msgstr "Training and holdout data need the same number of features. Set limits_from to the number of the public example whose error limits you want to use, starting at 1."
+
+msgid "按相同顺序填写 x、y 和标准差 sigma 三个数组。"
+msgstr "Enter the x, y and sigma arrays in matching order. Each sigma is a standard deviation."
+
+msgid "修改 environment 中的记录。可用的工具、交互轮数和成本上限与原题相同。"
+msgstr "Edit the records in environment. The exercise’s tools, turn limit and cost limit still apply."
+
+msgid "在 args 里按顺序填入参数，在 expected 里填入预期返回值。传入一个空列表时，args 写成 [[]]。"
+msgstr "List the arguments in order in args. Put the expected return value in expected. To pass one empty list, set args to [[]]."
+
+msgid "自测数据（JSON，最多 16 KiB）"
+msgstr "Test case (JSON, up to 16 KiB)"
+
+#, python-format
+msgid "本次预约 CPU 额度 %(units)s。用例和代码仅自己可见，自测不计入学习进度。"
+msgstr "CPU quota reserved for this test — %(units)s. Your case and code are private. Tests do not count toward progress."
+
+msgid "运行自测"
+msgstr "Run custom test"
+
+msgid "带入样例"
+msgstr "Load example"
+
+msgid "回到代码"
+msgstr "Back to code"
+
+msgid "自测数据"
+msgstr "Custom test data"
+
+msgid "查看本版本最近一次自测"
+msgstr "View your latest custom test for this version"
+
+msgid "这是你的自测记录。没有运行原题用例，不计入正式进度。"
+msgstr "Only your custom case ran. This result does not count toward progress."
+
+msgid "查看这次自测的数据"
+msgstr "View the data for this test"
+
+msgid "下方列出本次自测实际执行的工具调用。"
+msgstr "These tool calls ran during your custom test."
+
+msgid "每个框里填一个 JSON 值。例如，空列表写成 []，字符串要加双引号。"
+msgstr "Enter one JSON value per box. Use [] for an empty list and double quotes for strings."
+
+msgid "分项填写"
+msgstr "Edit individual fields"
+
+msgid "从公开样例带入数据"
+msgstr "Start with a public example"
+
+msgid "请把 limits_from 设为公开样例的序号，从 1 开始。"
+msgstr "Set limits_from to the number of a public example, starting at 1."

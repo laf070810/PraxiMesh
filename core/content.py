@@ -462,8 +462,12 @@ def public_problem(version):
         "tags",
     )
     data = {key: copy.deepcopy(version.data[key]) for key in fields}
-    execution = public_execution(version)
-    if version.data["evaluator"] == "python-object-api-v1":
+    return add_examples(data, public_execution(version))
+
+
+def add_examples(data, execution):
+    """Attach the caller's selected examples using the same public call notation."""
+    if execution["evaluator"] == "python-object-api-v1":
         from judge.object_api import display_operations
 
         data["interface"] = execution["interface"]
@@ -473,17 +477,17 @@ def public_problem(version):
         ]
         return data
     if (
-        version.data["evaluator"] in SPECIALIST_EVALUATORS
-        or version.data["evaluator"] == "cuda-kernel-v1"
+        execution["evaluator"] in SPECIALIST_EVALUATORS
+        or execution["evaluator"] == "cuda-kernel-v1"
     ):
         data.update({key: value for key, value in execution.items() if key != "tests"})
         data["examples"] = execution["tests"]
         return data
-    stdio = version.data["evaluator"] == "python-stdio-v1"
+    stdio = execution["evaluator"] == "python-stdio-v1"
     if stdio:
-        data["output_format"] = version.data["output_format"]
+        data["output_format"] = execution["output_format"]
     else:
-        data["function"] = version.data["function"]
+        data["function"] = execution["function"]
     data["examples"] = [
         {
             **case,
