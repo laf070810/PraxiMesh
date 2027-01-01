@@ -22,18 +22,18 @@
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
 | 当前源码 | 151 / 18 | 58 / 2 | 有[图像处理课程](../image-edges.md)和 13 个互动示例。导出的[双语手册](../concept-map.md#practice-book)另附公开样例、提示和起始代码 |
-| PostgreSQL Compose 的 CPU 推荐包 `61692c5` | 140 / 17 | 54 / 2 | 包括[探测车](../rover.md)、[分页实验](../virtual-memory.md)和[HTTP 便签服务](../http-notes.md)。可以翻看[练习日历](../editor.md#practice-calendar)、[继续个人计划](../coaching.md#plan-progress)或导出带路径的双语手册 |
-| PostgreSQL Compose 的单卡推荐包 `61692c5` | 140 / 17 | 54 / 2 | 与 CPU 版共用同一套课程，还可以提交向量加法和矩阵乘法，比较[两种 CUDA 实现的用时](../acceptance-compose-postgres.md#rover-cuda) |
+| PostgreSQL Compose 的 CPU 推荐包 `c6a0ce3` | 151 / 18 | 58 / 2 | 完整课程，支持 CPU 题的[网页自测](../editor.md#custom-case)和正式提交。CUDA 题可以阅读、写代码和保存草稿 |
+| PostgreSQL Compose 的单卡推荐包 `c6a0ce3` | 151 / 18 | 58 / 2 | 在同一套课程里提交全部 60 道题，还可以比较[两种 CUDA 实现的用时](../acceptance-compose-postgres.md#web-cases-cuda) |
 
-题数按新安装时导入的目录统计。只用 CPU 的站点能读 CUDA 题和保存草稿。要实际提交 CUDA 代码，需启用单卡评测。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
+题数按新安装时导入的目录统计。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
 
 <a id="custom-case"></a>
 
 ### 升级到支持网页自测的版本
 
-[网页自测](../editor.md#custom-case)随应用提供，已有 CPU 题无需重新导入。首次升级到含 `core.0007_custom_case` 的版本会给提交表增加一列。原来的提交保留空值。备份和个人导出以后也会包含学员的自测输入。
+[网页自测](../editor.md#custom-case)随应用提供，已有 CPU 题无需重新导入。[56 题站点的升级结果](../acceptance-compose-postgres.md#web-cases-upgrade)记录了原会话、成绩和草稿的核对过程。首次升级到含 `core.0007_custom_case` 的版本会给提交表增加一列。原来的提交保留空值。备份和个人导出以后也会包含学员的自测输入。
 
-按本站原有方式备份并升级应用。Web 和 CPU 评测进程使用同版代码，重新执行[隔离检查](wasi.md#numpy)。这次共享的模型和队列代码也改变了 GPU 执行环境摘要。单卡安装请使用同一发布包的整套镜像，按[单卡指南](gpu.md)重新验证。已有单卡推荐包的功能范围以对应的发布记录为准。
+PostgreSQL Compose 站点请按[原地址升级](compose-postgres.md#apply-release)操作。用其他方式安装时，先备份，再一起更新 Web 和 CPU 评测进程并重新执行[隔离检查](wasi.md#numpy)。这次模型和队列代码的改动也更新了 GPU 执行环境摘要。单卡站点请使用同一发布包的整套镜像，并[重新验证 GPU 评测](gpu.md)。
 
 ## 需要哪些权限
 
@@ -145,8 +145,8 @@ uv sync --frozen
 
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
-| 当前源码 | 下表全部十一项，可一次选择多项 |
-| CPU 和单卡推荐包 `61692c5` | 除 `image-edges` 外的十项 |
+| 当前源码及 CPU 和单卡推荐包 `c6a0ce3` | 下表全部十一项，可一次选择多项 |
+| 旧版 CPU 和单卡包 `61692c5` | 除 `image-edges` 外的十项 |
 | 旧版 CPU 和单卡包 `d4b6509` | 除 `http-notes`、`virtual-memory`、`rover` 和 `image-edges` 外的七项，含[加权拟合实验](../interactive.md#fit) |
 | CPU 旧版 `bcbe7da` | `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer` |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
@@ -166,29 +166,35 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-从 46 题版升级到 `61692c5` 后，下方 PostgreSQL 命令可以一次预览新加入的三门课。[升级演练](../acceptance-compose-postgres.md#rover-upgrade)保留了原会话、正式成绩和草稿。从 29 题版直接升级时，可把命令末尾的课程名称换成下方 SQLite 示例中的十项。只想加一门课时，保留对应的名称即可。
+升级到 `c6a0ce3` 后，按原站的默认目录选择要补的内容。这个表也适用于当前源码。自己调整过课程的站点，请先看预览里的新增项和保留项。
 
-仍在使用 `d4b6509` 的站点可以从 `observatory` 选到 `fit-weights`，共七项。`bcbe7da` 只支持前五项，`8d36fa2` 只支持 `observatory first-regression-2027`。
+| 升级前的目录 | 在下方命令末尾填写的课程名称 |
+| --- | --- |
+| 56 题（`61692c5`） | `image-edges` |
+| 46 题（`d4b6509`） | `http-notes virtual-memory rover image-edges` |
+| 29 题（`7f0d408`） | `observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory rover image-edges` |
+
+下面以 56 题的站点为例。要分批添加课程，换成当次要补的课程名称即可。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
 ```sh
 SITE=/absolute/path/to/existing-installation
 sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
-  python -m core.compose_lessons http-notes virtual-memory rover
+  python -m core.compose_lessons image-edges
 ```
 
 **SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。
 
 ```sh
 docker compose run --rm --no-deps -T web \
-  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory rover
+  python -m core.selfhost manage content_extend image-edges
 ```
 
-**源码部署** 在原数据库 owner 的管理环境执行。若只缺图像处理课，保留最后的 `image-edges` 即可。
+**源码部署** 在原数据库 owner 的管理环境执行。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory rover image-edges
+python manage.py content_extend image-edges
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。
