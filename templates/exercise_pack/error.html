@@ -1,0 +1,8 @@
+{% extends "workspace_base.html" %}
+{% load i18n %}
+{% block title %}{% translate "练习包未生成" %} · PraxiMesh{% endblock %}
+{% block content %}
+  <h1>{% translate "练习包未生成" %}</h1>
+  <p role="alert">{{ reason }}</p>
+  <a href="{% url 'practice' %}">{% translate "返回题库" %} →</a>
+{% endblock %}

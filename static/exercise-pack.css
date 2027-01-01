@@ -1,0 +1,80 @@
+.exercise-pack {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(14px, 3vw, 28px);
+  background: var(--white);
+}
+.exercise-pack fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.exercise-pack legend {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.4;
+  padding: 0;
+}
+.exercise-pack p {
+  margin: 10px 0 0;
+}
+.pack-options {
+  margin: 18px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px;
+}
+.pack-options label:has(> input[type="checkbox"]) {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 14px 12px;
+  margin: 0;
+  cursor: pointer;
+  line-height: 1.45;
+}
+.pack-options label:has(> input[type="checkbox"]:checked) {
+  background: #e8f3df;
+  border-color: var(--green);
+}
+.pack-options label:has(> input[type="checkbox"]):hover {
+  border-color: var(--green);
+}
+.pack-options label > input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--green);
+}
+.pack-options small {
+  display: block;
+  margin-top: 5px;
+  color: #536358;
+}
+.pack-controls,
+[data-pack-bulk]:not([hidden]) {
+  display: flex;
+  gap: 8px 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.pack-controls {
+  justify-content: space-between;
+}
+.pack-controls [role="status"] {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pack-controls button {
+  min-height: 40px;
+}
+@media (max-width: 570px) {
+  .pack-controls .button {
+    width: 100%;
+  }
+}

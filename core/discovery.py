@@ -8,6 +8,8 @@ from core.resources import reservation_units
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.numpy_wasi import EVALUATOR as NUMPY_EVALUATOR
 
+PRACTICE_PAGE_SIZE = 12
+
 KNOWLEDGE_KINDS = {
     "domain": _("领域"),
     "topic": _("主题"),

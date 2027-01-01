@@ -213,14 +213,26 @@ def localized_problem_statement(version):
     }
 
 
+def _problem_translations(versions):
+    rows = _visible_english(ProblemTranslation, "version_id").filter(
+        version_id__in=[version.pk for version in versions]
+    )
+    return dict(rows.values_list("version_id", "fields"))
+
+
+def localized_pack_statements(versions, rows):
+    """Translate only the public statements, leaving CLI data in the source language."""
+    language = _locale(None)
+    translations = _problem_translations(versions) if language == "en" else {}
+    for version, row in zip(versions, rows, strict=True):
+        row["problem"] = _apply(
+            row["problem"], translations.get(version.pk), language, version.digest
+        )
+
+
 def localized_problem_cards(versions, *, searchable=False):
     language = _locale(None)
-    translations = {}
-    if language == "en" or searchable:
-        rows = _visible_english(ProblemTranslation, "version_id").filter(
-            version_id__in=[version.pk for version in versions]
-        )
-        translations = dict(rows.values_list("version_id", "fields"))
+    translations = _problem_translations(versions) if language == "en" or searchable else {}
     for version in versions:
         translation = translations.get(version.pk)
         item = _problem_data(version, translation, language, summary_only=True)

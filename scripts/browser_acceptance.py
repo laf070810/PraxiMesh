@@ -459,6 +459,7 @@ def main():
                 if options.gpu_results:
                     run("tests/browser_gpu_results.py", timeout=300)
                     return
+                run("tests/browser_exercise_pack.py", timeout=120)
                 run("tests/browser_guest_draft.py", timeout=240)
                 run("tests/browser_editor.py", "--reviewed-catalog", timeout=300)
                 run(

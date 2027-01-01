@@ -1,0 +1,28 @@
+{% load i18n l10n localized practice_pack %}
+<form method="post" action="{% url 'practice_api:exercise_pack' %}" class="exercise-pack">
+  {% csrf_token %}
+  <input type="hidden" name="selection" value="{% practice_selection page %}">
+  <fieldset>
+    <legend>{% translate "把本页练习带到本地" %}</legend>
+    <p>{% translate "勾选后下载 ZIP，解压并打开 index.html。每题附起始代码和公开样例，不含你的草稿和提交。" %}</p>
+    <div class="pack-options">
+      {% for card in page %}
+        <label>
+          <input type="checkbox" name="exercise" value="{{ card.version_id|unlocalize }}">
+          <span><strong lang="{{ card.content_language }}">{{ card.title }}</strong>{% include "localization/badge.html" with content=card %}
+            <small>{{ card.language|language_text }} · {{ card.difficulty|difficulty_text }} · v{{ card.revision }}</small>
+          </span>
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <div class="pack-controls">
+    <div data-pack-bulk hidden>
+      <button type="button" class="secondary" data-pack-select>{% translate "本页全选" %}</button>
+      <button type="button" class="text-button" data-pack-clear>{% translate "清空选择" %}</button>
+      <span role="status">{% translate "已选" %} <b data-pack-count>0</b> / {{ page|length }}</span>
+    </div>
+    <button type="submit" class="button">{% translate "下载练习包" %} ↓</button>
+  </div>
+  <p class="muted">{% translate "换页或重新筛选后需再次选题。离线读题无需安装软件，运行代码需要配置本地评测环境。" %}</p>
+</form>

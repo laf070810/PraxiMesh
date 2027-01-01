@@ -1,0 +1,81 @@
+{% load i18n localized %}
+{% get_current_language as language %}
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-{{ nonce }}'; base-uri 'none'; form-action 'none'">
+  <title>{% translate "本地练习包" %} · PraxiMesh</title>
+  <style nonce="{{ nonce }}">
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 26px 16px; background: #f6f7f2; color: #18362f; font: 16px/1.7 system-ui,sans-serif; overflow-wrap: anywhere; }
+    main { max-width: 860px; margin: auto; }
+    header { background: #18362f; color: white; padding: clamp(18px,4vw,32px); border-radius: 14px; }
+    header b { color: #d1ee89; }
+    h1, h2, h3 { line-height: 1.4; margin: 12px 0; }
+    h1 { font-size: clamp(26px,5vw,36px); }
+    header p { margin: 0; }
+    a { color: #275e47; text-underline-offset: 4px; }
+    a:focus-visible { outline: 3px solid #cb7e18; outline-offset: 3px; }
+    ol { padding-left: 28px; }
+    li { padding: 6px; }
+    article { background: white; border: 1px solid #dce2d8; border-radius: 12px; margin: 20px 0; padding: clamp(16px,4vw,32px); scroll-margin-top: 16px; }
+    article > small { font-weight: 600; color: #41624f; }
+    code,pre { font-size: 14px; background: #edf3ea; white-space: pre-wrap; }
+    pre { padding: 12px; border-radius: 8px; margin-top: 6px; }
+    code { padding: 3px; }
+    summary { font-weight: 600; cursor: pointer; }
+    details { margin-bottom: 14px; }
+    @media print { article { break-before: page; } pre { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+<main>
+  <header id="top" tabindex="-1">
+    <b>PraxiMesh</b>
+    <h1>{% translate "本地练习包" %}</h1>
+    <p>{% translate "点题名读题，在对应目录的解法文件里写代码。exercise.json 保存了题目版本和公开样例。" %}</p>
+  </header>
+  <nav aria-label="{% translate '练习目录' %}"><ol>
+  {% for row in rows %}
+    <li><a href="#{{ row.directory }}" lang="{{ row.problem.content_language }}">{{ row.problem.title }}</a> · {{ row.problem.language|language_text }}</li>
+  {% endfor %}
+  </ol></nav>
+  {% for row in rows %}
+    {% with problem=row.problem %}
+    <article id="{{ row.directory }}" tabindex="-1">
+      <small>{{ forloop.counter }} / {{ rows|length }} · {{ problem.language|language_text }} · {{ problem.difficulty|difficulty_text }} · v{{ problem.revision }}</small>
+      <h2><span lang="{{ problem.content_language }}">{{ problem.title }}</span>{% include "localization/badge.html" with content=problem %}</h2>
+      <code>{{ row.directory }}/{{ row.solution }}</code>
+      <p lang="{{ problem.content_language }}">{{ problem.statement|linebreaksbr }}</p>
+      <h3>{% translate "输入与约束" %}</h3>
+      <p lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
+      <h3>{% translate "公开样例" %}</h3>
+      {% include "problem_examples.html" with problem=problem only %}
+      <h3>{% translate "评测标准" %}</h3>
+      {% include "problem_criteria.html" with problem=problem only %}
+      {% for hint in problem.hints %}
+        <details><summary>{% blocktranslate with value1=forloop.counter %}提示 {{ value1 }}{% endblocktranslate %}</summary><p lang="{{ problem.content_language }}">{{ hint|linebreaksbr }}</p></details>
+      {% endfor %}
+      <details class="local-command">
+        <summary>{% translate "在本机运行公开样例" %}</summary>
+        <p>{% translate "下面假设解压目录是项目里的 var/exercises。写好代码后，在项目根目录运行。" %}</p>
+        {% if problem.language == "cuda" %}
+          <p>{% translate "先按 docs/deployment/local-gpu.md 准备独占的显卡、配置文件和本地评测目录。" %}</p>
+          <pre>.venv/bin/python scripts/practice.py test-gpu ./var/exercises/{{ row.directory }} \
+  --gpu-bundle "$gpu_bundle" --state "$gpu_state" --docker-socket "$gpu_socket"</pre>
+        {% else %}
+          <p>{% translate "先按 docs/deployment/wasi.md 配置并核验 WASI 运行包。" %}</p>
+          <pre>.venv/bin/python scripts/practice.py test ./var/exercises/{{ row.directory }} \
+  --bundle "$JUDGE_WASI_BUNDLE" --bundle-sha256 "$JUDGE_WASI_SHA256"</pre>
+        {% endif %}
+        <p>{% translate "本地结果只用于调试。正式成绩以站点提交为准。" %}</p>
+      </details>
+      <a href="#top">↑ {% translate "返回目录" %}</a>
+    </article>
+    {% endwith %}
+  {% endfor %}
+</main>
+</body>
+</html>
