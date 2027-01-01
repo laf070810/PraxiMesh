@@ -1,8 +1,41 @@
-{% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "我的收藏 · PraxiMesh" %}{% endblock %}
+{% extends 'base.html' %}{% load i18n l10n %}{% block title %}{% translate "我的收藏 · PraxiMesh" %}{% endblock %}
 {% block content %}
-<section class="page-heading"><p class="eyebrow">{% translate "仅自己可见" %}</p><h1>{% translate "我的收藏" %}</h1><p>{% translate "收藏跟随题目，更新后可打开当前版本。" %}</p>{% include 'learning/nav.html' %}</section>
+<section class="page-heading practice-heading bookmarks-heading">
+  <p class="eyebrow">{% translate "仅自己可见" %}</p>
+  <h1>{% translate "我的收藏" %}</h1>
+  {% if page %}
+  <div class="workspace-links bookmark-links">
+    <a class="button small" href="{% url 'practice' %}?bookmarked=1" aria-label="{% translate '在题库中筛选收藏' %}">
+      <span>{% translate "在题库中筛选收藏" %} →</span><span>{% translate "筛选" %}</span>
+    </a>
+    <a href="{% url 'practice' %}?bookmarked=1&amp;state=incomplete#practice-results" aria-label="{% translate '只看尚未通过的收藏' %}">
+      <span>{% translate "只看尚未通过的收藏" %} →</span><span>{% translate "尚未通过" %}</span>
+    </a>
+    <a href="{% url 'practice' %}?bookmarked=1&amp;ready=1#practice-results" aria-label="{% translate '只看评测已就绪的收藏' %}">
+      <span>{% translate "只看评测已就绪的收藏" %} →</span><span>{% translate "已就绪" %}</span>
+    </a>
+  </div>
+  {% endif %}
+</section>
 <section class="section compact">
-{% for item in page %}<article class="card"><h2>{% if item.problem.published and item.problem.current %}<a href="{% url 'problem' item.problem_id %}">{% problem_field item.problem.current "title" %} →</a>{% else %}{% blocktranslate with value1=item.problem.current|problem_title|default:item.problem_id %}{{ value1 }} · 已下线{% endblocktranslate %}{% endif %}</h2><form action="{% url 'learning:bookmark' item.problem_id %}" method="post">{% csrf_token %}<button class="secondary" name="action" value="remove">{% translate "取消收藏" %}</button></form></article>
+{% for item in page %}
+  <article class="card bookmark-entry">
+    <h2>
+      {% if item.problem.published and item.card %}
+        <a href="{% url 'problem' item.problem_id %}"><span lang="{{ item.card.content_language }}">{{ item.card.title }}</span>{% include "localization/badge.html" with content=item.card %} →</a>
+      {% else %}
+        {% blocktranslate with value1=item.card.title|default:item.problem_id %}{{ value1 }} · 已下线{% endblocktranslate %}{% include "localization/badge.html" with content=item.card %}
+      {% endif %}
+    </h2>
+    <form action="{% url 'learning:bookmark' item.problem_id %}" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="owner" value="{{ user.pk|unlocalize }}">
+      <button class="secondary" name="action" value="remove">{% translate "取消收藏" %}</button>
+    </form>
+  </article>
 {% empty %}<p>{% translate "尚未收藏题目。可以在题目页添加收藏。" %}</p><a href="{% url 'practice' %}">{% translate "浏览练习 →" %}</a>{% endfor %}
-{% include 'learning/pagination.html' %}</section>
+{% if page %}<p class="muted">{% translate "收藏跟随题目，更新后可打开当前版本。" %}</p>{% endif %}
+{% include 'learning/pagination.html' %}
+{% include 'learning/nav.html' %}
+</section>
 {% endblock %}

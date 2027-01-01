@@ -62,6 +62,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
 - **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。记得是哪天改对的，可以直接翻[练习日历](docs/editor.md#practice-calendar)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
 - **暂时不能提交**。先[重查本题状态](docs/editor.md#recheck)，也可以在题库里[只看已就绪的题](docs/challenges.md#practice-readiness)。提交途中断网，按[原页面的重试提示](docs/editor.md#submission-retry)继续。没有显卡也可以[离线检查 CUDA 编译](docs/deployment/local-compiler.md)。
+- **留到下次做**。点题目旁的书签。下次在题库里同时选[「只看收藏」和「未完成草稿」](docs/editor.md#bookmarks)，就能从上次保存的代码接着写。
 - **回看思路**。从题面打开[本题笔记](docs/editor.md#notebook)，搜一个变量名或一段报错。笔记在新标签页打开，刚才写的代码还留在原处。
 
 草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。
@@ -72,7 +73,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 已有站点重启时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再[在原地址切换版本](docs/deployment/compose-postgres.md#apply-release)。应用升级保留原题库，可以另选要[增补的课程](docs/deployment/README.md#add-lessons)或[英文译文](docs/deployment/README.md#catalog-translations)。
 
-[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `d4b6509`，包含 46 道题和 9 个互动示例。分页实验、HTTP 便签服务、练习日历、笔记搜索、练习手册导出和编辑器文件导入导出需要更新的源码。
+[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `d4b6509`，包含 46 道题和 9 个互动示例。分页实验、HTTP 便签服务、练习日历、笔记搜索、收藏筛选、练习手册导出和编辑器文件导入导出需要更新的源码。
 
 [各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 

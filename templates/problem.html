@@ -25,16 +25,7 @@
     <nav class="workspace-links" aria-label="{% translate '题目工具' %}">
       {% if user.is_authenticated %}
         <a href="{% url 'problem_history' problem.id %}">{% translate "我的本题提交" %}</a>
-        <form method="post" action="{% url 'learning:bookmark' problem.id %}" class="inline">
-          {% csrf_token %}
-          {% if bookmarked %}
-            <input type="hidden" name="action" value="remove">
-            <button class="secondary">{% translate "取消收藏" %}</button>
-          {% else %}
-            <input type="hidden" name="action" value="save">
-            <button class="secondary">{% translate "收藏题目" %}</button>
-          {% endif %}
-        </form>
+        {% include "learning/bookmark_control.html" %}
         <a href="{% url 'coaching:hint_create' version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a>
         <a href="{% url 'learning:note_create' %}?version={{ version_id }}" target="_blank" rel="noopener">{% translate "写私人笔记" %} <span aria-hidden="true">↗</span><span class="sr-only">{% translate "（新标签页）" %}</span></a>
         <a href="{% url 'learning:problem_notes' problem.id %}" target="_blank" rel="noopener">{% translate "本题笔记" %} <span aria-hidden="true">↗</span><span class="sr-only">{% translate "（新标签页）" %}</span></a>

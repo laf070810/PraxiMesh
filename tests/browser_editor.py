@@ -209,6 +209,8 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
     note_route = page.url.removeprefix(base).strip("/")
     page.goto(base + "/problems/sum-positive/")
     page.get_by_role("button", name="收藏题目", exact=True).click()
+    if os.environ.get("BROWSER_INLINE_BOOKMARK") == "1":
+        expect(page.locator(".bookmark-label")).to_have_text("取消收藏")
     for language in ("zh-hans", "en"):
         page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
         for width in (1440, 768, 390, 320):
@@ -451,6 +453,10 @@ def main(*, reviewed_catalog=False):
             expect(page.locator(".cm-gutters")).to_be_visible()
             expect(page.locator("#editor-analysis")).to_contain_text("本地检查", timeout=30000)
             code = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
+            if os.environ.get("BROWSER_INLINE_BOOKMARK") == "1":
+                from browser_bookmarks import check_bookmarks
+
+                check_bookmarks(page, base, artifacts, fill, code)
             if os.environ.get("BROWSER_NOTEBOOK") == "1":
                 from browser_notebook import check_notebook
 

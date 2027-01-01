@@ -1048,6 +1048,100 @@ form.card > p,
 .problem-list {
   border-top: 1px solid var(--line);
 }
+.bookmark-links {
+  gap: 4px 18px;
+  margin: 12px 0 0;
+}
+.bookmark-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.bookmark-links a span + span {
+  display: none;
+}
+.bookmark-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+}
+.bookmark-entry h2 {
+  margin-bottom: 0;
+}
+.bookmark-entry + .muted {
+  margin-top: 16px;
+}
+@media (max-width: 600px) {
+  .page-heading.bookmarks-heading {
+    padding-top: 16px;
+  }
+  .bookmarks-heading h1 {
+    margin-bottom: 8px;
+  }
+  .bookmarks-heading + .section.compact {
+    padding-top: 8px;
+  }
+  .bookmark-links {
+    margin-top: 0;
+    font-size: 14px;
+    gap: 4px 12px;
+  }
+  .bookmark-links a span:first-child {
+    display: none;
+  }
+  .bookmark-links a span + span {
+    display: inline;
+  }
+  .bookmark-entry {
+    padding: 12px 16px;
+  }
+  .bookmark-entry h2 {
+    font-size: 18px;
+  }
+}
+.practice-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  border-bottom: 1px solid var(--line);
+}
+.practice-entry > .problem-row {
+  border: 0;
+}
+.practice-entry .bookmark-control {
+  margin-top: 20px;
+  align-self: start;
+}
+.practice-entry .bookmark-control button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+.bookmark-control input[value="remove"] + button {
+  border-color: var(--green);
+  color: var(--green);
+  background: #e1efdc;
+}
+.bookmark-control input[value="remove"] + button svg {
+  fill: currentColor;
+}
+.bookmark-control button[aria-disabled="true"] {
+  opacity: 0.65;
+  cursor: wait;
+}
+.bookmark-feedback {
+  grid-column: 1 / -1;
+  color: var(--danger);
+  font-size: 14px;
+}
+.bookmark-feedback:empty {
+  display: none;
+}
+.practice-entry .bookmark-feedback {
+  margin: 0 0 14px;
+}
 .problem-row {
   display: flex;
   align-items: flex-start;
@@ -3067,6 +3161,9 @@ footer .brand {
     padding: 24px 0 0;
   }
 
+  .practice-entry .bookmark-control {
+    margin-top: 13px;
+  }
   .problem-row {
     padding: 22px 4px;
     gap: 14px;

@@ -42,8 +42,22 @@ def editor(page, source=None):
 def learning_and_community(page, base, *, judge):
     page.goto(base + "/problems/sum-positive/")
     page.get_by_role("button", name="收藏题目", exact=True).click()
+    if os.environ.get("BROWSER_INLINE_BOOKMARK") == "1":
+        expect(page.locator(".bookmark-label")).to_have_text("取消收藏")
     page.goto(base + "/learning/bookmarks/")
     expect(page.get_by_role("link", name="只累加正数", exact=False)).to_be_visible()
+    if os.environ.get("BROWSER_INLINE_BOOKMARK") == "1":
+        page.locator('a[href="/practice/?bookmarked=1&state=incomplete#practice-results"]').press(
+            "Enter"
+        )
+        expect(page.locator("select[name=state]")).to_have_value("incomplete")
+        expect(page.locator(".problem-row")).to_have_count(0 if judge else 1)
+        if judge:
+            # The last attempt failed, but an earlier official pass still counts.
+            page.locator("select[name=state]").select_option("completed")
+            page.locator(".filters button").press("Enter")
+            expect(page.locator(".problem-row")).to_have_count(1)
+            expect(page.locator(".problem-row")).to_contain_text("只累加正数")
     page.goto(base + "/problems/sum-positive/")
     expect(page.get_by_role("button", name="取消收藏", exact=True)).to_be_visible()
     if os.environ.get("BROWSER_NOTEBOOK") == "1":

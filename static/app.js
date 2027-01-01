@@ -59,6 +59,85 @@ if (goalSearch) {
   goalSearch.hidden = false;
 }
 
+async function readJsonReply(url, data, timeoutMessage) {
+  const controller = globalThis.AbortController ? new AbortController() : null;
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(timeoutMessage));
+      controller?.abort();
+    }, 15000);
+  });
+  // Include the response body in the timeout. Only the winning reply may change the page.
+  async function readReply() {
+    const response = await fetch(url, {
+      method: data ? "POST" : "GET",
+      body: data,
+      cache: "no-store",
+      mode: "same-origin",
+      headers: { Accept: "application/json" },
+      credentials: "same-origin",
+      signal: controller?.signal,
+    });
+    const isJson = response.headers
+      .get("content-type")
+      ?.includes("application/json");
+    const body = isJson ? await response.json().catch(() => null) : null;
+    return { response, body };
+  }
+  try {
+    return await Promise.race([readReply(), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+if (window.fetch && window.FormData) {
+  for (const form of document.querySelectorAll("form[data-inline-bookmark]")) {
+    const button = form.querySelector("button");
+    const action = form.elements.namedItem("action");
+    const feedback = document.getElementById(
+      button.getAttribute("aria-describedby"),
+    );
+    let pending = false;
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (pending) return;
+      pending = true;
+      button.setAttribute("aria-disabled", "true");
+      feedback.textContent = "";
+      try {
+        const data = new FormData(form);
+        data.set("inline", "1");
+        const saving = action.value === "save";
+        const { response, body } = await readJsonReply(
+          form.getAttribute("action"),
+          data,
+          form.dataset.failure,
+        );
+        if (
+          !response.ok ||
+          response.redirected ||
+          body?.problem !== form.dataset.inlineBookmark ||
+          body.bookmarked !== saving
+        ) {
+          feedback.textContent = form.dataset.failure;
+          return;
+        }
+        action.value = saving ? "remove" : "save";
+        const label = saving ? form.dataset.remove : form.dataset.add;
+        button.querySelector(".bookmark-label").textContent = label;
+        button.title = label;
+      } catch {
+        feedback.textContent = form.dataset.failure;
+      } finally {
+        pending = false;
+        button.removeAttribute("aria-disabled");
+      }
+    });
+  }
+}
+
 const editor = document.querySelector("#editor-form");
 if (editor) {
   const status = document.querySelector("#editor-status");
@@ -75,7 +154,7 @@ if (editor) {
   const requestKey = editor.elements.namedItem("submission_key");
   const lastSubmission = document.getElementById("last-submission");
   const panel = document.getElementById("run-feedback");
-  const runs = panel && setupRunFeedback(panel, source, editorRequest);
+  const runs = panel && setupRunFeedback(panel, source, readJsonReply);
   let dirty = Boolean(conflict && !conflict.hidden);
 
   const cudaSize = editor.querySelector("#cuda-source-size");
@@ -156,41 +235,9 @@ if (editor) {
     }
   });
 
-  async function editorRequest(url, data, timeoutMessage) {
-    const controller = globalThis.AbortController ? new AbortController() : null;
-    let timer;
-    const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error(timeoutMessage));
-        controller?.abort();
-      }, 15000);
-    });
-    // A response can stall after its headers arrive. Only the winning
-    // promise may update the draft version, rotate the key or navigate.
-    async function readReply() {
-      const response = await fetch(url, {
-        method: data ? "POST" : "GET",
-        body: data,
-        cache: "no-store",
-        mode: "same-origin",
-        headers: { Accept: "application/json" },
-        credentials: "same-origin",
-        signal: controller?.signal,
-      });
-      const isJson = response.headers.get("content-type")?.includes("application/json");
-      const body = isJson ? await response.json().catch(() => null) : null;
-      return { response, body };
-    }
-    try {
-      return await Promise.race([readReply(), timeout]);
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-
   const guest = document.getElementById("guest-draft");
   if (guest?.showModal && typeof gettext === "function" && window.fetch) {
-    setupGuestDraft(guest, editor, source, editorRequest, (saved) => {
+    setupGuestDraft(guest, editor, source, readJsonReply, (saved) => {
       dirty = source.value !== saved;
       if (dirty) {
         status.textContent = gettext("上一份草稿已保存；当前还有修改。");
@@ -221,7 +268,7 @@ if (editor) {
     status.textContent = draft ? gettext("正在保存…") : gettext("正在提交…");
     let unconfirmed = !draft && requestKey !== null;
     try {
-      const { response, body } = await editorRequest(
+      const { response, body } = await readJsonReply(
         draft ? editor.dataset.draftUrl : editor.action, data,
         draft ? gettext("还没收到保存确认。请保留本页代码，稍后再保存一次。")
               : gettext("还没收到提交确认。请先查看「我的本题提交」。"),

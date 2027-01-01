@@ -1,6 +1,7 @@
 {% load i18n localized %}
 <div class="problem-list">
   {% for problem in page %}
+    {% if user.is_authenticated %}<div class="practice-entry">{% endif %}
     <a class="problem-row" href="{% if request.GET.state == 'unfinished' %}{% url 'resume_draft' problem.saved_draft.id %}#editor-panel{% else %}{% url 'problem' problem.id %}{% endif %}">
       <span class="status-dot {{ problem.state }}" aria-hidden="true"></span>
       <div>
@@ -31,9 +32,16 @@
       </div>
       <span class="row-arrow" aria-hidden="true">↗</span>
     </a>
+    {% if user.is_authenticated %}
+      {% include "learning/bookmark_control.html" with catalog=True bookmarked=problem.bookmarked %}
+    </div>{% endif %}
   {% empty %}
     <div class="empty">
-      {% if request.GET.state == 'unfinished' %}
+      {% if request.GET.bookmarked %}
+        <h2>{% translate "没有符合当前收藏条件的题目" %}</h2>
+        <p>{% translate "取消收藏筛选可保留其他条件。点题目旁的书签即可收藏。" %}</p>
+        <a href="{% url 'practice' %}{% querystring bookmarked=None page=None %}">{% translate "取消收藏筛选" %}</a>
+      {% elif request.GET.state == 'unfinished' %}
       <h2>{% translate "没有符合条件的未完成草稿" %}</h2>
       <p>{% translate "已通过和旧版本的草稿仍可在「我的学习」查看。" %}</p>
       <a href="{% url 'practice' %}{% querystring state=None page=None %}">{% translate "取消草稿筛选" %}</a>

@@ -1219,7 +1219,7 @@ msgid "全部版本"
 msgstr "All versions"
 
 msgid "尚未通过"
-msgstr "No pass yet"
+msgstr "Not yet passed"
 
 msgid "通过后又失败"
 msgstr "Failed after passing"
@@ -2006,7 +2006,7 @@ msgid "仅自己可见"
 msgstr "Visible only to you"
 
 msgid "收藏跟随题目，更新后可打开当前版本。"
-msgstr "Bookmarks follow a problem and open its current version after updates."
+msgstr "Bookmarks open the latest version of each exercise."
 
 #, python-format
 msgid "%(value1)s · 已下线"
@@ -5086,3 +5086,39 @@ msgstr "No notes here yet. Jot down an idea and come back to it from this page."
 
 msgid "（新标签页）"
 msgstr "(new tab)"
+
+msgid "收藏"
+msgstr "Bookmarks"
+
+msgid "全部题目"
+msgstr "All exercises"
+
+msgid "只看收藏"
+msgstr "Bookmarked"
+
+msgid "未收藏"
+msgstr "Not bookmarked"
+
+msgid "没有收到收藏确认。请检查登录状态和网络后重试。"
+msgstr "Bookmark change unconfirmed. Check your connection and sign-in, then try again."
+
+msgid "没有符合当前收藏条件的题目"
+msgstr "No exercises match this bookmark filter"
+
+msgid "取消收藏筛选可保留其他条件。点题目旁的书签即可收藏。"
+msgstr "Clear the bookmark filter to keep your other filters. Use the bookmark beside an exercise to save it."
+
+msgid "取消收藏筛选"
+msgstr "Clear bookmark filter"
+
+msgid "登录账号已更换，请重新打开题目。"
+msgstr "The signed-in account has changed. Please reopen the exercise."
+
+msgid "在题库中筛选收藏"
+msgstr "Filter in Practice"
+
+msgid "只看评测已就绪的收藏"
+msgstr "Ready for judging"
+
+msgid "只看尚未通过的收藏"
+msgstr "Not yet passed"

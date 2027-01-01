@@ -1,0 +1,21 @@
+{% load i18n l10n %}
+<form class="bookmark-control" method="post"
+      action="{% url 'learning:bookmark' problem.id %}{% if catalog %}{% querystring %}{% endif %}"
+      {% if not catalog %}target="_blank" rel="noopener"{% endif %}
+      {% if not catalog or not request.GET.bookmarked %}data-inline-bookmark="{{ problem.id }}"{% endif %}
+      data-add="{% translate '收藏题目' %}" data-remove="{% translate '取消收藏' %}"
+      data-failure="{% translate '没有收到收藏确认。请检查登录状态和网络后重试。' %}">
+  {% csrf_token %}
+  <input type="hidden" name="owner" value="{{ user.pk|unlocalize }}">
+  {% if catalog %}<input type="hidden" name="from_practice" value="1">{% endif %}
+  <input type="hidden" name="action" value="{% if bookmarked %}remove{% else %}save{% endif %}">
+  <button type="submit" class="secondary" aria-describedby="bookmark-status-{{ problem.id }}"
+          title="{% if bookmarked %}{% translate '取消收藏' %}{% else %}{% translate '收藏题目' %}{% endif %}">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/>
+    </svg>
+    <span class="bookmark-label{% if catalog %} sr-only{% endif %}">{% if bookmarked %}{% translate "取消收藏" %}{% else %}{% translate "收藏题目" %}{% endif %}</span>
+    {% if catalog %}<span class="sr-only"> {{ problem.title }}</span>{% endif %}
+  </button>
+</form>
+<span id="bookmark-status-{{ problem.id }}" class="bookmark-feedback" role="status"></span>

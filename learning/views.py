@@ -5,8 +5,9 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
@@ -21,6 +22,7 @@ from learning.evidence import build_evidence, subject_evidence
 from learning.forms import NoteForm
 from learning.models import Bookmark, Note, TutorialReading
 from learning.notebook import notebook
+from localization.presentation import localized_problem_cards
 
 
 def limit_writes(view):
@@ -126,6 +128,10 @@ def bookmarks(request):
     page = Paginator(
         Bookmark.objects.filter(user=request.user).select_related("problem__current"), 20
     ).get_page(request.GET.get("page"))
+    versions = [item.problem.current for item in page if item.problem.current_id]
+    cards = {version.pk: card for version, card in localized_problem_cards(versions)}
+    for item in page:
+        item.card = cards.get(item.problem.current_id)
     return render(request, "learning/bookmarks.html", {"page": page})
 
 
@@ -144,16 +150,28 @@ def achievements(request):
 @login_required
 @limit_writes
 def bookmark(request, slug):
+    inline = request.POST.get("inline") == "1"
+    catalog = request.POST.get("from_practice") == "1"
+    owner = request.POST.get("owner")
+    # Older native forms send just the action. New forms also bind the account
+    # that originally opened this page, including after a login in another tab.
+    if (inline or catalog or owner is not None) and owner != str(request.user.pk):
+        return HttpResponse(gettext("登录账号已更换，请重新打开题目。"), status=409)
     action = request.POST.get("action")
     if action == "save":
         problem = get_object_or_404(Problem, pk=slug, published=True, current__isnull=False)
         Bookmark.objects.get_or_create(user=request.user, problem=problem)
-        messages.success(request, gettext("题目已加入私有收藏。"))
+        confirmation = gettext("题目已加入私有收藏。")
     elif action == "remove":
         Bookmark.objects.filter(user=request.user, problem_id=slug).delete()
-        messages.success(request, gettext("已取消收藏。"))
+        confirmation = gettext("已取消收藏。")
     else:
         return HttpResponse(gettext("请选择收藏或取消收藏。"), status=400)
+    if inline:
+        return JsonResponse({"problem": slug, "bookmarked": action == "save"})
+    messages.success(request, confirmation)
+    if catalog:
+        return redirect(reverse("practice", query=request.GET, fragment="practice-results"))
     return redirect("learning:bookmarks")
 
 

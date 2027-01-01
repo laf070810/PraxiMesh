@@ -271,12 +271,23 @@ def enroll(request, slug):
 @require_GET
 def practice(request):
     state = request.GET.get("state", "")
-    if state == "unfinished" and not request.user.is_authenticated:
+    bookmarked = request.GET.get("bookmarked", "")
+    if bookmarked not in ("", "1", "0"):
+        raise Http404
+    if (state in ("unfinished", "incomplete") or bookmarked) and not request.user.is_authenticated:
         return redirect_to_login(request.get_full_path())
     query = request.GET.get("q", "")[:100].strip().casefold()
     nodes = graph(searchable=bool(query))
     cards = problem_cards(request.user, for_practice=True)
     unfinished = attach_current_drafts(request.user, cards)
+    if request.user.is_authenticated:
+        saved = set(
+            Bookmark.objects.filter(user=request.user)
+            .order_by()
+            .values_list("problem_id", flat=True)
+        )
+        for card in cards:
+            card["bookmarked"] = card["id"] in saved
     for card in cards:
         card["concepts"] = [key for key in card["concepts"] if has_node(nodes, key, "concept")]
     tag = request.GET.get("tag", "")
@@ -293,6 +304,11 @@ def practice(request):
     if state == "unfinished":
         cards = unfinished
         state = ""
+    elif state == "incomplete":
+        cards = [card for card in cards if card["state"] != "completed"]
+        state = ""
+    if bookmarked:
+        cards = [card for card in cards if card["bookmarked"] == (bookmarked == "1")]
     project = request.GET.get("project", "")
     cards, projects = filter_practice_projects(cards, project)
     options["project_choices"] = projects.values()
