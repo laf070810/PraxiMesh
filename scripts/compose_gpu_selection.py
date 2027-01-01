@@ -6,10 +6,14 @@ import uuid
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from judge.container_devices import PROFILE, kernel_uvm_major
+from judge.container_environment import engine_identity, environment_identity, validate_environment
 from judge.container_journal import private
 from judge.container_monitor import validate_observer
 from judge.gpu_device_lock import GPU_UUID, DeviceLock
+from judge.gpu_execution_contract import canonical_digest
 from judge.gpu_monitor import identify, query
+from judge.sandbox import SandboxUnavailable
 from judge.smi_inventory import inventory
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.prepare_compose import publish, read_private
@@ -50,6 +54,69 @@ def idle_observer(device, release):
     if inventory(observation, observer):
         raise GPUOccupied("The selected GPU is occupied. Leave its processes running.")
     return observer
+
+
+def _expected_startup_fingerprint(site, observer):
+    """Match the adapter's identity from verified release data without running its code."""
+    services = site.services
+    engine = site.engine.verify()
+    if engine["ID"] != services.saved["engine_id"]:
+        raise UpgradeError("The original Docker engine changed before GPU selection.")
+    target = observer["target"]
+    with Path("/proc/devices").open(encoding="ascii") as registry:
+        uvm = kernel_uvm_major(registry.read(65537))
+    spec = {
+        "schema": 1,
+        "profile": PROFILE,
+        "uuid": target["uuid"],
+        "driver": target["driver"],
+        "minor": observer["minor"],
+        "uvm_major": uvm,
+    }
+    value = environment_identity(
+        target,
+        spec,
+        services.artifacts | {"engine": engine_identity(engine)},
+        execution_digest=services.release["gpu"]["contracts"]["execution"],
+    )
+    return canonical_digest(value)
+
+
+def require_compatible_device(site, observer):
+    """Reject an incompatible old slot before draining the original site."""
+    device = observer["target"]["uuid"]
+    with site.database() as (db, _, _):
+        with db.connection(site.site.name) as connection:
+            connection.execute("SET TRANSACTION READ ONLY")
+            row = connection.execute(
+                "SELECT environment, fingerprint, "
+                "state = 'reserved' OR job_id IS NOT NULL OR reservation_token IS NOT NULL "
+                "FROM public.core_gpudevice WHERE id = %s",
+                (device,),
+            ).fetchone()
+    if row is None:
+        return
+    environment, fingerprint, reserved = row
+    if reserved:
+        raise UpgradeError("Recover the selected GPU's existing reservation before switching.")
+    # The copy starts quarantined. A completed switch cannot carry an active
+    # task journal, so an unpublished slot needs an exact environment match.
+    if environment == {}:
+        if fingerprint != _expected_startup_fingerprint(site, observer):
+            raise UpgradeError(
+                "The selected GPU has an unfinished startup from a different environment. "
+                "Choose another GPU or recover the original environment before switching."
+            )
+        return
+    try:
+        validate_environment(environment, fingerprint)
+        if environment["target"]["uuid"] != device:
+            raise ValueError
+    except (KeyError, ValueError, TypeError, SandboxUnavailable):
+        raise UpgradeError(
+            "The selected GPU's previous container environment cannot be verified. "
+            "Check its original installation before switching."
+        ) from None
 
 
 def lock_identity(state, device):
@@ -105,6 +172,9 @@ def switch_gpu(site, options):
     current = site.services.saved["gpu"]
     if not current:
         raise UpgradeError("Switching requires an existing GPU-enabled Compose installation.")
+    check_only = getattr(options, "check_only", False)
+    if check_only and site.record:
+        raise UpgradeError("Finish the recorded maintenance before checking another GPU.")
     device = physical_uuid(options.gpu)
     if site.record:
         binding = site.record.get("gpu_switch")
@@ -117,8 +187,13 @@ def switch_gpu(site, options):
         if not 0 < options.timeout <= 3600:
             raise UpgradeError("Choose a drain timeout from 1 to 3600 seconds.")
         known_devices(site.state, site.saved["gpu"])
+        if check_only:
+            observer = idle_observer(device, site.services.release)
+            require_compatible_device(site, observer)
+            return {"phase": "checked", "gpu": device, "site": site.site.spec["site_id"]}
         with DeviceLock(site.state / "gpu/locks", device) as guard:
             observer = idle_observer(device, site.services.release)
+            require_compatible_device(site, observer)
             register_device(site.state, current)
             binding = {"observer": observer, "lock": register_device(site.state, device)}
             guard.assert_held()

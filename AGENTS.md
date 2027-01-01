@@ -201,6 +201,8 @@
 
 ### 选择显卡与在线恢复
 
+用 [`switch-gpu --check-only`](docs/adr/179-gpu-switch-preflight.md) 预览目标卡。`tests/test_compose_gpu_selection.py` 核对空记录、已发布环境、中断的启动、未释放预约和预览后设备变化。预览只读，实际换卡必须在目标卡锁内重新检查。
+
 独立 PostgreSQL Compose 的换卡入口是 [`switch-gpu --gpu`](docs/deployment/compose-postgres.md#switch-gpu)。`scripts/compose_gpu_selection.py` 在排空前把序号解析为 UUID，复用原物理锁和任务目录。新代的设备观察、文件映射、Web 准入与候选检查必须使用同一张卡，后续升级沿用当前选择。保留原安装和旧代的配置。修改后用 `tests/test_compose_gpu_selection.py` 验证占用、锁替换和跨卡记录，另在授权的空闲设备上验证完整切换和恢复。
 
 共享节点的空闲采样在 `scripts/compose_gpu_availability.py`，在线恢复在 `scripts/compose_gpu_restart.py`。发现占用时只重计连续空闲时长。原容器最多启动一次，其他进程、任务和预约保持不变。`--wait-ready` 的进度提示只写标准错误，用 `tests/test_compose_gpu_restart.py` 核对占用、计时重置、输出耗时和两段独立期限。

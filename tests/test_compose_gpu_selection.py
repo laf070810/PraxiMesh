@@ -2,7 +2,9 @@
 
 import json
 import uuid
+from contextlib import nullcontext
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -12,6 +14,8 @@ from scripts import compose_site_services as services
 from scripts.compose_generation import generation_model, selected_gpu
 from scripts.compose_upgrade_resources import UpgradeError
 from scripts.deploy_gpu_config import require_removed_journal
+from tests.test_container_adapter import configured as configured
+from tests.test_container_driver import bundle as bundle
 from tests.test_container_journal import intent, journal  # noqa: F401
 from tests.test_deploy_gpu import synthetic_observer
 from tests.test_smi_inventory import row, xml
@@ -75,6 +79,108 @@ def test_selected_card_checks_other_processes_and_keeps_its_original_lock(tmp_pa
     file.touch(mode=0o600)
     with pytest.raises(UpgradeError, match="lock changed"):
         selection.known_devices(tmp_path, original)
+
+
+@pytest.fixture
+def alternate(tmp_path, configured, monkeypatch):
+    adapter = configured.adapter
+    artifacts = adapter.environment["artifacts"].copy()
+    artifacts.pop("engine")
+    observer = {
+        "target": adapter.target,
+        "minor": configured.selection["minor"],
+        "library": artifacts["management_manifest"],
+    }
+    monkeypatch.setattr(
+        selection, "kernel_uvm_major", lambda raw: configured.selection["uvm_major"]
+    )
+    connection = Mock()
+    db = SimpleNamespace(connection=lambda name: nullcontext(connection))
+    (tmp_path / "gpu").mkdir(mode=0o700)
+    site = SimpleNamespace(
+        state=tmp_path,
+        site=SimpleNamespace(name="db", spec={"site_id": "original"}),
+        services=SimpleNamespace(
+            saved={"gpu": "GPU-" + str(uuid.uuid4()), "engine_id": "engine"},
+            artifacts=artifacts,
+            release={"gpu": {"contracts": {"execution": adapter.environment["execution_digest"]}}},
+        ),
+        engine=SimpleNamespace(verify=lambda: configured.engine | {"ID": "engine"}),
+        database=lambda: nullcontext((db, "cluster", "pg")),
+        record=None,
+        begin=Mock(side_effect=AssertionError("must not pause or create a maintenance record")),
+    )
+    site.saved = site.services.saved.copy()
+    monkeypatch.setattr(selection, "idle_observer", lambda device, release: observer)
+    options = SimpleNamespace(
+        gpu=adapter.target["uuid"], check_only=True, timeout=5, paused_token=None
+    )
+    return site, options, connection, adapter
+
+
+@pytest.mark.parametrize("previous", ["new", "completed", "interrupted"])
+def test_switch_preview_reads_only_the_selected_device_and_leaves_no_lock(alternate, previous):
+    site, options, connection, adapter = alternate
+    row = None
+    if previous != "new":
+        row = (adapter.environment if previous == "completed" else {}, adapter.fingerprint, False)
+    connection.execute.return_value.fetchone.return_value = row
+    assert selection.switch_gpu(site, options) == {
+        "phase": "checked",
+        "gpu": options.gpu,
+        "site": "original",
+    }
+    first, second = connection.execute.call_args_list
+    assert first.args == ("SET TRANSACTION READ ONLY",)
+    assert "FROM public.core_gpudevice WHERE id = %s" in second.args[0]
+    assert second.args[1] == (options.gpu,)
+    assert not (site.state / "gpu/locks").exists()
+    assert not (site.state / "gpu-selections").exists()
+    site.begin.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "defect", ["incomplete", "corrupt", "unknown", "reserved", "other", "engine"]
+)
+def test_switch_rechecks_previous_startup_before_registering_or_stopping(alternate, defect):
+    site, options, connection, adapter = alternate
+    result = connection.execute.return_value.fetchone
+    result.return_value = None
+    assert selection.switch_gpu(site, options)["phase"] == "checked"
+    if defect == "incomplete":
+        result.return_value = ({}, "0" * 64, False)
+    elif defect == "unknown":
+        result.return_value = ({"backend": "unrecognized"}, adapter.fingerprint, False)
+    elif defect == "reserved":
+        result.return_value = (adapter.environment, adapter.fingerprint, True)
+    elif defect == "other":
+        # A fully valid environment for a different physical UUID.
+        from judge.gpu_execution_contract import canonical_digest
+
+        changed = adapter.environment | {
+            "target": adapter.target | {"uuid": site.services.saved["gpu"]},
+            "device_spec": adapter.environment["device_spec"]
+            | {"uuid": site.services.saved["gpu"]},
+        }
+        result.return_value = (changed, canonical_digest(changed), False)
+    elif defect == "engine":
+        result.return_value = ({}, adapter.fingerprint, False)
+        site.services.saved["engine_id"] = "replaced"
+    else:
+        result.return_value = (adapter.environment, "0" * 64, False)
+    for options.check_only in [True, False]:
+        with pytest.raises(UpgradeError, match="environment|reservation|engine"):
+            selection.switch_gpu(site, options)
+    assert not (site.state / "gpu-selections").exists()
+    site.begin.assert_not_called()
+
+
+def test_check_only_never_resumes_pending_maintenance(alternate):
+    site, options, connection, _ = alternate
+    site.record = {"gpu_switch": {}}
+    with pytest.raises(UpgradeError, match="Finish"):
+        selection.switch_gpu(site, options)
+    connection.execute.assert_not_called()
 
 
 def test_generation_changes_web_worker_and_minor_together_without_editing_the_source(tmp_path):

@@ -68,6 +68,7 @@
 
 ### Changed
 
+- [更换显卡](docs/deployment/compose-postgres.md#switch-gpu)前，可用 `switch-gpu --gpu 1 --check-only` 检查占用和旧设备记录。遇到无法接续的旧环境，换卡命令会在停站前返回原因。
 - [在线恢复 GPU 评测](docs/deployment/compose-postgres.md#idle-worker-restart)时，`--wait-ready` 会显示正在等待调度器、显卡空闲还是网页接单，以及当前阶段的剩余时间。
 - 新建 PostgreSQL Compose 站点时，CPU 和单卡 CUDA 版默认安装 `d4b6509`，包含 46 道题、14 条学习路径和 9 个互动示例。已有站点升级后保留原题库，可以[一次增补七项课程和挑战](docs/deployment/README.md#add-lessons)。
 - [目录计时](docs/deployment/operations.md#catalog-timing)只依赖 Python 标准库。可以从另一台电脑运行，无需安装 PostgreSQL 驱动和部署工具。

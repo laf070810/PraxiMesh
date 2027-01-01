@@ -556,6 +556,11 @@ def main():
     )
     switch.add_argument("--state", type=Path, default=ROOT / "var/site")
     switch.add_argument("--gpu", required=True, help="Host GPU index or complete physical UUID")
+    switch.add_argument(
+        "--check-only",
+        action="store_true",
+        help="Check device occupancy and previous startup records without pausing the site.",
+    )
     switch.add_argument("--paused-token", type=lambda v: str(uuid.UUID(v)))
     switch.add_argument("--timeout", type=int, default=900)
     gpu_restart = commands.add_parser(

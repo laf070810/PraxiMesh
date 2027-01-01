@@ -282,7 +282,19 @@ scontrol show config | rg '^[[:space:]]*(TaskPlugin|ConstrainDevices)[[:space:]]
 
 适用于已经启用 GPU 的 PostgreSQL Compose 站点。先按[共享节点单卡分配](#slurm-gpu)确认目标卡空闲且可独占。**换卡会暂时停止整个站点**，请预留数据库备份、恢复和完整评测自检的时间及空间。
 
-在仓库根目录运行下列命令。默认安装目录是仓库的 `var/site`。示例选择宿主机的 1 号卡，换卡时修改 `--gpu` 后的数字即可。也可指定完整的 `GPU-…` UUID。安装在其他位置时再加 `--state "$SITE"`，传入原绝对路径。
+在仓库根目录运行。示例选择宿主机的 1 号卡，换卡时只改 `--gpu` 后的序号，也可以用完整的 `GPU-…` UUID。默认安装目录是仓库的 `var/site`。安装在其他位置时，两条命令都加上 `--state "$SITE"`，传入原绝对路径。
+
+使用当前源码，先检查目标卡。这一步不暂停接单。
+
+```sh
+.venv/bin/python scripts/upgrade_compose.py switch-gpu --gpu 1 --check-only
+```
+
+- `phase=checked` 表示此刻目标卡没有进程，设备记录也允许继续。预览不会预留显卡。
+- `phase=unchanged` 表示已经在用这张卡。若评测进程已退出，按[在线恢复](#idle-worker-restart)处理。
+- 如果提示目标卡上次启动未完成且环境不同，换一张卡检查，或在原环境查明中断原因。即使 `nvidia-smi` 显示空闲，也要保留原来的设备记录和任务日志。
+
+确认可以停站后，去掉 `--check-only`。工具会重新检查同一张卡。
 
 ```sh
 .venv/bin/python scripts/upgrade_compose.py switch-gpu --gpu 1
