@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2027-01-01。[当前推荐包](#current-package) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
@@ -75,6 +75,18 @@ CPU 版可以提交 44 道题，另外两道 CUDA 题仍能读题、写代码和
 ### 后续备份
 
 每日定时任务已改为备份新数据库。补课后手动触发原服务，核对独立保存的校验值，在另一套引擎中解密并恢复了新归档。只读查询两份恢复后的数据库，升级前有 29 道题，升级后有 46 道。两份备份都没有用户、草稿和提交。另一次[独立站点演练](#project-classroom)验证了升级后能用原会话找回测试账号的草稿和历史成绩。
+
+<a id="classroom-switch-recovery"></a>
+
+### 目标卡空闲，为什么还要回退？
+
+2027 年 1 月 1 日，`d4b6509` 常驻站点的原显卡被其他进程占用。GPU 评测退出，网页和 CPU 评测仍然可用。原容器第一次重新启动时，有外部进程在自检期间进入同一张卡。确认没有待处理任务或预约、验证加密备份后，维护工具尝试换到另一张持续空闲的卡。
+
+目标卡曾在旧安装中启动过。数据库中只留下启动时的环境摘要，没有完整环境。当前安装也没有对应的未完成任务日志。新容器无法用自己的环境接续这条记录，在第一项自检之前就退出了。候选站点没有对外开放，回退保留了原数据库、应用版本和题库。
+
+原 GPU 进程在停站前就已退出。常规回退恢复了网页和 CPU，但评测仍处于维护暂停状态。原卡重新空闲后，连续观察了 90 秒，核对原容器、设备锁、任务日志、暂停归属、空队列和零预约，再启动原容器。24 项 GPU 自检全部通过并确认新心跳后，`recover` 恢复接单。另一台机器访问题库，全部 46 道题均可提交，互动教程仍有 9 篇。再次运行原备份服务，归档通过恢复校验，密文与独立校验记录一致。
+
+事后在原数据库上只读复核了[换卡预检](adr/179-gpu-switch-preflight.md)。计算出的原卡摘要和实际发布的值一致，对目标卡的旧记录则返回环境不匹配。此次现场恢复时使用的是原维护工具和单独核对过的启动步骤。新增的[补启命令](adr/181-resume-source-gpu.md)仍需在独立站点验证完整流程。
 
 <a id="project-classroom"></a>
 
