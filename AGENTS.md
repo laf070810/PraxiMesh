@@ -202,7 +202,7 @@
 
 独立 PostgreSQL Compose 的换卡入口是 [`switch-gpu --gpu`](docs/deployment/compose-postgres.md#switch-gpu)。`scripts/compose_gpu_selection.py` 在排空前把序号解析为 UUID，复用原物理锁和任务目录。新代的设备观察、文件映射、Web 准入与候选检查必须使用同一张卡，后续升级沿用当前选择。保留原安装和旧代的配置。修改后用 `tests/test_compose_gpu_selection.py` 验证占用、锁替换和跨卡记录，另在授权的空闲设备上验证完整切换和恢复。
 
-共享节点的空闲采样在 `scripts/compose_gpu_availability.py`，在线恢复在 `scripts/compose_gpu_restart.py`。发现占用时只重计连续空闲时长。原容器最多启动一次，其他进程、任务和预约保持不变。
+共享节点的空闲采样在 `scripts/compose_gpu_availability.py`，在线恢复在 `scripts/compose_gpu_restart.py`。发现占用时只重计连续空闲时长。原容器最多启动一次，其他进程、任务和预约保持不变。`--wait-ready` 的进度提示只写标准错误，用 `tests/test_compose_gpu_restart.py` 核对占用、计时重置、输出耗时和两段独立期限。
 
 在独立单卡站点用 [tests/browser_cuda_readiness.py](docs/deployment/gpu.md#cuda-readiness) 对照 GPU 离线和恢复后的双语题库。保留浏览器中的未保存代码，核对离线期间的真实 CPU Run、个人导出中的 CUDA 草稿和原容器身份。恢复接单后还需用双账号流程验证真实 CUDA 判分。
 

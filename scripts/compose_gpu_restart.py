@@ -1,6 +1,7 @@
 """Single-start recovery of a stopped, idle worker on an open Compose site."""
 
 import json
+import math
 import os
 import sys
 import time
@@ -236,6 +237,22 @@ def confirm_ready(options, device, identity, scope):
         return True
 
 
+class WaitProgress:
+    """Report changes and minute intervals without disclosing job or device details."""
+
+    def __init__(self, phase):
+        self.phase = phase
+        self.last = None
+        self.next_report = 0
+
+    def __call__(self, message, deadline, now):
+        if now < deadline and (message != self.last or now >= self.next_report):
+            left = math.ceil(deadline - now)
+            print(f"{message} Up to {left}s left for {self.phase}.", file=sys.stderr, flush=True)
+            self.last = message
+            self.next_report = now + 60
+
+
 def wait_ready(options, site, members, device, identity, scope, deadline):
     def remaining():
         seconds = deadline - time.monotonic()
@@ -246,6 +263,7 @@ def wait_ready(options, site, members, device, identity, scope, deadline):
         return seconds
 
     print("GPU worker running. Waiting for self-checks and Web admission.", file=sys.stderr)
+    progress = WaitProgress("--wait-ready")
     while True:
         remaining()
         current = check_running(site, members, scope)
@@ -255,8 +273,14 @@ def wait_ready(options, site, members, device, identity, scope, deadline):
             if confirm_ready(options, device, identity, scope):
                 remaining()
                 return
-        elif health["gpu_evaluation"] != "unavailable":
+            message = (
+                "Web reports GPU availability. Waiting to confirm the original worker is idle."
+            )
+        elif health["gpu_evaluation"] == "unavailable":
+            message = "Web is not accepting GPU submissions yet."
+        else:
             raise UpgradeError("The Web endpoint returned an unknown GPU status.")
+        progress(message, deadline, time.monotonic())
         time.sleep(min(5, remaining()))
 
 
@@ -310,6 +334,7 @@ def recover_gpu(options):
             deadline=deadline,
             slurm=options.slurm_idle,
             idle_for=getattr(options, "idle_for", 0),
+            progress=WaitProgress("--wait-gpu") if ready else None,
         )
     wait_ready(options, site, members, device, identity, scope, ready_deadline)
     return result | {"initial_phase": result["phase"], "phase": "ready"}

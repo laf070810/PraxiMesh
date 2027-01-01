@@ -76,7 +76,9 @@ def slurm_idle():
     return usage == ["GresUsed=gpu:0"] and not query("squeue", "-h", "-w", host, "-o", "%i").strip()
 
 
-def wait_for_idle(device, release, *, seconds=0, slurm=False, idle_for=0, deadline=None):
+def wait_for_idle(
+    device, release, *, seconds=0, slurm=False, idle_for=0, deadline=None, progress=None
+):
     from scripts.compose_gpu_selection import GPUOccupied, idle_observer
 
     end = time.monotonic() + seconds if deadline is None else deadline
@@ -107,6 +109,15 @@ def wait_for_idle(device, release, *, seconds=0, slurm=False, idle_for=0, deadli
             if idle_until is None:
                 idle_until = now + idle_for
             reason = "The selected GPU has not been observed idle for the requested interval."
+        if progress and now < end:
+            message = (
+                reason
+                if idle_until is None
+                else f"Checking that the GPU stays idle for {idle_for}s."
+            )
+            progress(message, end, now)
+            # Output can take time. Keep the original deadline and final sample.
+            now = time.monotonic()
         remaining = end - now
         if remaining <= 0:
             raise GPUAvailabilityError(reason + " Leave existing jobs running and retry when idle.")

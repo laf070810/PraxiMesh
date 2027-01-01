@@ -106,6 +106,39 @@ def test_busy_sample_restarts_only_the_idle_interval(clock, monkeypatch, source,
     assert clock[0] == 28
 
 
+def test_foreground_progress_follows_actual_observations(clock, monkeypatch, capsys):
+    def observe(device, release):
+        if clock[0] == 25:
+            raise selection.GPUOccupied("private process details")
+        return {"uuid": DEVICE}
+
+    monkeypatch.setattr(availability, "slurm_idle", lambda: clock[0] >= 20)
+    monkeypatch.setattr(selection, "idle_observer", observe)
+    observed = wait_for_idle(
+        DEVICE, {}, slurm=True, idle_for=8, deadline=40, progress=restart.WaitProgress("--wait-gpu")
+    )
+    assert observed == {"uuid": DEVICE} and clock[0] == 38
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert captured.err.splitlines() == [
+        "Slurm has not confirmed an idle node. Up to 30s left for --wait-gpu.",
+        "Checking that the GPU stays idle for 8s. Up to 20s left for --wait-gpu.",
+        "The selected GPU has external processes. Up to 15s left for --wait-gpu.",
+        "Checking that the GPU stays idle for 8s. Up to 10s left for --wait-gpu.",
+    ]
+
+
+def test_slow_progress_output_consumes_the_same_wait_budget(clock, monkeypatch):
+    monkeypatch.setattr(selection, "idle_observer", lambda *args: "idle")
+
+    def report(*args):
+        clock[0] += 11
+
+    with pytest.raises(GPUAvailabilityError, match="requested interval"):
+        wait_for_idle(DEVICE, {}, seconds=10, idle_for=8, progress=report)
+    assert clock[0] == 21
+
+
 def test_complete_final_sample_starts_after_interval(clock, monkeypatch):
     calls = []
 
@@ -249,7 +282,7 @@ def test_single_start_reconciles_running_container_without_restarting(stopped, m
 
     def wait(*args, **kwargs):
         assert not stopped.held
-        assert kwargs == {"deadline": 22, "slurm": True, "idle_for": 6}
+        assert kwargs == {"deadline": 22, "slurm": True, "idle_for": 6, "progress": None}
 
     monkeypatch.setattr(restart, "wait_for_idle", wait)
     assert restart.recover_gpu(stopped.options)["phase"] == "started"
@@ -508,6 +541,7 @@ def test_idle_and_online_waits_have_separate_budgets_and_no_duplicate_start(
 
     def wait(*args, **kwargs):
         assert kwargs["deadline"] == 30
+        assert isinstance(kwargs["progress"], restart.WaitProgress)
         restart.time.sleep(18)
 
     def health(web, bind):
@@ -527,6 +561,25 @@ def test_idle_and_online_waits_have_separate_budgets_and_no_duplicate_start(
     assert captured.err.count("become idle") == 1
     assert captured.err.count("self-checks") == 2
     assert clock[0] == 38 and observing.calls == [["start", CID]]
+
+
+def test_ready_progress_reports_only_changes_and_minutes(observing, clock, monkeypatch, capsys):
+    observing.options.wait_ready = 82
+    monkeypatch.setattr(
+        restart,
+        "public_health",
+        lambda *a: {"gpu_evaluation": "unavailable" if clock[0] < 80 else "available"},
+    )
+    monkeypatch.setattr(restart, "online_evidence", lambda *a: None if clock[0] < 85 else "ready")
+    assert restart.recover_gpu(observing.options)["phase"] == "ready"
+    assert observing.calls == [["start", CID]] and clock[0] == 85
+    captured = capsys.readouterr()
+    assert not captured.out
+    assert captured.err.splitlines()[1:] == [
+        "Web is not accepting GPU submissions yet. Up to 82s left for --wait-ready.",
+        "Web is not accepting GPU submissions yet. Up to 22s left for --wait-ready.",
+        "Web reports GPU availability. Waiting to confirm the original worker is idle. Up to 12s left for --wait-ready.",
+    ]
 
 
 @pytest.mark.parametrize("phase", ["self-check", "reserved", "confirmation"])

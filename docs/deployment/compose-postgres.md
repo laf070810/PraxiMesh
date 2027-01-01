@@ -225,6 +225,12 @@ sh "$SITE/compose.sh" exec -T web python manage.py judge_metrics
 
 命令在前台运行，等待时释放安装锁。核对发布包、启动容器和完成正在执行的检查也需要时间。进度写到标准错误，成功时标准输出是一行 JSON。
 
+用当前源码运行并设置正数 `--wait-ready` 时，状态变化就会打印一行。等待超过一分钟时，每隔约一分钟再提示一次。行末的秒数是这一段还可以等多久。
+
+- `Slurm has not confirmed an idle node` 表示节点还有调度任务或 GPU 分配，此时尚未检查物理卡。
+- `The selected GPU has external processes` 表示显卡上仍有其他进程。看到 `Checking that the GPU stays idle for 90s` 时才开始连续空闲计时。期间再有占用，需要从头计满 90 秒，原来的总等待期限不变。
+- `Web is not accepting GPU submissions yet` 表示容器已经运行，网页暂时还不能接单。可以用[站点状态命令](operations.md#compose-status)查看自检进度。即使网页已显示可用，命令仍要核对原评测进程和设备状态。
+
 | 结果 | 含义与下一步 |
 | --- | --- |
 | `phase=ready` | 原站点已确认可接收 GPU 提交。`initial_phase` 表示本次启动了容器（`started`）还是它原本就在运行（`running`）。 |
