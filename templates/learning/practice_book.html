@@ -77,6 +77,7 @@
           <small>{{ card.difficulty|difficulty_text }}</small>
         </summary>
         <div class="description">
+          <code class="exercise-id">{{ card.id }}</code>
           <p>{{ card.statement }}</p>
           <h3>{% translate "输入与限制" %}</h3>
           <p>{{ card.constraints }}</p>

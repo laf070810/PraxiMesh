@@ -256,6 +256,13 @@ summary:hover strong {
   padding: 0 22px 20px clamp(22px, 5vw, 60px);
   max-width: 92ch;
 }
+.exercise-id {
+  display: inline-block;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  user-select: all;
+}
 .description h3 {
   font-size: 1rem;
   color: var(--quiet);

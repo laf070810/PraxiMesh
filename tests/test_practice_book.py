@@ -38,6 +38,7 @@ def test_bilingual_book_has_only_local_links_and_public_material(tmp_path):
         assert f'<html lang="{locale}">' in text
         assert ("Practice handbook" if locale == "en" else "练习手册") in text
         assert len(re.findall("<details data-exercise=", text)) == len(slugs)
+        assert set(re.findall(r'<code class="exercise-id">([^<]+)</code>', text)) == slugs
         routes = pages[f"map-{locale}.html"]
         for page in [text, routes]:
             assert set(re.findall('data-exercise="([^"]+)"', page)) == slugs
