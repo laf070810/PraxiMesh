@@ -26,6 +26,7 @@ from core.discovery import (
     EVALUATORS,
     KNOWLEDGE_KINDS,
     LIBRARIES,
+    PRACTICE_PAGE_SIZE,
     RUNTIMES,
     choices,
     evaluation_status,
@@ -346,7 +347,7 @@ def practice(request):
             s["target"] for s in nodes.get(path, {}).get("steps", []) if s["kind"] == "problem"
         }
         cards = [p for p in cards if p["id"] in targets]
-    pagination = Paginator(cards, 12).get_page(request.GET.get("page"))
+    pagination = Paginator(cards, PRACTICE_PAGE_SIZE).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
     return render(

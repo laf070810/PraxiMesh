@@ -5122,3 +5122,69 @@ msgstr "Ready for judging"
 
 msgid "只看尚未通过的收藏"
 msgstr "Not yet passed"
+
+msgid "选题下载"
+msgstr "Choose exercises to download"
+
+msgid "返回题目列表"
+msgstr "Back to the exercise list"
+
+msgid "把本页练习带到本地"
+msgstr "Choose exercises from this page"
+
+msgid "勾选后下载 ZIP，解压并打开 index.html。每题附起始代码和公开样例，不含你的草稿和提交。"
+msgstr "Download your selection as a ZIP, extract it and open index.html. Each exercise includes starter code and public examples. Your drafts and submissions stay private."
+
+msgid "本页全选"
+msgstr "Select page"
+
+msgid "清空选择"
+msgstr "Clear selection"
+
+msgid "换页或重新筛选后需再次选题。离线读题无需安装软件，运行代码需要配置本地评测环境。"
+msgstr "Selections reset when you change pages or filters. You can read offline in your browser. Running code requires a configured local judge."
+
+msgid "练习包未生成"
+msgstr "Could not create your practice pack"
+
+msgid "返回题库"
+msgstr "Back to Practice"
+
+msgid "本地练习包"
+msgstr "Offline practice pack"
+
+msgid "点题名读题，在对应目录的解法文件里写代码。exercise.json 保存了题目版本和公开样例。"
+msgstr "Select a title to read the exercise. Write your code in the solution file shown below it. Each exercise.json contains the revision and public tests."
+
+msgid "练习目录"
+msgstr "Exercise index"
+
+msgid "返回目录"
+msgstr "Back to the index"
+
+msgid "下载次数较多，请一分钟后再试。"
+msgstr "Too many downloads. Try again in a minute."
+
+msgid "请至少选一道题。"
+msgstr "Select at least one exercise."
+
+msgid "选题已失效。请在当前账号下刷新题库，重新选题。"
+msgstr "This selection is out of date. Refresh Practice and select the exercises again."
+
+msgid "练习包太大，请减少题数或单独下载。"
+msgstr "The pack is too large. Select fewer exercises or download them individually."
+
+msgid "在本机运行公开样例"
+msgstr "Run public tests locally"
+
+msgid "下面假设解压目录是项目里的 var/exercises。写好代码后，在项目根目录运行。"
+msgstr "These examples assume you extracted the ZIP to var/exercises in a PraxiMesh checkout. Save your solution and run the command from the project root."
+
+msgid "先按 docs/deployment/wasi.md 配置并核验 WASI 运行包。"
+msgstr "Configure and verify a WASI bundle as described in docs/deployment/wasi.md first."
+
+msgid "先按 docs/deployment/local-gpu.md 准备独占的显卡、配置文件和本地评测目录。"
+msgstr "Prepare a dedicated GPU, configuration and local working directory as described in docs/deployment/local-gpu.md first."
+
+msgid "本地结果只用于调试。正式成绩以站点提交为准。"
+msgstr "Local results are for debugging. Submit to your site for a grade."

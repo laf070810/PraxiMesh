@@ -1,6 +1,12 @@
-{% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "练习题库 · PraxiMesh" %}{% endblock %}
+{% extends 'base.html' %}{% load i18n localized static %}{% block extra_head %}
+{% if request.GET.pack == "1" %}
+  <link rel="stylesheet" href="{% static 'exercise-pack.css' %}">
+  <script src="{% static 'exercise-pack.js' %}" defer></script>
+{% endif %}
+{% endblock %}{% block title %}{% translate "练习题库 · PraxiMesh" %}{% endblock %}
 {% block content %}<section class="page-heading"><p class="eyebrow">{% translate "PRACTICE / 练习题库" %}</p><h1>{% translate "选一个问题，动手解决。" %}</h1><p>{% translate "从题目直接开始。需要时，再回到知识。" %}</p></section>
 <section class="section compact"><form method="get" class="filters" aria-label="{% translate '筛选题目' %}"><label class="search-label">{% translate "搜索" %}<input type="search" name="q" value="{{ request.GET.q }}" placeholder="{% translate '题目、知识点或标签' %}"></label>
+{% if request.GET.pack == "1" %}<input type="hidden" name="pack" value="1">{% endif %}
 <label>{% translate "评测状态" %}
   <select name="ready">
     <option value="">{% translate "全部状态" %}</option>
@@ -48,12 +54,21 @@
 <div class="section-heading" id="practice-results">
   <p class="muted">{% blocktranslate with value1=page.paginator.count %}找到 {{ value1 }} 道练习{% endblocktranslate %}
     {% if request.GET.bookmarked %} · <a href="{% url 'learning:bookmarks' %}">{% translate "我的收藏" %}</a>{% endif %}
+    {% if request.GET.pack == "1" %}
+      · <a href="{% querystring pack=None %}#practice-results">{% translate "返回题目列表" %}</a>
+    {% elif page.object_list %}
+      · <a data-pack-link href="{% querystring pack='1' %}#practice-results">{% translate "选题下载" %} ↓</a>
+    {% endif %}
     {% if selected_project %} · <a href="{% url 'projects:revision' selected_project.project_id selected_project.revision %}">{% translate "查看完整项目" %}</a>
     {% elif project_choices and request.GET.project == '*' %} · <a href="{% url 'projects:index' %}">{% translate "浏览工程项目" %}</a>{% endif %}
   </p>
   <a href="{% url 'showcase:boards' %}">{% translate "公开成绩榜单" %}</a>
 </div>
-{% include "practice_results.html" %}
+{% if request.GET.pack == "1" and page.object_list %}
+  {% include "exercise_pack/picker.html" %}
+{% else %}
+  {% include "practice_results.html" %}
+{% endif %}
 {% if page.has_other_pages %}
   <nav class="pagination" aria-label="{% translate '题库分页' %}">
     {% if page.has_previous %}<a href="?{% if params %}{{ params }}&amp;{% endif %}page={{ page.previous_page_number }}">{% translate "← 上一页" %}</a>{% endif %}

@@ -11,7 +11,6 @@ from django.utils.translation import gettext as _
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from core.content import public_execution, public_problem
 from core.limits import consume
 from core.middleware import client_address
 from core.models import Problem, Submission
@@ -21,6 +20,7 @@ from core.result_evidence import is_formal_evidence, safe_result
 from judge.backends import result_environment_label
 from practice_api.forms import TokenForm
 from practice_api.models import AccessToken
+from practice_api.packs import exercise_package
 from practice_api.services import authenticate, issue_token, submit_once
 
 
@@ -84,21 +84,7 @@ def problem_package(request, slug):
     problem = get_object_or_404(Problem.objects.select_related("current"), pk=slug, published=True)
     if not problem.current_id:
         return error("not_found", 404)
-    version = problem.current
-    data = public_problem(version)
-    return JsonResponse(
-        {
-            "format": 1,
-            "version_id": version.pk,
-            "source_digest": version.digest,
-            "problem": data,
-            "public_tests": [
-                {key: value for key, value in row.items() if key != "public"}
-                for row in public_execution(version)["tests"]
-            ],
-            "formal_result": False,
-        }
-    )
+    return JsonResponse(exercise_package(problem.current))
 
 
 @csrf_exempt
