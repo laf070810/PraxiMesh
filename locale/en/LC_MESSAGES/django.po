@@ -3378,7 +3378,7 @@ msgid "用例累计耗时 %(elapsed)s ms（含启动时间）"
 msgstr "%(elapsed)s ms across test cases (including startup)"
 
 msgid "本次只运行公开样例，不计入正式完成状态。"
-msgstr "This run used public examples only and does not count towards official completion."
+msgstr "Runs check public examples only and don't count toward completion."
 
 msgid "选择公开这条评测结果"
 msgstr "Choose to share this evaluation result"

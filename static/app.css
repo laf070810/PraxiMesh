@@ -2145,6 +2145,13 @@ form.card > p,
   #run-details {
     max-height: min(12rem, 29dvh);
   }
+  #run-details p {
+    margin-block: 2px;
+    line-height: 1.4;
+  }
+  #run-details .answer-values {
+    margin-block: 4px;
+  }
 }
 #draft-conflict {
   padding: 8px 12px;
