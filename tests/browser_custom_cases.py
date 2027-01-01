@@ -98,6 +98,70 @@ def check_phone(browser, page, base, artifacts):
         reset.press("Enter")
 
 
+def check_history(page, base, artifacts, history):
+    custom = {key for key, row in history.items() if row["mode"] == "custom"}
+    accepted = {key for key in custom if history[key]["verdict"] == "accepted"}
+    assert len(custom) == 6 and len(accepted) == 3
+    month = max(history[key]["created_at"][:7] for key in accepted)
+    matches = {key for key in accepted if history[key]["created_at"][:7] == month}
+    for language, width in (("zh-hans", 1366), ("en", 320)):
+        with page.context.browser.new_page(
+            storage_state=page.context.storage_state(),
+            locale=language,
+            java_script_enabled=False,
+            viewport={"width": width, "height": 910},
+        ) as tab:
+            tab.context.add_cookies([{"name": "django_language", "value": language, "url": base}])
+            tab.goto(base + "/me/")
+            tab.locator('.page-heading a[href="#submissions-title"]').press("Enter")
+            form = tab.locator(".submission-filters")
+            expect(form).to_be_in_viewport()
+            form.locator('[name="mode"]').select_option("custom")
+            form.locator('[name="outcome"]').select_option("accepted")
+            form.locator('[name="month"]').select_option(month)
+            form.locator("button").press("Enter")
+            links = tab.locator(".submission-log tbody a")
+            expect(links).to_have_count(len(matches))
+            assert {link.get_attribute("href") for link in links.all()} == {
+                f"/submissions/{key}/" for key in matches
+            }
+            expect(form.locator('[name="mode"]')).to_have_value("custom")
+            expect(form.locator('[name="outcome"]')).to_have_value("accepted")
+            expect(form.locator('[name="month"]')).to_have_value(month)
+            for size in (320, 375, 512, 513, 768, 905, 906, 1366):
+                tab.set_viewport_size({"width": size, "height": 910})
+                assert form.evaluate("""f => {
+                    const controls = [...f.querySelectorAll("select,button")];
+                    const rects = controls.map(c => c.getBoundingClientRect());
+                    const heading = document.querySelector("#submissions-title").getBoundingClientRect();
+                    const list = document.querySelector(".submission-log");
+                    const sameRow = (a,b) => Math.abs(a.top - b.top) <= 1 && Math.abs(a.bottom - b.bottom) <= 1;
+                    const columns = innerWidth <= 512 ? 1 : innerWidth <= 905 ? 2 : 4;
+                    return document.documentElement.scrollWidth <= innerWidth
+                        && list.scrollWidth <= list.clientWidth + 1
+                        && Math.abs(heading.left - rects[0].left) <= 1
+                        && Math.abs(heading.left - list.getBoundingClientRect().left) <= 1
+                        && rects.every((r,i) => r.height >= 44 && r.left >= 0 && r.right <= innerWidth
+                            && sameRow(r,rects[i-i%columns]) && controls[i].scrollWidth <= controls[i].clientWidth + 1);
+                }"""), (language, size)
+            tab.set_viewport_size({"width": width, "height": 910})
+            tab.locator("#submissions-title").evaluate("el=>el.scrollIntoView()")
+            clip = tab.evaluate("""() => {
+                const h = document.querySelector('#submissions-title').getBoundingClientRect();
+                const bottom = document.querySelector('.submission-log').getBoundingClientRect().bottom;
+                return {x:0, y:h.top+scrollY-12, width:innerWidth, height:bottom-h.top+30};
+            }""")
+            tab.screenshot(
+                path=artifacts / f"history-custom-{language}.png", clip=clip, full_page=True
+            )
+            form.locator('[name="outcome"]').select_option("queued")
+            form.locator("button").press("Enter")
+            expect(tab.locator(".empty-submissions")).to_be_visible()
+            tab.locator(".submission-matches a").press("Enter")
+            expect(links).to_have_count(len(history))
+            expect(form.locator('[name="mode"]')).to_have_value("")
+
+
 def journey(browser, page, base, artifacts):
     address = base + "/problems/sum-positive/"
     page.goto(address)
@@ -216,6 +280,7 @@ def journey(browser, page, base, artifacts):
     assert "custom_case" not in history[public["id"]]
     assert history[numerical["id"]]["result"]["custom_cases"][0]["difference"]["path"] == [1, 0]
     assert all(r["verdict"] != "accepted" for r in history.values() if r["mode"] == "submit")
+    check_history(page, base, artifacts, history)
     if os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
         from browser_coverage import check_private_runs
 

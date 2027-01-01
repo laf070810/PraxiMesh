@@ -6,6 +6,7 @@
 
 ### Added
 
+- [提交历史](docs/editor.md#submission-filters)可以按方式、状态或结果、提交月份组合筛选。能单独找出一次自测、排队中的任务或旧版题目的提交。
 - 「我的学习」新增[练习分布](docs/editor.md#practice-coverage)。可以按题型和难度找题，也能筛出后来改对或重做未通过的练习，对比两次提交的代码。
 - [站点状态查询](docs/deployment/operations.md#after-logout)加上 `--user-sessions`，可以同时查看部署账号的 Linger 和会话数量，排查退出 SSH 后站点失联的问题。
 - [发布包校验](docs/deployment/releases.md#match-commit)可以指定完整的 Git 提交号，逐一核对包内源码文件的名称和内容。

@@ -121,6 +121,8 @@
 
 ### 源码长度、提交和历史记录
 
+- [提交历史筛选](docs/adr/195-submission-filters.md)在 `core/submission_history.py` 按所属账号和 UTC 提交月份查询。保留自测、样例、旧版记录与等待超时提示。筛选不影响最近草稿和正式进度。用 `tests/test_submission_filters.py` 在 SQLite 和 PostgreSQL 检查月界、并列时间、翻页、译文和账号隔离。用 `scripts/browser_acceptance.py --custom-cases` 对照个人导出，核对中英文无脚本筛选和手机布局。
+
 - 从正式错解进入的[复查建议](docs/adr/169-review-next-step.md)在 `coaching/review_steps.py`。与练习回顾共用 `recent_versions()`，成绩页和复查页共用 `safe_result()` 与公开样例投影。用 `tests/test_review_steps.py` 核对同版通过、前置题改版、跨账号访问、译文撤回和原草稿。用 `scripts/browser_acceptance.py --numpy` 检查形状差异、热身题、对比和重新编辑。旧包按 `templates/coaching/review_steps.html` 选择检查。
 - [网页自测](docs/adr/193-web-cases.md)只从题目版本读取程序入口和评测规则。`judge/custom_cases.py` 在入队、执行和读取时检查一组私有输入。用 `tests/test_custom_cases.py` 覆盖八类 CPU 题、额度、跨账号、重试、导出与删号。用 `scripts/browser_acceptance.py --custom-cases` 在真实 NumPy 运行包上核对改错预期、丢失响应后重试、中英文和无脚本手机表单。普通 Run 和正式 Submit 不能使用自测数据。改动 `core.0007` 的升级检查时核对旧版写入和冻结清单，见[检查记录](docs/acceptance-editor.md#custom-case)。
 - [矩阵首处差异](docs/adr/190-matrix-feedback.md)沿用 `judge/evaluator.py` 的公开比较。`judge/numpy_arrays.py` 读取原题版本，校验单个数值、下标和最大误差。用 `tests/test_matrix_feedback.py` 核对两种容差、首处错误与最大误差的位置、隐藏用例、题目下线和普通函数题。重新运行 CPU 隔离检查后，用 `scripts/browser_acceptance.py --numpy` 对照编辑器、成绩页、无脚本手机复查、API、导出及本地自测。旧包按 `templates/answer_matrix.html` 启用 `BROWSER_MATRIX_FEEDBACK`。

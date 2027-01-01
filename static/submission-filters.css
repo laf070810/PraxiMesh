@@ -1,0 +1,42 @@
+#submissions-title {
+  scroll-margin-top: 16px;
+}
+.submission-filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 14px;
+  align-items: end;
+  margin-block: 12px 18px;
+}
+.submission-filters label {
+  min-width: 0;
+}
+.submission-filters select,
+.submission-filters .button {
+  display: block;
+  height: 46px;
+  font-size: 15px;
+  margin-top: 5px;
+}
+.submission-matches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: baseline;
+  margin: 0 0 14px;
+}
+.submission-matches a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 905px) {
+  .submission-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 512px) {
+  .submission-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+}

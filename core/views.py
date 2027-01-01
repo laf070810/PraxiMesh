@@ -46,7 +46,7 @@ from core.result_evidence import (
     safe_result,
 )
 from core.self_tests import editor_case, result_cases, submitted_case
-from core.submission_history import batch_times, submission_timing
+from core.submission_history import batch_times, dashboard_history, submission_timing
 from judge.backends import result_environment_label
 from judge.gpu_contract import EVALUATOR as CUDA_EVALUATOR
 from judge.gpu_contract import SOURCE_BYTES as CUDA_SOURCE_BYTES
@@ -809,19 +809,16 @@ def run_feedback(request, job_id):
 
 @require_GET
 @login_required
+@never_cache
 def dashboard(request):
-    jobs = (
-        Submission.objects.filter(user=request.user)
-        .select_related("version")
-        .defer("source", "custom_case")
-    )
+    history = dashboard_history(request.user, request.GET)
     cards = problem_cards(request.user)
     unfinished = attach_current_drafts(request.user, cards)
     latest = unfinished[0] if unfinished else None
     last_job = None
     if latest:
         last_job = (
-            jobs.filter(version_id=latest["version_id"])
+            Submission.objects.filter(user=request.user, version_id=latest["version_id"])
             .order_by("-created_at", "-pk")
             .values("pk", "mode")
             .first()
@@ -841,7 +838,7 @@ def dashboard(request):
         request,
         "dashboard.html",
         {
-            "page": Paginator(jobs, 20).get_page(request.GET.get("page")),
+            **history,
             "completed": sum(p["state"] == "completed" for p in cards),
             "tracked_paths": tracked_paths(request.user, cards=cards),
             "learner_projects": learner_projects(request.user)[:3],

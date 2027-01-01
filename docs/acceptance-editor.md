@@ -29,6 +29,16 @@ JUDGE_BACKEND=wasi .venv/bin/python scripts/browser_acceptance.py --custom-cases
 
 `tests/test_custom_cases.py` 检查默认目录 58 道 CPU 题的输入结构。配好当前版本的隔离回执后，设置 `RUN_SANDBOX_TESTS=1` 和 `JUDGE_BACKEND=wasi` 可另查八类题的真实参考实现。账号权限、CSRF、并发草稿、无效输入与预约检查使用独立测试数据库。临时 PostgreSQL 另从旧站结构迁移到 `core.0007`，逐表比对旧字段，核对旧版写入、预约、冻结与解冻。没有向常驻站点写入测试记录。
 
+<a id="submission-filters"></a>
+
+## 在提交历史里筛选自测
+
+使用上面的 `--custom-cases` 流程，对照同一账号的个人导出。检查中英文页面时关闭 JavaScript，从「我的学习」页首跳到[提交历史](editor.md#submission-filters)，用键盘选择自测、通过和提交月份。2027 年 1 月 1 日，筛出的三条记录是「只累加正数」的两次自测和「训练并检验线性回归模型」的一次自测，任务编号与导出一致。改选排队中后，页面提示没有匹配记录。清除筛选后，八条记录都能重新找到。
+
+布局检查覆盖 320、375、512、513、768、905、906 和 1366 像素，比较标题、筛选栏和列表的起点，以及同一排控件的上下边缘。在 320 像素的英文页面上，提交日期和时分秒可分两行显示。
+
+SQLite 与临时 PostgreSQL 分别用 `tests/test_submission_filters.py` 检查 UTC 月界、账号隔离、草稿与历史各自翻页、旧题译文撤回和等待超时。给 21 条记录设置相同的提交时间，翻到第二页后，所有记录都只出现了一次。英文页面单独读取 20 条历史时，最多使用四次查询，列表不读取源码、自测输入或完整评测结果。
+
 <a id="practice-coverage"></a>
 
 ## 从练习分布找到两次提交

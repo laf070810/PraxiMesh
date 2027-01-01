@@ -1,11 +1,13 @@
 """Owner-only practice history, code changes and verified CUDA timings."""
 
-from datetime import timedelta
+from datetime import UTC, timedelta
 from decimal import Decimal
+from urllib.parse import urlencode
 from uuid import UUID
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models.fields.json import KT
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils.translation import gettext
@@ -14,8 +16,84 @@ from django.views.decorators.http import require_GET
 from core.models import Problem, Submission
 from core.source_diff import compare_sources
 from judge.gpu_contract import EVALUATOR
-from localization.presentation import localized_problem
+from localization.presentation import (
+    VERDICTS,
+    localized_problem,
+    localized_problem_cards,
+    verdict_label,
+)
 from showcase.services import SharingError, batch_milliseconds, result_metrics
+
+
+def dashboard_history(user, query):
+    """Filter the owner's activity log, independently of verified learning progress."""
+    mode = query.get("mode", "")
+    outcome = query.get("outcome", "")
+    month = query.get("month", "")
+    statuses = dict(Submission.Status.choices)
+    outcomes = {
+        **statuses,
+        **VERDICTS,
+        "internal_error": gettext("平台故障"),
+    }
+    if (mode and mode not in Submission.Mode.values) or (outcome and outcome not in outcomes):
+        raise Http404
+
+    jobs = Submission.objects.filter(user=user)
+    months = {
+        stamp.date().isoformat()[:7]: stamp
+        for stamp in jobs.datetimes("created_at", "month", order="DESC", tzinfo=UTC)
+    }
+    if month:
+        if month not in months:
+            raise Http404
+        start = months[month]
+        jobs = jobs.filter(created_at__gte=start)
+        if (start.year, start.month) < (9999, 12):
+            jobs = jobs.filter(created_at__lt=(start + timedelta(days=32)).replace(day=1))
+    if mode:
+        jobs = jobs.filter(mode=mode)
+    if outcome in statuses:
+        jobs = jobs.filter(status=outcome)
+    elif outcome:
+        jobs = jobs.filter(status=Submission.Status.FINISHED, verdict=outcome)
+
+    # Only the stored label distinguishes queue timeouts from other service errors.
+    jobs = (
+        jobs.select_related("version")
+        .only(
+            "mode",
+            "status",
+            "verdict",
+            "created_at",
+            "version__problem_id",
+            "version__data",
+            "version__digest",
+            "version__revision",
+        )
+        .annotate(saved_label=KT("result__label"))
+        .order_by("-created_at", "-pk")
+    )
+    page = Paginator(jobs, 20).get_page(query.get("page"))
+    titles = dict(localized_problem_cards(dict.fromkeys(job.version for job in page)))
+    for job in page:
+        job.card = titles[job.version]
+        job.outcome = (
+            verdict_label(job.verdict, job.saved_label)
+            if job.status == Submission.Status.FINISHED
+            else job.get_status_display()
+        )
+    selected = {"mode": mode, "outcome": outcome, "month": month}
+    return {
+        "page": page,
+        "history": {
+            **selected,
+            "modes": Submission.Mode.choices,
+            "outcomes": outcomes,
+            "months": list(months),
+            "query": urlencode({key: value for key, value in selected.items() if value}),
+        },
+    }
 
 
 def submission_timing(job):

@@ -1,0 +1,37 @@
+{% load i18n %}
+{% if history.months %}
+  <form class="submission-filters" method="get" action="{% url 'dashboard' %}#submissions-title" aria-labelledby="submissions-title">
+    <label>{% translate "方式" %}
+      <select name="mode">
+        <option value="">{% translate "全部方式" %}</option>
+        {% for key, label in history.modes %}
+          <option value="{{ key }}"{% if key == history.mode %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% translate "状态 / 结果" %}
+      <select name="outcome">
+        <option value="">{% translate "全部状态" %}</option>
+        {% for key, label in history.outcomes.items %}
+          <option value="{{ key }}"{% if key == history.outcome %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>{% translate "提交月份（UTC）" %}
+      <select name="month">
+        <option value="">{% translate "全部月份" %}</option>
+        {% for month in history.months %}
+          <option value="{{ month }}"{% if month == history.month %} selected{% endif %}>{{ month }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    {% if drafts.number > 1 %}<input type="hidden" name="draft_page" value="{{ drafts.number }}">{% endif %}
+    <button type="submit" class="button">{% translate "筛选" %}</button>
+  </form>
+  {% if history.query %}
+    <p class="submission-matches">
+      {% blocktranslate with total=page.paginator.count %}匹配的记录 · {{ total }}{% endblocktranslate %}
+      <a href="{% url 'dashboard' %}{% if drafts.number > 1 %}?draft_page={{ drafts.number }}{% endif %}#submissions-title">{% translate "清除筛选" %}</a>
+    </p>
+  {% endif %}
+{% endif %}

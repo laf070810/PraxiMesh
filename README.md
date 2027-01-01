@@ -65,6 +65,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
 - **用自己的数据试一次**。登录后点题目标题下的[自测](docs/editor.md#custom-case)，填入参数和预期返回值，在代码下方看差异。可以从提交历史重新打开同一组输入。源码版的 CPU 题支持这项功能。
 - **看矩阵里哪个数算错了**。运行 NumPy 注意力题的样例。形状正确但数值有误时，点[「查看这个位置附近的预期值」](docs/editor.md#matrix-feedback)，可以对照出错的行、列和允许的误差。
+- **找回一次自测**。在「我的学习」点[跳到提交历史](docs/editor.md#submission-filters)，方式选「自测」。点题目标题就能看到当时的输入、代码和结果。
 - **找下一道题**。登录后在「我的学习」打开[练习分布](docs/editor.md#practice-coverage)。点 Python 函数这一行的「基础」，再选「尝试中」，就能接着做还没通过的题。
 - **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。记得是哪天改对的，可以直接翻[练习日历](docs/editor.md#practice-calendar)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
 - **暂时不能提交**。先[重查本题状态](docs/editor.md#recheck)，也可以在题库里[只看已就绪的题](docs/challenges.md#practice-readiness)。提交途中断网，按[原页面的重试提示](docs/editor.md#submission-retry)继续。没有显卡也可以[离线检查 CUDA 编译](docs/deployment/local-compiler.md)。

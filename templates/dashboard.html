@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
-{% load i18n localized %}
+{% load i18n static %}
 {% block title %}{% translate "我的学习 · PraxiMesh" %}{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'submission-filters.css' %}">{% endblock %}
 {% block content %}
 <section class="page-heading">
   <p class="eyebrow">{% translate "仅自己可见" %}</p>
@@ -14,6 +15,7 @@
       {% blocktranslate with count_done=completed %}已通过 {{ count_done }} 道当前版本练习。{% endblocktranslate %}
     {% endif %}
   </p>
+  {% if history.months %}<a href="#submissions-title">{% translate "跳到提交历史" %} ↓</a>{% endif %}
 </section>
 <section class="section compact">
   {% if latest_draft %}{% include "continue_draft.html" with exercise=latest_draft %}{% endif %}
@@ -42,9 +44,9 @@
       {% endfor %}
       {% if drafts.has_other_pages %}
         <nav class="pagination" aria-label="{% translate '草稿分页' %}">
-          {% if drafts.has_previous %}<a href="?draft_page={{ drafts.previous_page_number }}&amp;page={{ page.number }}">{% translate "上一页" %}</a>{% endif %}
+          {% if drafts.has_previous %}<a href="?draft_page={{ drafts.previous_page_number }}&amp;page={{ page.number }}{% if history.query %}&amp;{{ history.query }}{% endif %}">{% translate "上一页" %}</a>{% endif %}
           <span>{{ drafts.number }} / {{ drafts.paginator.num_pages }}</span>
-          {% if drafts.has_next %}<a href="?draft_page={{ drafts.next_page_number }}&amp;page={{ page.number }}">{% translate "下一页" %}</a>{% endif %}
+          {% if drafts.has_next %}<a href="?draft_page={{ drafts.next_page_number }}&amp;page={{ page.number }}{% if history.query %}&amp;{{ history.query }}{% endif %}">{% translate "下一页" %}</a>{% endif %}
         </nav>
       {% endif %}
     </section>
@@ -58,7 +60,8 @@
     <a href="{% url 'learning:reading' %}">{% translate "教程阅读记录" %}</a>
     <a href="{% url 'community:mine' %}">{% translate "我的社区内容" %}</a>
   </nav>
-  <h2 id="submissions-title">{% translate "提交历史" %}</h2>
+  <h2 id="submissions-title" tabindex="-1">{% translate "提交历史" %}</h2>
+  {% include "submission_filters.html" %}
   {% if page.object_list %}
     {% translate "题目 / 版本" as exercise_label %}
     {% translate "方式" as mode_label %}
@@ -77,23 +80,26 @@
         <tbody>
           {% for job in page %}
             <tr>
-              <td><a href="{% url 'submission' job.id %}">{% problem_field job.version "title" %} · v{{ job.version.revision }}</a></td>
+              <td><a href="{% url 'submission' job.id %}"><span lang="{{ job.card.content_language }}">{{ job.card.title }}</span>{% include "localization/badge.html" with content=job.card %} · v{{ job.version.revision }}</a></td>
               <td><span aria-hidden="true">{{ mode_label }}</span>{{ job.get_mode_display }}</td>
-              <td><span aria-hidden="true">{{ state_label }}</span>{% if job.status == 'finished' %}{{ job|result_text }}{% else %}{{ job.get_status_display }}{% endif %}</td>
-              <td><span aria-hidden="true">{{ time_label }}</span>{{ job.created_at|date:'m-d H:i' }}</td>
+              <td><span aria-hidden="true">{% if job.status == "finished" %}{% translate "结果" %}{% else %}{% translate "状态" %}{% endif %}</span>{{ job.outcome }}</td>
+              <td><span aria-hidden="true">{{ time_label }}</span><time datetime="{{ job.created_at|date:'c' }}">{{ job.created_at|date:'Y-m-d H:i:s' }}</time></td>
             </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
   {% else %}
-    <p class="notice empty-submissions">{% translate "还没有提交。选择一道题，从第一次尝试开始。" %}</p>
+    <p class="notice empty-submissions">
+      {% if history.query %}{% translate "没有符合条件的提交记录。可以换个条件，或清除筛选。" %}
+      {% else %}{% translate "还没有提交。选择一道题，从第一次尝试开始。" %}{% endif %}
+    </p>
   {% endif %}
   {% if page.has_other_pages %}
     <nav class="pagination" aria-label="{% translate '历史分页' %}">
-      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;draft_page={{ drafts.number }}">{% translate "上一页" %}</a>{% endif %}
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;draft_page={{ drafts.number }}{% if history.query %}&amp;{{ history.query }}{% endif %}#submissions-title">{% translate "上一页" %}</a>{% endif %}
       <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;draft_page={{ drafts.number }}">{% translate "下一页" %}</a>{% endif %}
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;draft_page={{ drafts.number }}{% if history.query %}&amp;{{ history.query }}{% endif %}#submissions-title">{% translate "下一页" %}</a>{% endif %}
     </nav>
   {% endif %}
 </section>

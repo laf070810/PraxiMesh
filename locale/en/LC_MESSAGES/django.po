@@ -5628,3 +5628,31 @@ msgstr "Start with a public example"
 
 msgid "请把 limits_from 设为公开样例的序号，从 1 开始。"
 msgstr "Set limits_from to the number of a public example, starting at 1."
+
+msgid "全部方式"
+msgstr "All modes"
+
+msgid "平台故障"
+msgstr "Service error"
+
+msgid "提交月份（UTC）"
+msgstr "Month submitted (UTC)"
+
+msgid "全部月份"
+msgstr "All months"
+
+msgid "没有符合条件的提交记录。可以换个条件，或清除筛选。"
+msgstr "No submissions match these filters. Change a selection or clear the filters."
+
+#, python-format
+msgid "匹配的记录 · %(total)s"
+msgstr "Matches · %(total)s"
+
+msgid "跳到提交历史"
+msgstr "Jump to submission history"
+
+msgid "结果"
+msgstr "Result"
+
+msgid "状态"
+msgstr "Status"

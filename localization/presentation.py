@@ -433,12 +433,14 @@ def localized_public_cases(version, result, problem):
     return rows
 
 
-def result_label(job):
+def verdict_label(verdict, saved_label):
     from django.utils.translation import gettext
 
-    if (
-        job.verdict == "internal_error"
-        and job.result.get("label") == "等待评测超时，请稍后重新提交。"
-    ):
+    if verdict == "internal_error" and saved_label == "等待评测超时，请稍后重新提交。":
         return gettext("等待评测超时，请稍后重新提交。")
-    return VERDICTS.get(job.verdict, "")
+    return VERDICTS.get(verdict, "")
+
+
+def result_label(job):
+    label = job.result.get("label") if job.verdict == "internal_error" else None
+    return verdict_label(job.verdict, label)
