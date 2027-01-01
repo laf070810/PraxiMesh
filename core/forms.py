@@ -27,7 +27,9 @@ class SourceForm(forms.Form):
     source = forms.CharField(
         max_length=20000, strip=False, widget=forms.Textarea, label=_("源代码")
     )
-    mode = forms.ChoiceField(choices=[("run", _("公开样例")), ("submit", _("正式提交"))])
+    mode = forms.ChoiceField(
+        choices=[("run", _("公开样例")), ("custom", _("自测")), ("submit", _("正式提交"))]
+    )
 
     def clean_source(self):
         source = self.cleaned_data["source"]

@@ -1,0 +1,50 @@
+{% load i18n %}
+<details class="self-test" id="self-test"{% if self_test.open %} open{% endif %}>
+  <summary>{% translate "用自己的数据试一试" %}</summary>
+  <div class="custom-picker" hidden>
+    <label for="custom-example">{% translate "从公开样例带入数据" %}</label>
+    <select id="custom-example">
+      {% for option in self_test.choices %}
+        <option value="{{ forloop.counter }}" data-text="{{ option.text }}"{% if not option.text %} disabled{% endif %}>{{ forloop.counter }} · {{ option.name }}</option>
+      {% endfor %}
+    </select>
+    <button type="button" class="secondary" id="custom-reset">{% translate "带入样例" %}</button>
+  </div>
+  {% if self_test.arguments %}
+    <div id="custom-fields" hidden>
+      <p>{% translate '每个框里填一个 JSON 值。例如，空列表写成 []，字符串要加双引号。' %}</p>
+      <div data-arguments></div>
+    </div>
+  {% endif %}
+  <div id="custom-json">
+  <p id="self-test-guide">
+    {% if problem.evaluator == "python-stdio-v1" %}
+      {% translate "把标准输入写在 stdin 里，用反斜杠加 n 表示换行。expected 是预期的 JSON 输出。" %}
+    {% elif problem.evaluator == "python-object-api-v1" %}
+      {% translate "在 operations 中修改调用，在 expected 中依次写出预期结果或异常。" %}
+    {% elif problem.evaluator == "python-ml-linear-v1" %}
+      {% translate "训练集与留出集需要相同的特征列数。limits_from 指定沿用哪个公开样例的误差上限，序号从 1 开始。" %}
+    {% elif problem.evaluator == "python-weighted-fit-v1" %}
+      {% translate "按相同顺序填写 x、y 和标准差 sigma 三个数组。" %}
+    {% elif problem.evaluator == "python-agent-tools-v1" %}
+      {% translate "修改 environment 中的记录。可用的工具、交互轮数和成本上限与原题相同。" %}
+    {% else %}
+      {% translate "在 args 里按顺序填入参数，在 expected 里填入预期返回值。传入一个空列表时，args 写成 [[]]。" %}
+    {% endif %}
+  </p>
+  <label for="custom-case">{% translate "自测数据（JSON，最多 16 KiB）" %}</label>
+  <textarea id="custom-case" name="custom_case" form="editor-form" spellcheck="false" autocomplete="off"
+            rows="9" autocapitalize="off" aria-describedby="self-test-guide self-test-cost"
+            data-rejected="{{ self_test.rejected|yesno:'1,0' }}">
+{{ self_test.text }}</textarea>
+  </div>
+  {% if self_test.arguments %}
+    <button id="custom-view" type="button" class="secondary" hidden>{% translate "分项填写" %}</button>
+  {% endif %}
+  <p id="self-test-cost">{% blocktranslate with units=self_test.units %}本次预约 CPU 额度 {{ units }}。用例和代码仅自己可见，自测不计入学习进度。{% endblocktranslate %}</p>
+  <div class="self-test-actions">
+    <button id="custom-run" class="button" form="editor-form" type="submit" name="mode" value="custom"{% if not judge_available %} disabled{% endif %}>{% translate "运行自测" %}</button>
+  </div>
+  <p id="custom-message" role="status">{% if self_test.rejected %}{{ source_error }}{% endif %}</p>
+  <a href="#editor-panel">{% translate "回到代码" %}</a>
+</details>

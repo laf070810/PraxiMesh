@@ -4,6 +4,7 @@
 {% block main_class %}practice-workspace{% endblock %}
 {% block extra_head %}
   <script src="{% static 'workspace.js' %}" defer></script>
+  {% if self_test %}<script src="{% static 'self-test.js' %}" defer></script>{% endif %}
   <script type="module" src="{% static 'editor/editor.js' %}"></script>
 {% endblock %}
 {% block content %}
@@ -24,6 +25,7 @@
     </div>
     <nav class="workspace-links" aria-label="{% translate '题目工具' %}">
       {% if user.is_authenticated %}
+        {% if self_test %}<a href="#custom-case" id="self-test-link">{% translate "自测" %}</a>{% endif %}
         <a href="{% url 'problem_history' problem.id %}">{% translate "我的本题提交" %}</a>
         {% include "learning/bookmark_control.html" %}
         <a href="{% url 'coaching:hint_create' version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a>
@@ -46,6 +48,7 @@
       <p lang="{{ problem.content_language }}">{{ problem.constraints|linebreaksbr }}</p>
       <h3>{% translate "公开样例" %}</h3>
       {% include "problem_examples.html" with problem=problem only %}
+      {% if self_test %}{% include "self_test.html" %}{% endif %}
       <h3>{% translate "评测标准" %}</h3>
       {% include "problem_criteria.html" with problem=problem only %}
       <p class="muted">{{ runtime_description }} {% if problem.evaluator == "python-stdio-v1" %}{% translate "每个用例在独立的程序实例中运行。" %}{% elif problem.evaluator == "python-object-api-v1" %}{% translate "实现场景中的类与方法；同一场景保留实例状态，场景之间重置。" %}{% elif problem.evaluator == "cuda-kernel-v1" %}{% translate "通过输出数组写入计算结果；用例之间重置输出缓冲区。" %}{% else %}{% translate "使用 return 返回结果。测试状态在每个用例之间重置。" %}{% endif %}</p>
@@ -105,7 +108,7 @@
         <section id="run-feedback" aria-label="{% translate '公开样例' %}" hidden>
           <div class="run-header">
             <button type="button" id="run-toggle" aria-expanded="false" aria-controls="run-details">
-              {% translate "样例" %} · <span id="run-state" role="status"></span>
+              <span id="run-kind">{% translate "样例" %}</span> · <span id="run-state" role="status"></span>
             </button>
             <span id="run-modified" hidden>{% translate "代码已修改，结果对应运行时的代码。" %}</span>
             <button type="button" id="run-refresh" class="secondary" hidden>{% translate "刷新结果" %}</button>

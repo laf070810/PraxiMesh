@@ -241,3 +241,43 @@ msgstr "This file matches the code in the editor."
 
 msgid "%(file)s · %(count)s 个字符"
 msgstr "%(file)s · Characters: %(count)s"
+
+msgid "自测"
+msgstr "Custom test"
+
+msgid "带入样例"
+msgstr "Load example"
+
+msgid "撤销带入"
+msgstr "Undo load"
+
+msgid "用例已修改，结果对应运行时的数据。"
+msgstr "You changed the case. Results refer to the data you ran."
+
+msgid "自测已提交。结果显示在代码下方。"
+msgstr "Custom test sent. See results below your code."
+
+msgid "自测数据尚未保存，可以在新标签页查看提交结果。"
+msgstr "You have unsaved test data. View the submission in a new tab."
+
+msgid "还没收到确认。请用相同的代码和自测数据重试，或查看提交历史。"
+msgstr "No confirmation yet. Retry with the same code and test data, or check your submission history."
+
+msgid "代码已修改，结果对应运行时的代码。"
+msgstr "Code has changed. Results refer to the code you ran."
+
+msgid "预期返回值"
+msgstr "Expected return value"
+
+#, python-format
+msgid "参数 %(number)s"
+msgstr "Argument %(number)s"
+
+msgid "编辑完整 JSON"
+msgstr "Edit full JSON"
+
+msgid "分项填写"
+msgstr "Edit individual fields"
+
+msgid "每个框里填一个 JSON 值。字符串要加双引号。"
+msgstr "Enter one JSON value in each box. Use double quotes for strings."

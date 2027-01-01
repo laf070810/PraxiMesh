@@ -137,7 +137,9 @@ def submit(request, slug):
 @bearer("can_read_results")
 def result(request, job_id):
     job = get_object_or_404(
-        Submission.objects.select_related("version"), pk=job_id, user=request.api_user
+        Submission.objects.select_related("version").exclude(mode="custom"),
+        pk=job_id,
+        user=request.api_user,
     )
     return JsonResponse(
         {

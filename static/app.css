@@ -1718,6 +1718,92 @@ form.card > p,
   font-size: 14px;
   color: var(--muted);
 }
+.problem-statement .self-test {
+  margin: 14px 0;
+  padding: 12px 14px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  scroll-margin-top: 12px;
+}
+.self-test summary {
+  color: var(--green);
+}
+.self-test p,
+.self-test label,
+.self-test a {
+  margin-block: 8px;
+  font-size: 14px;
+}
+.self-test label {
+  display: block;
+}
+.self-test [hidden] {
+  display: none;
+}
+#custom-fields textarea {
+  display: block;
+  margin-top: 4px;
+  font: 16px/1.4 var(--mono);
+}
+#custom-fields [aria-invalid] {
+  border-color: var(--danger);
+}
+#custom-case {
+  width: 100%;
+  min-height: 7rem;
+  padding: 8px;
+  background: var(--paper);
+  font: 15px/1.5 var(--mono);
+  tab-size: 2;
+}
+.custom-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: stretch;
+}
+.custom-picker label {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+.custom-picker select {
+  min-width: 0;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  padding-inline: 6px;
+}
+.self-test-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.self-test-actions button {
+  padding: 8px 12px;
+  min-height: 40px;
+}
+#custom-message:empty {
+  display: none;
+}
+#custom-message {
+  font-weight: 600;
+}
+.self-test-record {
+  padding-block: 8px;
+  margin: 12px 0;
+}
+.self-test-record pre {
+  max-height: 22rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 899px) {
+  #custom-case {
+    font-size: 16px;
+  }
+}
 .problem-statement {
   font-size: 15px;
 }

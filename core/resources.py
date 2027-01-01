@@ -29,6 +29,8 @@ CALLS_PER_CASE = {
 def reservation_units(version, mode):
     evaluator = version.data.get("evaluator")
     cases = version.data.get("tests")
+    if mode == "custom" and evaluator in CALLS_PER_CASE:
+        return CALLS_PER_CASE[evaluator]
     if evaluator == GPU_EVALUATOR:
         if (
             mode not in GPU_SLOT_SECONDS

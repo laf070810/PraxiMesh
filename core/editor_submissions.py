@@ -55,9 +55,13 @@ def editor_budget(user, version):
 
 
 @transaction.atomic
-def submit_editor(user, slug, problem, version_id, source, mode, expected, key):
+def submit_editor(
+    user, slug, problem, version_id, source, mode, expected, key, *, custom_case=None
+):
     if key is not None:
-        digest = request_digest(slug, version_id, source, mode, editor=True)
+        digest = request_digest(
+            slug, version_id, source, mode, editor=True, custom_case=custom_case
+        )
         lock_queue()
         previous = previous_submission(user, key, digest)
         if previous:
@@ -68,7 +72,7 @@ def submit_editor(user, slug, problem, version_id, source, mode, expected, key):
         raise AdmissionError(gettext("题目版本已更新，请刷新后重试。"), 409)
     # An admission error leaves the draft alone. A conflict rolls back the
     # reservation and job before a worker can see either.
-    job = enqueue(user, problem.current, source, mode)
+    job = enqueue(user, problem.current, source, mode, custom_case=custom_case)
     revision = write_draft(user, problem.current, source, expected)
     if key is not None:
         SubmissionRequest.objects.create(user=user, key=key, request_digest=digest, submission=job)

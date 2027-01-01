@@ -13,6 +13,9 @@
       {% include "answer_difference.html" with case=case comparison=case.comparison only %}
     {% elif case.numerical %}
       {% include "numpy_feedback.html" with case=case only %}
+    {% elif self_test and case.metrics %}
+      {% if problem.evaluator == "python-agent-tools-v1" %}{% include "agent_feedback.html" %}
+      {% else %}{% include "specialist_feedback.html" %}{% endif %}
     {% endif %}
   {% endif %}
 {% endfor %}
@@ -24,4 +27,8 @@
     <span class="run-pass"><span lang="{{ problem.content_language }}">{{ case.name }}</span> · {{ case.label }}</span>
   {% endif %}
 {% endfor %}
-<p class="muted">{% translate "本次只运行公开样例，不计入正式完成状态。" %}</p>
+{% if self_test %}
+  <p class="muted">{% translate "这是你的自测记录。没有运行原题用例，不计入正式进度。" %}</p>
+{% else %}
+  <p class="muted">{% translate "本次只运行公开样例，不计入正式完成状态。" %}</p>
+{% endif %}

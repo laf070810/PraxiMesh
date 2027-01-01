@@ -29,6 +29,7 @@ def _verified(job, *, specialist=False):
     invalid = InvalidResult("Incomplete or incompatible formal result evidence")
     if (
         job.mode != "submit"
+        or getattr(job, "custom_case", None) is not None
         or job.status != "finished"
         or job.verdict not in VERDICTS
         or job.started_at is None
@@ -148,10 +149,13 @@ def specialist_feedback(version, result, mode):
         from core.agent_evidence import public_feedback
 
         return public_feedback(version, result, mode)
-    if evaluator not in SPECIALISTS or mode not in {"run", "submit"}:
+    if evaluator not in SPECIALISTS or mode not in {"run", "submit", "custom"}:
         raise invalid
     cases = version.data.get("tests")
-    if not isinstance(cases, list) or not 2 <= len(cases) <= 8:
+    if mode == "custom":
+        if type(cases) is not list or len(cases) != 1 or cases[0].get("public") is not True:
+            raise invalid
+    elif not isinstance(cases, list) or not 2 <= len(cases) <= 8:
         raise invalid
     selected = [case for case in cases if mode == "submit" or case.get("public") is True]
     if type(result) is not dict or set(result) != {
@@ -322,7 +326,53 @@ def is_formal_evidence(job):
     return True
 
 
+def _self_test_result(job):
+    """Run the owner projection against the single private case, never official cases."""
+    from types import SimpleNamespace
+
+    from core.resources import BUDGET_POLICY, reservation_units
+    from judge.custom_cases import prepare
+
+    if (
+        job.status != "finished"
+        or type(job.result) is not dict
+        or job.verdict != job.result.get("verdict")
+    ):
+        return {}
+    if job.verdict == "internal_error":
+        return {"verdict": "internal_error", "label": LABELS["internal_error"]}
+    if (
+        job.budget_policy != BUDGET_POLICY
+        or job.budget_state != "consumed"
+        or job.budget_units != reservation_units(job.version, "custom")
+    ):
+        return {}
+    data = prepare(job.version.data, job.custom_case)
+    version = SimpleNamespace(data=data)
+    if data["evaluator"] in SPECIALISTS:
+        result = specialist_feedback(version, job.result, "custom")
+        result.pop("assessment", None)
+    else:
+        private_run = SimpleNamespace(
+            version=version,
+            mode="run",
+            result=job.result,
+            status=job.status,
+            verdict=job.verdict,
+        )
+        result = safe_result(private_run)
+    if len(result.get("public_cases", [])) != 1:
+        return {}
+    result["custom_cases"] = result.pop("public_cases")
+    return result
+
+
 def safe_result(job):
+    if getattr(job, "mode", None) == "custom":
+        try:
+            return _self_test_result(job)
+        except (ValueError, TypeError, KeyError, OverflowError, AttributeError, IndexError):
+            return {}
     if job.version.data.get("evaluator") in SEQUENTIAL_EVALUATORS:
         from core.answer_feedback import sequential_feedback
 

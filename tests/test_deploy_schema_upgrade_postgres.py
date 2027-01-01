@@ -24,6 +24,7 @@ ADDED = {
     ("core", "0004_gpu_resources"),
     ("core", "0005_gpu_admission_environment"),
     ("core", "0006_workerhealth_numpy_ready"),
+    ("core", "0007_custom_case"),
     ("showcase", "0002_shared_metric_scope"),
 }
 FRAMEWORK_TABLES = {"django_migrations", "django_content_type", "auth_permission"}
@@ -195,6 +196,30 @@ def test_f_copy_upgrade_preserves_private_rows_and_old_writer_defaults(upgraded_
         item.database.thaw(state.target)
         item.database._require_frozen(item.name)
         assert item.database._signature(item.name) == state.original
+
+
+def test_old_submission_writer_omits_private_input_after_upgrade(upgraded_f):
+    state = upgraded_f
+    with state.item.runtime(state.target, "web") as web:
+        assert web.execute(
+            "SELECT count(*) FROM core_submission WHERE custom_case IS NOT NULL"
+        ).fetchone() == (0,)
+        columns = sql.SQL(",").join(
+            sql.Identifier(column[0])
+            for column in state.original["tables"]["core_submission"]["columns"]
+            if column[0] != "id"
+        )
+        statement = sql.SQL(
+            "INSERT INTO core_submission (id,{}) SELECT %s,{} FROM core_submission "
+            "WHERE id=%s RETURNING custom_case"
+        ).format(columns, columns)
+        assert web.execute(
+            statement, (uuid.uuid4(), state.seeded["jobs"]["released"])
+        ).fetchone() == (None,)
+        with pytest.raises(psycopg.errors.CheckViolation):
+            web.execute("UPDATE core_submission SET custom_case='{}' WHERE mode='submit'")
+        with pytest.raises(psycopg.errors.CheckViolation):
+            web.execute("UPDATE core_submission SET mode='custom' WHERE mode='submit'")
 
 
 def test_f_upgrade_preserves_cpu_budget_shapes_and_rejects_invalid_updates(upgraded_f):

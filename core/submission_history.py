@@ -80,7 +80,7 @@ def problem_history(request, slug):
     jobs = (
         Submission.objects.filter(user=request.user, version__problem=problem)
         .select_related("version")
-        .defer("source")
+        .defer("source", "custom_case")
         .order_by("-created_at", "-pk")
     )
     current_available = problem.published and problem.current_id is not None

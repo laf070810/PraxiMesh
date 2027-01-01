@@ -20,6 +20,13 @@
 {% elif result.total %}
   <p>{% blocktranslate with passed=result.passed total=result.total %}{{ passed }} / {{ total }} 个用例通过{% endblocktranslate %}{% if result.elapsed_ms != None %} · {% blocktranslate with elapsed=result.elapsed_ms %}用例累计耗时 {{ elapsed }} ms（含启动时间）{% endblocktranslate %}{% endif %}</p>
 {% endif %}
+{% if job.mode == 'custom' %}
+  <p class="notice">{% translate "这是你的自测记录。没有运行原题用例，不计入正式进度。" %}</p>
+  <details class="self-test-record">
+    <summary>{% translate "查看这次自测的数据" %}</summary>
+    <pre tabindex="0">{{ job.custom_case }}</pre>
+  </details>
+{% endif %}
 {% for case in public_cases %}
   {% if case.sample %}
     {% include "answer_feedback.html" with case=case comparison=case.comparison only %}
