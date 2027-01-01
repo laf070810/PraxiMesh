@@ -108,6 +108,7 @@ def test_child_failure_file_only_records_the_real_assertion_line(tmp_path, monke
     [
         ("browser_gpu_results", "browser_cuda_editor"),
         ("browser_editor", "browser_workspace"),
+        ("browser_discovery", "browser_fit"),
     ],
 )
 def test_browser_actions_failure_reports_only_verified_call_and_helper(
@@ -179,6 +180,30 @@ def test_https_journey_uses_a_private_marker_per_script(monkeypatch, tmp_path, s
     with pytest.raises(subprocess.CalledProcessError) as failure:
         production_acceptance.browser_journey(f"tests/{script}.py", tmp_path, env={})
     assert failure.value.returncode == 9 and failure.value.browser_check_line == 17
+
+
+def test_discovery_script_identifies_the_failed_operation_without_exposing_output(tmp_path):
+    pytest.importorskip("playwright.sync_api")
+    script = ci_diagnostics.ROOT / "tests/browser_discovery.py"
+    # Force a specific failure before starting Chromium or contacting a site.
+    private = tmp_path / "private-test-name"
+    private.write_bytes(b"occupied")
+    marker = tmp_path / "location"
+    result = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=tmp_path,
+        env=dict(
+            os.environ,
+            BROWSER_ARTIFACTS=str(private),
+            PRAXIMESH_BROWSER_FAILURE_LINE=str(marker),
+        ),
+        capture_output=True,
+        timeout=15,
+    )
+    assert result.returncode == 1 and b"FileExistsError" in result.stderr
+    line = script.read_text().splitlines().index("    artifacts.mkdir(parents=True, exist_ok=True)")
+    assert marker.read_bytes() == f"{line + 1}\n".encode("ascii")
+    assert private.read_bytes() == b"occupied"
 
 
 def test_https_smoke_script_reports_its_own_location_without_response_text(tmp_path, monkeypatch):

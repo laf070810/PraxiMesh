@@ -2,6 +2,8 @@
 
 基线执行于 2026-11-02，本页更新于 2027-01-01。对应 PRD R-09、AC-07。
 
+1 月 1 日，`b648ba0` 的[浏览器检查](https://github.com/laf070810/PraxiMesh/actions/runs/53130382150/job/164525313360)在游客浏览环节失败。公开注释只标出了启动位置和 `tests/browser_discovery.py` 的第一行，无法据此判断哪一步出错。后续 `c6a0ce3` 的[同一项检查](https://github.com/laf070810/PraxiMesh/actions/runs/53132471005/job/164531881613)通过。游客浏览脚本现沿用编辑器的报错方式，按工作流对应的 Git 提交核对出错位置。注释只显示文件和行号。
+
 1 月 1 日，加入回归模型挑战的 `e7963d8` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52989391907)和[真实 WASI 验收](https://github.com/laf070810/PraxiMesh/actions/runs/52989391947)。[新 CPU 包](acceptance-compose-postgres.md#lessons-package)使用的 `8d36fa2` 已通过[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/53002597497)。
 
 12 月 31 日，加入[观测站练习](content.md#observatory-review)的 `4a98037` 通过了[应用与内容检查](https://github.com/laf070810/PraxiMesh/actions/runs/52965257840)。[WASI 工作流](https://github.com/laf070810/PraxiMesh/actions/runs/52965257699)在 PostgreSQL 初始化和中断恢复检查中失败。本地重现时，新库有 32 道题，预期清单漏了新增的三道。补齐三个题目版本摘要后，在独立 PostgreSQL 17 容器中复查了新库、重复启动、中断恢复和路径内容，24 项通过。普通测试也会逐题比较源码目录和这份清单。
