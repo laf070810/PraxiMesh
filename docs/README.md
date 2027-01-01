@@ -25,7 +25,7 @@
 | 在做题时写笔记，按关键词查找以前的思路 | [使用私人笔记](editor.md#notebook) |
 | 找到上周改对的一道题，比较前后两份代码 | [练习日历](editor.md#practice-calendar) · [逐行对比](editor.md#source-diff) |
 | 修改错解，挑选练习，了解 AI 能看到哪些信息 | [复查建议](coaching.md#review-steps) · [制订计划与继续练习](coaching.md#plan-progress) · [学习计划与辅导](coaching.md) |
-| 分享成绩、写题解或报告题目错误 | [作品和榜单](sharing.md) · [讨论、反馈和审核](community.md) |
+| 分享成绩、写题解或报告题目错误 | [查找讨论和提问](community.md#find) · [反馈和审核](community.md#feedback) · [作品和榜单](sharing.md) |
 
 ## 部署和维护
 

@@ -39,6 +39,21 @@ def editor(page, source=None):
         expect(page.locator("#source")).to_have_value(source)
 
 
+def open_community_from_editor(page, title):
+    link = page.get_by_role("link", name=title, exact=True)
+    if os.environ.get("BROWSER_PUBLIC_DISCUSSIONS") != "1":
+        link.click()
+        return page
+    expect(link).to_have_attribute("target", "_blank")
+    expect(link).to_have_attribute("rel", "noopener")
+    with page.context.expect_page() as opened:
+        link.press("Enter")
+    tab = opened.value
+    tab.wait_for_load_state("domcontentloaded")
+    assert tab.evaluate("window.opener === null")
+    return tab
+
+
 def learning_and_community(page, base, *, judge):
     page.goto(base + "/problems/sum-positive/")
     page.get_by_role("button", name="收藏题目", exact=True).click()
@@ -82,7 +97,8 @@ def learning_and_community(page, base, *, judge):
     expect(page.get_by_role("heading", name="实践证据与建议", exact=True)).to_be_visible()
     expect(page.get_by_text(f"当前版本通过 {1 if judge else 0} /", exact=False)).to_be_visible()
     page.goto(base + "/problems/sum-positive/")
-    page.get_by_role("link", name="写题解", exact=True).click()
+    exercise = page
+    page = open_community_from_editor(exercise, "写题解")
     expect(page.locator("#id_kind")).to_have_value("solution")
     assert page.locator("#id_version").input_value()
     page.locator("#id_title").fill("浏览器题解草稿")
@@ -102,6 +118,8 @@ def learning_and_community(page, base, *, judge):
     page.get_by_role("button", name="撤回公开内容", exact=True).click()
     page.goto(post_url)
     expect(page.get_by_role("button", name="主动提交公开审核", exact=True)).to_be_visible()
+    if page is not exercise:
+        page.close()
     return post_url
 
 

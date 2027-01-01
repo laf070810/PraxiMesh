@@ -934,6 +934,153 @@ form.card > p,
 .exercise-links > a > small > span {
   white-space: nowrap;
 }
+.discussion-nav,
+.discussion-links,
+.discussion-kinds,
+.discussion-meta,
+.discussion-exercise {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  color: var(--green);
+  font-size: 14px;
+}
+.discussion-nav,
+.discussion-heading .discussion-links {
+  margin-bottom: 12px;
+}
+.discussion-nav a,
+.discussion-links a,
+.discussion-kinds a,
+.discussion-directory .section-heading a,
+.discussion-card summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.page-heading.discussion-heading {
+  padding-top: clamp(16px, 2.4vw, 32px);
+  padding-bottom: 0;
+}
+.discussion-heading h1 {
+  text-wrap: balance;
+}
+.discussion-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.discussion-search label {
+  flex: 1 1 170px;
+  margin: 0;
+  min-width: 0;
+}
+.discussion-search label:first-of-type {
+  flex: 3 1 280px;
+}
+.discussion-search :is(input, select, button) {
+  min-height: 46px;
+  margin-bottom: 0;
+}
+.discussion-search :is(input, select) {
+  width: 100%;
+  margin-top: 4px;
+}
+.discussion-kinds {
+  margin: 20px 0 16px;
+  border-bottom: 1px solid var(--line);
+  gap: 4px;
+}
+.discussion-kinds a {
+  padding-inline: 12px;
+  border-radius: 8px 8px 0 0;
+}
+.discussion-kinds a[aria-current] {
+  background: var(--ink);
+  color: white;
+}
+.discussion-directory .section-heading {
+  gap: 4px 12px;
+  margin-bottom: 12px;
+  scroll-margin-top: 16px;
+}
+.discussion-directory .section-heading > :first-child {
+  flex-basis: auto;
+}
+.discussion-directory .section-heading a {
+  color: var(--green);
+  font-weight: 600;
+}
+.discussion-card {
+  padding: clamp(16px, 3vw, 24px);
+}
+.discussion-card + .discussion-card {
+  margin-top: 12px;
+}
+.discussion-meta {
+  gap: 6px 14px;
+  color: var(--muted);
+}
+.discussion-meta strong,
+.discussion-exercise a {
+  color: var(--green);
+}
+.discussion-card h2 {
+  margin: 10px 0 4px;
+}
+.discussion-card details {
+  border: 0;
+  padding: 0;
+}
+.discussion-card summary {
+  display: list-item;
+  padding: 10px 0;
+  margin-top: 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.discussion-exercise {
+  margin: 8px 0 0;
+  gap: 4px 10px;
+}
+.discussion-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.discussion-code {
+  font-family: var(--mono);
+}
+@media (max-width: 620px) {
+  .section.compact.discussion-directory {
+    padding-top: 8px;
+  }
+  .discussion-directory .section-heading a {
+    font-size: 14px;
+  }
+  .discussion-search {
+    gap: 8px 12px;
+  }
+  .discussion-kinds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    border: 0;
+  }
+  .discussion-kinds a {
+    justify-content: center;
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding-inline: 6px;
+    line-height: 1.35;
+  }
+  .discussion-solutions {
+    grid-column: 1 / -1;
+  }
+}
 .learning-nav {
   display: flex;
   flex-wrap: wrap;

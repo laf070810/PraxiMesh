@@ -111,6 +111,8 @@
   修改后运行 `npm run test:editor` 及 `scripts/browser_acceptance.py --gpu-results`。后者只操作自有临时数据库，不执行 GPU。题库 CPU 调用单位与 GPU 整卡秒数分别筛选。公开 `.cu` 包不得走本地 WASI 或宿主执行回退。
 
 - [选题下载](docs/adr/183-exercise-pack.md)按 Practice 当前页签名并核对版本。`practice_api/packs.py` 与公开 API 共用题目数据，解法文件只放起始代码。用 `tests/test_exercise_pack.py` 对照全部题型的公开字段、命令行读取、收藏筛选、跨账号和改版。`scripts/browser_acceptance.py --interface` 检查翻页后选题、中英文、键盘、无脚本与离线阅读。
+- [公开讨论](docs/adr/186-community-discovery.md)在 `community/discovery.py` 从 `public_posts()` 查找。版本菜单只列当前版和有公开文章的旧版。待审评论不改变「等待回复」。用 `tests/test_public_discussions.py` 检查题名翻译撤回、未公开内容、分页和查询数，并在 PostgreSQL 上复查。用 `scripts/browser_acceptance.py` 验证新标签页、提问和回复审核，另用 `tests/browser_problem_feedback.py` 核对反馈入口。旧包按 `templates/community/exercise_ref.html` 选择 `BROWSER_PUBLIC_DISCUSSIONS`。
+
 - [文件导入与导出](docs/adr/175-editor-files.md)由 `frontend/editor-files.js` 在浏览器里完成。保持公开包的 JSON 原文和版本检查，预览过期时保留编辑区内容。用 `npm run test:editor`、`scripts/browser_acceptance.py --interface` 和 `--project` 检查中英文、撤销、手机预览及下载后的本地运行与正式提交。旧包按 `templates/editor_files.html` 选择检查。
 
 ### 源码长度、提交和历史记录

@@ -1,0 +1,7 @@
+{% load i18n l10n %}
+<p class="discussion-exercise">
+  <a href="{% url 'community:index' %}?problem={{ version.problem_id|urlencode }}&amp;revision={{ version.revision|unlocalize }}"><span lang="{{ exercise.content_language }}">{{ exercise.title }}</span> · v{{ version.revision }}</a>
+  {% include "localization/badge.html" with content=exercise %}
+  {% if version.problem.current_id != version.pk %}<span class="badge">{% translate "历史版本" %}</span>{% endif %}
+  {% if detail %}<a href="{% url 'problem' version.problem_id %}">{% translate "打开当前题目" %} →</a>{% endif %}
+</p>

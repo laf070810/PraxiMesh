@@ -12,10 +12,10 @@ import secrets
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from browser_runtime import launch_chromium
-from browser_smoke import editor
+from browser_smoke import editor, open_community_from_editor
 from playwright.sync_api import expect, sync_playwright
 
 MODERATOR_PREFIX = "community-reviewer-"
@@ -138,6 +138,106 @@ def new_comment(page, post_url, body):
     return page.url
 
 
+def check_solution_discovery(browser, base, title, suffix, artifacts):
+    with browser.new_context(
+        locale="en-US", java_script_enabled=False, viewport={"width": 320, "height": 760}
+    ) as context:
+        exercise = context.new_page()
+        exercise.goto(base + "/problems/sum-positive/")
+        directory = open_community_from_editor(exercise, "Related discussions and solutions")
+        expect(directory.locator("select[name=revision]")).not_to_have_value("")
+        directory.locator(".discussion-search input[name=q]").fill(suffix)
+        directory.locator(".discussion-search button").press("Enter")
+        card = directory.locator(".discussion-card")
+        expect(card).to_have_count(1)
+        link = card.get_by_role("link", name=title, exact=True, include_hidden=True)
+        expect(link).to_be_hidden()
+        card.locator("summary").press("Enter")
+        expect(link).to_be_visible()
+        assert directory.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert directory.locator(".discussion-kinds").evaluate(
+            """nav => {
+                const rects = [...nav.querySelectorAll("a")].map(a => a.getBoundingClientRect());
+                return rects.length === 7 && rects.every(box => box.height >= 44) &&
+                    [0, 2, 4].every(i => rects[i].top === rects[i+1].top &&
+                        rects[i].height === rects[i+1].height && rects[i].right < rects[i+1].left) &&
+                    rects[6].left === rects[0].left && rects[6].right === rects[1].right;
+            }"""
+        )
+        assert directory.locator(".discussion-search").evaluate(
+            """form => {
+                const links = document.querySelector(".discussion-heading .discussion-links");
+                const gap = form.getBoundingClientRect().top - links.getBoundingClientRect().bottom;
+                return gap >= 8 && gap <= 32;
+            }"""
+        )
+        directory.screenshot(path=artifacts / "discussions-en-320.png", full_page=True)
+        link.press("Enter")
+        code = directory.locator(".discussion-code")
+        expect(code).to_be_visible()
+        expect(code).to_have_css("white-space", "pre-wrap")
+        assert "\n    return x" in code.inner_text()
+        expect(directory.locator(".discussion-exercise")).to_contain_text("Open current exercise")
+        assert directory.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        expect(exercise.locator("#source")).to_be_visible()
+
+
+def check_question_replies(exercise, reporter, reviewer, guest, base, suffix, artifacts):
+    editor(exercise)
+    field = exercise.locator(".cm-content[contenteditable]")
+    source = exercise.locator("#source").input_value()
+    field.press("ControlOrMeta+Home")
+    exercise.keyboard.insert_text("# unsaved on this page\n")
+    question = open_community_from_editor(exercise, "相关讨论与题解")
+    try:
+        expect(exercise.locator("#source")).to_have_value("# unsaved on this page\n" + source)
+        version = question.locator("select[name=revision]").input_value()
+        assert version
+        original = question.url
+        ask = question.locator("#discussion-list a")
+        preselected = parse_qs(urlsplit(ask.get_attribute("href")).query)["version"][0]
+        ask.press("Enter")
+        expect(question.locator("#id_kind")).to_have_value("question")
+        expect(question.locator("#id_version")).to_have_value(preselected)
+        expect(question.locator("#id_body")).to_have_value("")
+        title = "空列表的返回值 " + suffix
+        question.locator("#id_title").fill(title)
+        question.locator("#id_body").fill("空列表的和也是零吗？")
+        question.get_by_role("button", name="保存内容", exact=True).click()
+        post = question.url
+        submit(question, post)
+        guest.goto(original)
+        guest.locator(".discussion-search input[name=q]").fill(suffix)
+        guest.locator(".discussion-search button").press("Enter")
+        guest.get_by_role("link", name="等待回复", exact=True).press("Enter")
+        expect(guest.locator(".discussion-card")).to_have_count(0)
+        moderate(reviewer, base, post, "post", "publish", "提问符合要求。")
+        guest.reload()
+        expect(guest.locator(".discussion-card")).to_have_count(1)
+        expect(guest.locator("select[name=revision]")).to_have_value(version)
+        expect(guest.locator("input[name=q]")).to_have_value(suffix)
+        guest.screenshot(path=artifacts / "discussion-question.png", full_page=True)
+        reply = new_comment(reporter, post, "试试把累加器初始化为零。")
+        submit(reporter, reply)
+        guest.reload()
+        expect(guest.locator(".discussion-card")).to_have_count(1)
+        moderate(reviewer, base, reply, "comment", "publish", "回复符合要求。")
+        guest.reload()
+        expect(guest.locator(".discussion-card")).to_have_count(0)
+        reporter.goto(reply)
+        reporter.get_by_role("button", name="撤回公开内容", exact=True).click()
+        guest.reload()
+        expect(guest.locator(".discussion-card")).to_contain_text(title)
+        question.goto(post)
+        question.get_by_role("button", name="撤回公开内容", exact=True).click()
+        guest.reload()
+        expect(guest.locator(".discussion-card")).to_have_count(0)
+    finally:
+        question.close()
+    field.press("ControlOrMeta+z")
+    expect(exercise.locator("#source")).to_have_value(source)
+
+
 def run_workflow(browser, base, accounts, result, artifacts, progress, errors):
     def phase(value):
         progress["phase"] = value
@@ -164,13 +264,19 @@ def run_workflow(browser, base, accounts, result, artifacts, progress, errors):
     suffix = uuid.uuid4().hex[:10]
     title = "浏览器审核题解 " + suffix
     body = "独立题解正文 <script>window.communityXss=true</script> " + suffix
+    discovery = os.environ.get("BROWSER_PUBLIC_DISCUSSIONS") == "1"
+    if discovery:
+        body += "\ndef identity(x):\n    return x"
     private_source = "def solve(values): return 0\n# PRIVATE-COMMUNITY-SOURCE-" + suffix
     phase("private_draft_and_explicit_review_request")
     author_page.goto(base + "/problems/sum-positive/")
     editor(author_page, private_source)
     author_page.get_by_role("button", name="保存草稿", exact=True).click()
     expect(author_page.locator("#editor-status")).to_have_text("草稿已私密保存")
-    author_page.get_by_role("link", name="写题解", exact=True).click()
+    exercise = author_page
+    author_page = open_community_from_editor(exercise, "写题解")
+    if author_page is not exercise:
+        author_page.on("pageerror", lambda error: errors.append(type(error).__name__))
     expect(author_page.locator('[name="kind"]')).to_have_value("solution")
     assert author_page.locator('[name="version"]').input_value()
     author_page.locator('[name="title"]').fill(title)
@@ -191,6 +297,11 @@ def run_workflow(browser, base, accounts, result, artifacts, progress, errors):
     result["explicit_submission_and_moderator_publication"] = True
     result["draft_private_even_from_moderator"] = True
     result["escaped_plain_text_and_no_private_source_import"] = True
+
+    if discovery:
+        phase("public_solution_discovery")
+        check_solution_discovery(browser, base, title, suffix, artifacts)
+        result["mobile_solution_title_and_indentation"] = True
 
     phase("published_edit_and_fresh_review")
     author_page.goto(post_url)
@@ -301,6 +412,11 @@ def run_workflow(browser, base, accounts, result, artifacts, progress, errors):
     assert not export_account(reporter_page, base)["community"]["comments"]
     assert not export_account(reporter_page, base)["community"]["reports"]
     result["withdrawal_and_content_deletion_cascade"] = True
+
+    if discovery:
+        phase("public_question_replies")
+        check_question_replies(exercise, reporter_page, reviewer, guest, base, suffix, artifacts)
+        result["only_reviewed_replies_count"] = True
 
     phase("account_deletion_cascade")
     author_page.goto(base + "/community/new/")

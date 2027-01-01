@@ -5297,3 +5297,54 @@ msgstr "Learning paths for this exercise"
 
 msgid "原筛选条件隐藏了这道题，已清空筛选。"
 msgstr "Filters cleared to show this exercise."
+
+msgid "打开当前题目"
+msgstr "Open current exercise"
+
+msgid "搜索公开文章"
+msgstr "Search public posts"
+
+msgid "标题、正文、作者或题名"
+msgstr "Post, author or exercise"
+
+msgid "题目版本"
+msgstr "Exercise version"
+
+msgid "当前版本"
+msgstr "Current version"
+
+msgid "清空搜索"
+msgstr "Clear search"
+
+msgid "等待回复"
+msgstr "Unanswered"
+
+msgid "不限题目"
+msgstr "All exercises"
+
+#, python-format
+msgid "%(total)s 个问题还没有公开回复"
+msgstr "Questions with no public replies (%(total)s)"
+
+#, python-format
+msgid "%(total)s 篇公开文章"
+msgstr "Public posts (%(total)s)"
+
+#, python-format
+msgid "为 v%(revision)s 提问"
+msgstr "Ask about v%(revision)s"
+
+msgid "写一篇提问"
+msgstr "Ask a question"
+
+msgid "已有公开回复"
+msgstr "Has a public reply"
+
+msgid "展开题解标题，可能包含解法"
+msgstr "Reveal the title. It may give away the solution."
+
+msgid "这里还没有符合条件的公开文章。"
+msgstr "No public posts match these filters."
+
+msgid "在全部版本中查找"
+msgstr "Search all versions"
