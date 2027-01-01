@@ -15,6 +15,7 @@ from browser_community import delete_account, expect_login_redirect, register
 from browser_editor import fill
 from browser_notes import exercise_notes
 from browser_paging import exercise_paging
+from browser_pixels import exercise_pixels
 from browser_rover import exercise_rover
 from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
@@ -113,6 +114,7 @@ def main():
             "http-notes",
             "virtual-memory",
             "rover",
+            "image-edges",
         ],
     )
     parser.add_argument("--temporary-site", type=Path, required=True)
@@ -250,6 +252,7 @@ def main():
                         "http-notes": "Build an HTTP notes service in Python",
                         "virtual-memory": "Build a pager in Python",
                         "rover": "The last day of a rover mission",
+                        "image-edges": "From pixels to edges",
                     }[pack],
                     "en",
                 ),
@@ -267,6 +270,8 @@ def main():
                 for i, step in enumerate(node["steps"][::2]):
                     lesson = f"/learn/{step['target']}/"
                     tab.goto(base + lesson)
+                    if step["target"] == "tutorial-edge-filter":
+                        exercise_pixels(tab, output, language)
                     if step["target"] == "tutorial-rover-horizon":
                         exercise_rover(tab, output, language)
                     if step["target"] == "tutorial-frame-race":
@@ -305,6 +310,12 @@ def main():
                 plain.close()
                 # A pass earned before enrollment counts toward this path.
                 grade(0, problems[0]["reference"], "submit", "通过")
+            elif pack == "image-edges":
+                with browser.new_page(locale="en-US", java_script_enabled=False) as plain:
+                    plain.goto(base + "/learn/tutorial-edge-filter/")
+                    expect(plain.locator(".pixels-lab")).to_be_hidden()
+                    expect(plain.locator(".article-body")).to_contain_text("[0, 0, 6, 6, 0, 0]")
+                    expect(plain.locator('a[href="/problems/kernel-scan/"]').first).to_be_visible()
             elif pack == "rover":
                 with browser.new_page(locale="en-US", java_script_enabled=False) as plain:
                     plain.goto(base + "/learn/tutorial-rover-horizon/")

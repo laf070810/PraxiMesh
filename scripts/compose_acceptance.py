@@ -74,8 +74,8 @@ if sys.argv[1] == 'overdue':
     print(json.dumps(dict(id=str(job.pk), session_key=session_key)))
     sys.exit(0)
 if sys.argv[1] == 'prepare':
-    assert counts == dict(nodes=140, problems=56, paths=17, projects=4, stages=16,
-        challenges=2, translated_nodes=140, translated_problems=56), counts
+    assert counts == dict(nodes=151, problems=60, paths=18, projects=4, stages=16,
+        challenges=2, translated_nodes=151, translated_problems=60), counts
     user, session_key = learner('compose-preview-learner')
     if 'restore' in sys.argv[2:]:
         _, restore_session = learner('compose-restore-learner')
@@ -598,6 +598,7 @@ def main():
                 "http-notes",
                 "virtual-memory",
                 "rover",
+                "image-edges",
                 "first-regression-2027",
             )
         )
@@ -617,6 +618,8 @@ def main():
         assert len(plan["http-notes"]["problems"]["keep"]) == 4
         assert len(plan["virtual-memory"]["problems"]["keep"]) == 3
         assert len(plan["virtual-memory"]["nodes"]["keep"]) == 9
+        assert len(plan["image-edges"]["nodes"]["keep"]) == 11
+        assert len(plan["image-edges"]["problems"]["keep"]) == 4
         assert len(plan["rover"]["nodes"]["keep"]) == 9
         assert len(plan["rover"]["problems"]["keep"]) == 3
         assert plan["http-notes"]["projects"] == {"add": [], "keep": ["http-notes"]}

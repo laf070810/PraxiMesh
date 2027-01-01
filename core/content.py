@@ -133,10 +133,11 @@ def load_catalog(path=None):
             root / "candidates/http-notes.json",
             root / "candidates/virtual-memory.json",
             root / "candidates/rover.json",
+            root / "candidates/image-edges.json",
         ],
     )
     # Pin the reviewed exercises, their tests and the learning graph together.
-    if digest(catalog) != "b276d2b7669ef24b2c8cff3c55275d35d3cae944af28ac304829385a345ac318":
+    if digest(catalog) != "af8117fa528bbf7ef2717b4f859d765967d3783f227dcfa145dee462f6628003":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 

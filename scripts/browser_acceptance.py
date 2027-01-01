@@ -30,6 +30,7 @@ def frozen_browser_features(files):
         "BROWSER_HTTP_NOTES": "templates/learning/notes_lab.html",
         "BROWSER_PAGING_LAB": "templates/learning/paging_lab.html",
         "BROWSER_ROVER_LAB": "templates/learning/rover_lab.html",
+        "BROWSER_PIXELS_LAB": "templates/learning/pixels_lab.html",
         "BROWSER_ACTIVITY_EN": "content/activities-en.json",
         "BROWSER_PINNED_STATEMENT": "templates/pinned_problem_statement.html",
         "BROWSER_PATH_PROGRESS": "templates/path_summary.html",
@@ -211,6 +212,13 @@ def main():
         help="Handle conditional HTTP writes with a real CPU worker",
     )
     parser.add_argument(
+        "--image-edges",
+        action="store_const",
+        dest="lesson",
+        const="image-edges",
+        help="Edit pixels and run all four image exercises against a real CPU worker",
+    )
+    parser.add_argument(
         "--rover",
         action="store_const",
         dest="lesson",
@@ -234,7 +242,7 @@ def main():
     if options.extend_lessons and not lesson:
         parser.error(
             "--extend-lessons requires --observatory, --tiny-network, --diphoton, "
-            "--mini-transformer, --mini-git, --http-notes, --virtual-memory or --rover"
+            "--mini-transformer, --mini-git, --http-notes, --virtual-memory, --rover or --image-edges"
         )
     if lesson:
         if options.interface or options.gpu_results or options.project or options.numpy:
@@ -281,6 +289,7 @@ def main():
                 "BROWSER_HTTP_NOTES": "1",
                 "BROWSER_PAGING_LAB": "1",
                 "BROWSER_ROVER_LAB": "1",
+                "BROWSER_PIXELS_LAB": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_PROJECT_PROGRESS": "1",

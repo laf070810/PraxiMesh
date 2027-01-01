@@ -1,0 +1,319 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "computer-vision",
+      "revision": 1,
+      "source_digest": "1d86ed0b28fb331885772477e2ed4d936d99f594ea077f3162249f0bc3f1859e",
+      "fields": {
+        "title": "Computer vision",
+        "summary": "Represent an image with numbers and find where its brightness changes.",
+        "body": "A grayscale image can be stored as rows of numbers. One pixel tells you the brightness at that point. Comparing small groups of pixels reveals edges and texture.",
+        "aliases": [
+          "image processing",
+          "CV"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "id": "image-filters",
+      "revision": 1,
+      "source_digest": "2de5e1e51116f9a59bcfb80f1a1628ac3c7ce2fb42b9da565457858f135ab631",
+      "fields": {
+        "title": "Image filters and feature maps",
+        "summary": "Slide a small window over an image and compute one number at each stop.",
+        "body": "To find the outline of a bright window, compare left with right, then top with bottom. Ask the same question at every location. Arranging the answers in their original positions gives a feature map.",
+        "aliases": [
+          "sliding window",
+          "image features"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "id": "pixel-neighborhood",
+      "revision": 1,
+      "source_digest": "b6227b7d67c5696304db5ab71fb234149c9d9372f72d21adf2604f599ec5aa15",
+      "fields": {
+        "title": "Pixel neighborhoods and padding",
+        "summary": "What do you read outside the image?",
+        "body": "For a pixel at (r, c), the neighbor above and to the right is (r−1, c+1). Outside the image, either read zero or clamp each coordinate to its nearest valid index to repeat the edge pixels.",
+        "aliases": [
+          "grayscale",
+          "zero padding",
+          "replicate padding"
+        ],
+        "outcomes": [
+          "Locate neighbors by row and column and distinguish two boundary rules."
+        ]
+      }
+    },
+    {
+      "id": "kernel-response",
+      "revision": 1,
+      "source_digest": "80eed42a39916a63ce3ce4ec29b53d5302340ffb572d1f4f5b3c58f182c054a0",
+      "fields": {
+        "title": "Kernels and cross-correlation",
+        "summary": "Keep the orientation of a filter to produce a signed response map.",
+        "body": "Center a 3 × 3 table of weights on a pixel. Multiply each weight by the pixel under it and sum the products, keeping the weights in their original order. This operation is cross-correlation. A stride of s places consecutive centers s pixels apart.",
+        "aliases": [
+          "2D cross-correlation",
+          "convolution kernel",
+          "stride"
+        ],
+        "outcomes": [
+          "Compute responses with the specified orientation, padding and stride."
+        ]
+      }
+    },
+    {
+      "id": "max-pooling",
+      "revision": 1,
+      "source_digest": "f99b39b94e4b9cffca934c16a5af4d3717318e8760099ee6e4f39bbadfa57878",
+      "fields": {
+        "title": "Max pooling with indices",
+        "summary": "Shrink a map and remember where each maximum came from.",
+        "body": "Partition the map into non-overlapping tiles. Keep the largest value in each tile and record its original row and column to locate it later. Here we keep partial tiles along the right and bottom edges.",
+        "aliases": [
+          "argmax pooling",
+          "pooling indices"
+        ],
+        "outcomes": [
+          "Handle negatives, ties and incomplete tiles."
+        ]
+      }
+    },
+    {
+      "id": "edge-strength",
+      "revision": 1,
+      "source_digest": "77d191c3fcb29b67c7712e360d70b5c931d5d8a563c91554aed2d147c4ad01cd",
+      "fields": {
+        "title": "Edge strength and direction",
+        "summary": "Describe a brightness change with two signed differences.",
+        "body": "Let gx be the right neighbor minus the left and gy the lower neighbor minus the upper. In these exercises the strength is |gx| + |gy|. Strength tells us which locations stand out. The signs tell us which way brightness increases.",
+        "aliases": [
+          "image gradient",
+          "edge detection",
+          "central difference"
+        ],
+        "outcomes": [
+          "Compare strengths and preserve the original location and signed differences."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-image-border",
+      "revision": 1,
+      "source_digest": "6c5298d72ffef9e062eadaa39528df5fb108c021086a69a18b961dfd5550e8b8",
+      "fields": {
+        "title": "Five missing neighbors",
+        "summary": "Complete the first 3 × 3 window on a 2 × 3 image.",
+        "body": "Write down two rows of brightness values, [2, 4, 7] and [5, 6, 9]. Rows increase downwards and columns to the right. Both indices start at zero.\n\nCenter a 3 × 3 frame on the 2 in the upper left. Only four cells in the lower right of that frame are in the image. The entire top row and left column are missing. Their corner counts once, so five cells need values.\n\nWith zeros the rows are [0, 0, 0], [0, 2, 4], [0, 5, 6]. Replicating the edge gives [2, 2, 4], [2, 2, 4], [5, 5, 6].\n\nTry an image with a single row. With replicated edges all three rows of the patch should agree. A negative Python index would read from the opposite end.",
+        "aliases": [
+          "border handling",
+          "pixel coordinates"
+        ],
+        "outcomes": [
+          "Locate neighbors by row and column and distinguish two boundary rules."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-edge-filter",
+      "revision": 1,
+      "source_digest": "a3af5f6282de01b8c4af53a84e0a0b082d185cac9ee3145e4e6c66d25d279040",
+      "fields": {
+        "title": "One edge, two bright columns",
+        "summary": "Move a filter that looks only left and right.",
+        "body": "Use [2, 2, 2, 8, 8, 8] for every row. Dark meets light between columns 2 and 3. To locate the change, subtract the brightness on the left from the brightness on the right.\n\nDescribe this operation with a 3 × 3 kernel. Its middle row is [−1, 0, 1] and the rest is zero. At column 2 we get 8 − 2 = 6. At column 3 the left neighbor is still 2 and the right neighbor is still 8, so we get 6 again. Two adjacent windows cross the same edge.\n\nReplicating edge pixels gives [0, 0, 6, 6, 0, 0]. Try zero padding. The right neighbor of the last pixel becomes 0 and the response becomes 0 − 8 = −8. This falling edge came from the padding.\n\nGo back to replicated edges and take steps of two. The centers are now columns 0, 2 and 4, giving [0, 6, 0]. Change the pixel at row 2, column 2 from 2 to 8. Does its own horizontal response change?",
+        "aliases": [
+          "cross-correlation",
+          "feature map",
+          "stride"
+        ],
+        "outcomes": [
+          "Compute responses with the specified orientation, padding and stride."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-pooling-ties",
+      "revision": 1,
+      "source_digest": "111aef43780028cd5730ae9ee56cbb471c85d275988f110d33f44a0757b09dab",
+      "fields": {
+        "title": "The maximum occurs twice",
+        "summary": "Resolve ties and keep a partial tile with negative values.",
+        "body": "Take a response map with rows [1, 7, −3] and [7, 4, −5]. Cover it with non-overlapping 2 × 2 tiles starting at the upper left.\n\nThe first tile contains two sevens. Row 0 comes before row 1, so keep [7, 0, 1]. Comparing the column first would select the wrong location.\n\nThe remaining column forms a tile of its own. The largest value there is −3, so record [−3, 0, 2]. Zero would beat both values, but it is absent. Initializing the maximum to zero would invent a winner.\n\nThe tiles make one row, [[[7, 0, 1], [−3, 0, 2]]]. The last two numbers in each triple always refer to the original map.",
+        "aliases": [
+          "tied maximum",
+          "pooling window"
+        ],
+        "outcomes": [
+          "Handle negatives, ties and incomplete tiles."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-edge-landmarks",
+      "revision": 1,
+      "source_digest": "fe2c40c1bac90d6cf81586a838ee0bd0bf50803f8e3ca4db8f91b28660e9e7af",
+      "fields": {
+        "title": "Which edge points should we keep?",
+        "summary": "Compare the size of each change, then check which side is brighter.",
+        "body": "Some edges go from dark to light and others go the other way. A horizontal change of −6 and a vertical change of 6 add to zero. Adding their absolute values gives strength 12. The signs tell us the right side is darker and the lower side is brighter.\n\nTake two identical rows [2, 2, 8]. With replicated edges the horizontal differences in each row are [0, 6, 6] and the vertical differences are all zero. For tiles of side two, the first tile picks (0, 1) and the remaining column picks (0, 2).\n\nBoth points survive a threshold of 6. At 7 they both disappear. They came from the same edge, so counting representative points does not count objects.",
+        "aliases": [
+          "threshold",
+          "edge location"
+        ],
+        "outcomes": [
+          "Compare strengths and preserve the original location and signed differences."
+        ]
+      }
+    },
+    {
+      "id": "pixels-to-edges",
+      "revision": 1,
+      "source_digest": "9857e229165292d48fbe1644ec6bb87dbcc826b1bdda1aabb6ef02dd83dc8ad0",
+      "fields": {
+        "title": "From pixels to edges",
+        "summary": "Use four Python functions to locate strong changes in a grayscale image.",
+        "body": "Read a small window at a corner, slide it over the image to produce a response map, then pick one location per tile. Finish with a detector that captures both horizontal and vertical changes. You can start at any exercise.",
+        "aliases": [
+          "image processing basics",
+          "edge detection"
+        ],
+        "outcomes": [
+          "Write an edge detector that preserves location and direction."
+        ]
+      }
+    }
+  ],
+  "problems": [
+    {
+      "id": "pixel-patch",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "fee148272492c998944a6954b90493031e20eaa36dcb8145c6b8377a5e6071e4",
+      "fields": {
+        "title": "Complete the patch around a pixel",
+        "summary": "Read a 3 × 3 neighborhood with zero or replicated padding.",
+        "statement": "Implement solve(image, row, col, mode). Return a 3 × 3 matrix centered on (row, col). The first output row corresponds to row − 1 in the input and the first column to col − 1. Indices start at zero. Rows increase downwards, columns to the right.\n\nFor coordinates outside the image, use zero if mode is \"zero\". If mode is \"edge\", clamp each coordinate to its nearest valid index and read that pixel. Return three rows of three values even when the image has just one pixel.",
+        "constraints": "image is a rectangular integer matrix with 1 to 16 rows and 1 to 16 columns. Brightness ranges from 0 to 9. The center is inside the image. mode is either \"zero\" or \"edge\". All integers must match exactly.",
+        "outcomes": [
+          "Read neighborhoods at corners and on single rows and columns."
+        ],
+        "tags": [
+          "pixels",
+          "padding",
+          "matrix indices"
+        ],
+        "hints": [
+          "Consider row and column offsets of −1, 0 and 1 independently.",
+          "Watch for negative indices. In Python, −1 would read the last item.",
+          "Clamp rows using the height and columns using the width. If only one coordinate is outside, keep the other one."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "Zero padding at the corner",
+          "Same corner with edge replication",
+          "Interior pixel"
+        ]
+      }
+    },
+    {
+      "id": "kernel-scan",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "c90c74f67f6b5cf191c19024be49b8934e0fa3351f2cc6795914a27dc82835f9",
+      "fields": {
+        "title": "Slide a kernel over an image",
+        "summary": "Keep the orientation of the weights and apply a stride to produce an integer feature map.",
+        "statement": "Implement solve(image, kernel, stride, mode). Start both row and column indices at 0 and increment each by stride. Compute one value for every center in the image. Return the results as a matrix in the same row and column order as the centers.\n\nAt each center, multiply the pixels in its 3 × 3 neighborhood by the corresponding weights in kernel. Sum the products without flipping the kernel. Keep negative results. For pixels outside the image, \"zero\" gives zero and \"edge\" clamps each coordinate to its nearest valid index. Rows increase downwards and columns to the right.\n\nA kernel with middle row [−1, 0, 1] and zeros elsewhere gives the right neighbor minus the left.",
+        "constraints": "image has 1 to 16 rows and 1 to 16 columns of integer brightness values from 0 to 9. kernel is a 3 × 3 matrix of integer weights from −3 to 3. Both matrices are rectangular. stride is 1, 2 or 3. mode is \"zero\" or \"edge\". The shape and integer values must match exactly.",
+        "outcomes": [
+          "Compute two-dimensional cross-correlation without flipping the weights."
+        ],
+        "tags": [
+          "cross-correlation",
+          "kernel",
+          "stride"
+        ],
+        "hints": [
+          "List the center rows and columns first. For width 5 and stride 2, the center columns are 0, 2 and 4.",
+          "Weight (i, j) corresponds to an offset of (i − 1, j − 1) from the center.",
+          "Apply padding before multiplying by the weight. Responses may go beyond the brightness range."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "A response in two columns",
+          "Stride two",
+          "Signed weights"
+        ]
+      }
+    },
+    {
+      "id": "pool-switches",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "d376b8405f94ea2ed5a7d23a8097b8006ac4cb2e8a9861994d9a0e99146c13f5",
+      "fields": {
+        "title": "Where did the pooled maximum come from?",
+        "summary": "Keep one maximum per tile and return its original coordinates.",
+        "statement": "Implement solve(values, size). Partition a rectangular feature map into non-overlapping size × size tiles starting at the upper left (0, 0). Keep partial tiles at the right and bottom edges, using only the cells that exist.\n\nFind the largest number in each tile. Resolve ties by the smallest original row index and then the smallest original column index. Record [maximum, original row, original column] with zero-based coordinates. Return a grid with one row for each row of tiles, ordered top to bottom and left to right. Keep the grid even for a single tile.",
+        "constraints": "values is a rectangular matrix with 1 to 16 rows and 1 to 16 columns. Entries are integers from −250 to 250. size is an integer from 1 to 6 and may exceed an image dimension. Integers, nesting and order must match exactly.",
+        "outcomes": [
+          "Preserve coordinates during max pooling and resolve ties."
+        ],
+        "tags": [
+          "max pooling",
+          "argmax",
+          "tiling"
+        ],
+        "hints": [
+          "The top left row and column of each tile are multiples of size.",
+          "A tile may be entirely negative. Starting with a maximum of zero would add a value that never occurred.",
+          "Scan rows in order. Replace the current winner only when you find a strictly larger value."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "A tie and a leftover column",
+          "One tile",
+          "Two tiles in a row"
+        ]
+      }
+    },
+    {
+      "id": "edge-landmarks",
+      "revision": 1,
+      "source_revision": 1,
+      "source_digest": "16ea4f98d4b6b549e95174fdb4cbb247b107765a9905686bc8a1ffeb3118a6bb",
+      "fields": {
+        "title": "Pick edge points from a grayscale image",
+        "summary": "Combine two signed differences and find the strongest change in each tile.",
+        "statement": "Implement solve(image, size, threshold). Coordinates start at zero. Rows increase downwards and columns to the right. Replicate edge pixels by clamping each out-of-range coordinate to its nearest valid index.\n\nAt every pixel compute gx = right − left and gy = below − above using its four neighbors. Strength is |gx| + |gy|. Starting at (0, 0), form non-overlapping size × size tiles. Keep partial tiles along the right and bottom. Pick one pixel with the greatest strength per tile. Resolve ties by the smallest row index and then the smallest column index.\n\nKeep winners with strength at least threshold. Return a flat list of [original row, original column, gx, gy] records in tile order, from top to bottom and left to right within a row of tiles. Keep the signs of gx and gy. Return [] if no winner reaches the threshold.",
+        "constraints": "image is a rectangular matrix with 1 to 16 rows and 1 to 16 columns of integer brightness values from 0 to 9. size is an integer from 1 to 6 and threshold is an integer from 1 to 18. Integers and record order must match exactly.",
+        "outcomes": [
+          "Combine directional differences and tiling to recover both location and direction."
+        ],
+        "tags": [
+          "edge detection",
+          "gradient strength",
+          "pooling indices"
+        ],
+        "hints": [
+          "Try the row [2, 2, 8]. With replicated edges, the last horizontal difference is 8 − 2.",
+          "Rank pixels by the sum of absolute values, then report the original signed gx and gy.",
+          "Keep the tile order. The winner in the tile to the right may lie higher up in the image, so sorting by pixel coordinates can change the result."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "Exactly at the threshold",
+          "Below the threshold",
+          "Opposite signs"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "pixel-patch": [
+    {
+      "mistake": "始终补零",
+      "source": "def solve(image, row, col, mode):\n    h, w = len(image), len(image[0])\n    patch = []\n    for y in range(row - 1, row + 2):\n        line = []\n        for x in range(col - 1, col + 2):\n            if True and not (0 <= y < h and 0 <= x < w):\n                line.append(0)\n            else:\n                r = min(max(y, 0), h - 1)\n                c = min(max(x, 0), w - 1)\n                line.append(image[r][c])\n        patch.append(line)\n    return patch\n"
+    },
+    {
+      "mistake": "始终复制边缘",
+      "source": "def solve(image, row, col, mode):\n    h, w = len(image), len(image[0])\n    patch = []\n    for y in range(row - 1, row + 2):\n        line = []\n        for x in range(col - 1, col + 2):\n            if False and not (0 <= y < h and 0 <= x < w):\n                line.append(0)\n            else:\n                r = min(max(y, 0), h - 1)\n                c = min(max(x, 0), w - 1)\n                line.append(image[r][c])\n        patch.append(line)\n    return patch\n"
+    },
+    {
+      "mistake": "负下标绕到另一边",
+      "source": "def solve(image, row, col, mode):\n    h, w = len(image), len(image[0])\n    patch = []\n    for y in range(row - 1, row + 2):\n        line = []\n        for x in range(col - 1, col + 2):\n            if mode == \"zero\" and not (0 <= y < h and 0 <= x < w):\n                line.append(0)\n            else:\n                r = min(y, h - 1)\n                c = min(max(x, 0), w - 1)\n                line.append(image[r][c])\n        patch.append(line)\n    return patch\n"
+    },
+    {
+      "mistake": "行内从右向左",
+      "source": "def solve(image, row, col, mode):\n    h, w = len(image), len(image[0])\n    patch = []\n    for y in range(row - 1, row + 2):\n        line = []\n        for x in range(col - 1, col + 2):\n            if mode == \"zero\" and not (0 <= y < h and 0 <= x < w):\n                line.append(0)\n            else:\n                r = min(max(y, 0), h - 1)\n                c = min(max(x, 0), w - 1)\n                line.append(image[r][c])\n        patch.append(line[::-1])\n    return patch\n"
+    },
+    {
+      "mistake": "转置窗口",
+      "source": "def solve(image, row, col, mode):\n    h, w = len(image), len(image[0])\n    patch = []\n    for y in range(row - 1, row + 2):\n        line = []\n        for x in range(col - 1, col + 2):\n            if mode == \"zero\" and not (0 <= y < h and 0 <= x < w):\n                line.append(0)\n            else:\n                r = min(max(y, 0), h - 1)\n                c = min(max(x, 0), w - 1)\n                line.append(image[r][c])\n        patch.append(line)\n    return [list(row) for row in zip(*patch)]\n"
+    }
+  ],
+  "kernel-scan": [
+    {
+      "mistake": "把核旋转半圈",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if mode == \"zero\":\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h, stride):\n        line = []\n        for c in range(0, w, stride):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += kernel[2-i][2-j] * pixel(r + i - 1, c + j - 1)\n            line.append(total)\n        output.append(line)\n    return output\n"
+    },
+    {
+      "mistake": "忽略步幅",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if mode == \"zero\":\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h, stride):\n        line = []\n        for c in range(w):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += kernel[i][j] * pixel(r + i - 1, c + j - 1)\n            line.append(total)\n        output.append(line)\n    return output\n"
+    },
+    {
+      "mistake": "丢掉末尾中心",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if mode == \"zero\":\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h - h % stride, stride):\n        line = []\n        for c in range(0, w, stride):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += kernel[i][j] * pixel(r + i - 1, c + j - 1)\n            line.append(total)\n        output.append(line)\n    return output\n"
+    },
+    {
+      "mistake": "把负响应截为零",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if mode == \"zero\":\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h, stride):\n        line = []\n        for c in range(0, w, stride):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += kernel[i][j] * pixel(r + i - 1, c + j - 1)\n            line.append(max(total,0))\n        output.append(line)\n    return output\n"
+    },
+    {
+      "mistake": "核行列对调",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if mode == \"zero\":\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h, stride):\n        line = []\n        for c in range(0, w, stride):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += kernel[j][i] * pixel(r + i - 1, c + j - 1)\n            line.append(total)\n        output.append(line)\n    return output\n"
+    },
+    {
+      "mistake": "复制边缘也补零",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if True:\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h, stride):\n        line = []\n        for c in range(0, w, stride):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += kernel[i][j] * pixel(r + i - 1, c + j - 1)\n            line.append(total)\n        output.append(line)\n    return output\n"
+    },
+    {
+      "mistake": "先乘再取绝对值",
+      "source": "def solve(image, kernel, stride, mode):\n    h, w = len(image), len(image[0])\n\n    def pixel(r, c):\n        if 0 <= r < h and 0 <= c < w:\n            return image[r][c]\n        if mode == \"zero\":\n            return 0\n        return image[min(h - 1, max(0, r))][min(w - 1, max(0, c))]\n\n    output = []\n    for r in range(0, h, stride):\n        line = []\n        for c in range(0, w, stride):\n            total = 0\n            for i in range(3):\n                for j in range(3):\n                    total += abs(kernel[i][j]) * pixel(r + i - 1, c + j - 1)\n            line.append(total)\n        output.append(line)\n    return output\n"
+    }
+  ],
+  "pool-switches": [
+    {
+      "mistake": "并列取最后一个",
+      "source": "def solve(values, size):\n    h, w = len(values), len(values[0])\n    result = []\n    for top in range(0, h, size):\n        line = []\n        for left in range(0, w, size):\n            winner = [values[top][left], top, left]\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    if values[r][c] >= winner[0]:\n                        winner = [values[r][c], r, c]\n            line.append(winner)\n        result.append(line)\n    return result\n"
+    },
+    {
+      "mistake": "拿零当初始最大值",
+      "source": "def solve(values, size):\n    h, w = len(values), len(values[0])\n    result = []\n    for top in range(0, h, size):\n        line = []\n        for left in range(0, w, size):\n            winner = [0, top, left]\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    if values[r][c] > winner[0]:\n                        winner = [values[r][c], r, c]\n            line.append(winner)\n        result.append(line)\n    return result\n"
+    },
+    {
+      "mistake": "按绝对值挑点",
+      "source": "def solve(values, size):\n    h, w = len(values), len(values[0])\n    result = []\n    for top in range(0, h, size):\n        line = []\n        for left in range(0, w, size):\n            winner = [values[top][left], top, left]\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    if abs(values[r][c]) > abs(winner[0]):\n                        winner = [values[r][c], r, c]\n            line.append(winner)\n        result.append(line)\n    return result\n"
+    },
+    {
+      "mistake": "返回块内的坐标",
+      "source": "def solve(values, size):\n    h, w = len(values), len(values[0])\n    result = []\n    for top in range(0, h, size):\n        line = []\n        for left in range(0, w, size):\n            winner = [values[top][left], top, left]\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    if values[r][c] > winner[0]:\n                        winner = [values[r][c], r, c]\n            line.append([winner[0],winner[1]-top,winner[2]-left])\n        result.append(line)\n    return result\n"
+    },
+    {
+      "mistake": "忽略剩余列",
+      "source": "def solve(values, size):\n    h, w = len(values), len(values[0])\n    result = []\n    for top in range(0, h, size):\n        line = []\n        for left in range(0, w - w % size, size):\n            winner = [values[top][left], top, left]\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    if values[r][c] > winner[0]:\n                        winner = [values[r][c], r, c]\n            line.append(winner)\n        result.append(line)\n    return result\n"
+    },
+    {
+      "mistake": "只看对角线",
+      "source": "def solve(values, size):\n    h, w = len(values), len(values[0])\n    result = []\n    for top in range(0, h, size):\n        line = []\n        for left in range(0, w, size):\n            winner = [values[top][left], top, left]\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    if r - top == c - left and values[r][c] > winner[0]:\n                        winner = [values[r][c], r, c]\n            line.append(winner)\n        result.append(line)\n    return result\n"
+    }
+  ],
+  "edge-landmarks": [
+    {
+      "mistake": "少了刚好达到阈值的点",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx) + abs(gy)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, gx, gy]\n            if best > threshold:\n                output.append(point)\n    return output\n"
+    },
+    {
+      "mistake": "求和后才取绝对值",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx + gy)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, gx, gy]\n            if best >= threshold:\n                output.append(point)\n    return output\n"
+    },
+    {
+      "mistake": "丢失边缘方向",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx) + abs(gy)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, abs(gx), abs(gy)]\n            if best >= threshold:\n                output.append(point)\n    return output\n"
+    },
+    {
+      "mistake": "反转竖直方向",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx) + abs(gy)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, gx, -gy]\n            if best >= threshold:\n                output.append(point)\n    return output\n"
+    },
+    {
+      "mistake": "忽略只剩一行的块",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h - h % size, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx) + abs(gy)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, gx, gy]\n            if best >= threshold:\n                output.append(point)\n    return output\n"
+    },
+    {
+      "mistake": "并列保留最后一个",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx) + abs(gy)\n                    if strength >= best:\n                        best = strength\n                        point = [r, c, gx, gy]\n            if best >= threshold:\n                output.append(point)\n    return output\n"
+    },
+    {
+      "mistake": "按坐标重新排序",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx) + abs(gy)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, gx, gy]\n            if best >= threshold:\n                output.append(point)\n    return sorted(output)\n"
+    },
+    {
+      "mistake": "每块只看横向变化",
+      "source": "def solve(image, size, threshold):\n    h, w = len(image), len(image[0])\n    output = []\n    for top in range(0, h, size):\n        for left in range(0, w, size):\n            best = -1\n            for r in range(top, min(h, top + size)):\n                for c in range(left, min(w, left + size)):\n                    gx = image[r][min(c + 1, w - 1)] - image[r][max(0, c - 1)]\n                    gy = image[min(r + 1, h - 1)][c] - image[max(0, r - 1)][c]\n                    strength = abs(gx)\n                    if strength > best:\n                        best = strength\n                        point = [r, c, gx, gy]\n            if best >= threshold:\n                output.append(point)\n    return output\n"
+    }
+  ]
+}

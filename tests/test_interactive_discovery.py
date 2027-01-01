@@ -8,6 +8,7 @@ TUTORIALS = {
     "tutorial-stale-edit",
     "tutorial-staging",
     "tutorial-frame-race",
+    "tutorial-edge-filter",
     "tutorial-rover-horizon",
     "tutorial-fit-weights",
     "tutorial-causal-mask",
@@ -23,7 +24,17 @@ TUTORIALS = {
 def results(client, **filters):
     response = client.get("/learn/", {"kind": "interactive", **filters})
     assert response.status_code == 200
-    return {node["id"] for node in response.context["page"]}
+    page = response.context["page"]
+    ids = [node["id"] for node in page]
+    while page.has_next():
+        response = client.get(
+            "/learn/", {"kind": "interactive", **filters, "page": page.next_page_number()}
+        )
+        assert response.status_code == 200
+        page = response.context["page"]
+        ids.extend(node["id"] for node in page)
+    assert len(ids) == len(set(ids)) == page.paginator.count
+    return set(ids)
 
 
 def test_every_link_opens_the_corresponding_lesson(catalog, client):

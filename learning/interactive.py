@@ -66,6 +66,11 @@ EXAMPLES = {
         "c28fd2c20213758030ab6b89a3957231760ac3afc58b58f8ba7eb78af17104a0",
         _("两人同时编辑一条便签。先改时间，再加地点，想办法把两处修改都留下。"),
     ),
+    "tutorial-edge-filter": Example(
+        "pixels",
+        "a3af5f6282de01b8c4af53a84e0a0b082d185cac9ee3145e4e6c66d25d279040",
+        _("改动一个像素，看看哪些滤波结果会跟着变。"),
+    ),
     "tutorial-rover-horizon": Example(
         "rover",
         "2991f731b85372af1be7aef12bceed8fba167d1b6d857c40f848d52248d68d9a",

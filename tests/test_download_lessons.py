@@ -24,6 +24,23 @@ def lessons(catalog):
     call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
 
 
+def test_lesson_download_on_second_page_includes_both_pages(lessons, client):
+    first = client.get("/learn/", {"kind": "interactive"}, **EN)
+    page = first.context["page"]
+    assert page.has_next()
+    second = client.get("/learn/", {"kind": "interactive", "page": 2}, **EN)
+    assert second.context["page"].number == 2
+    ids = [lesson["id"] for response in (first, second) for lesson in response.context["page"]]
+    assert len(ids) == len(EXAMPLES) and set(ids) == set(EXAMPLES)
+    for response in (first, second):
+        text = response.content.decode()
+        assert f"Download all {len(ids)} lessons" in text
+        link = unescape(re.search(r'data-download-lessons download\s+href="([^"]+)"', text)[1])
+        assert link == ALL
+        bundle = client.get(link, **EN)
+        assert re.findall(r'<article id="([^"]+)">', bundle.content.decode()) == ids
+
+
 def test_download_matches_filtered_results_in_order(lessons, client):
     query = {"kind": "interactive", "domain": "deep-learning", "q": "Attention"}
     response = client.get("/learn/", query, **EN)

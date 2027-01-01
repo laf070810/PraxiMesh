@@ -163,7 +163,7 @@ def test_missing_exact_translation_leaves_no_partial_archive(tmp_path, monkeypat
 def test_full_path_order_and_links_in_both_languages(tmp_path):
     tasks = load_catalog()
     expected = {node["id"]: node for node in tasks["nodes"] if node["kind"] == "path"}
-    assert len(expected) == 17
+    assert len(expected) == 18
     out = tmp_path / "paths.zip"
     call_command("practice_book", output=out)
     with ZipFile(out) as archive:
