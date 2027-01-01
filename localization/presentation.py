@@ -307,7 +307,38 @@ ANSWER_TYPES = {
 }
 
 
-def _answer_comparison(example, detail):
+def _matrix_window(expected, path, actual, comparison):
+    """Show at most three rows and columns of the public answer, with absolute indices."""
+    from judge.numpy_arrays import matrix
+
+    if len(path) != 2 or not matrix(expected):
+        return None
+    row, column = path
+
+    def neighbors(index, size):
+        start = max(0, min(index - 1, size - 3))
+        return range(start, min(start + 3, size))
+
+    columns = neighbors(column, len(expected[0]))
+    window = {
+        "columns": columns,
+        "rows": [
+            (i, [(j, repr(expected[i][j])) for j in columns]) for i in neighbors(row, len(expected))
+        ],
+        "row": row,
+        "column": column,
+    }
+    if comparison["kind"] == "numeric":
+        # matches() compares floats with math.isclose, even for integer inputs.
+        left, right = float(actual), float(expected[row][column])
+        window["error"] = repr(abs(left - right))
+        window["limit"] = repr(
+            max(comparison["absolute"], comparison["relative"] * max(abs(left), abs(right)))
+        )
+    return window
+
+
+def _answer_comparison(example, detail, comparison):
     from core.answer_feedback import expected_at
     from judge.evaluator import VALUE_TYPES
 
@@ -330,7 +361,10 @@ def _answer_comparison(example, detail):
         expected = len(expected)
     if kind == "character":
         return {"kind": kind, "location": location, "position": detail["index"] + 1}
-    return {"kind": kind, "location": location, "expected": expected, "actual": actual}
+    answer = {"kind": kind, "location": location, "expected": expected, "actual": actual}
+    if kind == "number":
+        answer["grid"] = _matrix_window(example["expected"], path, actual, comparison)
+    return answer
 
 
 def _matrix_hint(diagnostic):
@@ -376,7 +410,12 @@ def localized_public_cases(version, result, problem):
         example = examples[case["name"]]
         row = {**case, "name": example["name"], "label": VERDICTS.get(case.get("verdict"), "")}
         if problem["evaluator"] == "python-numpy-function-v1" and case["verdict"] == "wrong_answer":
-            row["matrix_hint"] = _matrix_hint(case["numerical"])
+            if "difference" in case:
+                row["matrix_failure"] = _answer_comparison(
+                    example, case["difference"], problem["comparison"]
+                )
+            else:
+                row["matrix_hint"] = _matrix_hint(case["numerical"])
         if problem["evaluator"] in SEQUENTIAL_EVALUATORS:
             row["sample"] = {
                 "content_language": problem["content_language"],
@@ -387,7 +426,9 @@ def localized_public_cases(version, result, problem):
                 "examples": [example],
             }
             if "difference" in case:
-                row["comparison"] = _answer_comparison(example, case["difference"])
+                row["comparison"] = _answer_comparison(
+                    example, case["difference"], problem["comparison"]
+                )
         rows.append(row)
     return rows
 

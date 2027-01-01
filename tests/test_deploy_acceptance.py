@@ -68,6 +68,7 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
         ("BROWSER_INLINE_BOOKMARK", "templates/learning/bookmark_control.html"),
         ("BROWSER_PUBLIC_DISCUSSIONS", "templates/community/exercise_ref.html"),
         ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
+        ("BROWSER_MATRIX_FEEDBACK", "templates/answer_matrix.html"),
         ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
     ]
     files = {path: "a" * 64 for _, path in features[:feature_count]}

@@ -1,10 +1,8 @@
 """Project only the public comparisons reached by a sequential CPU evaluation."""
 
-import json
-import math
-
-from judge.evaluator import MAX_FIELD_CHARS, MAX_NUMBER_CHARS, VALUE_TYPES
-from judge.results import LABELS, matches
+from judge.answer_numbers import checked_number
+from judge.evaluator import MAX_FIELD_CHARS, VALUE_TYPES
+from judge.results import LABELS
 from judge.sandbox import OUTPUT
 
 
@@ -61,24 +59,8 @@ def checked_difference(problem, case, detail):
             return {**result, "actual": actual}
     if kind == "boolean" and type(actual) is type(expected) is bool and actual != expected:
         return {**result, "actual": actual}
-    if (
-        kind == "number"
-        and type(expected) in (int, float)
-        and type(actual) is str
-        and len(actual) <= MAX_NUMBER_CHARS
-    ):
-        try:
-            number = json.loads(actual)
-        except ValueError:
-            return None
-        if (
-            type(number) in (int, float)
-            and math.isfinite(number)
-            and repr(number) == actual
-            and (type(number) is type(expected) or problem["comparison"]["kind"] == "numeric")
-            and not matches(number, expected, problem["comparison"])
-        ):
-            return {**result, "actual": actual}
+    if kind == "number" and checked_number(actual, expected, problem["comparison"]) is not None:
+        return {**result, "actual": actual}
     return None
 
 

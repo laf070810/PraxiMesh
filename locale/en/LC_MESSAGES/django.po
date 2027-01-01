@@ -5463,3 +5463,19 @@ msgstr "Change a pixel and see which filter responses change with it."
 #, python-format
 msgid "下载全部 %(total)s 节课"
 msgstr "Download all %(total)s lessons"
+
+msgid "查看这个位置附近的预期值"
+msgstr "Show nearby expected values"
+
+msgid "这个位置的绝对误差"
+msgstr "Absolute error here"
+
+msgid "允许的误差"
+msgstr "Allowed error"
+
+#, python-format
+msgid "行和列从 0 开始。标记处在行 %(row)s、列 %(column)s。"
+msgstr "Rows and columns start at 0. The marked cell is in row %(row)s, column %(column)s."
+
+msgid "行 / 列"
+msgstr "Row / col"

@@ -400,6 +400,7 @@ def main():
                         BROWSER_INLINE_BOOKMARK="1",
                         BROWSER_PUBLIC_DISCUSSIONS="1",
                         BROWSER_PLAN_PROGRESS="1",
+                        BROWSER_MATRIX_FEEDBACK="1",
                         BROWSER_CONCEPT_MAP="1",
                         BROWSER_ANSWER_FEEDBACK="1",
                         BROWSER_DRAFT_CONFLICTS="1",

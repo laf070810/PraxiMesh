@@ -1,0 +1,35 @@
+{% load i18n %}
+<details class="matrix-window">
+  <summary>{% translate "查看这个位置附近的预期值" %}</summary>
+  {% if grid.limit %}
+    <dl class="matrix-errors">
+      <div>
+        <dt>{% translate "这个位置的绝对误差" %}</dt>
+        <dd><code>{{ grid.error }}</code></dd>
+      </div>
+      <div>
+        <dt>{% translate "允许的误差" %}</dt>
+        <dd><code>{{ grid.limit }}</code></dd>
+      </div>
+    </dl>
+  {% endif %}
+  <table>
+    <caption>{% blocktranslate with row=grid.row column=grid.column %}行和列从 0 开始。标记处在行 {{ row }}、列 {{ column }}。{% endblocktranslate %}</caption>
+    <thead>
+      <tr>
+        <th scope="col">{% translate "行 / 列" %}</th>
+        {% for column in grid.columns %}<th scope="col">{{ column }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row, cells in grid.rows %}
+        <tr>
+          <th scope="row">{{ row }}</th>
+          {% for column, value in cells %}
+            <td>{% if row == grid.row and column == grid.column %}<mark>{{ value }}</mark>{% else %}{{ value }}{% endif %}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>

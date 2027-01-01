@@ -1,6 +1,5 @@
-import math
-
 from judge.agent import python_agent_tools_v1
+from judge.answer_numbers import number_literal
 from judge.ml import python_ml_linear_v1
 from judge.numpy_arrays import public_diagnostic
 from judge.numpy_wasi import EVALUATOR as NUMPY_EVALUATOR
@@ -17,7 +16,6 @@ VALUE_TYPES = {
     list: "array",
     dict: "object",
 }
-MAX_NUMBER_CHARS = 64
 MAX_FIELD_CHARS = 128
 
 
@@ -33,13 +31,8 @@ def public_difference(actual, expected, comparison):
         ):
             return {"kind": "type", "path": path, "actual": VALUE_TYPES[left]}
         if left in (int, float):
-            if left is float and not math.isfinite(actual):
-                break
-            if left is int and abs(actual) >= 10**MAX_NUMBER_CHARS:
-                break
-            # Keep 1 and 1.0 distinct across a database JSON round trip.
-            literal = repr(actual)
-            if len(literal) > MAX_NUMBER_CHARS:
+            literal = number_literal(actual)
+            if literal is None:
                 break
             return {"kind": "number", "path": path, "actual": literal}
         if left is bool:
@@ -118,7 +111,11 @@ def function_v1(version, source, mode, execute, on_case, program=False, *, diagn
             row = {"name": case["name"], "verdict": outcome, "label": LABELS[outcome]}
             if diagnostic is not None and result.verdict == "ok":
                 row["numerical"] = diagnostic(result.value, case["expected"])
-            elif outcome == "wrong_answer" and result.verdict == "ok":
+            if (
+                outcome == "wrong_answer"
+                and result.verdict == "ok"
+                and (diagnostic is None or row["numerical"]["max_abs_error"] is not None)
+            ):
                 difference = public_difference(
                     result.value, case["expected"], version["comparison"]
                 )

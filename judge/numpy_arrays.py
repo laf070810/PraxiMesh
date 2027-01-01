@@ -2,6 +2,7 @@
 
 import math
 
+from judge.answer_numbers import checked_number
 from judge.results import LABELS
 
 
@@ -66,8 +67,28 @@ def public_diagnostic(actual, expected):
     return report
 
 
+def _cell_difference(detail, expected, comparison, maximum):
+    if type(detail) is not dict or detail.get("kind") != "number":
+        return None
+    path = detail.get("path")
+    if type(path) is not list or len(path) != 2 or any(type(i) is not int for i in path):
+        return None
+    r, c = path
+    if not (0 <= r < len(expected) and 0 <= c < len(expected[r])):
+        return None
+    target = expected[r][c]
+    literal = detail.get("actual")
+    value = checked_number(literal, target, comparison)
+    if value is None:
+        return None
+    error = float(abs(value - target))
+    if error > maximum or (len(expected) == len(expected[r]) == 1 and error != maximum):
+        return None
+    return {"kind": "number", "path": [r, c], "actual": literal}
+
+
 def feedback(version, result, mode):
-    """Project only dimensions/errors for confirmed public rows of this exact version."""
+    """Project diagnostics only for confirmed public rows of this exact version."""
     if mode not in {"run", "submit"} or type(result) is not dict:
         raise ValueError("Invalid numerical result.")
     cases = [c for c in version.data["tests"] if mode == "submit" or c["public"]]
@@ -123,6 +144,12 @@ def feedback(version, result, mode):
                 "returned_shape": returned,
                 "max_abs_error": error,
             }
+            if outcome == "wrong_answer" and error is not None and "difference" in row:
+                difference = _cell_difference(
+                    row["difference"], case["expected"], version.data["comparison"], error
+                )
+                if difference is not None:
+                    item["difference"] = difference
         visible.append(item)
     return {
         "verdict": verdict,
