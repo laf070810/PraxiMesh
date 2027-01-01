@@ -87,6 +87,37 @@ def browser_environment(environment, base, files):
     return result
 
 
+def check_custom_cases(files, *, numpy, owner_run, environment, artifacts):
+    """Use the release's template and the verified worker's actual capabilities."""
+    if "templates/self_test.html" not in files:
+        return None
+    from scripts.browser_acceptance import begin_browser_cohort
+
+    begin_browser_cohort(owner_run, environment)
+    command = [sys.executable, "tests/browser_custom_cases.py"]
+    if not numpy:
+        command.append("--without-numpy")
+    with (artifacts / "release-browser_custom_cases.log").open("wb") as log:
+        result = subprocess.run(
+            command,
+            cwd=ROOT,
+            env=dict(environment, BROWSER_ARTIFACTS=str(artifacts.resolve())),
+            stdout=subprocess.PIPE,
+            stderr=log,
+            check=True,
+            timeout=300,
+        )
+        log.write(result.stdout)
+    report = json.loads(result.stdout)
+    if report != {
+        "jobs": {"custom": 6 if numpy else 5, "run": 1, "submit": 1},
+        "account_deleted": True,
+        "numpy": numpy,
+    }:
+        raise RuntimeError("Custom test record counts, worker profile or cleanup did not match")
+    return report
+
+
 def check_admission(base, control, *, metrics_web=None, practice_readiness=False):
     """Real tasks drain while reading/drafts remain usable; no injected verdicts."""
 
@@ -408,7 +439,8 @@ def main():
                 "from core.management.commands.sandbox_check import check_receipt; "
                 "identity=configured_sandbox().preflight(); check_receipt(identity); "
                 "receipt=json.loads(Path(settings.JUDGE_RECEIPT).read_text()); "
-                "print(json.dumps({'count':len(receipt['passed']),'suite':receipt['suite']}))",
+                "print(json.dumps({'count':len(receipt['passed']),'suite':receipt['suite'],"
+                "'numpy':bool(identity.get('numpy'))}))",
                 capture_output=True,
             ).stdout
         )
@@ -468,29 +500,29 @@ def main():
                 )
             checked_feature_browsers.append(script)
 
+        def owner_run(*arguments, env=None):
+            assert arguments[0] == "manage.py"
+            name = "praximesh-release-" + uuid.uuid4().hex[:12] + "-fixture"
+            stack.callback(remove_container, name)
+            fixture_env = dict(owner_config)
+            fixture_env.update(
+                {key: value for key, value in (env or {}).items() if key.startswith("BROWSER_")}
+            )
+            return docker(
+                "run",
+                "--rm",
+                *runtime_args(name, network, "512m", 64),
+                *env_flags(fixture_env),
+                manifest["images"]["web"],
+                "python",
+                *arguments,
+                env=dict(os.environ, **fixture_env),
+                capture_output=True,
+            ).stdout
+
         advanced = None
         if "coaching/migrations/0001_initial.py" in manifest["source_files"]:
             from scripts.advanced_browsers import run_advanced_browsers
-
-            def owner_run(*arguments, env=None):
-                assert arguments[0] == "manage.py"
-                name = "praximesh-release-" + uuid.uuid4().hex[:12] + "-fixture"
-                stack.callback(remove_container, name)
-                fixture_env = dict(owner_config)
-                fixture_env.update(
-                    {key: value for key, value in (env or {}).items() if key.startswith("BROWSER_")}
-                )
-                return docker(
-                    "run",
-                    "--rm",
-                    *runtime_args(name, network, "512m", 64),
-                    *env_flags(fixture_env),
-                    manifest["images"]["web"],
-                    "python",
-                    *arguments,
-                    env=dict(os.environ, **fixture_env),
-                    capture_output=True,
-                ).stdout
 
             advanced = run_advanced_browsers(
                 browser_env,
@@ -502,6 +534,16 @@ def main():
                 include_feedback="community/migrations/0003_problem_feedback.py"
                 in manifest["source_files"],
             )
+
+        custom_cases = check_custom_cases(
+            manifest["source_files"],
+            numpy=receipt_summary["numpy"],
+            owner_run=owner_run,
+            environment=browser_env,
+            artifacts=artifacts,
+        )
+        if custom_cases is not None:
+            checked_feature_browsers.append("browser_custom_cases")
 
         def control(action, token=None, timeout=180, success=True):
             name = "praximesh-release-" + uuid.uuid4().hex[:12] + "-control"
@@ -575,6 +617,7 @@ def main():
             "startup_probe_suite": receipt_summary["suite"],
             "feature_browser_journeys": checked_feature_browsers,
             "advanced_browser_journeys": advanced,
+            "private_case_journey": custom_cases,
             "browser_real_run_wrong_accepted_progress_delete": True,
             "admission_timeout_closed_real_drain_and_resume": True,
             "practice_filter_followed_pause_and_resume": practice_readiness,
