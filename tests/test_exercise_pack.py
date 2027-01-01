@@ -254,3 +254,89 @@ def test_extracted_public_tests_run_in_wasi(catalog, client, tmp_path):
         )
         assert output["result"]["verdict"] == verdict and output["formal_result"] is False
     assert not Submission.objects.exists()
+
+
+def test_batch_lists_only_cpu_directories_and_rejects_invalid_inputs_first(
+    catalog, tmp_path, capsys, monkeypatch
+):
+    assert PRACTICE_PAGE_SIZE <= practice.MAX_EXERCISES
+    call_command(
+        "content_import", translations=str(settings.CONTENT_ROOT / "en.json"), stdout=io.StringIO()
+    )
+    cpu = current()
+    js = current("js-run-length")
+    gpu = next(v for v in ProblemVersion.objects.all() if v.data["language"] == "cuda")
+    versions = [js, gpu, cpu]
+    archive = packs.build_archive(versions, "https://example.test")
+    with ZipFile(io.BytesIO(archive)) as bundle:
+        bundle.extractall(tmp_path)
+        page = bundle.read("index.html").decode()
+    paths = [f"{item.problem_id}-v{item.revision}" for item in versions]
+    batch = page.split('class="batch-command">')[1].split("</details>")[0]
+    assert "CUDA" in batch
+    assert re.findall(r"\./var/exercises/([\w-]+)", batch) == [paths[0], paths[2]]
+    single = packs.build_archive([gpu, js], "https://example.test")
+    with ZipFile(io.BytesIO(single)) as bundle:
+        assert b"batch-command" not in bundle.read("index.html")
+
+    def no_execution(*args, **kwargs):
+        pytest.fail("invalid inputs must stop before sandbox or network access")
+
+    monkeypatch.setattr("judge.wasi.WasiSandbox", no_execution)
+    monkeypatch.setattr(practice.Client, "request", no_execution)
+    first, device, last = [str(tmp_path / name) for name in paths]
+    (tmp_path / paths[2] / "exercise.json").write_text("PRIVATE INVALID CONTENT")
+    for directories, message in [
+        ([first, device], "Exercise 2: CUDA"),
+        ([first, last], "Exercise 2:"),
+        ([first, last, "--cases", "local.json"], "--cases"),
+        ([first] * (practice.MAX_EXERCISES + 1), "between 1 and"),
+    ]:
+        args = ["test", *directories, "--bundle", "missing", "--bundle-sha256", "a" * 64]
+        assert practice.main(args) == 2
+        streams = capsys.readouterr()
+        assert message in streams.err and "PRIVATE" not in streams.err and not streams.out
+
+
+@pytest.mark.sandbox
+def test_batch_reports_first_mismatch_and_continues_in_javascript(
+    catalog, tmp_path, capsys, monkeypatch
+):
+    if os.environ.get("RUN_SANDBOX_TESTS") != "1" or os.environ.get("JUDGE_BACKEND") != "wasi":
+        pytest.skip("Explicit verified WASI bundle required")
+    versions = [current(), current("js-run-length")]
+    raw = packs.build_archive(versions, "https://example.test")
+    with ZipFile(io.BytesIO(raw)) as bundle:
+        bundle.extractall(tmp_path)
+    directories = [tmp_path / f"{v.problem_id}-v{v.revision}" for v in versions]
+    (directories[1] / "solution.js").write_text(versions[1].data["reference"])
+    monkeypatch.setattr(practice.Client, "request", lambda *a, **kw: pytest.fail("network"))
+    args = [
+        "test",
+        *map(str, directories),
+        "--bundle",
+        os.environ["JUDGE_WASI_BUNDLE"],
+        "--bundle-sha256",
+        os.environ["JUDGE_WASI_SHA256"],
+    ]
+    for solution, status in [
+        ("def solve(values): return 0\n", 1),
+        (versions[0].data["reference"], 0),
+    ]:
+        (directories[0] / "solution.py").write_text(solution)
+        assert practice.main(args) == status
+        report = json.loads(capsys.readouterr().out)
+        assert report["formal_result"] is False
+        assert report["bundle"] == os.environ["JUDGE_WASI_SHA256"]
+        assert report["passed_exercises"] == 2 - status and report["total_exercises"] == 2
+        rows = report["exercises"]
+        assert [row["version_id"] for row in rows] == [item.pk for item in versions]
+        assert [row["id"] for row in rows] == ["sum-positive", "js-run-length"]
+        if status:
+            failure = rows[0]["first_failure"]
+            assert failure["verdict"] == rows[0]["verdict"] == "wrong_answer"
+            assert failure["difference"]["actual"] == "0"
+        else:
+            assert "first_failure" not in rows[0] and rows[0]["verdict"] == "accepted"
+        assert rows[1]["verdict"] == "accepted" and rows[1]["passed"] == rows[1]["total"]
+    assert not Submission.objects.exists()

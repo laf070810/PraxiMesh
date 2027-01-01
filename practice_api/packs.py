@@ -111,7 +111,14 @@ def build_archive(versions, origin):
 
         localized_pack_statements(versions, rows)
         index = render_to_string(
-            "exercise_pack/index.html", {"rows": rows, "nonce": secrets.token_urlsafe(24)}
+            "exercise_pack/index.html",
+            {
+                "rows": rows,
+                "cpu_directories": [
+                    row["directory"] for row in rows if row["problem"]["language"] != "cuda"
+                ],
+                "nonce": secrets.token_urlsafe(24),
+            },
         ).encode("utf-8")
         if len(index) > 8_000_000:
             raise PackTooLarge

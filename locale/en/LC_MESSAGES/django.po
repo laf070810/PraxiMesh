@@ -5191,3 +5191,15 @@ msgstr "Prepare a dedicated GPU, configuration and local working directory as de
 
 msgid "本地结果只用于调试。正式成绩以站点提交为准。"
 msgstr "Local results are for debugging. Submit to your site for a grade."
+
+msgid "一次运行多道题的公开样例"
+msgstr "Run public tests for several exercises"
+
+msgid "先按 docs/deployment/wasi.md 配置本地评测。把练习包解压到源码目录的 var/exercises，在项目根目录运行。只测其中几题时，删去其他题的目录即可。"
+msgstr "Set up the local judge as described in docs/deployment/wasi.md. Extract the pack to var/exercises in your PraxiMesh checkout and run this command from the project root. Remove any directories you want to skip."
+
+msgid "这里只列出 CPU 题。CUDA 题请用各自题面下的命令单独运行。"
+msgstr "Only CPU exercises are listed here. Use the separate commands under each CUDA exercise for GPU tests."
+
+msgid "先看 passed_exercises 和 total_exercises，答错时在对应题目的 first_failure 里查第一个出错的样例。"
+msgstr "Compare passed_exercises with total_exercises. For each exercise that failed, look under first_failure to see the first case that went wrong."

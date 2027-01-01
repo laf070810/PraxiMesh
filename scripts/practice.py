@@ -22,6 +22,8 @@ import uuid
 from pathlib import Path
 
 MAX_RESPONSE = 512000
+# Bound the in-memory input to one Practice page, without importing Django.
+MAX_EXERCISES = 12
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 TOKEN = re.compile(r"pm_[0-9a-f]{32}\.[A-Za-z0-9_-]{43}")
 LANGUAGES = {
@@ -533,7 +535,7 @@ def copy_cases(directory, destination):
     return {"version_id": package["version_id"], "examples": len(rows), "formal_result": False}
 
 
-def local_test(directory, bundle, digest, *, cases=None):
+def prepare_examples(directory, cases):
     _, package, source = load_exercise(directory)
     if package["problem"]["evaluator"] == "cuda-kernel-v1":
         raise PracticeError(
@@ -541,59 +543,109 @@ def local_test(directory, bundle, digest, *, cases=None):
             "local GPU, or submit --mode run against a server with verified GPU evaluation. "
             "The compile command checks CUDA compilation only, without a GPU."
         )
-    sys.path.insert(0, str(ROOT))
-    from judge.evaluator import EVALUATORS, evaluate
-    from judge.sandbox import SandboxUnavailable
-    from judge.wasi import WasiSandbox
+    if cases is not None:
+        package = custom_package(package, cases)
+    return package, source
+
+
+def evaluate_examples(package, source, sandbox):
+    from judge.evaluator import evaluate
 
     problem = package["problem"]
     evaluator = problem["evaluator"]
-    if evaluator not in EVALUATORS:
+    if evaluator in SPECIALISTS:
+        return specialist_module(evaluator).evaluate_public(
+            specialist_payload(package), source, sandbox
+        )
+    if evaluator == "python-object-api-v1":
+        from judge.object_api import evaluate_public
+
+        return evaluate_public(api_payload(package), source, sandbox)
+    return evaluate(
+        {
+            "evaluator": evaluator,
+            **(
+                {"output_format": problem["output_format"]}
+                if evaluator == "python-stdio-v1"
+                else {"function": problem["function"]}
+            ),
+            "comparison": problem["comparison"],
+            "tests": [{**case, "public": True} for case in package["public_tests"]],
+        },
+        source,
+        "run",
+        sandbox,
+    )
+
+
+def local_test(directory, bundle, digest, *, cases=None):
+    return local_tests([directory], bundle, digest, cases=cases)
+
+
+def local_tests(directories, bundle, digest, *, cases=None):
+    """Read exactly the requested exercises before opening a verified WASI sandbox."""
+    if not 1 <= len(directories) <= MAX_EXERCISES:
+        raise PracticeError(f"Select between 1 and {MAX_EXERCISES} exercise directories.")
+    multiple = len(directories) > 1
+    if multiple and cases is not None:
+        raise PracticeError("--cases applies to one exercise at a time.")
+
+    prepared = []
+    for index, directory in enumerate(directories, start=1):
+        try:
+            prepared.append(prepare_examples(directory, cases))
+        except PracticeError as exc:
+            if not multiple:
+                raise
+            raise PracticeError(f"Exercise {index}: {exc}") from None
+
+    sys.path.insert(0, str(ROOT))
+    from judge.evaluator import EVALUATORS
+    from judge.sandbox import SandboxUnavailable
+    from judge.wasi import WasiSandbox
+
+    if any(package["problem"]["evaluator"] not in EVALUATORS for package, _ in prepared):
         raise PracticeError("This checkout does not support this exercise language.")
-    if cases is not None:
-        package = custom_package(package, cases)
     try:
         sandbox = WasiSandbox(bundle, digest)
         environment = sandbox.preflight()
-        if evaluator in SPECIALISTS:
-            result = specialist_module(evaluator).evaluate_public(
-                specialist_payload(package), source, sandbox
-            )
-        elif evaluator == "python-object-api-v1":
-            from judge.object_api import evaluate_public
-
-            result = evaluate_public(api_payload(package), source, sandbox)
-        else:
-            result = evaluate(
-                {
-                    "evaluator": evaluator,
-                    **(
-                        {"output_format": problem["output_format"]}
-                        if evaluator == "python-stdio-v1"
-                        else {"function": problem["function"]}
-                    ),
-                    "comparison": problem["comparison"],
-                    "tests": [{**case, "public": True} for case in package["public_tests"]],
-                },
-                source,
-                "run",
-                sandbox,
-            )
+        results = [evaluate_examples(package, source, sandbox) for package, source in prepared]
     except SandboxUnavailable:
         raise PracticeError(
             "Verified local WASI execution is unavailable. Check bundle and dependencies."
         ) from None
-    scope = "Local public tests only; this does not change server progress or ranking."
-    if cases is not None:
-        scope = "Local custom cases only. Server progress and ranking are unchanged."
-        result["custom_cases"] = result.pop("public_cases")
-    return {
-        "scope": scope,
+    report = {
+        "scope": "Local public tests only; this does not change server progress or ranking.",
         "formal_result": False,
-        "version_id": package["version_id"],
         "bundle": environment["bundle"],
         "policy_digest": environment["policy_digest"],
-        "result": result,
+    }
+    if not multiple:
+        result = results[0]
+        if cases is not None:
+            report["scope"] = "Local custom cases only. Server progress and ranking are unchanged."
+            result["custom_cases"] = result.pop("public_cases")
+        return {**report, "version_id": prepared[0][0]["version_id"], "result": result}
+
+    rows = []
+    for (package, _), result in zip(prepared, results, strict=True):
+        row = {
+            "id": package["problem"]["id"],
+            "version_id": package["version_id"],
+            "verdict": result["verdict"],
+            "passed": result["passed"],
+            "total": result["total"],
+        }
+        for case in result["public_cases"]:
+            if case["verdict"] != "accepted":
+                row["first_failure"] = case
+                break
+        rows.append(row)
+    return {
+        **report,
+        "passed_exercises": sum(row["verdict"] == "accepted" for row in rows),
+        "total_exercises": len(rows),
+        "exercises": rows,
     }
 
 
@@ -704,7 +756,13 @@ def main(argv=None):
     run = commands.add_parser(
         "test", help="Run public or custom examples inside the verified local WASI sandbox"
     )
-    run.add_argument("directory", type=Path)
+    run.add_argument(
+        "directories",
+        metavar="DIRECTORY",
+        type=Path,
+        nargs="+",
+        help=f"One to {MAX_EXERCISES} CPU exercise directories, in the order to run",
+    )
     run.add_argument(
         "--cases",
         type=Path,
@@ -782,7 +840,9 @@ def main(argv=None):
         if args.command == "copy-cases":
             result = copy_cases(args.directory, args.destination)
         elif args.command == "test":
-            result = local_test(args.directory, args.bundle, args.bundle_sha256, cases=args.cases)
+            result = local_tests(
+                args.directories, args.bundle, args.bundle_sha256, cases=args.cases
+            )
         elif args.command in {"compile", "recover-compiler"}:
             result = local_compiler(args)
         elif args.command in {"prepare-gpu", "initialize-gpu", "test-gpu", "recover-gpu"}:
@@ -808,6 +868,8 @@ def main(argv=None):
                 else:
                     result = client.request(f"/api/v1/submissions/{args.submission}/", token=token)
         print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.command == "test" and "exercises" in result:
+            return 0 if result["passed_exercises"] == result["total_exercises"] else 1
         if args.command == "compile":
             if result["status"] == "platform_error":
                 return 2

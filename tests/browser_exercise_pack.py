@@ -104,6 +104,15 @@ def check_page(page, base, locale, width, script, artifacts):
             "lang", "zh-hans" if locale == "zh-CN" else "en"
         )
         expect(page.locator("article")).to_have_count(2)
+        batch = page.locator(".batch-command")
+        batch.locator("summary").press("Enter")
+        command = batch.locator("pre")
+        expect(command).to_be_visible()
+        expect(command).to_contain_text("./var/exercises/" + choices[0] + "-v")
+        expect(command).to_contain_text("./var/exercises/" + choices[-1] + "-v")
+        assert command.inner_text().count("./var/exercises/") == 2
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        batch.screenshot(path=artifacts / f"batch-{locale}-{width}.png")
         page.locator("nav a").last.press("Enter")
         item = page.locator("article").last
         assert urlsplit(page.url).fragment == item.get_attribute("id")

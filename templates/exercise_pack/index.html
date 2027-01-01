@@ -42,6 +42,20 @@
     <li><a href="#{{ row.directory }}" lang="{{ row.problem.content_language }}">{{ row.problem.title }}</a> · {{ row.problem.language|language_text }}</li>
   {% endfor %}
   </ol></nav>
+  {% if cpu_directories|length > 1 %}
+    <details class="batch-command">
+      <summary>{% translate "一次运行多道题的公开样例" %}</summary>
+      <p>{% translate "先按 docs/deployment/wasi.md 配置本地评测。把练习包解压到源码目录的 var/exercises，在项目根目录运行。只测其中几题时，删去其他题的目录即可。" %}</p>
+      {% if cpu_directories|length != rows|length %}
+        <p>{% translate "这里只列出 CPU 题。CUDA 题请用各自题面下的命令单独运行。" %}</p>
+      {% endif %}
+      <pre>.venv/bin/python scripts/practice.py test \
+{% for directory in cpu_directories %}  ./var/exercises/{{ directory }} \
+{% endfor %}  --bundle "$JUDGE_WASI_BUNDLE" --bundle-sha256 "$JUDGE_WASI_SHA256"</pre>
+      <p>{% translate "先看 passed_exercises 和 total_exercises，答错时在对应题目的 first_failure 里查第一个出错的样例。" %}</p>
+      <p>{% translate "本地结果只用于调试。正式成绩以站点提交为准。" %}</p>
+    </details>
+  {% endif %}
   {% for row in rows %}
     {% with problem=row.problem %}
     <article id="{{ row.directory }}" tabindex="-1">

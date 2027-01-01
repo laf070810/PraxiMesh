@@ -16,6 +16,27 @@
 
 读题、写代码都不需要令牌。要在本地[运行公开样例](#local-test)，先配置对应的评测环境。练习包里每题末尾都有一条命令，假设你在源码目录的 `var/exercises/` 下解压了文件。如果换了位置，记得改命令中的目录。提交到站点时才需要下文的访问令牌。
 
+<a id="batch-test"></a>
+
+### 一条命令检查几道题
+
+新版练习包里有两道或更多 CPU 题时，打开 `index.html`，在目录下展开「一次运行多道题的公开样例」。复制里面的命令，在项目根目录执行。比如用 [WASI 运行包](#local-test)检查 Mini Git 的四个阶段，可以这样写。
+
+```sh
+.venv/bin/python scripts/practice.py test \
+  ./var/exercises/stage-files-v1 \
+  ./var/exercises/file-status-v1 \
+  ./var/exercises/merge-snapshots-v1 \
+  ./var/exercises/replay-repository-v1 \
+  --bundle "$JUDGE_WASI_BUNDLE" --bundle-sha256 "$JUDGE_WASI_SHA256"
+```
+
+先看 `passed_exercises` 和 `total_exercises`。如果是 3 和 4，就在 `exercises` 里找到没通过的题，查看 `first_failure`。它会告诉你第一个没通过的样例名和原因，能定位到返回值差异时也会列出来。前一题答错，下一题照常运行。
+
+- 一次可以列出 1 到 12 个目录，按命令中的顺序测试。只留一道题时会显示这道题的详细结果。用自己的样例时，给单题命令加 [`--cases`](#custom-cases)。
+- 所有题都通过，命令返回 0。有题没通过时返回 1。目录有误、缺少可用的运行环境或混入 CUDA 题时返回 2。命令只读列出的练习，不会自动提交。
+- 下载包里有 CUDA 题时，页面会为它们保留[单独的命令](#cuda-compilation)。多题命令只列 CPU 题。
+
 ## 创建令牌
 
 登录后在“账号 → 本地练习访问令牌”输入当前密码，选择有效期和权限。令牌有效期为 1–90 天，每个账号最多十个有效令牌，原文只显示一次。两个可选权限分别为“提交练习”和“读取自己的结果”，不包含修改账号、公开内容或读取别人数据。可随时撤销；账号恢复会撤销全部令牌，删除账号会删除相关记录。
