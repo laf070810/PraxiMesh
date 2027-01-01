@@ -63,6 +63,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - **换到本地接着写**。点[「文件」](docs/editor.md#files)把正在写的代码和同版公开样例一起下载。改好后再选中解法文件，预览并替换网页里的代码。游客也能用。用命令行[试自己的输入](docs/local-practice.md#custom-cases)时，可以从空列表和全负数开始。
 - **先试一遍**。在「只累加正数」里写 `return sum(values)` 并运行样例。对照[预期值 7 和实际值 4](docs/editor.md#answer-feedback)，想想 `-3` 应该怎样处理。要复习列表或函数，打开[题面上的知识链接](docs/editor.md#prerequisites)。
 - **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
+- **看矩阵里哪个数算错了**。运行 NumPy 注意力题的样例。形状正确但数值有误时，点[「查看这个位置附近的预期值」](docs/editor.md#matrix-feedback)，可以对照出错的行、列和允许的误差。
 - **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。记得是哪天改对的，可以直接翻[练习日历](docs/editor.md#practice-calendar)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
 - **暂时不能提交**。先[重查本题状态](docs/editor.md#recheck)，也可以在题库里[只看已就绪的题](docs/challenges.md#practice-readiness)。提交途中断网，按[原页面的重试提示](docs/editor.md#submission-retry)继续。没有显卡也可以[离线检查 CUDA 编译](docs/deployment/local-compiler.md)。
 - **留到下次做**。点题目旁的书签。下次在题库里同时选[「只看收藏」和「未完成草稿」](docs/editor.md#bookmarks)，就能从上次保存的代码接着写。

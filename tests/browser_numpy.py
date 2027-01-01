@@ -240,11 +240,15 @@ def main():
                 report["practice_readiness_pause_resume"] = True
                 report["native_rejection_and_draft"] = True
 
-            def submit(source, mode, *, editor_url=None):
+            def submit(source, mode, *, editor_url=None, check_inline=False):
                 page.goto(editor_url or base + path)
                 fill(page, source)
                 page.locator(f'button[name="mode"][value="{mode}"]').click()
                 if mode == "run":
+                    if check_inline:
+                        from browser_matrix_feedback import inspect_cell
+
+                        inspect_cell(page.locator("#run-details"))
                     open_run_record(page)
                 page.wait_for_url("**/submissions/*/")
                 identity = page.url.rstrip("/").rsplit("/", 1)[1]
@@ -362,6 +366,11 @@ def main():
                 and local["formal_result"] is False
             )
             report.update(local_public_tests=2, private_draft=True, completed_filter=True)
+            if os.environ.get("BROWSER_MATRIX_FEEDBACK") == "1":
+                from browser_matrix_feedback import check_matrix_feedback
+
+                check_matrix_feedback(page, visitor, base, submit, artifact.parent, directory)
+                report["matrix_feedback"] = True
             assert not errors
         finally:
             if account["created"]:

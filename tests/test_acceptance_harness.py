@@ -161,6 +161,7 @@ def test_release_readiness_checks_follow_each_template(practice, guest):
         ("BROWSER_INLINE_BOOKMARK", "templates/learning/bookmark_control.html"),
         ("BROWSER_PUBLIC_DISCUSSIONS", "templates/community/exercise_ref.html"),
         ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
+        ("BROWSER_MATRIX_FEEDBACK", "templates/answer_matrix.html"),
         ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
         ("BROWSER_EDITOR_FILES", "templates/editor_files.html"),
         ("BROWSER_LOCAL_CASES", "tests/test_practice_cases.py"),

@@ -1,4 +1,7 @@
 {% load i18n %}
+{% if case.matrix_failure %}
+  {% include "answer_difference.html" with comparison=case.matrix_failure only %}
+{% endif %}
 <dl class="metric-list">
   <dt>{% translate "预期形状" %}</dt><dd>{{ case.numerical.expected_shape|join:" × " }}</dd>
   <dt>{% translate "返回形状" %}</dt><dd>{% if case.numerical.returned_shape is None %}{% translate "各行长度不一致" %}{% elif case.numerical.returned_shape %}{{ case.numerical.returned_shape|join:" × " }}{% else %}{% translate "标量" %}{% endif %}</dd>

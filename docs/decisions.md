@@ -122,6 +122,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-112 网页里的半份答案怎样带到本地？](rfcs/112-editor-files.md)
 - [RFC-113 怎样在本地试自己的输入？](rfcs/113-local-cases.md)
 - [RFC-120 从题库选几道题带走](rfcs/120-exercise-pack.md)
+- [RFC-127 在公开样例中找到第一个超出容差的数](rfcs/127-matrix-feedback.md)
 
 - [ADR-021 站内渐进编辑器与本地静态分析](adr/021-browser-editor.md)
 - [ADR-034 CUDA 编辑、公开包与独立资源显示](adr/034-cuda-editor-and-public-tools.md)
@@ -139,6 +140,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-175 让网页和命令行共用练习目录](adr/175-editor-files.md)
 - [ADR-176 用独立文件给本地练习加样例](adr/176-local-cases.md)
 - [ADR-183 让题库一次下载几道练习](adr/183-exercise-pack.md)
+- [ADR-190 公开样例只记录一个算错的矩阵元素](adr/190-matrix-feedback.md)
 
 <a id="topic-4"></a>
 

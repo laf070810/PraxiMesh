@@ -71,6 +71,7 @@ def policy_digest(root=None):
         "judge/javascript_probes.py",
         "vendor/quickjs/wasi.patch",
         "judge/evaluator.py",
+        "judge/answer_numbers.py",
         "judge/object_api.py",
         "judge/object_api_probes.py",
         "judge/agent.py",

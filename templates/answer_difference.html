@@ -17,16 +17,21 @@
     {% if comparison.kind == "character" %}
       <p>{% blocktranslate with position=comparison.position %}从第 {{ position }} 个字符开始，返回的文本与预期不同。{% endblocktranslate %}</p>
     {% else %}
+      {% with language=case.sample.language|default:"python" %}
       <dl class="answer-values">
         <div>
           <dt>{% if comparison.kind == "type" %}{% translate "预期类型" %}{% elif comparison.kind == "length" %}{% translate "预期长度" %}{% else %}{% translate "预期值" %}{% endif %}</dt>
-          <dd>{% if comparison.kind == "type" %}{{ comparison.expected }}{% else %}<code>{{ comparison.expected|example_literal:case.sample.language }}</code>{% endif %}</dd>
+          <dd>{% if comparison.kind == "type" %}{{ comparison.expected }}{% else %}<code>{{ comparison.expected|example_literal:language }}</code>{% endif %}</dd>
         </div>
         <div>
           <dt>{% if comparison.kind == "type" %}{% translate "实际类型" %}{% elif comparison.kind == "length" %}{% translate "实际长度" %}{% else %}{% translate "实际值" %}{% endif %}</dt>
-          <dd>{% if comparison.kind == "type" %}{{ comparison.actual }}{% elif comparison.kind == "boolean" %}<code>{{ comparison.actual|example_literal:case.sample.language }}</code>{% else %}<code>{{ comparison.actual }}</code>{% endif %}</dd>
+          <dd>{% if comparison.kind == "type" %}{{ comparison.actual }}{% elif comparison.kind == "boolean" %}<code>{{ comparison.actual|example_literal:language }}</code>{% else %}<code>{{ comparison.actual }}</code>{% endif %}</dd>
         </div>
       </dl>
+      {% endwith %}
+      {% if comparison.grid %}
+        {% include "answer_matrix.html" with grid=comparison.grid only %}
+      {% endif %}
     {% endif %}
   {% endif %}
 </div>

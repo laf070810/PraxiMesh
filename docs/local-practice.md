@@ -141,6 +141,8 @@ python scripts/practice.py copy-cases ./sum-positive-work ./my-examples.json
 | `character` | 两段文本等长，`index` 指向第一个不同的字符。 |
 | `operation` | `index` 指向类练习的某次操作。例如 `3` 表示第 4 步。 |
 
+NumPy 题若返回形状正确的矩阵，先查看 `numerical.max_abs_error` 了解整体误差，再看同一行的 `difference`。例如 `{"kind": "number", "path": [1, 0], "actual": "4.0"}` 表示第二行第一项返回了 `4.0`。从同版样例读取 `expected[1][0]` 就能对照。这是按行检查时第一个超出容差的位置，其他位置的误差可能更大。
+
 请按 `verdict` 判断是否通过。旧成绩、执行异常和隐藏用例都没有差异提示。[网页上的对照方式](editor.md#answer-feedback)
 
 <a id="cuda-compilation"></a>
