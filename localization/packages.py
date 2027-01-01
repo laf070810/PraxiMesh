@@ -26,6 +26,7 @@ DEFAULT_ENGLISH_SUPPLEMENTS = (
     "candidates/fit-weights-en.json",
     "candidates/http-notes-en.json",
     "candidates/virtual-memory-en.json",
+    "candidates/rover-en.json",
 )
 
 

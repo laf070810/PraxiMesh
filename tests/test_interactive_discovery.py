@@ -8,6 +8,7 @@ TUTORIALS = {
     "tutorial-stale-edit",
     "tutorial-staging",
     "tutorial-frame-race",
+    "tutorial-rover-horizon",
     "tutorial-fit-weights",
     "tutorial-causal-mask",
     "tutorial-mass-window",

@@ -141,3 +141,39 @@ def test_real_rover_solutions(problems):
                 variant["mistake"],
                 result["verdict"],
             )
+
+
+def test_rover_path_and_experiment_follow_the_published_revision(catalog, client):
+    from core.lesson_packs import ROVER, extend
+    from core.models import KnowledgeNode
+    from scripts.browser_acceptance import frozen_browser_features
+
+    url = "/learn/tutorial-rover-horizon/"
+    assert client.get(url).status_code == 404
+    assert frozen_browser_features({})["BROWSER_ROVER_LAB"] == "0"
+    marker = {"templates/learning/rover_lab.html": "a" * 64}
+    assert frozen_browser_features(marker)["BROWSER_ROVER_LAB"] == "1"
+    extend([ROVER], apply=True)
+    search = client.get("/practice/", {"domain": "reinforcement-learning", "q": "rover"})
+    assert {row["id"] for row in search.context["page"]} == {"rover-planner"}
+    for language, heading in (
+        ("en", "What should the rover do today?"),
+        ("zh-hans", "探测车今天做什么？"),
+    ):
+        client.cookies["django_language"] = language
+        choices = client.get("/practice/", {"path": "rover-expedition"})
+        assert {item["id"] for item in choices.context["page"]} == set(SLUGS)
+        assert heading in client.get(url).content.decode()
+        download = client.get(url, {"download": "html"})
+        assert heading in download.content.decode()
+        assert b"def solve(" not in download.content
+        assert b"rover-lab" in download.content
+    lesson = KnowledgeNode.objects.get(pk="tutorial-rover-horizon")
+    lesson.data = {**lesson.data, "body": "Different rewards"}
+    lesson.save()
+    assert b"rover-lab" not in client.get(url).content
+    assert client.get(url, {"download": "html"}).status_code == 404
+    KnowledgeNode.objects.filter(pk=lesson.pk).update(published=False)
+    assert client.get(url).status_code == 404
+    path = client.get("/learn/rover-expedition/")
+    assert url not in path.content.decode() and b"/problems/rover-planner/" in path.content

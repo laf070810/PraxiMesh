@@ -1,0 +1,71 @@
+{% load i18n %}
+<section class="rover-lab" hidden aria-labelledby="rover-heading"
+  data-tie="{% translate '两种选择的期望总分相同。按编号先选第一个动作。' %}"
+  data-right="{% translate '选对了，预计多得 {gap} 分。' %}"
+  data-wrong="{% translate '换一个动作，预计能多得 {gap} 分。' %}">
+  <h2 id="rover-heading">{% translate "探测车今天做什么？" %}</h2>
+  <p>{% translate "每天只能做一件事。选个起点，猜哪一步能让这趟任务得分更高。" %}</p>
+
+  <svg viewBox="0 0 560 132" aria-hidden="true" class="rover-sky">
+    <rect width="560" height="132" fill="#dfefeb"/>
+    <circle cx="193" cy="42" r="23" fill="#fff9cf"/>
+    <path fill="#b0d0c8" d="M0 50 34 33 59 54 90 40 176 79 238 39 283 64 332 26 369 48 420 29 560 20V132H0Z"/>
+    <path fill="#85b4a9" d="M0 64 59 49 128 84 206 54 253 80 346 49 416 80 560 54V132H0Z"/>
+    <path fill="#477c6c" d="M0 84 78 109H159Q219 109 268 83T383 54H511L560 40V132H0Z"/>
+    <path fill="none" stroke="#f1dfb4" stroke-width="5" d="M0 84 78 109H159Q219 109 268 83T383 54H511L560 40"/>
+    <path stroke="#275145" stroke-width="3" d="M494 54V13"/>
+    <path fill="#d06132" d="M495 13h28l-6 7 6 7h-28Z"/>
+    <path d="M167 119Q218 119 274 93T374 65" fill="none" stroke="#f6edc8" stroke-width="2" stroke-dasharray="6 5"/>
+    <g data-vehicle transform="translate(118 106)" stroke="#153b32" stroke-width="3" stroke-linejoin="round">
+      <path d="M-13 -22V-39m22 19v-16" fill="none"/>
+      <circle cx="-13" cy="-39" r="4" fill="#ffc85f"/>
+      <rect x="0" y="-43" width="20" height="11" rx="3" fill="#fffae9"/>
+      <circle cx="14" cy="-38" r="2"/>
+      <path fill="#f8bf52" d="M-28-24H29L21-9H-22Z"/>
+      <path d="M-18-18H7" stroke-width="4"/>
+      <g stroke-width="5" fill="#fff8db">
+        <circle cx="-21" cy="-7" r="6"/><circle cy="-7" r="6"/><circle cx="21" cy="-7" r="6"/>
+      </g>
+    </g>
+  </svg>
+  <div class="rover-pair" role="group" aria-label="{% translate '探测车的起点' %}">
+    <button type="button" data-place="0" aria-pressed="true">{% translate "谷地" %}</button>
+    <button type="button" data-place="1" aria-pressed="false">{% translate "山脊" %}</button>
+  </div>
+  <div class="rover-settings">
+    <div><label for="rover-days">{% translate "剩余天数" %}</label> <output for="rover-days">2</output>
+      <input type="range" min="1" max="6" value="2" id="rover-days">
+    </div>
+    <div><label for="rover-chance">{% translate "爬坡成功率" %}</label> <output for="rover-chance">75%</output>
+      <input type="range" min="0" max="100" step="25" value="75" id="rover-chance">
+    </div>
+  </div>
+  <p>{% translate "谷地采样得 2 分，原地不动。爬坡花 1 分，失败会留在谷地。从山脊带样品下山得 8 分，留下观测得 3 分。" %}</p>
+  <div class="rover-pair rover-choices" role="group" aria-label="{% translate '选择今天的动作' %}">
+    <button type="button" data-choice="0" aria-pressed="false">
+      <span>{% translate "采样" %}</span><span hidden>{% translate "下山" %}</span>
+    </button>
+    <button type="button" data-choice="1" aria-pressed="false">
+      <span>{% translate "爬坡" %}</span><span hidden>{% translate "留下观测" %}</span>
+    </button>
+  </div>
+  <p class="rover-verdict" role="status" aria-atomic="true"></p>
+  <div data-report hidden>
+    <p>{% translate "假设以后每天都做最好的选择。今天的得分加上后续的期望分数，得到两种行动的期望总分。" %}</p>
+    <div class="rover-calculation" data-line="0"><strong></strong><code></code><b></b></div>
+    <div class="rover-calculation" data-line="1"><strong></strong><code></code><b></b></div>
+    <p class="rover-note">{% translate "爬坡有四张等可能的票。括号里先算成功票，再算失败票。最后一天以后，两处都值 0 分。" %}</p>
+    <details>
+      <summary>{% translate "逐天查看最优动作和期望总分" %}</summary>
+      <table>
+        <thead><tr>
+          <th scope="col">{% translate "剩余天数" %}</th>
+          <th scope="col">{% translate "谷地" %}</th>
+          <th scope="col">{% translate "山脊" %}</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
+  </div>
+  <button type="button" class="rover-reset">{% translate "再猜一次" %}</button>
+</section>

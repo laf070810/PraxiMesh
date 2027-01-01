@@ -2,6 +2,7 @@
 
 新站只导入 `core.content.load_catalog` 列出的已审核片段。把文件放进这个目录不会自动发布题目。已有站点升级时保留原目录，更新内容要单独发布。
 
+- `rover.json` 和 `rover-en.json` 提供[探测车的最后一天](../../docs/rover.md)。用已知概率的有限时域规划练习期望、策略评估和最优决策。
 - `http-notes.json` 和 `http-notes-en.json` 提供[HTTP 便签服务](../../docs/http-notes.md)的路径、四篇教程和四道 Python 题。集成题以同一对象上的连续请求检查保存冲突。
 - `fit-weights.json` 和 `fit-weights-en.json` 为[加权拟合题](../../docs/interactive.md#fit)添加一篇教程。五个标定点只用于演示。
 - `mini-git.json` 和 `mini-git-en.json` 用 Python 字典模拟[暂存、提交与分支合并](../../docs/adr/168-mini-git.md)。四道题可以单独练习，也能组合成一个工程项目。

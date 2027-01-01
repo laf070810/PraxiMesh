@@ -32,7 +32,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 在首页打开[互动教程](docs/interactive.md)，搜「卡方」，不用注册就能开始。把「标准差之比」从 1 调到 2，观察拟合直线怎样移动。再勾选「把所有标准差都翻倍」。这次直线没动，为什么斜率的标准误却变了？[对照推导](docs/interactive.md#fit)
 
-用当前源码新建的站点有 53 道中英双语题目、131 个知识节点和 16 条学习路径。11 个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
+用当前源码新建的站点有 56 道中英双语题目、140 个知识节点和 17 条学习路径。12 个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
 在源码目录运行 `python manage.py practice_book --output practice.zip`，即可生成[中英文练习手册](docs/concept-map.md#practice-book)。解压后打开 `index.html`，可以按语言、难度和关键词找题，点开[知识图](docs/concept-map.md#offline)复习前置概念。
 
@@ -40,6 +40,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 | --- | --- |
 | 想学 Attention，先练什么 | 在 Learn 打开[知识图](docs/concept-map.md)，选「缩放点积注意力」。沿矩阵乘法和 Softmax 两条线往回看，找到它们共用的基础。 |
 | 刚学 Python | 加入「从 Python 基础走向数值计算」。通过一道题后，在「我的学习」找[下一道练习和选读教程](docs/editor.md#continuing-paths)。 |
+| 强化学习 | 帮[探测车](docs/rover.md)选下一步。今天爬坡会损失 1 分，明天有机会拿 8 分。只剩一天时，你还会爬吗？ |
 | 动态规划 | 在[观测站地图](docs/observatory.md)上封掉一格，算算还剩几条最省钱的路线。 |
 | 数据分析 | 用[两个光子重建质量谱](docs/diphoton.md)。扩大信号区，多收了两个事例，净产额为什么没变？ |
 | 机器学习 | 在[回归模型挑战](docs/challenges.md#first-regression)里试试不同的学习率，再给[两层神经网络](docs/tiny-network.md)写反向传播。 |
@@ -74,7 +75,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 已有站点重启时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再[在原地址切换版本](docs/deployment/compose-postgres.md#apply-release)。应用升级保留原题库，可以另选要[增补的课程](docs/deployment/README.md#add-lessons)或[英文译文](docs/deployment/README.md#catalog-translations)。
 
-[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `d4b6509`，包含 46 道题和 9 个互动示例。分页实验、HTTP 便签服务、练习日历、笔记搜索、收藏筛选、练习手册导出和编辑器文件导入导出需要更新的源码。
+[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `d4b6509`，包含 46 道题和 9 个互动示例。探测车实验、分页实验、HTTP 便签服务、练习日历、笔记搜索、收藏筛选、练习手册导出和编辑器文件导入导出需要更新的源码。
 
 [各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 

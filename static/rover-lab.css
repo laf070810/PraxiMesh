@@ -1,0 +1,191 @@
+.rover-lab {
+  container-type: inline-size;
+  margin: 24px 0;
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid #bfd6ca;
+  border-radius: 16px;
+  background: #f1f6f1;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  color: #183e36;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.rover-lab h2 {
+  font:
+    700 1.35rem/1.35 system-ui,
+    sans-serif;
+  margin: 0;
+}
+.rover-lab p {
+  margin: 12px 0;
+}
+.rover-sky {
+  width: 100%;
+  display: block;
+  border-radius: 12px 12px 0 0;
+}
+.rover-pair,
+.rover-settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.rover-sky + .rover-pair {
+  gap: 0;
+}
+.rover-lab button {
+  min-height: 44px;
+  padding: 7px 10px;
+  border: 1px solid #78a694;
+  border-radius: 8px;
+  background: white;
+  color: #174539;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.rover-lab [data-place] {
+  border-radius: 0 0 0 10px;
+}
+.rover-lab [data-place] + [data-place] {
+  border-radius: 0 0 10px 0;
+}
+.rover-lab button:hover {
+  border-color: #173d34;
+}
+.rover-lab button[aria-pressed="true"] {
+  background: #174e40;
+  border-color: #174e40;
+  color: #fff;
+}
+.rover-lab :is(button, input, summary):focus-visible {
+  outline: 3px solid #ac5818;
+  outline-offset: 2px;
+}
+.rover-settings {
+  margin-top: 20px;
+  gap: 6px 24px;
+}
+.rover-settings > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px;
+}
+.rover-settings label,
+.rover-settings output {
+  font: inherit;
+  font-weight: 650;
+  color: inherit;
+  margin: 0;
+}
+.rover-settings input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: #21634c;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-height: 32px;
+  cursor: pointer;
+}
+.rover-choices button {
+  border: 2px solid #28745a;
+}
+.rover-verdict {
+  font-weight: 700;
+}
+.rover-lab .rover-verdict:empty {
+  margin: 0;
+}
+.rover-calculation {
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 8px 0;
+  background: #fff;
+  border: 1px solid #cadbd2;
+  border-radius: 8px;
+}
+.rover-calculation.rover-best {
+  background: #e4f5c7;
+  border-color: #729650;
+}
+.rover-calculation b {
+  font-size: 1.12rem;
+}
+.rover-calculation code {
+  font-size: 14px;
+  white-space: normal;
+}
+@container (min-width: 441px) {
+  .rover-calculation code {
+    text-align: right;
+  }
+  .rover-calculation code::after {
+    content: " =";
+  }
+}
+.rover-lab .rover-note {
+  color: #405c53;
+  font-size: 14px;
+}
+.rover-lab details {
+  padding: 0;
+  border: none;
+  border-top: 1px solid #bfd6ca;
+}
+.rover-lab summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 650;
+}
+.rover-lab table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  font-size: 14px;
+}
+.rover-lab :is(th, td) {
+  white-space: normal;
+  border: 1px solid #d1dfd6;
+  padding: 7px 4px;
+  text-align: center;
+  font-size: inherit;
+  color: inherit;
+}
+.rover-lab thead th:first-child {
+  width: 22%;
+}
+.rover-lab td b {
+  display: block;
+}
+.rover-lab tbody tr:last-child {
+  background: #e4f5c7;
+}
+.rover-lab .rover-reset {
+  margin-top: 10px;
+  font-size: 14px;
+}
+@container (max-width: 440px) {
+  .rover-settings {
+    grid-template-columns: 1fr;
+  }
+  .rover-calculation {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rover-calculation code {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .rover-lab thead th:first-child {
+    width: 29%;
+  }
+}

@@ -300,6 +300,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
         + int(os.environ.get("BROWSER_FIT_LAB") == "1")
         + int(os.environ.get("BROWSER_HTTP_NOTES") == "1")
         + int(os.environ.get("BROWSER_PAGING_LAB") == "1")
+        + int(os.environ.get("BROWSER_ROVER_LAB") == "1")
     )
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")

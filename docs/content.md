@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)、[Mini Git](mini-git.md)、[加权拟合教程](interactive.md#fit)、[HTTP 便签服务](http-notes.md)和[虚拟内存](virtual-memory.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)、[Mini Git](mini-git.md)、[加权拟合教程](interactive.md#fit)、[HTTP 便签服务](http-notes.md)、[虚拟内存](virtual-memory.md)和[探测车的最后一天](rover.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -58,7 +58,7 @@
 
 ### 给已有目录补充课程和挑战
 
-已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer`、`mini-git`、`fit-weights`、`http-notes` 或 `virtual-memory`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
+已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer`、`mini-git`、`fit-weights`、`http-notes`、`virtual-memory` 或 `rover`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
 
 2027 年 1 月 1 日，在独立 SQLite 数据库中还原与 `7f0d408` 摘要一致的 63 个知识节点和 29 道题。补入观测站课程、英文译文和新活动后，共有 71 个节点、32 道题和两项活动。预览前后数据库文件的 SHA-256 一致。首次发布后重复执行，文件摘要也没有再变。
 
@@ -87,10 +87,23 @@ export JUDGE_BACKEND=wasi
     tests/test_mini_transformer.py::test_real_decoder_solutions \
     tests/test_mini_git.py::test_real_mini_git_solutions \
     tests/test_http_notes.py::test_real_http_notes \
-    tests/test_virtual_memory.py::test_real_paging_solutions
+    tests/test_virtual_memory.py::test_real_paging_solutions \
+    tests/test_rover.py::test_real_rover_solutions
 ```
 
-前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。第八项检查 Mini Git 的四个阶段和十九份错解。第九项覆盖 HTTP 便签服务的四道题和二十份错解。最后一项检查分页器的三道题和十八份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。第八项检查 Mini Git 的四个阶段和十九份错解。第九项覆盖 HTTP 便签服务的四道题和二十份错解。第十项检查分页器的三道题和十八份错解。最后一项核对探测车的三道题和二十份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+
+<a id="rover-review"></a>
+
+### 还剩几天，探测车该怎么走？
+
+[探测车的最后一天](rover.md)有三道 Python 函数题，依次为 10、12 和 12 个用例，每题公开 3 个。用 `tests/test_rover.py` 把每个动作拆回四张票，逐张核对即时奖励和下一站的价值。第二题从每个起点向前传播概率，第三题用精确分数递归比较选择。一个用例中，两种方案只差 1 / 4¹¹ 分，先舍入到小数点后两位就会把它们当成并列。
+
+2027 年 1 月 1 日，独立环境通过 140 项 WASI 启动检查。三份参考解的 Run 和 Submit 都通过，20 份典型错解均判为答案有误，包括把同一轮的新值用于另一个起点、忽略到达终点当天的分数和选错并列动作。另从题库下载这三道题并用[批量命令](local-practice.md#batch-test)检查了 9 个公开样例。
+
+用 `scripts/browser_acceptance.py --rover --extend-lessons` 从原来的 29 道题开始。先运行一次、正式答错一次，进度仍为 0 / 3。跳到最后一题并通过后，推荐回到第一题。三次正式通过后，路径和「我的学习」都显示 3 / 3。临时 PostgreSQL 数据库另查了并发发布、新站安装和中断恢复。
+
+用 `scripts/browser_acceptance.py --interface` 检查断网的中英文课堂。在五档爬坡成功率下，逐行核对六种剩余天数、两个起点的最佳得分。再用键盘切换起点，验证最后一天从山脊下山和还剩两天时留下观测的收益。
 
 <a id="paging-review"></a>
 

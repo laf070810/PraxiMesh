@@ -5203,3 +5203,66 @@ msgstr "Only CPU exercises are listed here. Use the separate commands under each
 
 msgid "先看 passed_exercises 和 total_exercises，答错时在对应题目的 first_failure 里查第一个出错的样例。"
 msgstr "Compare passed_exercises with total_exercises. For each exercise that failed, look under first_failure to see the first case that went wrong."
+
+msgid "两种选择的期望总分相同。按编号先选第一个动作。"
+msgstr "Both moves give the same expected total. Use the first action to break the tie."
+
+msgid "选对了，预计多得 {gap} 分。"
+msgstr "Good choice. Your expected lead is {gap} points."
+
+msgid "换一个动作，预计能多得 {gap} 分。"
+msgstr "Switching actions would raise your expected total by {gap} points."
+
+msgid "探测车今天做什么？"
+msgstr "What should the rover do today?"
+
+msgid "每天只能做一件事。选个起点，猜哪一步能让这趟任务得分更高。"
+msgstr "You have one move per day. Pick a starting point and guess which move earns more over the whole mission."
+
+msgid "探测车的起点"
+msgstr "Starting location"
+
+msgid "谷地"
+msgstr "Valley"
+
+msgid "山脊"
+msgstr "Ridge"
+
+msgid "剩余天数"
+msgstr "Days left"
+
+msgid "爬坡成功率"
+msgstr "Climb success rate"
+
+msgid "谷地采样得 2 分，原地不动。爬坡花 1 分，失败会留在谷地。从山脊带样品下山得 8 分，留下观测得 3 分。"
+msgstr "Sample in the valley for 2 points or spend 1 to climb. Failure leaves you in the valley. From the ridge, descend for 8 or stay and observe for 3."
+
+msgid "选择今天的动作"
+msgstr "Pick today’s move"
+
+msgid "采样"
+msgstr "Sample"
+
+msgid "下山"
+msgstr "Descend"
+
+msgid "爬坡"
+msgstr "Climb"
+
+msgid "留下观测"
+msgstr "Observe"
+
+msgid "假设以后每天都做最好的选择。今天的得分加上后续的期望分数，得到两种行动的期望总分。"
+msgstr "Assume you make the best move every day after today. Add today’s reward to the expected score for the remaining days."
+
+msgid "爬坡有四张等可能的票。括号里先算成功票，再算失败票。最后一天以后，两处都值 0 分。"
+msgstr "Imagine four equally likely tickets for a climb. The terms in brackets count successes first, then failures. Both locations are worth zero after the last day."
+
+msgid "逐天查看最优动作和期望总分"
+msgstr "See the best moves and expected totals day by day"
+
+msgid "再猜一次"
+msgstr "Guess again"
+
+msgid "改变爬坡成功率和剩余天数，帮探测车选出今天的动作。"
+msgstr "Choose a move for the rover by changing the climb success rate and the days left."

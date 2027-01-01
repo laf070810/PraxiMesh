@@ -20,7 +20,7 @@ python -m pytest tests/test_localization.py
 
 ## 可信内容翻译
 
-当前源码的默认目录含 131 个知识节点（其中 16 条学习路径）和 53 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
+当前源码的默认目录含 140 个知识节点（其中 17 条学习路径）和 56 道题。中英文共享知识 ID、题目版本、公开样例数据与成绩。第三方内容或旧版本缺少匹配译文时显示“中文原文”。帖子、评论、私有笔记、源代码及历史导出保留作者使用的语言。
 
 | 英文包（相对 `content/`） | 对应源内容 | 知识节点 | 题目 |
 | --- | --- | ---: | ---: |
@@ -37,9 +37,10 @@ python -m pytest tests/test_localization.py
 | `candidates/fit-weights-en.json` | 加权直线拟合 | 1 | 0 |
 | `candidates/http-notes-en.json` | HTTP 便签服务 | 11 | 4 |
 | `candidates/virtual-memory-en.json` | 虚拟内存 | 9 | 3 |
+| `candidates/rover-en.json` | 探测车的最后一天 | 9 | 3 |
 
 ```sh
-# 在新建空库发布当前默认目录及十三份英文包
+# 在新建空库发布当前默认目录及十四份英文包
 python manage.py migrate
 python manage.py content_import --translations content/en.json
 ```

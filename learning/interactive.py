@@ -66,6 +66,11 @@ EXAMPLES = {
         "c28fd2c20213758030ab6b89a3957231760ac3afc58b58f8ba7eb78af17104a0",
         _("两人同时编辑一条便签。先改时间，再加地点，想办法把两处修改都留下。"),
     ),
+    "tutorial-rover-horizon": Example(
+        "rover",
+        "2991f731b85372af1be7aef12bceed8fba167d1b6d857c40f848d52248d68d9a",
+        _("改变爬坡成功率和剩余天数，帮探测车选出今天的动作。"),
+    ),
     "tutorial-frame-race": Example(
         "paging",
         "b34adf8fec143735b25fff5e2352fdbc0b9afc4d9a6032327215ad51f4f4bcc1",

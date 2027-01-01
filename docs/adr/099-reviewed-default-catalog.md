@@ -29,3 +29,5 @@
 [HTTP 便签服务](172-http-notes.md)新增 11 个中英节点和 4 道题。目录共 122 个知识节点和 50 道题，摘要为 `49fc61abb9a79db8bf387720bfa2d8d71340771e4cc9de02e9754a355c16b100`。[运行和安装检查](../content.md#http-notes-review)
 
 [用 Python 写一个分页器](178-virtual-memory.md)增加 9 个双语节点和 3 道题。目录共 131 个节点、16 条路径、53 道题，摘要为 `55147460ec3fb3848d729a69a6e001a466479bc27df741b5c25dbcaff203b51d`。[地址和换页过程的复核](../content.md#paging-review)
+
+[探测车的最后一天](184-rover.md)增加 9 个双语节点和 3 道题。目录共 140 个节点、17 条路径、56 道题，摘要为 `b276d2b7669ef24b2c8cff3c55275d35d3cae944af28ac304829385a345ac318`。[期望值和动作表的复核](../content.md#rover-review)
