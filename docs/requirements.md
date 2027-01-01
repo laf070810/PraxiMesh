@@ -4,6 +4,8 @@
 
 1 月 1 日，常驻站点从 [`7f0d408`](acceptance-compose-postgres.md#guest-status-upgrade) 直接升级到 [`d4b6509` 并补齐 46 道题](acceptance-compose-postgres.md#classroom-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
+另在独立的 PostgreSQL CPU 站点[从 46 道题升级到 56 道题](acceptance-compose-postgres.md#rover-upgrade)。原账号在切换前后使用同一浏览器会话，原成绩和后来另存的草稿均可读回。三门课增补后重复预览，新增项为零。
+
 [产品需求](../PRD.md) · [推荐版本与实测范围](acceptance-compose-postgres.md#current-package) · [八个验收场景](#scenarios) · [待验证事项](#remaining-gates) · [历次验证](history.md) · [开发阶段对照](plan.md)
 
 ## 功能要求

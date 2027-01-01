@@ -158,7 +158,7 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-从 46 题版升级到 `61692c5` 后，下方 PostgreSQL 命令可以一次预览新加入的三门课。从 29 题版直接升级到 `61692c5` 时，可使用下方 SQLite 示例中的全部十项。只想加一门课时，保留对应的名称即可。
+从 46 题版升级到 `61692c5` 后，下方 PostgreSQL 命令可以一次预览新加入的三门课。[升级演练](../acceptance-compose-postgres.md#rover-upgrade)保留了原会话、正式成绩和草稿。从 29 题版直接升级时，可把命令末尾的课程名称换成下方 SQLite 示例中的十项。只想加一门课时，保留对应的名称即可。
 
 仍在使用 `d4b6509` 的站点可以从 `observatory` 选到 `fit-weights`，共七项。`bcbe7da` 只支持前五项，`8d36fa2` 只支持 `observatory first-regression-2027`。
 

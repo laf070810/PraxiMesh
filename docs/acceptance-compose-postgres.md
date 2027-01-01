@@ -1,6 +1,6 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2027-01-01。[当前推荐包](#current-package) · [56 道题与新版课堂](#rover-package) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [56 道题与新版课堂](#rover-package) · [从 46 题升级到 56 题](#rover-upgrade) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
@@ -27,7 +27,29 @@ CPU 版使用 `61692c5`，有 56 道双语题、17 条路径、12 个互动示�
 
 浏览器在每个站点运行公开样例，提交错解和正确解，核对正式成绩和学习进度。另查了双语题库、项目、游客草稿、命令行练习、组织投稿、辅导、题面反馈和挑战。暂停接单时保留原任务，队列排空后恢复接单。清理后两套引擎都没有遗留测试容器或数据库卷。
 
-从 46 道题升级时，先保留已有目录，再按[增补步骤](deployment/README.md#add-lessons)加入 HTTP 便签、虚拟内存和探测车三门课。编辑器支持[导入和导出文件](editor.md#files)。此版本能导出带路径的练习手册，带公开样例和起始代码的手册于之后的 `ecbae48` 加入。
+编辑器支持[导入和导出文件](editor.md#files)。此版本能导出带路径的练习手册，带公开样例和起始代码的手册于之后的 `ecbae48` 加入。
+
+用[完整提交号](deployment/releases.md#match-commit)重新核对 CPU 和单卡包，经典存储和 containerd 的四份源码清单都与 `61692c5` 匹配。换成 `ecbae48` 后，文件清单检查拒绝通过。
+
+一次临时验收在启动检查期间被终止，留下了三个容器。按完整容器 ID、镜像、网络和卷标签核对后清理，从头运行通过。随后用 `61692c5` 的 CPU 包复现了一次正常停止。修复后的验收工具保留了 Web 和 worker 日志，退出码为 143，未写入成功报告。三个临时容器、两个网络和一个测试卷均已自动清理。
+
+<a id="rover-upgrade"></a>
+
+### 从 46 道题升级到 56 道题
+
+2027 年 1 月 1 日，在经典存储的独立 PostgreSQL CPU 站点安装 `d4b6509`。测试账号加入 Python 入门路径，正式通过「只累加正数」，再保存一份与提交内容不同的草稿。在线制作物理备份后，先在副本里试升级到 `61692c5`。两边都有 36 条迁移记录，逐表数据和序列的摘要一致，保留了一个账号、一份草稿和一份成绩。
+
+在临时站的原地址升级应用后，题库仍有 46 道题，其中 44 道可提交。沿用升级前的登录会话，打开原成绩页、题目页并导出本人数据，核对提交时的源码和之后的草稿。随后按[课程增补步骤](deployment/README.md#add-lessons)一次添加三门课。
+
+| 课程 | 新增知识节点 | 新增练习 |
+| --- | ---: | ---: |
+| [HTTP 便签服务](http-notes.md) | 11 | 4 |
+| [虚拟内存](virtual-memory.md) | 9 | 3 |
+| [探测车的最后一天](rover.md) | 9 | 3 |
+
+预览未改变题数。正式添加后，共有 56 道题、54 道可提交的 CPU 题和 12 个互动示例。再次预览时，29 个节点、10 道题和 1 个项目都已存在，新增数为零。用原会话再次核对成绩和草稿，然后删除测试账号。
+
+中文桌面和 320 像素宽的英文页面分别检查了三条路径的题目列表、便签编辑冲突、分页回放、探测车决策和新项目的四个阶段。从题库第二页选题，开启和关闭 JavaScript 各下载一份练习包，断网后在两种语言的目录里阅读。临时站两代容器、网络和数据卷都已清理。常驻单卡站点仍使用下方记录的 46 题版本。
 
 <a id="classroom-package"></a>
 
