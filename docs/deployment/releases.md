@@ -148,6 +148,14 @@ uv sync --frozen --group judge --group browser
 
 早期版本只检查当时已有的功能。若在同一台机器上轮流检查多个版本，无需手工设置浏览器开关。部署协调器按当前已激活版本的清单选择检查项。
 
+<a id="private-cases"></a>
+
+### 核对编辑器中的自测
+
+带有 `templates/self_test.html` 的发布包会用一个临时账号检查[网页自测](../editor.md#custom-case)。查看验收报告里的 `private_case_journey`。支持 NumPy 时，`jobs` 应记录 6 次自测、1 次公开运行和 1 次正式提交。其中一次自测会故意写错矩阵里的一个数，核对页面标出的行和列。只支持普通函数的运行包跳过这道 NumPy 题，自测共 5 次。
+
+删号成功时 `account_deleted` 为 `true`。旧包没有自测入口时，`private_case_journey` 为 `null`。
+
 ## 激活与恢复
 
 发布包通过核验后，单机 PostgreSQL Compose 新站使用一键启动入口，已有 Compose 站点在维护窗口切换版本。两种操作都核对相应发布包。[首次启动](compose-postgres.md#full-site) · [在原地址升级与恢复](compose-postgres.md#apply-release)

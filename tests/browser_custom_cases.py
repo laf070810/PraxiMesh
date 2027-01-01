@@ -1,5 +1,6 @@
 """Own temporary site only. Test private inputs independently of public and formal grades."""
 
+import argparse
 import json
 import os
 import secrets
@@ -98,7 +99,7 @@ def check_phone(browser, page, base, artifacts):
         reset.press("Enter")
 
 
-def journey(browser, page, base, artifacts):
+def journey(browser, page, base, artifacts, *, numpy=True):
     address = base + "/problems/sum-positive/"
     page.goto(address)
     fill(page, SOURCE)
@@ -171,18 +172,19 @@ def journey(browser, page, base, artifacts):
     expect(page.locator("#source")).to_have_value(SOURCE)
     check_plain(browser, page, base, artifacts)
     check_phone(browser, page, base, artifacts)
-    page.goto(base + "/problems/numpy-scaled-dot-product-attention/")
-    fill(page, "def solve(q, k, v): return [v.mean(axis=0).tolist() for _ in q]")
-    page.locator("#self-test-link").press("Enter")
-    expect(values).to_have_count(4)
-    toggle.press("Enter")
-    case.fill('{"args": [[[0], [1]], [[0], [1]], [[2], [6]]], "expected": [[4.0], [5.0]]}')
-    toggle.press("Enter")
-    expect(values.last).to_have_value("[[4.0], [5.0]]")
-    numerical = result(page, run, "failed")
-    expect(page.locator("#run-details .answer-values dd")).to_have_text(["5.0", "4.0"])
-    page.locator("#run-details .matrix-window summary").press("Enter")
-    expect(page.locator("#run-details mark")).to_have_text("5.0")
+    if numpy:
+        page.goto(base + "/problems/numpy-scaled-dot-product-attention/")
+        fill(page, "def solve(q, k, v): return [v.mean(axis=0).tolist() for _ in q]")
+        page.locator("#self-test-link").press("Enter")
+        expect(values).to_have_count(4)
+        toggle.press("Enter")
+        case.fill('{"args": [[[0], [1]], [[0], [1]], [[2], [6]]], "expected": [[4.0], [5.0]]}')
+        toggle.press("Enter")
+        expect(values.last).to_have_value("[[4.0], [5.0]]")
+        numerical = result(page, run, "failed")
+        expect(page.locator("#run-details .answer-values dd")).to_have_text(["5.0", "4.0"])
+        page.locator("#run-details .matrix-window summary").press("Enter")
+        expect(page.locator("#run-details mark")).to_have_text("5.0")
     # The two published regression examples have different error limits.
     page.goto(base + "/problems/train-linear-model/")
     package = json.loads(
@@ -200,7 +202,12 @@ def journey(browser, page, base, artifacts):
     strict = result(page, run, "failed")
     expect(page.locator("#run-details .metric-list")).to_contain_text("MSE")
     history = {r["id"]: r for r in export_account(page, base)["submissions"]}
-    assert len(history) == 8 and len([r for r in history.values() if r["mode"] == "custom"]) == 6
+    counts = {
+        mode: sum(row["mode"] == mode for row in history.values())
+        for mode in ("custom", "run", "submit")
+    }
+    assert counts == {"custom": 6 if numpy else 5, "run": 1, "submit": 1}
+    assert len(history) == sum(counts.values())
     a, b = (history[item["id"]]["result"]["custom_cases"][0] for item in [relaxed, strict])
     assert a["metrics"] == b["metrics"]
     assert b["thresholds"]["mse"] < a["metrics"]["mse"] <= a["thresholds"]["mse"]
@@ -214,16 +221,23 @@ def journey(browser, page, base, artifacts):
     assert history[passed["id"]]["verdict"] == "accepted"
     assert history[public["id"]]["mode"] == "run"
     assert "custom_case" not in history[public["id"]]
-    assert history[numerical["id"]]["result"]["custom_cases"][0]["difference"]["path"] == [1, 0]
+    if numpy:
+        assert history[numerical["id"]]["result"]["custom_cases"][0]["difference"]["path"] == [1, 0]
     assert all(r["verdict"] != "accepted" for r in history.values() if r["mode"] == "submit")
     with browser.new_context() as visitor:
         guest = visitor.new_page()
         guest.goto(address)
         expect(guest.locator("#custom-case")).to_have_count(0)
         assert visitor.request.get(base + record["run_feedback_url"]).status == 401
+    return counts
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--without-numpy", action="store_true", help="For a verified functions-only WASI worker"
+    )
+    options = parser.parse_args()
     base = os.environ["BROWSER_URL"].rstrip("/")
     if os.environ.get("BROWSER_JUDGE") != "1" or urlsplit(base).hostname != "127.0.0.1":
         raise RuntimeError("Requires the temporary loopback site and a verified worker")
@@ -244,7 +258,7 @@ def main():
         page.on("pageerror", lambda e: errors.append(type(e).__name__))
         try:
             register(account, base)
-            journey(browser, page, base, artifacts)
+            counts = journey(browser, page, base, artifacts, numpy=not options.without_numpy)
             assert not errors
         finally:
             if account["created"]:
@@ -252,7 +266,13 @@ def main():
             browser.close()
         assert account["deleted"]
         print(
-            "Custom inputs, public examples and formal submissions stayed separate. Account deleted."
+            json.dumps(
+                {
+                    "jobs": counts,
+                    "account_deleted": account["deleted"],
+                    "numpy": not options.without_numpy,
+                }
+            )
         )
 
 
