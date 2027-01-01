@@ -1,6 +1,8 @@
 import copy
 import fcntl
 import json
+import os
+import subprocess
 from http.client import IncompleteRead
 from types import MethodType, SimpleNamespace
 
@@ -19,6 +21,78 @@ LATE = b"2026-12-29T22:10:00.000000002Z"
 READY = b"2026-12-29T22:10:00.000000003Z"
 REFRESH = b" gpu_startup_refresh reason=receipt_expiry"
 STAGE = b" gpu_startup_passed stage=kernel/vector-reference"
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "empty"),
+    [("", "", True), ("", "c1", False), ("c1 c2", "", False), (None, "", None), ("", None, None)],
+)
+def test_session_check_brackets_status_without_exposing_ids(
+    monkeypatch, capsys, tmp_path, before, after, empty
+):
+    calls = []
+    answers = iter([before, after])
+
+    def lookup(command, **options):
+        assert command[:3] == ["loginctl", "show-user", str(os.getuid())]
+        assert options["check"] and options["timeout"] == 5 and options["capture_output"]
+        calls.append("lookup")
+        sessions = next(answers)
+        if sessions is None:
+            raise subprocess.TimeoutExpired(command, 5, stderr=SECRET)
+        return SimpleNamespace(
+            stdout=f"Linger=yes\nUID={os.getuid()}\nSessions={sessions}\n", stderr=""
+        )
+
+    def read(state, **options):
+        calls.append("status")
+        return {"web": {"evaluation": "unavailable"}}
+
+    monkeypatch.setattr(monitor.subprocess, "run", lookup)
+    monkeypatch.setattr(monitor, "status", read)
+    args = ["--state", str(tmp_path)]
+    assert monitor.main(args) == 0
+    assert "user_sessions" not in json.loads(capsys.readouterr().out)
+    assert calls == ["status"]
+    assert monitor.main([*args, "--user-sessions"]) == 0
+    assert calls == ["status", "lookup", "status", "lookup"]
+    output = capsys.readouterr()
+    assert SECRET not in output.out and not output.err
+    report = json.loads(output.out)
+    assert report["web"]["evaluation"] == "unavailable"
+    summary = report["user_sessions"]
+    assert summary["empty_both_times"] is empty
+    for key, value in (("before", before), ("after", after)):
+        if value is None:
+            assert summary[key] is None
+        else:
+            row = summary[key]
+            assert set(row) == {"registered", "checked_at", "linger"}
+            assert row["linger"] is True and row["registered"] == len(value.split())
+            assert row["checked_at"].endswith("+00:00")
+
+
+@pytest.mark.parametrize(
+    "reason", ["wrong", "missing", "duplicate", "diagnostic", "invalid", "unavailable"]
+)
+def test_session_probe_never_turns_invalid_output_into_zero(monkeypatch, reason):
+    def bad(*args, **options):
+        if reason == "unavailable":
+            raise OSError(SECRET)
+        uid = os.getuid() + int(reason == "wrong")
+        lines = [f"UID={uid}", "Linger=no", "Sessions="]
+        if reason == "missing":
+            lines.pop()
+        elif reason == "duplicate":
+            lines.append("Sessions=" + SECRET)
+        elif reason == "invalid":
+            lines[-1] += "?"
+        return SimpleNamespace(
+            stdout="\n".join(lines), stderr=SECRET if reason == "diagnostic" else ""
+        )
+
+    monkeypatch.setattr(monitor.subprocess, "run", bad)
+    assert monitor.user_sessions() is None
 
 
 def service(role):

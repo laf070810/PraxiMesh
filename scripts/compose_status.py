@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import UTC, datetime
 from http.client import HTTPException
 from pathlib import Path
 
@@ -301,6 +301,57 @@ def status(state, *, gpu_occupancy=False, slurm=False):
         return observe(site, expected=members) | {"gpu_occupancy": sample}
 
 
+def user_sessions():
+    """Only count this uid's registered sessions. Never emit identifiers or diagnostics."""
+    uid = str(os.getuid())
+    try:
+        result = subprocess.run(
+            [
+                "loginctl",
+                "show-user",
+                uid,
+                "--no-pager",
+                "--all",
+                "--property",
+                "UID",
+                "--property",
+                "Linger",
+                "--property",
+                "Sessions",
+            ],
+            env=dict(os.environ, LC_ALL="C"),
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        fields = {}
+        for line in result.stdout.splitlines():
+            key, sep, value = line.partition("=")
+            if not sep or key in fields:
+                return None
+            fields[key] = value
+        if (
+            result.stderr.strip()
+            or fields.keys() != {"UID", "Linger", "Sessions"}
+            or fields["UID"] != uid
+            or fields["Linger"] not in ("yes", "no")
+        ):
+            return None
+        sessions = fields["Sessions"].split()
+        if len(sessions) != len(set(sessions)) or any(
+            not re.fullmatch(r"[a-zA-Z0-9_-]+", value) for value in sessions
+        ):
+            return None
+        return {
+            "checked_at": datetime.now(UTC).isoformat(),
+            "registered": len(sessions),
+            "linger": fields["Linger"] == "yes",
+        }
+    except UNAVAILABLE:
+        return None
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--state", type=Path, required=True, help="Absolute private site directory")
@@ -310,11 +361,29 @@ def main(argv=None):
     parser.add_argument(
         "--slurm", action="store_true", help="Also check Slurm allocations on this node"
     )
+    parser.add_argument(
+        "--user-sessions",
+        action="store_true",
+        help="Count this user's logind sessions before and after inspecting the site",
+    )
     args = parser.parse_args(argv)
     if args.slurm and not args.gpu_occupancy:
         parser.error("--slurm requires --gpu-occupancy")
     try:
+        if args.user_sessions:
+            before = user_sessions()
         report = status(args.state, gpu_occupancy=args.gpu_occupancy, slurm=args.slurm)
+        if args.user_sessions:
+            after = user_sessions()
+            report["user_sessions"] = {
+                "before": before,
+                "after": after,
+                "empty_both_times": (
+                    before["registered"] == after["registered"] == 0
+                    if before is not None and after is not None
+                    else None
+                ),
+            }
     except BlockingIOError:
         print("Site busy. Retry after the current Compose operation.", file=sys.stderr)
         return 1

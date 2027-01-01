@@ -49,7 +49,7 @@
 | 后续事项 | 已验证的部分 | 还需要的条件 |
 | --- | --- | --- |
 | GitHub 部署 runner 与 CD（R-09） | [预装入口](acceptance-hosted-ci.md#installed-runner)在临时 HTTPS 站点执行了 `status`、`apply` 和 `recover`。已核对初装、迁移失败、切换前后中断及评测进程重启。演练使用模拟的工作流输入。 | 在受信运维仓库配置默认分支保护和部署环境，使用专用 CPU 节点验证 GitHub 远程派发这三个操作。[接入指南](deployment/ci.md) |
-| 长期目标站点（§8.2、AC-07） | [12 月 12 日至 31 日的 56 份备份](acceptance-compose-postgres.md#backup-calendar-december)覆盖 19 个日历日，28 日缺少归档。已在独立引擎上恢复 31 日的五份备份和[多个历史日期的备份](acceptance-compose-postgres.md#saved-checksums)。运行满一天后，[六个服务的升级日志](acceptance-compose-postgres.md#site-log-history)仍可读取。回环 HTTPS 站点另测了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
+| 长期目标站点（§8.2、AC-07） | [12 月 12 日至 31 日的 56 份备份](acceptance-compose-postgres.md#backup-calendar-december)覆盖 19 个日历日，28 日缺少归档。已在独立引擎上恢复 31 日的五份备份和[多个历史日期的备份](acceptance-compose-postgres.md#saved-checksums)。运行满一天后，[六个服务的升级日志](acceptance-compose-postgres.md#site-log-history)仍可读取。回环 HTTPS 站点另测了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | [延时查询](acceptance-compose-postgres.md#session-observation)时仍有三个会话。还需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
 ### 学习效果与反馈

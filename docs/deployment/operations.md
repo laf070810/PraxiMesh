@@ -8,6 +8,7 @@
 | --- | --- |
 | 在服务器上能打开网页，从局域网 IP 访问却超时 | 确认站点监听了局域网地址。在访问端用 `curl --noproxy 192.168.1.20 http://192.168.1.20:8010/health/` 测试，换成实际 IP 和端口。若直连成功而浏览器超时，把该 IP 加入浏览器的代理例外。终端启动的客户端也可把它追加到 `NO_PROXY` 和 `no_proxy`。 |
 | 页面正常，运行或提交按钮不可用 | PostgreSQL Compose 先查[站点状态](#compose-status)。如果只有某一道题不能提交，再查[题目评测状态](#problem-readiness)。 |
+| 退出 SSH 后站点偶尔失联 | 用[延时状态查询](#after-logout)一起查看登录会话、Linger 和评测状态。 |
 | Rootless Docker 的 CPU 配额显示 `false` | 先对照[部署账号和实际 Docker 服务的控制器](#rootless-cpu)，再用断网容器验证限额。 |
 | Compose 跑了一天左右，CPU 评测短暂停止 | 看上次自检通过的时间和 `worker` 日志，确认是否正在[重新检查 WASI 环境](#cpu-recheck)。 |
 | 发现评测安全问题，需要立即停止接收新提交 | 暂停本站新评测，核对已有任务并停用受影响的评测器。[按部署方式操作](#incident-admission) |
@@ -148,6 +149,33 @@ SITE="$HOME/praximesh-site"
 | `Docker socket changed` | 引擎 ID 一致，但 socket 所在设备或文件编号变了。重启后可能出现这种情况。先从原地址查 `/health/`。有[事先登记的备份来源](compose-postgres.md#backup-source)时，核对最新密文并[在独立引擎恢复](compose-postgres.md#site-from-backup)。 |
 
 这两种情况都返回退出码 1，标准输出为空。网站、CPU 评测和定时备份可能仍在运行。不要把新的 socket 编号填回安装记录。备份来源只用于备份，不能用它接管 GPU 评测进程。[重启后的实测](../acceptance-compose-postgres.md#reboot-socket)
+
+<a id="after-logout"></a>
+
+### 退出 SSH 后还能交题吗？
+
+重新登录可能启动用户级服务。想知道离开后站点是否仍在接单，可以让 systemd 在十分钟后替你查一次。用部署账号进入装有当前启动工具的仓库，设置原安装目录 `SITE`。先运行一次 `.venv/bin/python scripts/compose_status.py --state "$SITE" --user-sessions`，确认工具能读到原站。
+
+```sh
+mkdir -p var
+check_dir=$(mktemp -d "$PWD/var/after-logout.XXXXXXXX") || exit 1
+systemd-run --user --collect --on-active=10min --timer-property=AccuracySec=1s \
+  --working-directory="$PWD" --property=UMask=0077 \
+  --property="StandardOutput=file:$check_dir/status.json" \
+  --property="StandardError=file:$check_dir/error.log" \
+  "$PWD/.venv/bin/python" -IB "$PWD/scripts/compose_status.py" \
+  --state "$SITE" --user-sessions
+printf '%s\n' "$check_dir"
+```
+
+记下输出目录和计时器名称。正常退出自己的会话，等检查结束后再登录，打开 `status.json`。脚本会在读取服务状态之前和之后分别查询一次当前账号的登录情况。
+
+- `user_sessions.before` 和 `after` 分别给出 UTC 时间、Linger 设置和已登记的会话数。正在关闭的会话也会计入。
+- `empty_both_times` 为 `true` 时，两次查询都没有登记的会话。再看 `web.evaluation` 和启用了 CUDA 时的 `web.gpu_evaluation` 是否为 `available`。这次结果只能说明观察时的状态。
+- `false` 表示至少一次还有会话。任一次无法查询时返回 `null`，原有的服务状态仍可单独查看。
+- 没有生成报告时，检查 `error.log`、用户计时器日志和 `loginctl show-user "$USER" -p Linger`。用户管理器随最后一次注销而停止时，计时器自身也可能无法运行。
+
+只查看站点时不用加这个选项。它不改变登录、接单或服务配置。[一次延时查询的结果](../acceptance-compose-postgres.md#session-observation)
 
 <a id="gpu-refresh"></a>
 
