@@ -10,13 +10,14 @@ import http.client
 import json
 import os
 import secrets
+import signal
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 import uuid
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import psycopg
@@ -174,6 +175,40 @@ def check_admission(base, control, *, metrics_web=None, practice_readiness=False
     check_metrics(paused=False, finished=0)
 
 
+@contextmanager
+def release_resources():
+    """Defer termination across creation and cleanup, not across long browser checks."""
+    stopping = False
+    testing = False
+
+    def checkpoint(*, ready=False):
+        nonlocal testing
+        testing = ready
+        if stopping:
+            raise SystemExit(128 + signal.SIGTERM)
+
+    def terminate(signum, frame):
+        nonlocal stopping
+        if stopping:
+            return
+        stopping = True
+        if testing:
+            raise SystemExit(128 + signum)
+
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        with ExitStack() as resources:
+            try:
+                yield resources, checkpoint
+            finally:
+                # Let all registered callbacks run, including when a second
+                # SIGTERM arrives while the logs or database are being closed.
+                testing = False
+        checkpoint()
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", type=Path, required=True)
@@ -201,13 +236,15 @@ def main():
     ingress = network + "-front"
     data_volume = f"praximesh-release-{token}-data"
     print("Starting the imported Web/WASI release on a private Docker network", flush=True)
-    with ExitStack() as stack:
+    with release_resources() as (stack, checkpoint):
         docker("network", "create", "--internal", network, capture_output=True)
         stack.callback(docker, "network", "rm", network, capture_output=True)
+        checkpoint()
         # Published loopback ports use a separate bridge. The worker is never
         # attached to it; its controller can reach only the internal database.
         docker("network", "create", ingress, capture_output=True)
         stack.callback(docker, "network", "rm", ingress, capture_output=True)
+        checkpoint()
         docker(
             "volume",
             "create",
@@ -217,6 +254,7 @@ def main():
             capture_output=True,
         )
         stack.callback(docker, "volume", "rm", data_volume, capture_output=True)
+        checkpoint()
         owner_password, web_password, worker_password = [
             secrets.token_urlsafe(32) for _ in range(3)
         ]
@@ -243,6 +281,7 @@ def main():
             ],
             pg_env,
         )
+        checkpoint()
         docker("network", "connect", network, pg, capture_output=True)
         db_port = int(
             docker("port", pg, "5432/tcp", capture_output=True)
@@ -277,6 +316,7 @@ def main():
             APP_SECRET_KEY=secrets.token_urlsafe(48),
         )
         for command in [["migrate", "--noinput"], *initial_content_commands(manifest)]:
+            checkpoint()
             name = f"praximesh-release-{token}-prepare"
             stack.callback(remove_container, name)
             docker(
@@ -291,6 +331,7 @@ def main():
                 env=dict(os.environ, **owner_config),
                 capture_output=True,
             )
+        checkpoint()
         database_roles(owner_url, web_password, worker_password)
         web_config = dict(
             common,
@@ -332,6 +373,7 @@ def main():
 
         # Capture before container cleanup, including on a failed assertion.
         stack.callback(save_logs)
+        checkpoint(ready=True)
         web_port = int(
             docker("port", web, "8000/tcp", capture_output=True)
             .stdout.decode()

@@ -24,6 +24,44 @@ from scripts.browser_acceptance import bootstrap_moderator, cleanup_moderator
 from scripts.release_acceptance import browser_environment
 
 
+@pytest.mark.parametrize("when", ["creating", "testing", "cleaning"])
+def test_release_termination_unwinds_owned_resources_and_restores_handler(when):
+    from scripts.release_acceptance import release_resources
+
+    original = signal.getsignal(signal.SIGTERM)
+    closed = []
+
+    def finish(label):
+        closed.append(label)
+        if label == "vol":
+            signal.raise_signal(signal.SIGTERM)
+
+    with pytest.raises(SystemExit) as stopped, release_resources() as (stack, checkpoint):
+        stack.callback(finish, "net")
+        if when == "creating":
+            signal.raise_signal(signal.SIGTERM)
+        stack.callback(finish, "vol")
+        checkpoint()
+        stack.callback(finish, "worker")
+        checkpoint(ready=True)
+        if when == "testing":
+            signal.raise_signal(signal.SIGTERM)
+            pytest.fail("Termination did not interrupt the test")
+    assert stopped.value.code == 143
+    assert closed == (["vol", "net"] if when == "creating" else ["worker", "vol", "net"])
+    assert signal.getsignal(signal.SIGTERM) == original
+
+
+def test_release_cleanup_does_not_hide_diagnostics():
+    from scripts.release_acceptance import release_resources
+
+    original = signal.getsignal(signal.SIGTERM)
+    with pytest.raises(RuntimeError, match="check failed"), release_resources() as (_, checkpoint):
+        checkpoint(ready=True)
+        raise RuntimeError("check failed")
+    assert signal.getsignal(signal.SIGTERM) == original
+
+
 def test_release_browser_environment_disables_inherited_model_and_tls_fixture():
     original = {
         "BROWSER_COACHING": "1",

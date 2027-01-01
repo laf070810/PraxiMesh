@@ -131,6 +131,8 @@ uv sync --frozen --group judge --group browser
 
 检查启动探针、镜像内策略一致性、Web 不含运行时、浏览器 Run→错误提交→Accepted→路径/历史→删除、真实任务的暂停/超时保持关闭/排空/恢复，以及错误解释器摘要导致启动拒绝。结束清理容器、网络和显式标记的数据库卷，另查卷是否已消失，才输出 `test-results/release-acceptance.json` 和受限日志。它检查当前协议的打包核心功能。生产设置/TLS 另按 [HTTPS 验收指南](validation.md)验证。
 
+需要中止时，向本轮 `release_acceptance.py` 进程发送一次 `SIGTERM`，让它完成当前资源登记并清理。本次运行退出码为 143，未完成的检查不会写入通过记录。启动检查期间中止时，Web 和 worker 诊断日志保留在本次目录。若进程被强制终止或 Docker 已经不可用，请在该引擎核对本次容器、网络和数据库卷的归属，再处理可能的残留。
+
 多次复验时使用 `--output-directory test-results/本次新目录`，目录必须尚不存在。默认输出目录中的旧成功摘要在预检开始前清除，原诊断日志不据此删除。失败的预检不能留下看似属于本次运行的旧通过记录。
 
 新版验收工具还会核对[题库的评测状态](../challenges.md#practice-readiness)。如果发布包包含 `templates/practice_results.html`，暂停接单后「只累加正数」应移到「暂不可用」，恢复后应回到「已就绪」。通过时，报告中的 `practice_filter_followed_pause_and_resume` 为 `true`。旧包沿用原来的提交检查，这一项为 `false`，表示没有运行筛选检查。
