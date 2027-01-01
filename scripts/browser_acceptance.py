@@ -146,6 +146,18 @@ def cleanup_moderator(run, environment, credentials):
     )
 
 
+def stop_services(processes):
+    for process in processes:
+        if process.poll() is None:
+            process.terminate()
+    for process in processes:
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=3)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -271,7 +283,13 @@ def main():
     root = Path(__file__).resolve().parent.parent
     artifacts = Path(os.environ.get("BROWSER_ARTIFACTS", root / "test-results")).resolve()
     artifacts.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="praximesh-browser-") as temporary:
+    from scripts.acceptance_resources import acceptance_resources
+
+    with acceptance_resources() as (resources, checkpoint):
+        temporary = resources.enter_context(
+            tempfile.TemporaryDirectory(prefix="praximesh-browser-")
+        )
+        checkpoint(ready=True)
         env = dict(os.environ)
         env.update(
             {
@@ -411,130 +429,125 @@ def main():
             port = allocated.getsockname()[1]
         env["BROWSER_URL"] = f"http://127.0.0.1:{port}"
         browser_env["BROWSER_URL"] = env["BROWSER_URL"]
+        # Register cleanup before spawning either service. A signal that arrives
+        # inside Popen must not leave an untracked server or worker.
+        checkpoint()
         processes = []
+        resources.callback(stop_services, processes)
         with (
             (artifacts / "browser-server.log").open("w") as server_log,
             (artifacts / "browser-worker.log").open("w") as worker_log,
         ):
-            try:
+            processes.append(
+                subprocess.Popen(
+                    [
+                        sys.executable,
+                        "manage.py",
+                        "runserver",
+                        f"127.0.0.1:{port}",
+                        "--noreload",
+                    ],
+                    cwd=root,
+                    env=env,
+                    stdout=server_log,
+                    stderr=subprocess.STDOUT,
+                )
+            )
+            checkpoint()
+            if options.judge:
                 processes.append(
                     subprocess.Popen(
                         [
                             sys.executable,
                             "manage.py",
-                            "runserver",
-                            f"127.0.0.1:{port}",
-                            "--noreload",
+                            "judge_worker",
+                            "--worker-id=browser-acceptance",
                         ],
                         cwd=root,
                         env=env,
-                        stdout=server_log,
+                        stdout=worker_log,
                         stderr=subprocess.STDOUT,
                     )
                 )
-                if options.judge:
-                    processes.append(
-                        subprocess.Popen(
-                            [
-                                sys.executable,
-                                "manage.py",
-                                "judge_worker",
-                                "--worker-id=browser-acceptance",
-                            ],
-                            cwd=root,
-                            env=env,
-                            stdout=worker_log,
-                            stderr=subprocess.STDOUT,
-                        )
-                    )
-                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-                for _ in range(100):
-                    if any(process.poll() is not None for process in processes):
-                        raise RuntimeError("Acceptance process exited; inspect test-results logs.")
-                    try:
-                        with opener.open(env["BROWSER_URL"] + "/health/", timeout=1) as response:
-                            health = json.load(response)
-                        if not options.judge or health["evaluation"] == "available":
-                            break
-                    except (urllib.error.URLError, TimeoutError):
-                        pass
-                    time.sleep(0.2)
-                else:
-                    raise RuntimeError("Application or real judge did not become ready.")
-                if options.judge:
-                    if lesson:
-                        run(
-                            "tests/browser_lesson_path.py",
-                            lesson,
-                            "--temporary-site",
-                            temporary,
-                            *(["--extended"] if options.extend_lessons else []),
-                            timeout=300,
-                        )
-                        return
-                    if options.project:
-                        run(
-                            "tests/browser_practice.py",
-                            "--complete-project",
-                            "--project-filter",
-                            timeout=300,
-                        )
-                        return
-                    identity = json.loads(Path(env["JUDGE_RECEIPT"]).read_text())["identity"]
-                    if options.custom_cases:
-                        if not identity.get("numpy"):
-                            raise RuntimeError("Custom case acceptance requires NumPy.")
-                        run("tests/browser_custom_cases.py", timeout=240)
-                        return
-                    if options.numpy and not identity.get("numpy"):
-                        raise RuntimeError(
-                            "NumPy browser acceptance requires a verified numerical WASI bundle."
-                        )
-                    if identity.get("numpy"):
-                        run("tests/browser_numpy.py", "--temporary-site", temporary, timeout=300)
-                    if options.numpy:
-                        return
-                if options.gpu_results:
-                    run("tests/browser_gpu_results.py", timeout=300)
-                    return
-                run("tests/browser_exercise_pack.py", timeout=120)
-                run("tests/browser_guest_draft.py", timeout=240)
-                run("tests/browser_editor.py", "--reviewed-catalog", timeout=300)
-                run(
-                    "tests/browser_discovery.py",
-                    "--project-filter",
-                    "--prerequisites",
-                    *(["--gradient"] if options.interface else []),
-                    timeout=120,
-                )
-                if options.interface:
-                    run("tests/browser_projects_i18n.py", timeout=300)
-                    return
-                run("tests/browser_smoke.py", timeout=300)
-                begin_browser_cohort(run, env)
-                credentials = bootstrap_moderator(run, env)
+            checkpoint(ready=True)
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            for _ in range(100):
+                if any(process.poll() is not None for process in processes):
+                    raise RuntimeError("Acceptance process exited; inspect test-results logs.")
                 try:
+                    with opener.open(env["BROWSER_URL"] + "/health/", timeout=1) as response:
+                        health = json.load(response)
+                    if not options.judge or health["evaluation"] == "available":
+                        break
+                except (urllib.error.URLError, TimeoutError):
+                    pass
+                time.sleep(0.2)
+            else:
+                raise RuntimeError("Application or real judge did not become ready.")
+            if options.judge:
+                if lesson:
                     run(
-                        "tests/browser_community.py",
-                        env=dict(browser_env, **credentials),
+                        "tests/browser_lesson_path.py",
+                        lesson,
+                        "--temporary-site",
+                        temporary,
+                        *(["--extended"] if options.extend_lessons else []),
                         timeout=300,
                     )
-                finally:
-                    cleanup_moderator(run, env, credentials)
-                run("tests/browser_i18n.py", "--complete-catalog", timeout=300)
+                    return
+                if options.project:
+                    run(
+                        "tests/browser_practice.py",
+                        "--complete-project",
+                        "--project-filter",
+                        timeout=300,
+                    )
+                    return
+                identity = json.loads(Path(env["JUDGE_RECEIPT"]).read_text())["identity"]
+                if options.custom_cases:
+                    if not identity.get("numpy"):
+                        raise RuntimeError("Custom case acceptance requires NumPy.")
+                    run("tests/browser_custom_cases.py", timeout=240)
+                    return
+                if options.numpy and not identity.get("numpy"):
+                    raise RuntimeError(
+                        "NumPy browser acceptance requires a verified numerical WASI bundle."
+                    )
+                if identity.get("numpy"):
+                    run("tests/browser_numpy.py", "--temporary-site", temporary, timeout=300)
+                if options.numpy:
+                    return
+            if options.gpu_results:
+                run("tests/browser_gpu_results.py", timeout=300)
+                return
+            run("tests/browser_exercise_pack.py", timeout=120)
+            run("tests/browser_guest_draft.py", timeout=240)
+            run("tests/browser_editor.py", "--reviewed-catalog", timeout=300)
+            run(
+                "tests/browser_discovery.py",
+                "--project-filter",
+                "--prerequisites",
+                *(["--gradient"] if options.interface else []),
+                timeout=120,
+            )
+            if options.interface:
                 run("tests/browser_projects_i18n.py", timeout=300)
-                if options.judge:
-                    run("tests/browser_practice.py", timeout=300)
+                return
+            run("tests/browser_smoke.py", timeout=300)
+            begin_browser_cohort(run, env)
+            credentials = bootstrap_moderator(run, env)
+            try:
+                run(
+                    "tests/browser_community.py",
+                    env=dict(browser_env, **credentials),
+                    timeout=300,
+                )
             finally:
-                for process in processes:
-                    if process.poll() is None:
-                        process.terminate()
-                for process in processes:
-                    try:
-                        process.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        process.kill()
-                        process.wait(timeout=3)
+                cleanup_moderator(run, env, credentials)
+            run("tests/browser_i18n.py", "--complete-catalog", timeout=300)
+            run("tests/browser_projects_i18n.py", timeout=300)
+            if options.judge:
+                run("tests/browser_practice.py", timeout=300)
 
 
 if __name__ == "__main__":

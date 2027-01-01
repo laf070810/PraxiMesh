@@ -10,20 +10,19 @@ import http.client
 import json
 import os
 import secrets
-import signal
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 import uuid
-from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 import psycopg
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
+from scripts.acceptance_resources import acceptance_resources as release_resources  # noqa: E402
 from scripts.browser_acceptance import frozen_browser_features  # noqa: E402
 from scripts.production_acceptance import (  # noqa: E402
     POSTGRES,
@@ -173,40 +172,6 @@ def check_admission(base, control, *, metrics_web=None, practice_readiness=False
         client.request("/accounts/delete/", {"password": password, "confirm": "DELETE"})[0] == 200
     )
     check_metrics(paused=False, finished=0)
-
-
-@contextmanager
-def release_resources():
-    """Defer termination across creation and cleanup, not across long browser checks."""
-    stopping = False
-    testing = False
-
-    def checkpoint(*, ready=False):
-        nonlocal testing
-        testing = ready
-        if stopping:
-            raise SystemExit(128 + signal.SIGTERM)
-
-    def terminate(signum, frame):
-        nonlocal stopping
-        if stopping:
-            return
-        stopping = True
-        if testing:
-            raise SystemExit(128 + signum)
-
-    previous = signal.signal(signal.SIGTERM, terminate)
-    try:
-        with ExitStack() as resources:
-            try:
-                yield resources, checkpoint
-            finally:
-                # Let all registered callbacks run, including when a second
-                # SIGTERM arrives while the logs or database are being closed.
-                testing = False
-        checkpoint()
-    finally:
-        signal.signal(signal.SIGTERM, previous)
 
 
 def main():
