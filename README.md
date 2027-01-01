@@ -81,6 +81,8 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 [各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 
+维护者可以用当前源码生成[全站学习月报](docs/deployment/operations.md#learning-report)，了解学员是否回来练习、错题能否改对，以及新题库送审后需要等多久。
+
 ## 开发与检查
 
 先按[源码开发指南](docs/deployment/README.md#development)创建独立环境。运行中的 Web 和评测服务使用固定依赖，请在开发环境中同步依赖、修改代码和运行检查。

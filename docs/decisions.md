@@ -20,6 +20,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-111 在没有网络的教室里选题](rfcs/111-practice-book.md)
 - [RFC-122 离线练习手册也能按路径学习吗？](rfcs/122-offline-paths.md)
 - [RFC-124 在离线手册里看样例、开始写代码](rfcs/124-handbook-examples.md)
+- [RFC-126 学员还会回来练习吗？](rfcs/126-learning-report.md)
 
 - [ADR-001 模块化 Django 应用与版本化内容](adr/001-application.md)
 - [ADR-003 账号隐私、分层测试和发布前检查](adr/003-operations.md)
@@ -29,6 +30,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-174 双语练习手册](adr/174-practice-book.md)
 - [ADR-185 在练习手册里按路径阅读](adr/185-offline-paths.md)
 - [ADR-187 从离线题面下载起始代码](adr/187-handbook-examples.md)
+- [ADR-189 自部署站点的学习月报](adr/189-learning-report.md)
 - [ADR-119 按当前题目版本继续学习路径](adr/119-continue-learning-paths.md)
 - [ADR-157 已有站点按需添加课程和活动](adr/157-add-lessons-to-an-existing-site.md)
 

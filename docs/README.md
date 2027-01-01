@@ -32,6 +32,7 @@
 
 - [选部署方式](deployment/README.md)时，先确认主机、权限、数据库和备份要求。若需要单卡评测与本地模型，直接看[完整站点示例](deployment/compose-postgres.md#full-site)。
 - [构建发布包](deployment/releases.md#self-build)前先确认 Docker 存储方式。已有经典包时可[转换为 containerd 格式](deployment/releases.md#containerd-release)。
+- 生成[学习月报](deployment/operations.md#learning-report)，查看回访、重复练习和投稿审核用时。
 - 查看[队列和评测状态](deployment/operations.md)，或按[发布协调器手册](deployment/production.md)维护 HTTPS 站点。
 - 核对[推荐版本与测试结果](acceptance-compose-postgres.md#current-package)、[GPU 站点升级和恢复](acceptance-gpu-site.md#public-command-success)以及[仍待现场验证的项目](requirements.md#remaining-gates)。
 

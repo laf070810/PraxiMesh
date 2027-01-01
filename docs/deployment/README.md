@@ -248,6 +248,7 @@ docker compose run --rm --no-deps -T --volume "$PWD/content:/translations:ro" \
 | 开课前确认学生能否提交 | [检查指定题目](operations.md#check-readiness) · [连续观察一堂课](operations.md#readiness-samples) |
 | 查排队情况和评测自检进度 | [站点状态](operations.md#compose-status) · [CPU 空闲复查](operations.md#cpu-recheck) · [GPU 到期自检](operations.md#gpu-refresh) |
 | 在共享主机运行 CUDA 评测 | [等待空闲](compose-postgres.md#wait-for-gpu) · [恢复接单](compose-postgres.md#idle-worker-restart) · [更换显卡](compose-postgres.md#switch-gpu) |
+| 看学员回访、重复练习和题库审核进度 | [生成全站学习月报](operations.md#learning-report) |
 | 排查服务异常 | [排障手册](operations.md) · [按时间查日志](operations.md#log-history) · [查看大小上限](operations.md#container-logs) · [验证轮换](operations.md#probe-log-rotation) |
 | 定时备份 PostgreSQL | [每日加密备份](compose-postgres.md#scheduled-backups) · [另存校验值](compose-postgres.md#backup-checksums) · [检查缺失日期](compose-postgres.md#backup-history) |
 | 原主机不可用或需要换机 | [在另一套引擎恢复副本](compose-postgres.md#portable-recovery) · [重建站点](compose-postgres.md#site-from-backup) · [更换服务凭据](compose-postgres.md#rotate-secrets) |

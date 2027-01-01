@@ -50,6 +50,10 @@
 | 长期目标站点（§8.2、AC-07） | [12 月 12 日至 31 日的 56 份备份](acceptance-compose-postgres.md#backup-calendar-december)覆盖 19 个日历日，28 日缺少归档。已在独立引擎上恢复 31 日的五份备份和[多个历史日期的备份](acceptance-compose-postgres.md#saved-checksums)。运行满一天后，[六个服务的升级日志](acceptance-compose-postgres.md#site-log-history)仍可读取。回环 HTTPS 站点另测了[16 人浏览、12 人同时提交](acceptance-hosted-ci.md#retry-bursts)。 | 仍需观察全部注销后的服务、长期负载、日常流量下的日志保留时长与长期备份保留。若公开运营，还需在实际域名验证证书续期。 |
 | 公开运营、许可与安全联系（§13） | 维护者选择先交付自部署版本。代码、内容和第三方材料的现状见[许可说明](../LICENSES.md)与[安全联系](../SECURITY.md)。 | 维护者确定代码与内容授权、私密报告渠道及负责人。若公开运营，还需确定域名、资源、治理和隐私政策。 |
 
+### 学习效果与反馈
+
+按 PRD §11，维护者可用源码版生成[全站学习月报](deployment/operations.md#learning-report)。按 UTC 月份核对回访、同版重试和改对、公开题目反馈、评测故障与组织投稿审核用时。选课进度可另行统计，反映当前题库。已用合成记录核对统计口径，真实课程的学习效果还需在投入使用后观察。
+
 ### 常驻站点与临时站点
 
 R-01–04、R-11 与 AC-01–03 的源码版提供 13 篇互动教程。[图像滤波实验](image-edges.md)可以改动一个像素，比较不同方向和步幅的响应。[探测车实验](rover.md)可以改变爬坡成功率，对照每个起点在不同剩余天数下的最优动作。[分页实验](virtual-memory.md)并排回放同一串页号，比较 FIFO 和 LRU 在不同容量下的缺页次数。[便签实验](http-notes.md)可以用两个独立草稿重现一次保存冲突，读回新版本再手动合并。[加权拟合实验](interactive.md#fit)展示单点误差和整体尺度对拟合直线及斜率标准误的不同影响。在[暂存区演示](mini-git.md)里能区分空文件和已删除的文件。读者可以从首页按关联知识点找到[反向传播示例](tiny-network.md#batch)和[因果掩码](mini-transformer.md#mask)，切换样本或遮住未来位置，再看预测怎样变化。随源码提供的教程也能[保存为离线 HTML](interactive.md#offline)。站点和离线文件共用演示代码。正式提交仍在站点完成。[实现与范围](adr/163-shared-tutorial-examples.md)

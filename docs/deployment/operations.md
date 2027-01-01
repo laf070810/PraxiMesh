@@ -404,6 +404,33 @@ WASI 自检记录有效期为 24 小时。记录满 23 小时后，`wasi_service
 
 在[常驻 PostgreSQL 站点的一次实测](../acceptance-compose-postgres.md#cpu-recheck)中，重新通过自检用了约 3 分 14 秒。其他主机的用时取决于运行库、CPU 限额和当时的负载。
 
+<a id="learning-report"></a>
+
+### 学员这个月回来练习了吗？
+
+在包含 `learning_report` 的应用中运行。当前源码支持此命令，`61692c5` 和更早的发布包还没有。把 `2026-12` 换成要查看的 UTC 月份。在运行中的站点使用自己部署时的 Compose 文件和项目名。
+
+| 运行方式 | 查看一个月的汇总 |
+| --- | --- |
+| SQLite Compose | `docker compose exec -T web python -m core.selfhost manage learning_report --month 2026-12` |
+| PostgreSQL Compose | `sh "$SITE/compose.sh" exec -T web python manage.py learning_report --month 2026-12` |
+| 源码或发布协调器 | 在应用环境或当前 Web 容器运行 `python manage.py learning_report --month 2026-12` |
+
+结果是一条 JSON 记录。先看 `month_in_progress`，如果为 `true`，当月只统计到 `as_of_utc`。比例按 0 到 1 表示，没有分母时返回 `null`。
+
+| 想了解的问题 | 怎样读结果 |
+| --- | --- |
+| 上个月做题的人还在练吗？ | `practice.previous_learners` 是上个月有正式成绩的账号数，`returning_learners` 是其中本月继续练习的人数。两者相除得到 `return_fraction`。例如上月有 20 人练习，本月其中 8 人回来，回访比例就是 0.4。 |
+| 一道题练了几次，最后有没有做出来？ | `practice.learner_versions` 按账号和题目版本计数。`attempted` 是本月练过的组合数，`repeated` 是其中有至少两份成绩的组合数，`passed` 是至少一次通过的组合数。 |
+| 第一次没做出来，后来改对了吗？ | `initially_failed` 只看本月第一批正式成绩都未通过的组合。`corrected` 要求同月同版有更晚的通过记录。两份成绩完成时间相同，无法确认谁先谁后。 |
+| 评测故障影响了多少次运行？ | `evaluations` 包含当月结束的公开运行与正式提交。`internal_errors` 单独计数。平台错误和未通过证据核验的记录都不计入练习成绩。 |
+| 学员指出了多少题目问题？ | `published_feedback` 统计本月创建、目前仍公开的题目反馈。 |
+| 一份题库送审后通常要等多久？ | `package_reviews` 按作出决定的月份统计通过和退回。`timed_decisions` 是能找到本轮送审时间的决定数，`mean_wait_seconds` 是这些决定的平均等待秒数。退回再提交从第二次送审开始重新计时。 |
+
+在命令末尾加上 `--paths-now`，可以多看一项 `paths_now`。一人加入两条路径算两次选课。只有当前仍公开且含练习的路径计入分母。通过全部当前练习版本即算完成，包括加入前通过的题。即使查询去年 12 月，这一项也描述**现在的选课进度**。
+
+月报会逐条核验两个月的成绩，选课进度还会查看更早的通过记录。大站点可在访问较少时运行。命令只读数据库，不保存报表。删除账号或撤回内容后，重算结果会随之变化。报告不列出账号、代码或帖子内容，小班的数字仍可能透露个人活动，请留在管理环境中。
+
 <a id="judge-metrics"></a>
 
 ### 查看队列、心跳和平台故障率
