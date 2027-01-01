@@ -1,5 +1,58 @@
-{% extends 'base.html' %}{% load i18n localized %}{% block title %}{% translate "我的笔记 · PraxiMesh" %}{% endblock %}
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "我的笔记" %} · PraxiMesh{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'notebook.css' %}">{% endblock %}
 {% block content %}
-<section class="page-heading"><p class="eyebrow">{% translate "仅自己可见" %}</p><h1>{% translate "我的笔记" %}</h1>{% include 'learning/nav.html' %}<p><a class="button" href="{% url 'learning:note_create' %}">{% translate "写一份笔记" %}</a></p></section>
-<section class="section compact">{% for note in page %}<article class="card"><h2><a href="{% url 'learning:note_detail' note.pk %}">{{ note.title }}</a></h2><p>{% if note.version %}{% problem_field note.version "title" %} · v{{ note.version.revision }}{% elif note.node %}{% node_field note.node "title" %}{% else %}{% translate "独立笔记" %}{% endif %}</p><p class="muted">{% blocktranslate with value1=note.updated_at|date:'Y-m-d H:i' %}更新于 {{ value1 }} UTC{% endblocktranslate %}</p></article>{% empty %}<p>{% translate "这里可以记录思路、错误原因和待复习的问题。" %}</p>{% endfor %}{% include 'learning/pagination.html' %}</section>
+<section class="page-heading practice-heading">
+  <p class="eyebrow">{% translate "仅自己可见" %}</p>
+  {% if target %}
+    <h1>{% if problem %}{% translate "本题笔记" %}{% else %}{% translate "本页笔记" %}{% endif %}</h1>
+    <div class="practice-context">
+      <a href="{% if problem %}{% url 'problem' problem %}{% else %}{% url 'node' node %}{% endif %}" lang="{{ target.content_language }}">← {{ target.title }}{% include "localization/badge.html" with content=target %}</a>
+      <a href="{% url 'learning:notes' %}">{% translate "全部笔记" %} →</a>
+    </div>
+  {% else %}
+    <h1>{% translate "我的笔记" %}</h1>
+    {% include "learning/nav.html" %}
+  {% endif %}
+</section>
+<section class="section compact">
+  {% include "learning/note_search.html" %}
+  <div class="note-summary">
+    <p>{% blocktranslate with total=page.paginator.count %}共 {{ total }} 份笔记{% endblocktranslate %}</p>
+    <a class="button small" href="{{ create_url }}">{% translate "写一份笔记" %}</a>
+  </div>
+  {% for note in page %}
+    <article class="card notebook-entry">
+      <header>
+        <h2><a href="{% url 'learning:note_detail' note.pk %}">{{ note.title }}</a></h2>
+        <time class="muted" datetime="{{ note.updated_at|date:'c' }}">{% blocktranslate with value1=note.updated_at|date:'Y-m-d H:i' %}更新于 {{ value1 }} UTC{% endblocktranslate %}</time>
+      </header>
+      <p>
+        {% if note.target %}
+          <span lang="{{ note.target.content_language }}">{{ note.target.title }}</span>{% include "localization/badge.html" with content=note.target %}{% if note.version_id %} · v{{ note.version.revision }}{% endif %}
+          {% if note.withdrawn %} · {% translate "已下线" %}{% elif note.old_revision %} · {% translate "历史版本" %}{% endif %}
+        {% else %}{% translate "独立笔记" %}{% endif %}
+      </p>
+      {% if note.excerpt %}<p class="note-snippet">{{ note.excerpt.before }}<mark>{{ note.excerpt.match }}</mark>{{ note.excerpt.after }}</p>{% endif %}
+    </article>
+  {% empty %}
+    <p class="notice">
+      {% if query or kind %}{% translate "没有找到匹配的笔记。试试缩短搜索词，或清除筛选。" %}
+      {% elif target %}{% translate "这里还没有笔记。可以记下你刚才的思路，下次从同一页找回来。" %}
+      {% else %}{% translate "这里可以记录思路、错误原因和待复习的问题。" %}{% endif %}
+    </p>
+  {% endfor %}
+  {% if query or kind %}
+    {% if page.has_other_pages %}
+      <nav class="pagination note-paging" aria-label="{% translate '分页' %}">
+        {% if page.has_previous %}<button class="secondary" type="submit" form="note-search" name="page" value="{{ page.previous_page_number }}">{% translate "上一页" %}</button>{% endif %}
+        <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<button class="secondary" type="submit" form="note-search" name="page" value="{{ page.next_page_number }}">{% translate "下一页" %}</button>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    {% include "learning/pagination.html" %}
+  {% endif %}
+</section>
 {% endblock %}

@@ -5037,3 +5037,52 @@ msgstr "Restore example"
 
 msgid "累计缺页"
 msgstr "Faults so far"
+
+msgid "搜索过于频繁，请一分钟后重试。"
+msgstr "Too many searches. Please try again in a minute."
+
+msgid "请输入不超过 120 个字符的搜索词。"
+msgstr "Use a search term of up to 120 characters."
+
+msgid "本题笔记"
+msgstr "Notes on this exercise"
+
+msgid "本页笔记"
+msgstr "Notes on this page"
+
+msgid "搜索笔记"
+msgstr "Search my notes"
+
+msgid "输入标题或正文中的文字"
+msgstr "Words in the title or body"
+
+msgid "笔记类型"
+msgstr "Note type"
+
+msgid "全部笔记"
+msgstr "All notes"
+
+msgid "题目笔记"
+msgstr "Exercise notes"
+
+msgid "知识笔记"
+msgstr "Learning notes"
+
+msgid "清除筛选"
+msgstr "Clear filters"
+
+#, python-format
+msgid "共 %(total)s 份笔记"
+msgstr "Notes found · %(total)s"
+
+msgid "已下线"
+msgstr "Withdrawn"
+
+msgid "没有找到匹配的笔记。试试缩短搜索词，或清除筛选。"
+msgstr "No matching notes. Try a shorter search or clear the filters."
+
+msgid "这里还没有笔记。可以记下你刚才的思路，下次从同一页找回来。"
+msgstr "No notes here yet. Jot down an idea and come back to it from this page."
+
+msgid "（新标签页）"
+msgstr "(new tab)"

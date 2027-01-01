@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from core.content import digest
@@ -19,6 +20,7 @@ from learning.activity import month_activity, month_of
 from learning.evidence import build_evidence, subject_evidence
 from learning.forms import NoteForm
 from learning.models import Bookmark, Note, TutorialReading
+from learning.notebook import notebook
 
 
 def limit_writes(view):
@@ -155,13 +157,28 @@ def bookmark(request, slug):
     return redirect("learning:bookmarks")
 
 
-@require_GET
+@require_http_methods(["GET", "POST"])
 @login_required
-def notes(request):
-    page = Paginator(
-        Note.objects.filter(user=request.user).select_related("version", "node"), 20
-    ).get_page(request.GET.get("page"))
-    return render(request, "learning/notes.html", {"page": page})
+@never_cache
+@sensitive_post_parameters("q")
+def notes(request, problem=None, node=None):
+    # Search terms may contain private text. Never put them in the URL or session.
+    if request.method == "POST" and not consume("note-search", str(request.user.pk), 60, 60):
+        response = HttpResponse(gettext("搜索过于频繁，请一分钟后重试。"), status=429)
+        response["Retry-After"] = "60"
+        return response
+    query = request.POST.get("q", "")
+    if len(query) > 120 or "\x00" in query:
+        return HttpResponse(gettext("请输入不超过 120 个字符的搜索词。"), status=400)
+    context = notebook(
+        request.user,
+        problem=problem,
+        node=node,
+        query=query.strip(),
+        kind=request.POST.get("kind", ""),
+        number=(request.POST if request.method == "POST" else request.GET).get("page"),
+    )
+    return render(request, "learning/notes.html", context)
 
 
 @require_http_methods(["GET", "POST"])

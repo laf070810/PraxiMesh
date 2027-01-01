@@ -1,0 +1,23 @@
+{% load i18n %}
+<form class="note-search" id="note-search" method="post" action="{{ request.path }}" role="search" aria-label="{% translate '搜索笔记' %}" autocomplete="off">
+  {% csrf_token %}
+  <label>
+    {% translate "搜索笔记" %}
+    <input type="search" name="q" value="{{ query }}" maxlength="120" placeholder="{% translate '输入标题或正文中的文字' %}" spellcheck="false">
+  </label>
+  {% if not target %}
+    <label>
+      {% translate "笔记类型" %}
+      <select name="kind">
+        <option value="">{% translate "全部笔记" %}</option>
+        <option value="problem"{% if kind == "problem" %} selected{% endif %}>{% translate "题目笔记" %}</option>
+        <option value="node"{% if kind == "node" %} selected{% endif %}>{% translate "知识笔记" %}</option>
+        <option value="independent"{% if kind == "independent" %} selected{% endif %}>{% translate "独立笔记" %}</option>
+      </select>
+    </label>
+  {% endif %}
+  <div>
+    <button type="submit" class="button">{% translate "搜索" %}</button>
+    {% if query or kind %}<a href="{{ request.path }}">{% translate "清除筛选" %}</a>{% endif %}
+  </div>
+</form>

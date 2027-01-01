@@ -1,31 +1,44 @@
 from django import forms
 from django.db.models import F, Q
+from django.forms.models import ModelChoiceIterator, ModelChoiceIteratorValue
 from django.utils.translation import gettext_lazy as _
 
 from core.models import KnowledgeNode, ProblemVersion
 from learning.models import Note
-from localization.presentation import localized_node, localized_problem
+from localization.presentation import localized_graph, localized_problem_cards
 
 
-class VersionChoiceField(forms.ModelChoiceField):
-    def label_from_instance(self, obj):
-        data = localized_problem(obj)
-        suffix = str(_("中文原文")) if data["translation_fallback"] else ""
-        return f"{data['title']} · v{obj.revision} {suffix}"
+class NoteTargets(ModelChoiceIterator):
+    """Translate the allowed choices together, keeping normal model validation."""
+
+    def __iter__(self):
+        if self.field.empty_label is not None:
+            yield "", self.field.empty_label
+        objects = list(self.queryset)
+        versions = self.queryset.model is ProblemVersion
+        if versions:
+            items = localized_problem_cards(objects)
+        else:
+            graph = localized_graph(objects)
+            items = ((obj, graph[obj.pk]) for obj in objects)
+        for obj, data in items:
+            label = data["title"]
+            if versions:
+                label += f" · v{obj.revision}"
+            if data["translation_fallback"]:
+                label += " · " + str(_("中文原文"))
+            yield ModelChoiceIteratorValue(self.field.prepare_value(obj), obj), label
 
 
-class NodeChoiceField(forms.ModelChoiceField):
-    def label_from_instance(self, obj):
-        data = localized_node(obj)
-        suffix = str(_("中文原文")) if data["translation_fallback"] else ""
-        return f"{data['title']} {suffix}"
+class TargetChoiceField(forms.ModelChoiceField):
+    iterator = NoteTargets
 
 
 class NoteForm(forms.ModelForm):
-    version = VersionChoiceField(
+    version = TargetChoiceField(
         label=_("关联题目版本"), queryset=ProblemVersion.objects.none(), required=False
     )
-    node = NodeChoiceField(
+    node = TargetChoiceField(
         label=_("关联知识节点"), queryset=KnowledgeNode.objects.none(), required=False
     )
 

@@ -451,6 +451,10 @@ def main(*, reviewed_catalog=False):
             expect(page.locator(".cm-gutters")).to_be_visible()
             expect(page.locator("#editor-analysis")).to_contain_text("本地检查", timeout=30000)
             code = "def solve(values):\n    return sum(x for x in values if x > 0)\n"
+            if os.environ.get("BROWSER_NOTEBOOK") == "1":
+                from browser_notebook import check_notebook
+
+                check_notebook(page, base, artifacts, fill, code)
             lf_form = page.locator('input[name="source_line_endings"][value="lf"]').count() == 1
             unicode_form = (
                 page.locator("#editor-form").get_attribute("enctype") == "multipart/form-data"

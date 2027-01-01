@@ -1,0 +1,98 @@
+.note-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.note-search label {
+  flex: 1 1 180px;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.note-search label:first-of-type {
+  flex: 3 1 300px;
+}
+
+.note-search input,
+.note-search select {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 400;
+  padding: 6px 12px;
+}
+
+.note-search :is(input, select, button) {
+  height: 46px;
+}
+
+.note-search > div,
+.note-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.note-summary {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.note-summary > p,
+.card.notebook-entry h2 {
+  margin: 0;
+}
+
+.card.notebook-entry {
+  padding: 20px 24px;
+}
+
+.notebook-entry header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.notebook-entry header time {
+  font-variant-numeric: tabular-nums;
+}
+
+.card.notebook-entry .note-snippet {
+  color: var(--ink);
+  background: var(--paper);
+  border-left: 3px solid var(--green);
+  margin-top: 14px;
+  padding: 10px 14px;
+  white-space: pre-wrap;
+}
+
+.note-snippet mark {
+  background: var(--accent);
+  color: inherit;
+  font-weight: 650;
+}
+
+.note-paging {
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 520px) {
+  .note-search label {
+    flex-basis: 100%;
+  }
+  .card.notebook-entry {
+    padding: 16px;
+  }
+}

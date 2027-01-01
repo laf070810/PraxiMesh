@@ -828,6 +828,7 @@ def main():
                 "BROWSER_PRACTICE_REVIEW": "1",
                 "BROWSER_REVIEW_STEPS": "1",
                 "BROWSER_PRACTICE_CALENDAR": "1",
+                "BROWSER_NOTEBOOK": "1",
                 "BROWSER_PLAN_PROGRESS": "1",
                 "BROWSER_CONCEPT_MAP": "1",
                 "BROWSER_ANSWER_FEEDBACK": "1",

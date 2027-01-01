@@ -36,7 +36,8 @@
           {% endif %}
         </form>
         <a href="{% url 'coaching:hint_create' version_id %}">{% translate "可选：预览 AI 辅导输入" %}</a>
-        <a href="{% url 'learning:note_create' %}?version={{ version_id }}">{% translate "写私人笔记" %}</a>
+        <a href="{% url 'learning:note_create' %}?version={{ version_id }}" target="_blank" rel="noopener">{% translate "写私人笔记" %} <span aria-hidden="true">↗</span><span class="sr-only">{% translate "（新标签页）" %}</span></a>
+        <a href="{% url 'learning:problem_notes' problem.id %}" target="_blank" rel="noopener">{% translate "本题笔记" %} <span aria-hidden="true">↗</span><span class="sr-only">{% translate "（新标签页）" %}</span></a>
         <a href="{% url 'community:create' %}?version={{ version_id }}&amp;kind=solution">{% translate "写题解" %}</a>
         <a href="{% url 'community:create' %}?version={{ version_id }}&amp;kind=feedback">{% translate "反馈此题" %}</a>
       {% endif %}

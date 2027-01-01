@@ -46,12 +46,20 @@ def learning_and_community(page, base, *, judge):
     expect(page.get_by_role("link", name="只累加正数", exact=False)).to_be_visible()
     page.goto(base + "/problems/sum-positive/")
     expect(page.get_by_role("button", name="取消收藏", exact=True)).to_be_visible()
-    page.get_by_role("link", name="写私人笔记", exact=True).click()
-    page.locator("#id_title").fill("浏览器私有笔记")
-    page.locator("#id_body").fill("<script>private browser note</script>")
-    page.get_by_role("button", name="保存笔记", exact=True).click()
-    expect(page.get_by_role("heading", name="浏览器私有笔记", exact=True)).to_be_visible()
-    expect(page.get_by_text("<script>private browser note</script>", exact=True)).to_be_visible()
+    if os.environ.get("BROWSER_NOTEBOOK") == "1":
+        with page.context.expect_page() as opened:
+            page.get_by_role("link", name="写私人笔记").click()
+        note = opened.value
+    else:
+        page.get_by_role("link", name="写私人笔记", exact=True).click()
+        note = page
+    note.locator("#id_title").fill("浏览器私有笔记")
+    note.locator("#id_body").fill("<script>private browser note</script>")
+    note.get_by_role("button", name="保存笔记", exact=True).click()
+    expect(note.get_by_role("heading", name="浏览器私有笔记", exact=True)).to_be_visible()
+    expect(note.get_by_text("<script>private browser note</script>", exact=True)).to_be_visible()
+    if note is not page:
+        note.close()
     page.goto(base + "/learn/tutorial-functions/")
     page.get_by_role("button", name="标记为已读", exact=True).click()
     page.goto(base + "/learn/tutorial-functions/")

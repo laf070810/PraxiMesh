@@ -48,6 +48,7 @@
 - 题库、学习记录和辅导页按题目关联知识点明确声明的 `domains` 统计领域。调整时用数值计算专属的梯形积分和跨领域的向量点积核对题数及正式成绩。
 - [学习计划](docs/adr/171-plan-progress.md)在 `coaching/plans.py` 为每个有题可选的目标保留位置。`coaching/plan_progress.py` 按创建时间、本人和题目版本核对正式提交。选题参考最近 500 次记录，当前计划的进度不受这段窗口限制。关闭的计划只回看原题单。用 `tests/test_plan_progress.py` 核对多目标、改版、跳过和跨账号访问，用 `scripts/browser_acceptance.py --numpy` 检查筛选、键盘操作、成绩页和手机布局。冻结包按 `templates/coaching/plan_progress.html` 启用 `BROWSER_PLAN_PROGRESS`。
 - 辅导页的[练习回顾](docs/adr/128-practice-review.md)在 `coaching/evidence.py` 先选本人最近 500 次已完成的正式提交，再核对成绩、按版本归组和筛选。与只看当前版本的练习进度分开。修改时用 `tests/test_coaching_review.py` 检查上限、题目改版和译文撤回，用 `scripts/browser_acceptance.py --judge` 对照同版本先通过再失败的两份成绩。冻结包根据 `templates/coaching/subject_option.html` 选择对应的浏览器检查。
+- [笔记检索](docs/adr/180-notebook-search.md)在 `learning/notebook.py` 限定本人，题目按稳定 ID 查找，显示当时的版本。搜索词和带条件的翻页只走 POST。用 `tests/test_notebook.py` 核对换版、下线、CSRF、账号隔离和译文查询次数。用 `scripts/browser_acceptance.py --interface` 检查新标签页、撤销、手机排版和无脚本搜索。冻结包按 `templates/learning/note_search.html` 选择检查。
 - [练习日历](docs/adr/177-practice-calendar.md)在 `learning/activity.py` 按本人和 UTC 完成月份核验正式成绩，只有当月同版的先错后对才能配对。用 `tests/test_practice_calendar.py` 检查跨日、改版、翻页和账号隔离，用 `scripts/browser_acceptance.py --numpy` 核对真实提交、中英文键盘操作和手机上的代码对比。冻结包按 `templates/learning/activity.html` 选择检查。
 - 个人学习统计和逐题记录共用 `learning/evidence.py`。用 `tests/test_learning.py`、`tests/test_localization.py` 检查当前版本、重复通过、答错、撤回、翻页与跨账号隔离。保留批量读取的标题和逐条校验的正式成绩。浏览器检查用 `scripts/browser_acceptance.py --judge`，冻结包按清单中是否有 `templates/learning/progress.html` 选择相应流程。[进度规则](docs/adr/122-practice-records-by-subject.md)
 
