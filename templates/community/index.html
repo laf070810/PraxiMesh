@@ -54,8 +54,8 @@
       {% if unanswered %}{% blocktranslate with total=page.paginator.count %}{{ total }} 个问题还没有公开回复{% endblocktranslate %}
       {% else %}{% blocktranslate with total=page.paginator.count %}{{ total }} 篇公开文章{% endblocktranslate %}{% endif %}
     </p>
-    {% if selected_id %}
-      <a href="{% url 'community:create' %}?version={{ selected_id|unlocalize }}&amp;kind=question">{% blocktranslate %}为 v{{ revision }} 提问{% endblocktranslate %} →</a>
+    {% if question_version %}
+      <a href="{% url 'community:create' %}?version={{ question_version|unlocalize }}&amp;kind=question">{% blocktranslate with revision=question_revision %}为 v{{ revision }} 提问{% endblocktranslate %} →</a>
     {% else %}
       <a href="{% url 'community:create' %}?kind=question">{% translate "写一篇提问" %} →</a>
     {% endif %}

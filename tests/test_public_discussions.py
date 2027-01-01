@@ -49,7 +49,10 @@ def test_entry_is_pinned_and_only_public_history_is_offered(catalog, logged_clie
         assert 'target="_blank"' in attrs and 'rel="noopener"' in attrs
         assert f"revision={latest.revision}" in attrs or f"version={latest.pk}&" in attrs
     filters = {"problem": first.problem_id}
-    assert set(found(logged_client, **filters)) == {post.pk, new.pk}
+    across_versions = logged_client.get(INDEX, filters)
+    assert set(across_versions.context["page"]) == {post, new}
+    assert f"?version={latest.pk}&amp;kind=question" in across_versions.content.decode()
+    assert f"为 v{latest.revision} 提问" in across_versions.content.decode()
     assert found(logged_client, **filters, revision=latest.revision) == [new.pk]
     filters["revision"] = first.revision
     response = logged_client.get(INDEX, filters)

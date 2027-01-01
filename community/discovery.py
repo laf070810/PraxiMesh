@@ -44,7 +44,8 @@ def exercise_scope(posts, problem, revision):
         "exercise": localized_problem(heading, summary_only=True),
         "current_revision": str(target.current.revision),
         "versions": versions,
-        "selected_id": versions.get(revision),
+        "question_version": versions.get(revision, target.current_id),
+        "question_revision": str(heading.revision),
     }
 
 

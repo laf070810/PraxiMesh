@@ -959,8 +959,12 @@ form.card > p,
   align-items: center;
   min-height: 44px;
 }
-.discussion-heading {
+.page-heading.discussion-heading {
+  padding-top: clamp(16px, 2.4vw, 32px);
   padding-bottom: 0;
+}
+.discussion-heading h1 {
+  text-wrap: balance;
 }
 .discussion-search {
   display: flex;
@@ -1026,6 +1030,10 @@ form.card > p,
 .discussion-card h2 {
   margin: 10px 0 4px;
 }
+.discussion-card details {
+  border: 0;
+  padding: 0;
+}
 .discussion-card summary {
   display: list-item;
   padding: 10px 0;
@@ -1046,11 +1054,11 @@ form.card > p,
   font-family: var(--mono);
 }
 @media (max-width: 620px) {
-  .discussion-heading {
-    padding-top: 18px;
-  }
-  .discussion-directory {
+  .section.compact.discussion-directory {
     padding-top: 8px;
+  }
+  .discussion-directory .section-heading a {
+    font-size: 14px;
   }
   .discussion-search {
     gap: 8px 12px;

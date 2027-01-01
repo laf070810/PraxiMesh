@@ -164,6 +164,13 @@ def check_solution_discovery(browser, base, title, suffix, artifacts):
                     rects[6].left === rects[0].left && rects[6].right === rects[1].right;
             }"""
         )
+        assert directory.locator(".discussion-search").evaluate(
+            """form => {
+                const links = document.querySelector(".discussion-heading .discussion-links");
+                const gap = form.getBoundingClientRect().top - links.getBoundingClientRect().bottom;
+                return gap >= 8 && gap <= 32;
+            }"""
+        )
         directory.screenshot(path=artifacts / "discussions-en-320.png", full_page=True)
         link.press("Enter")
         code = directory.locator(".discussion-code")
