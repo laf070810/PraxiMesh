@@ -78,7 +78,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 已有站点重启时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再[在原地址切换版本](docs/deployment/compose-postgres.md#apply-release)。应用升级保留原题库，可以另选要[增补的课程](docs/deployment/README.md#add-lessons)或[英文译文](docs/deployment/README.md#catalog-translations)。
 
-[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)中，CPU 版 `61692c5` 包含 56 道题、12 个互动示例和 4 个工程项目。单卡版 `d4b6509` 包含 46 道题和 9 个互动示例，可以提交两道 CUDA 题。导出带公开样例和起始代码的手册请使用当前源码。
+[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `61692c5`，共 56 道题、17 条学习路径、12 个互动示例和 4 个工程项目。CPU 版可以提交 54 道题，单卡版还能提交两道 CUDA 题。图像处理课程和带公开样例、起始代码的练习手册请使用当前源码。
 
 [各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 

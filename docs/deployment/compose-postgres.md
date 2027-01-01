@@ -59,7 +59,7 @@ SITE="$HOME/praximesh-cpu-site"
 | `--bind 127.0.0.1` | 只允许本机访问。 |
 | `--empty` | 只创建数据库结构，稍后由维护者发布内容。 |
 
-新库默认导入发布包自带的题库。CPU 推荐包有 56 道题，单卡版有 46 道题。[对照新站内容](README.md#catalog-versions)时请看清评测类型。已有站点升级应用会保留原目录，随后可以[增补课程和挑战](README.md#add-lessons)。
+新库默认导入发布包自带的题库。CPU 和单卡推荐包都使用 `61692c5` 的 [56 题目录](README.md#catalog-versions)。已有站点升级应用会保留原目录，随后可以[增补课程和挑战](README.md#add-lessons)。
 
 首次使用 `--ai` 会编译固定版本的 llama.cpp，并下载约 640 MB 的 Qwen 模型。若网络需要代理，在运行启动命令的终端导出 `HTTPS_PROXY`，按需设置 `HTTP_PROXY`、`ALL_PROXY`、`NO_PROXY` 或对应小写变量。一键入口只把已设置的变量名交给 tutor 的构建步骤，Docker 在构建时取值。运行容器和私有 Compose 模型均不保存这些值。代理地址需要能从构建容器访问。[Docker 构建代理说明](https://docs.docker.com/build/building/variables/#proxy-arguments)
 

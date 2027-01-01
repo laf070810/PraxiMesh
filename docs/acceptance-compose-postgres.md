@@ -1,29 +1,27 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2027-01-01。[当前推荐包](#current-package) · [56 道题与新版课堂](#rover-package) · [从 46 题升级到 56 题](#rover-upgrade) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [56 道题与新版课堂](#rover-package) · [两种存储下的 CUDA 成绩](#rover-cuda) · [从 46 题升级到 56 题](#rover-upgrade) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-CPU 版使用 `61692c5`，有 56 道双语题、17 条路径、12 个互动示例和 4 个工程项目。可以提交 54 道 CPU 题，两道 CUDA 题可以读题、写代码和保存草稿。
-
-单卡版使用 `d4b6509`，有 46 道题、14 条路径、9 个互动示例和 3 个项目。可以提交全部 46 道题。[两种存储下的实卡结果](#classroom-cuda)
+四个包使用 `61692c5`，有 56 道双语题、17 条路径、12 个互动示例和 4 个工程项目。CPU 版可以提交 54 道 CPU 题，两道 CUDA 题可以读题、写代码和保存草稿。单卡版可以提交全部 56 道题。[两种存储下的实卡结果](#rover-cuda)
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
 | 经典 | CPU | `2027-01-01-rover-61692c5-cpu` | `26617f16290b5d014f40d759b9b34f3d3239adcf8869d1a147e2e9dd2ba4e9c6` |
-| 经典 | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image` | `2ae722caf0361b46e93d285df7f0a17bfefc51d51f778297bed7b0dc36dd50fe` |
+| 经典 | CPU 和单卡 CUDA | `2027-01-01-rover-61692c5-four-image` | `77c427cd0ba6f941476a3aac280f73957715b3a589e8e2eab3c155f437f7a3d8` |
 | containerd | CPU | `2027-01-01-rover-61692c5-cpu-oci` | `ee7fc459c809fdea1d3bfba397d8bbb83f0da52c9931075fdb217ccfc876dc85` |
-| containerd | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image-oci` | `fc5b7ae158e107d9314cc6798d4056c99ac019d78da184886fc1fa9eecef905c` |
+| containerd | CPU 和单卡 CUDA | `2027-01-01-rover-61692c5-four-image-oci` | `d3bbaa66a831fdb4a0484a81769df9273b2453bb5741048a2100693add103e12` |
 
 <a id="rover-package"></a>
 
 ## 56 道题与新版课堂
 
-2027 年 1 月 1 日，经典 Docker 和 containerd 的 CPU 包分别在独立引擎里安装。两份源码归档逐字节相同，1,554 个文件与 Git 提交 `61692c5` 一致。两站各通过 140 项 WASI 启动检查。
+2027 年 1 月 1 日，在经典 Docker 和 containerd 两套独立引擎中分别安装 CPU 版和单卡版。四个包各通过 140 项 WASI 启动检查。两个单卡包还各通过 10 项不映射 GPU 的评测进程检查。
 
 浏览器在每个站点运行公开样例，提交错解和正确解，核对正式成绩和学习进度。另查了双语题库、项目、游客草稿、命令行练习、组织投稿、辅导、题面反馈和挑战。暂停接单时保留原任务，队列排空后恢复接单。清理后两套引擎都没有遗留测试容器或数据库卷。
 
@@ -32,6 +30,23 @@ CPU 版使用 `61692c5`，有 56 道双语题、17 条路径、12 个互动示�
 用[完整提交号](deployment/releases.md#match-commit)重新核对 CPU 和单卡包，经典存储和 containerd 的四份源码清单都与 `61692c5` 匹配。换成 `ecbae48` 后，文件清单检查拒绝通过。
 
 一次临时验收在启动检查期间被终止，留下了三个容器。按完整容器 ID、镜像、网络和卷标签核对后清理，从头运行通过。随后用 `61692c5` 的 CPU 包复现了一次正常停止。修复后的验收工具保留了 Web 和 worker 日志，退出码为 143，未写入成功报告。三个临时容器、两个网络和一个测试卷均已自动清理。
+
+<a id="rover-cuda"></a>
+
+### 56 题版本的单卡评测
+
+在同一台主机的 RTX 3090 上先后启动两个独立站点。每次先核对调度分配并连续观察 90 秒，确认目标卡空闲后启动。两站各通过 24 项 CUDA 启动检查，题库均显示 56 道题可以提交。
+
+每站用两个测试账号分别做向量加法和矩阵乘法。检查公开运行、三种错解、重复通过、五批计时、本人数据导出和跨账号隐私。向量题另用原生表单检查 UTF-8 长度，20,001 字节的输入没有入队，删掉一个字节后正式通过。两道题共完成 13 次评测。
+
+第三个账号在同一题上提交直接累加和共享内存分块实现。模拟第一次确认丢失，手动重试返回原任务。导出只有两份正式成绩，GPU 用量与两次提交一致。从历史成绩回到编辑器后，可以在原代码和后来的草稿之间切换。
+
+| Docker 镜像存储 | 直接累加 | 共享内存分块 |
+| --- | ---: | ---: |
+| 经典 | 10.205 ms | 10.198 ms |
+| containerd | 9.914 ms | 9.552 ms |
+
+表中是各次提交显示的批次往返时间中位数。每行来自两份提交，不能据此推断镜像存储对性能的影响。每站 15 个任务编号都与评测进程的结算记录一一对应。删除三个测试账号并核对队列和预约清空后，清理了各自的站点与数据卷。
 
 <a id="rover-upgrade"></a>
 

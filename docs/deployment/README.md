@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | 当前源码 | 151 / 18 | 58 / 2 | 有[图像处理课程](../image-edges.md)和 13 个互动示例。导出的[双语手册](../concept-map.md#practice-book)另附公开样例、提示和起始代码 |
 | PostgreSQL Compose 的 CPU 推荐包 `61692c5` | 140 / 17 | 54 / 2 | 包括[探测车](../rover.md)、[分页实验](../virtual-memory.md)和[HTTP 便签服务](../http-notes.md)。可以翻看[练习日历](../editor.md#practice-calendar)、[继续个人计划](../coaching.md#plan-progress)或导出带路径的双语手册 |
-| PostgreSQL Compose 的单卡推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 可以提交 CUDA 向量加法与矩阵乘法，比较两份正确实现的用时。包括 [Mini Transformer](../mini-transformer.md)、[Mini Git](../mini-git.md) 和九节互动课 |
+| PostgreSQL Compose 的单卡推荐包 `61692c5` | 140 / 17 | 54 / 2 | 与 CPU 版共用同一套课程，还可以提交向量加法和矩阵乘法，比较[两种 CUDA 实现的用时](../acceptance-compose-postgres.md#rover-cuda) |
 
 题数按新安装时导入的目录统计。只用 CPU 的站点能读 CUDA 题和保存草稿。要实际提交 CUDA 代码，需启用单卡评测。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
 
@@ -138,8 +138,8 @@ uv sync --frozen
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
 | 当前源码 | 下表全部十一项，可一次选择多项 |
-| CPU 推荐包 `61692c5` | 除 `image-edges` 外的十项 |
-| 单卡推荐包和旧 CPU 包 `d4b6509` | 除 `http-notes`、`virtual-memory`、`rover` 和 `image-edges` 外的七项，含[加权拟合实验](../interactive.md#fit) |
+| CPU 和单卡推荐包 `61692c5` | 除 `image-edges` 外的十项 |
+| 旧版 CPU 和单卡包 `d4b6509` | 除 `http-notes`、`virtual-memory`、`rover` 和 `image-edges` 外的七项，含[加权拟合实验](../interactive.md#fit) |
 | CPU 旧版 `bcbe7da` | `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer` |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡旧版 `7f0d408` | 尚无增补命令。先[升级应用](compose-postgres.md#apply-release)，再按升级后的版本选择课程 |
