@@ -21,7 +21,7 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 140 / 17 | 54 / 2 | 课程与下列 CPU 包相同。导出的[双语手册](../concept-map.md#practice-book)另附公开样例、提示和起始代码 |
+| 当前源码 | 151 / 18 | 58 / 2 | 有[图像处理课程](../image-edges.md)和 13 个互动示例。导出的[双语手册](../concept-map.md#practice-book)另附公开样例、提示和起始代码 |
 | PostgreSQL Compose 的 CPU 推荐包 `61692c5` | 140 / 17 | 54 / 2 | 包括[探测车](../rover.md)、[分页实验](../virtual-memory.md)和[HTTP 便签服务](../http-notes.md)。可以翻看[练习日历](../editor.md#practice-calendar)、[继续个人计划](../coaching.md#plan-progress)或导出带路径的双语手册 |
 | PostgreSQL Compose 的单卡推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 可以提交 CUDA 向量加法与矩阵乘法，比较两份正确实现的用时。包括 [Mini Transformer](../mini-transformer.md)、[Mini Git](../mini-git.md) 和九节互动课 |
 
@@ -137,14 +137,16 @@ uv sync --frozen
 
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
-| 当前源码、CPU 推荐包 `61692c5` | 下表全部十项，可一次选择多项 |
-| 单卡推荐包和旧 CPU 包 `d4b6509` | 除 `http-notes`、`virtual-memory` 和 `rover` 外的七项，含[加权拟合实验](../interactive.md#fit) |
-| CPU 旧版 `bcbe7da` | 除 `mini-git`、`fit-weights`、`http-notes`、`virtual-memory` 和 `rover` 外的五项 |
+| 当前源码 | 下表全部十一项，可一次选择多项 |
+| CPU 推荐包 `61692c5` | 除 `image-edges` 外的十项 |
+| 单卡推荐包和旧 CPU 包 `d4b6509` | 除 `http-notes`、`virtual-memory`、`rover` 和 `image-edges` 外的七项，含[加权拟合实验](../interactive.md#fit) |
+| CPU 旧版 `bcbe7da` | `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer` |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡旧版 `7f0d408` | 尚无增补命令。先[升级应用](compose-postgres.md#apply-release)，再按升级后的版本选择课程 |
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
+| `image-edges` | [从像素到边缘](../image-edges.md)，新增计算机视觉领域、四道 Python 题和互动滤波实验 | 数值计算和机器学习领域，以及矩阵、向量、序列、极值选择。基础包已包含 |
 | `rover` | [探测车的最后一天](../rover.md)，新增强化学习领域、三道 Python 题和有限时域规划实验 | 算法和数值计算领域，以及序列、向量、矩阵、极值选择。基础包已包含 |
 | `virtual-memory` | [用 Python 写一个分页器](../virtual-memory.md)，含操作系统领域、三道题和页面置换演示 | 编程和算法领域，序列、函数、映射和对象 API 概念。29 题默认目录已包含 |
 | `http-notes` | [HTTP 便签服务](../http-notes.md)，新增 Web 开发领域、四道 Python 题、双人编辑演示和四阶段项目 | 编程语言与基础领域、序列、映射和对象 API 概念。原 29 题默认目录已包含这些内容 |
@@ -175,10 +177,10 @@ docker compose run --rm --no-deps -T web \
   python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory rover
 ```
 
-**源码部署** 在原数据库 owner 的管理环境执行。
+**源码部署** 在原数据库 owner 的管理环境执行。若只缺图像处理课，保留最后的 `image-edges` 即可。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory rover
+python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory rover image-edges
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。

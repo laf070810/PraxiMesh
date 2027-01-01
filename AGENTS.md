@@ -55,6 +55,7 @@
 
 ### 导入和发布题库
 
+- [从像素到边缘](docs/image-edges.md)用 3 × 3 核做互相关，保留权重方向、正负号和不完整小块。用 `tests/test_image_edges.py` 独立核对平移、分块和方向差分，再在[隔离环境](docs/content.md#image-edges-review)验证四份参考解和 26 份错解。运行 `scripts/browser_acceptance.py --image-edges`，另加 `--extend-lessons` 检查已有安装。用 `--interface` 核对离线改图、菱形标记、撤销和互动教程翻页。旧包按 `templates/learning/pixels_lab.html` 选择检查。
 - [探测车实验](docs/rover.md)按剩余天数做决策，固定策略和逐日选择共用转移规则。用 `tests/test_rover.py` 的概率流和分数递归核对答案，在 [WASI](docs/content.md#rover-review) 里检查参考解和 20 份错解。`scripts/browser_acceptance.py --rover --extend-lessons` 检查旧题库增补、中英文实验和跳题进度。`--interface` 另查离线课堂。旧包按 `templates/learning/rover_lab.html` 判断是否包含实验。
 - [虚拟内存](docs/virtual-memory.md)的分页实验按同一串页号并排回放 FIFO 和 LRU。用 `tests/test_virtual_memory.py` 检查地址拆分、换页顺序和脏页写回，用[真实 WASI](docs/content.md#paging-review)检查三份参考解和 18 份错解。`scripts/browser_acceptance.py --virtual-memory --extend-lessons` 检查原目录增补、中英回放和三道题的进度。`--interface` 另查离线课堂与练习手册。冻结包按 `templates/learning/paging_lab.html` 选择检查。
 - [HTTP 便签服务](docs/http-notes.md)的集成题使用已有对象评测。用 `tests/test_http_notes.py` 按写入历史独立核对响应，再在[真实 WASI](docs/content.md#http-notes-review)下验证四份参考解和 20 份错解。`scripts/browser_acceptance.py --http-notes --extend-lessons` 检查原目录增补、双语冲突演示和四阶段进度。`--interface` 另查离线版和题库跨页项目筛选。冻结包按 `templates/learning/notes_lab.html` 判断是否包含该课程。

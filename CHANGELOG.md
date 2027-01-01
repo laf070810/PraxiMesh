@@ -6,6 +6,8 @@
 
 ### Added
 
+- 增加计算机视觉课程[从像素到边缘](docs/image-edges.md)。在互动教程里改一个像素，比较前后的特征图，再做四道 Python 题。已有安装可单独增补 `image-edges`。
+- 互动教程翻页后直接定位到结果列表。跨页下载会标明包含的总课数。
 - [中英文练习手册](docs/concept-map.md#practice-book)支持按路径阅读、操作离线实验和切换到共享同一道题的其他路径。断网也能查看公开样例、评分规则和分步提示，下载 Python、JavaScript 或 CUDA 起始代码。
 - 新增强化学习入门路径[探测车的最后一天](docs/rover.md)。在互动实验里试试什么时候值得爬坡，再用三道 Python 练习算出每一步的最佳选择。已有题库可以单独增补 `rover`。
 - 换卡失败后，如果原 GPU 评测进程在维护前就已退出，可以[单独恢复这个进程](docs/deployment/compose-postgres.md#resume-source-gpu)，再由原回退流程检查两类评测是否就绪。

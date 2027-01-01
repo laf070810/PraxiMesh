@@ -32,14 +32,15 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 在首页打开[互动教程](docs/interactive.md)，搜「卡方」，不用注册就能开始。把「标准差之比」从 1 调到 2，观察拟合直线怎样移动。再勾选「把所有标准差都翻倍」。这次直线没动，为什么斜率的标准误却变了？[对照推导](docs/interactive.md#fit)
 
-用当前源码新建的站点有 56 道中英双语题目、140 个知识节点和 17 条学习路径。12 个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
+用当前源码新建的站点有 60 道中英双语题目、151 个知识节点和 18 条学习路径。13 个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
-在源码目录运行 `python manage.py practice_book --output practice.zip`，即可生成[中英文练习手册](docs/concept-map.md#practice-book)。解压后打开 `index.html`，可以按语言、难度和关键词找题，或点「按路径学习」跟着 17 条路径读教程、做实验。展开题面可以看公开样例、逐条读提示或下载起始代码。遇到陌生概念，可以在[知识图](docs/concept-map.md#offline)里复习前置知识。
+在源码目录运行 `python manage.py practice_book --output practice.zip`，即可生成[中英文练习手册](docs/concept-map.md#practice-book)。解压后打开 `index.html`，可以按语言、难度和关键词找题，或点「按路径学习」跟着 18 条路径读教程、做实验。展开题面可以看公开样例、逐条读提示或下载起始代码。遇到陌生概念，可以在[知识图](docs/concept-map.md#offline)里复习前置知识。
 
 | 想试什么 | 从这里开始 |
 | --- | --- |
 | 想学 Attention，先练什么 | 在 Learn 打开[知识图](docs/concept-map.md)，选「缩放点积注意力」。沿矩阵乘法和 Softmax 两条线往回看，找到它们共用的基础。 |
 | 刚学 Python | 加入「从 Python 基础走向数值计算」。通过一道题后，在「我的学习」找[下一道练习和选读教程](docs/editor.md#continuing-paths)。 |
+| 计算机视觉 | 打开[从像素到边缘](docs/image-edges.md)，把一个暗点改亮。点特征图上的菱形，看看哪些响应变了。 |
 | 强化学习 | 帮[探测车](docs/rover.md)选下一步。今天爬坡会损失 1 分，明天有机会拿 8 分。只剩一天时，你还会爬吗？ |
 | 动态规划 | 在[观测站地图](docs/observatory.md)上封掉一格，算算还剩几条最省钱的路线。 |
 | 数据分析 | 用[两个光子重建质量谱](docs/diphoton.md)。扩大信号区，多收了两个事例，净产额为什么没变？ |

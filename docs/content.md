@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)、[Mini Git](mini-git.md)、[加权拟合教程](interactive.md#fit)、[HTTP 便签服务](http-notes.md)、[虚拟内存](virtual-memory.md)和[探测车的最后一天](rover.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)、[Mini Git](mini-git.md)、[加权拟合教程](interactive.md#fit)、[HTTP 便签服务](http-notes.md)、[虚拟内存](virtual-memory.md)、[探测车的最后一天](rover.md)和[从像素到边缘](image-edges.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -58,7 +58,7 @@
 
 ### 给已有目录补充课程和挑战
 
-已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer`、`mini-git`、`fit-weights`、`http-notes`、`virtual-memory` 或 `rover`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
+已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer`、`mini-git`、`fit-weights`、`http-notes`、`virtual-memory`、`rover` 或 `image-edges`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
 
 2027 年 1 月 1 日，在独立 SQLite 数据库中还原与 `7f0d408` 摘要一致的 63 个知识节点和 29 道题。补入观测站课程、英文译文和新活动后，共有 71 个节点、32 道题和两项活动。预览前后数据库文件的 SHA-256 一致。首次发布后重复执行，文件摘要也没有再变。
 
@@ -88,10 +88,41 @@ export JUDGE_BACKEND=wasi
     tests/test_mini_git.py::test_real_mini_git_solutions \
     tests/test_http_notes.py::test_real_http_notes \
     tests/test_virtual_memory.py::test_real_paging_solutions \
-    tests/test_rover.py::test_real_rover_solutions
+    tests/test_rover.py::test_real_rover_solutions \
+    tests/test_image_edges.py::test_real_image_solutions
 ```
 
-前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。第八项检查 Mini Git 的四个阶段和十九份错解。第九项覆盖 HTTP 便签服务的四道题和二十份错解。第十项检查分页器的三道题和十八份错解。最后一项核对探测车的三道题和二十份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+如果只改了一门课，可以保留启动检查和对应的测试。例如，修改灰度图样例后，运行 `tests/test_image_edges.py::test_real_image_solutions`。核对错解时要看具体判分。把滤波核翻转的程序应当得到答案错误，解释器启动失败不能算作识别出了这种错误。
+
+下表按题库文件统计。每题有一份参考解，用例数包含公开样例。错解数只统计针对特定错误设计的程序，不含额外的固定输出检查。各链接记录了该课程单独复验时的环境和结果。
+
+| 课程 | 题目 | 用例 | 针对性错解 |
+| --- | ---: | ---: | ---: |
+| [CPU 基础包](acceptance-editor.md#answer-feedback) | 26 | 187 | 69 |
+| [NumPy Attention](acceptance-numpy-attention.md) | 1 | 7 | 4 |
+| [观测站里的动态规划](#observatory-review) | 3 | 33 | 9 |
+| [小型神经网络](#network-review) | 3 | 31 | 10 |
+| [双光子质量谱](#diphoton-review) | 3 | 32 | 13 |
+| [Mini Transformer](#decoder-review) | 4 | 42 | 17 |
+| [Mini Git](#mini-git-review) | 4 | 44 | 19 |
+| [HTTP 便签服务](#http-notes-review) | 4 | 52 | 20 |
+| [虚拟内存](#paging-review) | 3 | 34 | 18 |
+| [探测车](#rover-review) | 3 | 34 | 20 |
+| [图像滤波](#image-edges-review) | 4 | 46 | 26 |
+| [CUDA](deployment/gpu.md#cuda-content) | 2 | 12 | 6 |
+| 合计 | 60 | 554 | 231 |
+
+基础包的题目与错解分别在 `content/starter.json` 和 `tests/incorrect_solutions.json`。NumPy 题包含大分数输入，可以识别直接取指数导致的溢出。解码器练习用前一步返回的缓存继续计算。两道 CUDA 题需要独占显卡，从临时站点的普通评测接口提交。
+
+<a id="image-edges-review"></a>
+
+### 从一个邻域到整张特征图
+
+[从像素到边缘](image-edges.md)包含四道 Python 题，分别有 10、12、11、13 个用例，每题公开三个。`tests/test_image_edges.py` 先补全边界，叠加九份平移后的灰度矩阵，再按步幅取点。最大值坐标按块号分组检查，最后一题的方向差分从两个相邻的一阶差分相加得到。
+
+WASI 通过 140 项启动检查后，四份参考解在 Run 和 Submit 中都通过。26 份错解全部判为答案错误，包含翻转权重、遗漏不完整小块、丢失符号、把强度阈值写成严格大于和按坐标重排列结果。
+
+`scripts/browser_acceptance.py --image-edges --extend-lessons` 从原来的 29 道题开始增补。在中英文页面选择特征图中的格子、改变边界和步幅，关闭脚本后仍有手算示例。公开运行和正式错解都没有增加通过题数。先做检测器，再依次完成前三题，路径和个人记录都显示四题通过。用 `--interface` 可另查在线翻页及断网实验。
 
 <a id="rover-review"></a>
 

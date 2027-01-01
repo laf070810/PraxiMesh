@@ -68,6 +68,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-109 两个人改同一条便签，谁的内容会留下来？](rfcs/109-http-notes.md)
 - [RFC-115 多一个页框，缺页次数为什么可能上升？](rfcs/115-virtual-memory.md)
 - [RFC-121 最后一天，探测车还要爬坡吗？](rfcs/121-rover.md)
+- [RFC-125 从一个像素追到一条边](rfcs/125-image-edges.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-186 按题目版本查找公开讨论](adr/186-community-discovery.md)
@@ -99,6 +100,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-172 在隔离评测中实现 HTTP 便签服务](adr/172-http-notes.md)
 - [ADR-178 用可回放的访问记录讲分页](adr/178-virtual-memory.md)
 - [ADR-184 用探测车讲有限时域规划](adr/184-rover.md)
+- [ADR-188 在灰度矩阵上练习图像滤波](adr/188-image-edges.md)
 
 <a id="topic-3"></a>
 
