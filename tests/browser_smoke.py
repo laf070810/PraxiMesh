@@ -166,22 +166,27 @@ def practice_records(page, base, artifacts, results):
         filters = page.locator(".progress-filters")
         expect(filters.locator('a[aria-current="page"]')).to_have_count(1)
         filters.locator('a[href="?state=new"]').click()
-        next_link = page.locator('a[href="?state=new&page=2"]')
-        expect(next_link).to_be_visible()
-        first = set(
-            page.locator("[data-exercise]").evaluate_all(
+        # More courses can push an exercise beyond the first two pages.
+        exercises = set()
+        number = 1
+        while True:
+            expect(filters.locator('a[aria-current="page"]')).to_have_attribute(
+                "href", "?state=new"
+            )
+            current = page.locator("[data-exercise]").evaluate_all(
                 "rows => rows.map(r => r.dataset.exercise)"
             )
-        )
-        next_link.click()
-        expect(filters.locator('a[aria-current="page"]')).to_have_attribute("href", "?state=new")
-        second = set(
-            page.locator("[data-exercise]").evaluate_all(
-                "rows => rows.map(r => r.dataset.exercise)"
-            )
-        )
-        assert len(first) == 10 and second and first.isdisjoint(second)
-        assert ("sum-positive" in first | second) == (not results)
+            assert current and len(set(current)) == len(current) and exercises.isdisjoint(current)
+            exercises.update(current)
+            next_link = page.locator(f'a[href="?state=new&page={number + 1}"]')
+            if not next_link.count():
+                break
+            assert len(current) == 10
+            expect(next_link).to_be_visible()
+            next_link.click()
+            number += 1
+        assert number >= 2
+        assert ("sum-positive" in exercises) == (not results)
         page.goto(base + "/learn/functions/")
         page.locator('a[href="/learning/progress/functions/"]').click()
         filters.locator('a[href="?state=completed"]').click()

@@ -199,10 +199,18 @@ def test_queries_are_batched_and_read_only(catalog, user):
         with CaptureQueriesContext(connection) as choices:
             assert len(GoalForm().fields["targets"].choices) > 8
         assert len(choices) <= 2
-        with CaptureQueriesContext(connection) as queries:
+        # Inspect ORM statements before PostgreSQL wraps a streamed SELECT
+        # in DECLARE CURSOR for QuerySet.iterator().
+        statements = []
+
+        def capture(execute, sql, params, many, context):
+            statements.append(sql)
+            return execute(sql, params, many, context)
+
+        with connection.execute_wrapper(capture):
             rows = plans.present(plan)["suggestions"]
             assert all(row["problem"]["title"] for row in rows)
-        assert len(queries) <= 3
-        assert not any('"core_submission"."source"' in row["sql"] for row in queries)
-        assert all(row["sql"].lstrip().startswith("SELECT") for row in queries)
+        assert 0 < len(statements) <= 3
+        assert all('"core_submission"."source"' not in sql for sql in statements)
+        assert all(sql.lstrip().startswith("SELECT") for sql in statements)
     assert Submission.objects.filter(user=user).count() == 48
