@@ -59,7 +59,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - **换到本地接着写**。点[「文件」](docs/editor.md#files)把正在写的代码和同版公开样例一起下载。改好后再选中解法文件，预览并替换网页里的代码。游客也能用。用命令行[试自己的输入](docs/local-practice.md#custom-cases)时，可以从空列表和全负数开始。
 - **先试一遍**。在「只累加正数」里写 `return sum(values)` 并运行样例。对照[预期值 7 和实际值 4](docs/editor.md#answer-feedback)，想想 `-3` 应该怎样处理。要复习列表或函数，打开[题面上的知识链接](docs/editor.md#prerequisites)。
 - **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
-- **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
+- **找出问题**。正式提交后，成绩页会显示[排队和处理用时](docs/editor.md#submission-timing)。没通过时可以看[复查建议](docs/coaching.md#review-steps)，或与自己通过的版本[逐行比较](docs/editor.md#source-diff)。记得是哪天改对的，可以直接翻[练习日历](docs/editor.md#practice-calendar)。也可以[按知识点回顾练习](docs/editor.md#subject-records)。
 - **暂时不能提交**。先[重查本题状态](docs/editor.md#recheck)，也可以在题库里[只看已就绪的题](docs/challenges.md#practice-readiness)。提交途中断网，按[原页面的重试提示](docs/editor.md#submission-retry)继续。没有显卡也可以[离线检查 CUDA 编译](docs/deployment/local-compiler.md)。
 
 草稿、成绩和笔记默认只有本人可见，可以随学习记录导出，也可以删除账号。[在两处编辑同一道题](docs/editor.md#draft-conflicts)时，页面会提醒你对照另一处保存的草稿。使用 AI 辅导前能预览将要发送的内容。[题解和讨论](docs/community.md)需要主动送审，[公开作品和榜单成绩](docs/sharing.md)可以撤回。

@@ -174,6 +174,7 @@ def check_filters(fields):
 def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
     metrics = []
     check_paths = os.environ.get("BROWSER_PATH_PROGRESS") == "1" and not baseline
+    calendar = os.environ.get("BROWSER_PRACTICE_CALENDAR") == "1" and not baseline
     catalog_routes = (
         (
             "learn/cuda-kernel-path",
@@ -220,6 +221,7 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                 *catalog_routes,
                 "learning",
                 "learning/achievements",
+                *(("learning/activity",) if calendar else ()),
                 "learning/bookmarks",
                 "learning/notes",
                 note_route,
@@ -244,6 +246,16 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                 assert response.ok, route
                 if route.startswith("problems/") and not baseline:
                     expect(page.locator(".cm-content")).to_be_visible()
+                if route == "learning/activity":
+                    if os.environ.get("BROWSER_JUDGE") != "1":
+                        expect(page.locator(".month-totals dd").nth(1)).to_have_text("0")
+                    if language == "en":
+                        # Keep the final s of “Submissions” on the same line at 320px.
+                        label = page.locator(".month-totals dt").nth(1)
+                        assert label.evaluate(
+                            """el => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1
+                                && el.scrollWidth <= el.clientWidth"""
+                        )
                 if check_paths and route == "learn/python-to-numerical":
                     expect(page.locator(".steps .next-step")).to_contain_text(
                         "推荐下一题" if language == "zh-hans" else "Suggested next exercise"
@@ -290,7 +302,7 @@ def layouts(page, base, artifacts, *, baseline=False, reviewed_catalog=False):
                         '#main > :is(nav, form, p, article, h2, ul, ol), ' +
                         '#main > .section.compact:not(.account-grid) > :is(nav, form, p, article, h2, ul, ol), ' +
                         '#main > :is(.page-heading, .problem-heading) > p.translation-fallback, ' +
-                        '#main > .account-grid, ' +
+                        '#main > .account-grid, #main > .activity-layout > #calendar, ' +
                         '#main > .reading-layout > article'
                     )].map(e => ({
                         tag: e.tagName,

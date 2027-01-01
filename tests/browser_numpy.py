@@ -306,6 +306,11 @@ def main():
             expect(page.locator("h1")).to_have_text(exercise["title"])
             report["tutorial_round_trip"] = True
             accepted = submit(answer, "submit")
+            if os.environ.get("BROWSER_PRACTICE_CALENDAR") == "1":
+                from browser_practice_calendar import check_calendar
+
+                check_calendar(page, visitor, base, private_url, artifact.parent)
+                report["practice_calendar"] = True
             assert accepted["verdict"] == "accepted" and accepted["formal_result"]
             assert accepted["result"]["passed"] == accepted["result"]["total"] == 7
             if plan:

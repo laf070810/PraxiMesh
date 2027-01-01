@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load i18n static %}
+{% block title %}{% translate "练习日历" %} · PraxiMesh{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'activity.css' %}">{% endblock %}
+{% block content %}
+<section class="page-heading practice-heading">
+  <div class="practice-context">
+    <a href="{% url 'dashboard' %}">← {% translate "我的学习" %}</a>
+    <a href="{% url 'learning:index' %}">{% translate "知识与实践证据" %} →</a>
+  </div>
+  <h1>{% translate "练习日历" %}</h1>
+  <p>{% translate "按评测完成时间（UTC）查看正式提交。只有你能看到这些记录。" %}</p>
+</section>
+<div class="section compact activity-layout">
+  <section id="calendar" class="activity-calendar" aria-label="{% translate '练习日历' %}" tabindex="-1">
+    <div class="month-controls">
+      {% if previous_month %}<a href="?month={{ previous_month }}#calendar" aria-label="{% translate '上个月' %} {{ previous_month }}">←<span> {{ previous_month }}</span></a>{% endif %}
+      <form method="get" action="#calendar">
+        <input type="month" name="month" aria-label="{% translate '选择月份' %}" value="{{ month }}" max="{{ current_month }}" required>
+        <button type="submit">{% translate "查看" %}</button>
+      </form>
+      {% if next_month %}<a href="?month={{ next_month }}#calendar" aria-label="{% translate '下个月' %} {{ next_month }}"><span>{{ next_month }} </span>→</a>{% endif %}
+    </div>
+    <dl class="month-totals">
+      <div><dt>{% translate "练习天数" %}</dt><dd>{{ active_days }}</dd></div>
+      <div><dt>{% translate "提交次数" %}</dt><dd>{{ attempts }}</dd></div>
+      <div><dt>{% translate "通过题数 / 练习题数" %}</dt><dd>{{ passed }} / {{ problems }}</dd></div>
+    </dl>
+    <table aria-label="{{ month }}" aria-describedby="calendar-key">
+      <thead><tr>{% for name in weekdays %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for week in weeks %}
+          <tr>{% for cell in week %}
+            <td>{% if cell %}
+              {% if cell.count %}
+                <a href="?day={{ cell.date|date:'Y-m-d' }}#results"
+                   {% if cell.selected %}aria-current="true"{% endif %}
+                   aria-label="{% blocktranslate with day=cell.date|date:'Y-m-d' count=cell.count passed=cell.accepted %}{{ day }}，提交 {{ count }} 次，通过 {{ passed }} 次{% endblocktranslate %}">
+                  <time datetime="{{ cell.date|date:'Y-m-d' }}">{{ cell.date.day }}</time>
+                  <span>{{ cell.count }}</span>
+                </a>
+              {% else %}
+                <time datetime="{{ cell.date|date:'Y-m-d' }}"{% if cell.today %} aria-current="date"{% endif %}>{{ cell.date.day }}</time>
+              {% endif %}
+            {% endif %}</td>
+          {% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted" id="calendar-key">{% translate "日期下方是提交次数。选中日期可看当天的成绩。" %}</p>
+    <div class="activity-actions">
+      <a class="corrections-link" href="?month={{ month }}&amp;show=corrected#results"{% if corrected %} aria-current="page"{% endif %}>{% translate "本月改对记录" %} <strong>{{ correction_count }}</strong> →</a>
+      {% if month != current_month %}<a href="{% url 'learning:activity' %}#calendar">{% translate "回到本月" %}</a>{% endif %}
+    </div>
+  </section>
+  <section id="results" class="activity-results" aria-labelledby="activity-title" tabindex="-1">
+    <div class="activity-heading">
+      <h2 id="activity-title">{% if corrected %}{% translate "本月改对记录" %}{% elif selected %}{{ selected|date:"Y-m-d" }}{% else %}{{ month }}{% endif %}</h2>
+      <a href="#calendar">↑ {% translate "返回日历" %}</a>
+    </div>
+    {% if corrected %}
+      <p class="muted">{% translate "同一版本答错后首次通过，记作一次改对。可以对比当月最近一次错解与通过的代码。" %}</p>
+    {% endif %}
+    {% for row in records %}
+      <article class="activity-record">
+        <div>
+          <time datetime="{{ row.attempt.finished|date:'c' }}">{% if corrected %}{{ row.attempt.finished|date:"m-d" }} {% endif %}{{ row.attempt.finished|date:"H:i:s" }}</time>
+          <span class="activity-verdict{% if row.attempt.verdict == 'accepted' %} passed{% endif %}">{{ row.label }}</span>
+        </div>
+        <h3><a href="{% url 'submission' row.attempt.pk %}" lang="{{ row.content_language }}">{{ row.title }}</a>{% include "localization/badge.html" with content=row %}</h3>
+        <div class="activity-actions">
+          <span class="muted">v{{ row.revision }}{% if row.archived %} · {% translate "历史版本" %}{% endif %}</span>
+          {% if row.attempt.previous_error %}
+            <a href="{% url 'submission' row.attempt.previous_error.pk %}">{% translate "上次错解" %} · {{ row.attempt.previous_error.finished|date:"m-d H:i" }}</a>
+            <a class="activity-compare" href="{% url 'source_diff' row.attempt.previous_error.pk row.attempt.pk %}">{% translate "对比改动" %} →</a>
+          {% elif row.attempt.verdict != "accepted" and not row.archived %}
+            <a href="{% url 'coaching:diagnosis' row.attempt.pk %}">{% translate "复查建议" %} →</a>
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p>{% if corrected %}{% translate "这个月还没有先答错再通过的记录。" %}{% elif active_days %}{% translate "当天没有正式成绩。请选择日历上有提交的日期。" %}{% else %}{% translate "这个月还没有正式成绩。运行样例不会计入日历。" %}{% endif %}</p>
+      <a href="{% url 'practice' %}">{% translate "去写一段代码 →" %}</a>
+    {% endfor %}
+    {% if page.has_other_pages %}
+      <nav class="activity-actions" aria-label="{% translate '记录翻页' %}">
+        {% if page.has_previous %}<a href="?{{ results_query }}&amp;page={{ page.previous_page_number }}#results">{% translate "上一页" %}</a>{% endif %}
+        <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ results_query }}&amp;page={{ page.next_page_number }}#results">{% translate "下一页" %}</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

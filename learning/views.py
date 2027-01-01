@@ -1,3 +1,4 @@
+from datetime import UTC, date
 from functools import wraps
 
 from django.contrib import messages
@@ -14,6 +15,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from core.content import digest
 from core.limits import consume
 from core.models import KnowledgeNode, Problem
+from learning.activity import month_activity, month_of
 from learning.evidence import build_evidence, subject_evidence
 from learning.forms import NoteForm
 from learning.models import Bookmark, Note, TutorialReading
@@ -39,6 +41,48 @@ def index(request):
         request.GET.get("page")
     )
     return render(request, "learning/index.html", evidence)
+
+
+@require_GET
+@login_required
+@never_cache
+def activity(request):
+    now = timezone.now()
+    today = now.astimezone(UTC).date()
+    query = request.GET
+    if query.get("show", "") not in ("", "corrected"):
+        raise Http404
+    corrected = query.get("show") == "corrected"
+    if "day" in query and ("month" in query or corrected):
+        raise Http404
+    selected = None
+    try:
+        if "day" in query:
+            selected = anchor = date.fromisoformat(query["day"])
+            if selected.isoformat() != query["day"]:
+                raise Http404
+        else:
+            month = query.get("month", month_of(today))
+            anchor = date.fromisoformat(month + "-01")
+            if month_of(anchor) != month:
+                raise Http404
+    except ValueError as exc:
+        raise Http404 from exc
+    if anchor > today:
+        raise Http404
+
+    return render(
+        request,
+        "learning/activity.html",
+        month_activity(
+            request.user,
+            anchor=anchor,
+            selected=selected,
+            corrected=corrected,
+            page=query.get("page"),
+            now=now,
+        ),
+    )
 
 
 @require_GET

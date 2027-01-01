@@ -4898,3 +4898,70 @@ msgstr "Code to import"
 
 msgid "替换编辑区的代码"
 msgstr "Replace code in editor"
+
+msgid "提交次数"
+msgstr "Submissions"
+
+msgid "练习日历"
+msgstr "Practice calendar"
+
+msgid "按评测完成时间（UTC）查看正式提交。只有你能看到这些记录。"
+msgstr "Browse your graded submissions by completion time (UTC). Only you can see these records."
+
+msgid "上个月"
+msgstr "Previous month"
+
+msgid "选择月份"
+msgstr "Choose a month"
+
+msgid "查看"
+msgstr "Go"
+
+msgid "下个月"
+msgstr "Next month"
+
+msgid "练习天数"
+msgstr "Active days"
+
+msgid "通过题数 / 练习题数"
+msgstr "Solved / tried"
+
+#, python-format
+msgid "%(day)s，提交 %(count)s 次，通过 %(passed)s 次"
+msgstr "%(day)s, submissions %(count)s, accepted %(passed)s"
+
+msgid "日期下方是提交次数。选中日期可看当天的成绩。"
+msgstr "The number below each date counts submissions. Select a date to see your results."
+
+msgid "本月改对记录"
+msgstr "Corrections this month"
+
+msgid "回到本月"
+msgstr "Back to this month"
+
+msgid "返回日历"
+msgstr "Calendar"
+
+msgid "同一版本答错后首次通过，记作一次改对。可以对比当月最近一次错解与通过的代码。"
+msgstr "Each correction pairs a failed attempt with the next pass on the same revision. Compare your passing code with the last failed attempt that month."
+
+msgid "历史版本"
+msgstr "Archived"
+
+msgid "上次错解"
+msgstr "Last failed attempt"
+
+msgid "对比改动"
+msgstr "Compare changes"
+
+msgid "这个月还没有先答错再通过的记录。"
+msgstr "No failed attempts followed by a pass this month."
+
+msgid "当天没有正式成绩。请选择日历上有提交的日期。"
+msgstr "No graded submissions that day. Select a date with submissions on the calendar."
+
+msgid "这个月还没有正式成绩。运行样例不会计入日历。"
+msgstr "No graded submissions this month. Sample runs stay off the calendar."
+
+msgid "记录翻页"
+msgstr "Result pages"
