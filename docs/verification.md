@@ -64,6 +64,8 @@
 ## 做题体验和早期版本
 
 - [编辑器、手机排版、键盘操作和知识导航](acceptance-editor.md)
+- [按日期对比改对前后的代码，从题面查找私人笔记](acceptance-editor.md#notebook-and-calendar)
+- [在离线手册里按题目 ID 找练习](acceptance-editor.md#practice-book)
 - [在原编辑器里看样例结果，区分查询重试和再次运行](acceptance-editor.md#run-in-editor)
 - [按评测状态找题，暂停接单和进程离线后的列表与草稿](acceptance-editor.md#practice-readiness) · [未登录时查询本题是否恢复](acceptance-editor.md#guest-readiness)
 - [游客写代码后登录、确认账号和处理草稿冲突](acceptance-editor.md#guest-draft)
