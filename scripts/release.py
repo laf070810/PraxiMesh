@@ -667,6 +667,10 @@ def main():
         command = commands.add_parser(action)
         command.add_argument("--release", type=Path, required=True)
         command.add_argument("--sha256", required=True)
+        if action == "verify":
+            command.add_argument(
+                "--commit", help="Also match every source file to this full local Git commit ID."
+            )
         if action == "for-containerd":
             command.add_argument("--output", type=Path, required=True)
     options = parser.parse_args()
@@ -698,6 +702,11 @@ def main():
             print(f"RELEASE_SHA256={digest}")
         else:
             manifest = verify(options.release, options.sha256)
+            if options.action == "verify" and options.commit is not None:
+                from scripts.release_commit import verify_commit
+
+                verify_commit(ROOT, options.commit, manifest["source_files"])
+                print(f"Matched {len(manifest['source_files'])} files to commit {options.commit}")
             if options.action == "load":
                 docker("image", "load", "--input", str(options.release / "images.tar"))
                 inspect_images(manifest)

@@ -6,6 +6,7 @@
 
 ### Added
 
+- [发布包校验](docs/deployment/releases.md#match-commit)可以指定完整的 Git 提交号，逐一核对包内源码文件的名称和内容。
 - 维护者可按月生成[全站学习报告](docs/deployment/operations.md#learning-report)，查看学员回访、重复练习、改对情况、题目反馈、评测故障和投稿审核用时。加上 `--paths-now` 可以核对当前选课进度。
 - 增加计算机视觉课程[从像素到边缘](docs/image-edges.md)。在互动教程里改一个像素，比较前后的特征图，再做四道 Python 题。已有安装可单独增补 `image-edges`。
 - 互动教程翻页后直接定位到结果列表。跨页下载会标明包含的总课数。

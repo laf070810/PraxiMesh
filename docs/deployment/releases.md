@@ -67,7 +67,7 @@ uv sync --frozen --group judge --group browser
 | `source.tar.gz` | 实际参与构建的源码快照，可审查与重建 |
 | `images.tar` | CPU 包中的两个镜像或 CUDA 包中的四个镜像，以及它们的共享层。格式 3、4 包含 Docker 与 OCI 两套索引。 |
 
-构建末尾输出 `RELEASE_SHA256`。在可信发布记录中保存这个值。它是 manifest 的 SHA-256。源码与镜像的身份以摘要为准，当前工具不伪称来源一定是干净 Git commit，也不承诺不同构建机产生逐字节相同镜像。
+构建完成时，工具会输出 `RELEASE_SHA256`，即 `release.json` 的 SHA-256 摘要。请把它另存到可信的发布记录里。如果要说明发布包来自哪次 Git 提交，可以再做一次[源码核对](#match-commit)。
 
 ## 校验和导入
 
@@ -83,6 +83,22 @@ uv sync --frozen --group judge --group browser
 `verify` 先检查可信 manifest，再检查文件白名单/大小/摘要、源码档案的路径/类型/内容、Docker archive 中的实际镜像配置及每个 layer 的 diff ID。验证不依赖本机已缓存的镜像层，不会解包到工作区或启动容器。`load` 在验证后导入镜像，并检查实际 image ID、平台、角色、用户、源码/策略标签及解释器配置。格式 2 和 4 还在导入前检查 GPU 角色与入口，拒绝覆盖可变镜像标签，其中可信 GPU worker 为原 rootless 映射的 UID 0，其余三个角色为 UID/GID 65532。后续部署应使用输出的不可变 image ID。
 
 Web 不含 Wasmtime 或解释器，只记录匹配的制品摘要。worker 包含运行时。worker 的 `wasi_service` 入口要求显式 `JUDGE_ENABLED=1`，先在当前实例运行完整策略的真实探针，再启动 worker。E/F 策略为 129 项。失败不发布健康记录。所有 guest 代码仍只在 WASI 内执行。打包成普通容器不改变隔离策略，不引入宿主执行回退。
+
+<a id="match-commit"></a>
+
+### 核对发布包来自哪次提交
+
+收到包和源码提交号时，在有该提交的仓库根目录运行。下面用 56 题版本的完整提交号演示。先从[发布记录](../acceptance-compose-postgres.md#current-package)选好包，设置 `RELEASE_DIR` 和 `RELEASE_SHA256`。
+
+```sh
+.venv/bin/python scripts/release.py verify \
+  --release "$RELEASE_DIR" --sha256 "$RELEASE_SHA256" \
+  --commit 61692c5c6f0d7a1be72daa1aef0024c8224d76dc
+```
+
+先校验三个交付文件，再把源码清单与指定提交的全部常规文件逐一比对。看到 `Matched 1554 files` 说明这个版本的文件名与内容全部相符。工作区未提交的修改、暂存区和 Git 的导出属性不影响比对。文件权限会在打包时统一设置，不参与比较。
+
+请使用完整提交号。没有对应对象、缺文件、多文件、内容不同、符号链接或子模块都会让命令失败。只做常规制品检查时可省略 `--commit`，此时无需 Git。源码相同的两个构建仍可能产生不同的镜像，部署时请继续核对所选包的清单摘要。
 
 <a id="image-entrypoint-check"></a>
 

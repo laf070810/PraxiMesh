@@ -2,6 +2,8 @@
 
 2026-10-23 采纳。发布包导入和容器内运行流程已验证。后续激活/恢复协调见已实现的 [ADR-008](008-deployment-generations.md)。依据见 [RFC-004](../rfcs/004-release-artifacts.md)。
 
+2027 年 1 月 1 日补充了可选的 Git 核对。维护者发布了源码提交号时，可在 `verify` 命令上加 `--commit`，逐文件核对指定提交与通过校验的源码清单。读取提交对象可以避开工作区修改、换行转换和归档属性的影响。只比较常规文件的路径和内容，打包时仍按原规则统一权限。无需更改清单格式。站点按原有独立摘要选包，离线部署不需要 Git 仓库。
+
 从明确文件白名单捕获一次源码快照，再构建同源 Web/worker 镜像。发布 manifest 固定源码文件摘要、两个 image ID、WASI/策略身份、档案大小与摘要。源码档案拒绝越界路径、链接、重复条目和超限解压。导入前检查每个镜像配置和全部 layer 与 diff ID 的一致性，不依赖构建机器已有的 layer cache。调用方必须另有可信 manifest 摘要，当前没有发布者签名或托管 attestation 的证明。
 
 Dockerfile 默认目标为 Web，不含 Wasmtime 或解释器。独立 worker 目标安装固定 judge 依赖和 bundle，不需要 Docker 客户端或 socket。测试运行配置为非 root、只读根、删除 capabilities、init 回收进程、内存/PID 限额。worker 控制器只连接内部数据库网络。Docker 封装可信控制器，用户代码继续仅由 WASI 执行，能力、fuel、CPU/内存/墙钟与文件描述符限制保持有效。
