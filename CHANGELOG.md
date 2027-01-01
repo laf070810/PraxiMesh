@@ -78,6 +78,7 @@
 - [浏览器编辑器](docs/editor.md)支持 Python、JavaScript 和 CUDA 的语法高亮、补全、格式化、检查和快捷键。也可以[在本机编辑和提交](docs/local-practice.md)。
 - CPU 评测支持函数、完整程序、类与 API、模型训练、加权拟合、工具调用和 NumPy 数值练习。启用单卡 CUDA 后，可提交向量加法和矩阵乘法，并比较两次正确提交的计时。
 - 支持私有草稿与笔记、学习计划、可选 AI 辅导、社区审核、组织课程、工程项目和限时挑战。用户可以逐条公开或撤回作品与成绩。
+- 在部署主机运行 [`start_compose.py packages`](docs/deployment/compose-postgres.md#选哪个包)，可直接查到适用的 CPU 包和单卡包、存放目录和清单校验值。
 - 提供 SQLite Compose、PostgreSQL Compose 和 HTTPS 发布协调器。PostgreSQL Compose 可以[更换显卡](docs/deployment/compose-postgres.md#switch-gpu)、等待设备空闲，或在 Web 和 CPU 继续服务时[恢复原 GPU 评测进程](docs/deployment/compose-postgres.md#idle-worker-restart)。
 - PostgreSQL Compose 的 `recover-gpu` 新增可选参数 `--wait-ready 秒数`。需要确认站点能接收 CUDA 提交时使用。省略它仍会在确认容器运行后立即返回。
 - 支持[从加密备份重建 PostgreSQL Compose 站点](docs/deployment/compose-postgres.md#site-from-backup)。在空引擎上保留原有账号、草稿与成绩，可以更换镜像存储或为接收端重新选择显卡。
@@ -86,7 +87,7 @@
 
 - [更换显卡](docs/deployment/compose-postgres.md#switch-gpu)前，可用 `switch-gpu --gpu 1 --check-only` 检查占用和旧设备记录。遇到无法接续的旧环境，换卡命令会在停站前返回原因。
 - [在线恢复 GPU 评测](docs/deployment/compose-postgres.md#idle-worker-restart)时，`--wait-ready` 会显示正在等待调度器、显卡空闲还是网页接单，以及当前阶段的剩余时间。
-- PostgreSQL Compose 新站的 CPU 版和单卡 CUDA 版均更新到 `61692c5`，含 56 道题、17 条学习路径和 12 个互动示例。已有站点升级后保留原题库，可以[按版本增补课程](docs/deployment/README.md#add-lessons)。
+- PostgreSQL Compose 的 CPU 和单卡推荐包更新到 `c6a0ce3`。新站有 60 道题、18 条学习路径和 13 个互动示例。升级后，原有 CPU 题就能用网页自测。使用 56 题目录的站点可以[单独补上图像处理课](docs/deployment/README.md#add-lessons)。
 - [目录计时](docs/deployment/operations.md#catalog-timing)只依赖 Python 标准库。可以从另一台电脑运行，无需安装 PostgreSQL 驱动和部署工具。
 - 使用 GitHub 部署工作流时，先在部署主机[更新控制器和发布入口](docs/deployment/ci.md#installed-runner)。新版会逐字核对默认分支与启用开关，`status` 和 `recover` 误填发布摘要或勾选初始题库时会停止。直接操作主机和使用 Compose 的站点无需更改配置。
 - [CUDA 批次计时](docs/editor.md#practice-history)采用 `cuda-session-v2`。每批计时前等待 100 毫秒，减少 CPU 限流引起的波动。一次正确提交共增加约 0.7 秒等待。旧成绩按原规则保留，新旧版本分别比较和排名。

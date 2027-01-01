@@ -88,15 +88,15 @@ Web 不含 Wasmtime 或解释器，只记录匹配的制品摘要。worker 包�
 
 ### 核对发布包来自哪次提交
 
-收到包和源码提交号时，在有该提交的仓库根目录运行。下面用 56 题版本的完整提交号演示。先从[发布记录](../acceptance-compose-postgres.md#current-package)选好包，设置 `RELEASE_DIR` 和 `RELEASE_SHA256`。
+收到包和源码提交号时，在有该提交的仓库根目录运行。下面用 60 题版本的完整提交号演示。先从[发布记录](../acceptance-compose-postgres.md#current-package)选好包，设置 `RELEASE_DIR` 和 `RELEASE_SHA256`。
 
 ```sh
 .venv/bin/python scripts/release.py verify \
   --release "$RELEASE_DIR" --sha256 "$RELEASE_SHA256" \
-  --commit 61692c5c6f0d7a1be72daa1aef0024c8224d76dc
+  --commit c6a0ce346415dd4643c36164410887504fa49ce9
 ```
 
-先校验三个交付文件，再把源码清单与指定提交的全部常规文件逐一比对。看到 `Matched 1554 files` 说明这个版本的文件名与内容全部相符。工作区未提交的修改、暂存区和 Git 的导出属性不影响比对。文件权限会在打包时统一设置，不参与比较。
+先校验三个交付文件，再把源码清单与指定提交的全部常规文件逐一比对。看到 `Matched 1595 files` 说明这个版本的文件名与内容全部相符。工作区未提交的修改、暂存区和 Git 的导出属性不影响比对。文件权限会在打包时统一设置，不参与比较。
 
 请使用完整提交号。没有对应对象、缺文件、多文件、内容不同、符号链接或子模块都会让命令失败。只做常规制品检查时可省略 `--commit`，此时无需 Git。源码相同的两个构建仍可能产生不同的镜像，部署时请继续核对所选包的清单摘要。
 

@@ -32,7 +32,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 在首页打开[互动教程](docs/interactive.md)，搜「卡方」，不用注册就能开始。把「标准差之比」从 1 调到 2，观察拟合直线怎样移动。再勾选「把所有标准差都翻倍」。这次直线没动，为什么斜率的标准误却变了？[对照推导](docs/interactive.md#fit)
 
-用当前源码新建的站点有 60 道中英双语题目、151 个知识节点和 18 条学习路径。13 个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
+新站默认有 60 道中英双语题目、151 个知识节点和 18 条学习路径。13 个互动示例都可以[下载到本地](docs/interactive.md#offline)。在教程页保存一节课，或在列表里筛选后一起下载，断网也能操作。
 
 在源码目录运行 `python manage.py practice_book --output practice.zip`，即可生成[中英文练习手册](docs/concept-map.md#practice-book)。解压后打开 `index.html`，可以按语言、难度和关键词找题，或点「按路径学习」跟着 18 条路径读教程、做实验。展开题面可以看公开样例、逐条读提示或下载起始代码。遇到陌生概念，可以在[知识图](docs/concept-map.md#offline)里复习前置知识。
 
@@ -53,7 +53,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 可以先做[传感器项目](projects/README.md)的最终报告。通过后，从成绩页回到第一阶段，或下次从「我的学习」[接着做](projects/README.md#continue-a-project)。切换到英文后，按 [Sensor data report](docs/localization.md#activity-text) 查找同一个项目。
 
-在源码版的「学习规划与辅导 → 设置私有目标」里搜 `Attention`，选「缩放点积注意力」，生成[自己的练习计划](docs/coaching.md#plan-progress)。可以直接做最后一道题。正式通过后，回到「我的学习」就能看进度，接着练下一题。
+在「学习规划与辅导 → 设置私有目标」里搜 `Attention`，选「缩放点积注意力」，生成[自己的练习计划](docs/coaching.md#plan-progress)。可以直接做最后一道题。正式通过后，回到「我的学习」就能看进度，接着练下一题。
 
 ## 写代码，查看结果
 
@@ -63,7 +63,7 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 - **换到本地接着写**。点[「文件」](docs/editor.md#files)把正在写的代码和同版公开样例一起下载。改好后再选中解法文件，预览并替换网页里的代码。游客也能用。在本地自测命令末尾加上 [`--explain zh-hans`](docs/local-practice.md#explain)，可以查看每道题的第一个失败样例。用命令行[试自己的输入](docs/local-practice.md#custom-cases)时，可以从空列表和全负数开始。
 - **先试一遍**。在「只累加正数」里写 `return sum(values)` 并运行样例。对照[预期值 7 和实际值 4](docs/editor.md#answer-feedback)，想想 `-3` 应该怎样处理。要复习列表或函数，打开[题面上的知识链接](docs/editor.md#prerequisites)。
 - **接着写**。[登录后回到原标签页](docs/editor.md#guest-draft)，保存后能在「我的学习」里[找回未完成的草稿](docs/editor.md#resume-drafts)。也可以[用自己的编辑器和命令行提交](docs/local-practice.md)。
-- **用自己的数据试一次**。登录后点题目标题下的[自测](docs/editor.md#custom-case)，填入参数和预期返回值，在代码下方看差异。可以从提交历史重新打开同一组输入。源码版的 CPU 题支持这项功能。
+- **用自己的数据试一次**。登录后点题目标题下的[自测](docs/editor.md#custom-case)，填入参数和预期返回值，在代码下方看差异。可以从提交历史重新打开同一组输入。自测适用于 CPU 题，不影响正式成绩。
 - **看矩阵里哪个数算错了**。运行 NumPy 注意力题的样例。形状正确但数值有误时，点[「查看这个位置附近的预期值」](docs/editor.md#matrix-feedback)，可以对照出错的行、列和允许的误差。
 - **找回一次自测**。在「我的学习」点[跳到提交历史](docs/editor.md#submission-filters)，方式选「自测」。点题目标题就能看到当时的输入、代码和结果。
 - **找下一道题**。登录后在「我的学习」打开[练习分布](docs/editor.md#practice-coverage)。点 Python 函数这一行的「基础」，再选「尝试中」，就能接着做还没通过的题。
@@ -77,11 +77,11 @@ docker compose -f compose.yaml -f compose.ai.yaml up --build -d
 
 ## 想用 CUDA 或 PostgreSQL
 
-按 Docker 镜像存储和评测类型[选一份发布包](docs/deployment/compose-postgres.md#选哪个包)，也可以[从源码构建](docs/deployment/releases.md#self-build)。用 `scripts/start_compose.py` [启动 PostgreSQL 和 CPU 评测](docs/deployment/compose-postgres.md#启动-cpu-站点)。加上 `--gpu` 和显卡的完整 UUID 可启用 CUDA，`--ai` 可启用本地辅导。[两者可以同时启用](docs/deployment/compose-postgres.md#full-site)。CUDA 评测期间需要独占所选显卡。
+在部署主机运行 `python scripts/start_compose.py packages`，查看[适用的安装包和存放目录](docs/deployment/compose-postgres.md#选哪个包)。也可以[从源码构建](docs/deployment/releases.md#self-build)。用 `scripts/start_compose.py` [启动 PostgreSQL 和 CPU 评测](docs/deployment/compose-postgres.md#启动-cpu-站点)。加上 `--gpu` 和显卡的完整 UUID 可启用 CUDA，`--ai` 可启用本地辅导。[两者可以同时启用](docs/deployment/compose-postgres.md#full-site)。CUDA 评测期间需要独占所选显卡。
 
 已有站点重启时沿用当前版本。升级前先[用数据库副本试跑迁移](docs/deployment/compose-postgres.md#upgrade-copy)，再[在原地址切换版本](docs/deployment/compose-postgres.md#apply-release)。应用升级保留原题库，可以另选要[增补的课程](docs/deployment/README.md#add-lessons)或[英文译文](docs/deployment/README.md#catalog-translations)。
 
-[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `61692c5`，共 56 道题、17 条学习路径、12 个互动示例和 4 个工程项目。CPU 版可以提交 54 道题，单卡版还能提交两道 CUDA 题。图像处理课程和带公开样例、起始代码的练习手册请使用当前源码。
+[PostgreSQL 推荐包](docs/deployment/README.md#catalog-versions)使用 `c6a0ce3`。CPU 版可提交 58 道题，单卡版还可提交两道 CUDA 题。两版都带有[图像处理课](docs/image-edges.md)和[网页自测](docs/editor.md#custom-case)。提交历史筛选和练习分布在这个版本之后加入，想试这两项功能可用当前源码启动。
 
 [各安装包包含的课程](docs/deployment/README.md#catalog-versions) · [日常维护、备份和换卡](docs/deployment/README.md#按任务查阅) · [域名、HTTPS 和受控发布](docs/deployment/production.md) · [NumPy 运行条件](docs/deployment/wasi.md#numpy)
 

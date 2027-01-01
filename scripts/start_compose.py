@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from judge.container_journal import private  # noqa: E402
 from judge.container_service import LocalEngine  # noqa: E402
+from judge.sandbox import SandboxUnavailable  # noqa: E402
 from scripts.compose_generation import CURRENT, current_generation  # noqa: E402
 from scripts.compose_gpu_availability import GPUAvailabilityError  # noqa: E402
 from scripts.prepare_compose import (  # noqa: E402
@@ -29,20 +30,20 @@ from scripts.release_oci import uses_containerd  # noqa: E402
 # CPU and CUDA releases may finish acceptance at different times.
 PACKAGES = {
     "cpu": (
-        "2027-01-01-rover-61692c5-cpu",
-        "26617f16290b5d014f40d759b9b34f3d3239adcf8869d1a147e2e9dd2ba4e9c6",
+        "2027-01-01-web-cases-c6a0ce3-cpu",
+        "39a0b2c08d1d8db607787ec23d918aef1640b5ca7281729fd17f58764038db33",
     ),
     "cpu-oci": (
-        "2027-01-01-rover-61692c5-cpu-oci",
-        "ee7fc459c809fdea1d3bfba397d8bbb83f0da52c9931075fdb217ccfc876dc85",
+        "2027-01-01-web-cases-c6a0ce3-cpu-oci",
+        "9bb4761a0422574cd415fe68697c1d7ad71887a743aad3773ba50d9029536b57",
     ),
     "four-image": (
-        "2027-01-01-rover-61692c5-four-image",
-        "77c427cd0ba6f941476a3aac280f73957715b3a589e8e2eab3c155f437f7a3d8",
+        "2027-01-01-web-cases-c6a0ce3-four-image",
+        "6ae4d64199c2eec5b4f5996cce25aa4483ce2ac6cdfa38a797055d7a42328553",
     ),
     "four-image-oci": (
-        "2027-01-01-rover-61692c5-four-image-oci",
-        "d3bbaa66a831fdb4a0484a81769df9273b2453bb5741048a2100693add103e12",
+        "2027-01-01-web-cases-c6a0ce3-four-image-oci",
+        "6690fc0c6f7eb9526c2db8ce11ef254a4610dd1d3cba7d19c1cab372a2633d63",
     ),
 }
 PROXY_NAMES = ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY")
@@ -59,21 +60,29 @@ def saved_installation(state):
     return None
 
 
+def recommended_packages(socket_path):
+    """Look up both new-install choices without requiring either archive on disk."""
+    info = LocalEngine(socket_path).verify()
+    try:
+        oci = uses_containerd(info.get("DriverStatus"))
+    except ValueError:
+        raise StartupInputError(
+            "Docker image store is unknown. Supply --release and --sha256 when starting the site."
+        ) from None
+    suffix = "-oci" if oci else ""
+    return "containerd" if oci else "classic", {
+        "cpu": PACKAGES["cpu" + suffix],
+        "cuda": PACKAGES["four-image" + suffix],
+    }
+
+
 def select_release(options, saved):
     if saved is not None:
         active = current_generation(options.state, saved) or saved
         return Path(active["release"]), active["release_sha256"]
 
-    info = LocalEngine(options.docker_socket).verify()
-    variant = "four-image" if options.gpu else "cpu"
-    try:
-        if uses_containerd(info.get("DriverStatus")):
-            variant += "-oci"
-    except ValueError:
-        raise StartupInputError(
-            "Docker image store is unknown. Supply --release and --sha256."
-        ) from None
-    directory, digest = PACKAGES[variant]
+    _, choices = recommended_packages(options.docker_socket)
+    directory, digest = choices["cuda" if options.gpu else "cpu"]
     path = ROOT / "var/releases" / directory
     if not path.is_dir():
         raise StartupInputError(
@@ -165,14 +174,47 @@ def start_services(launcher, *, ai):
         compose("up", "--no-build", "--detach")
 
 
+def show_packages(argv, default_socket):
+    parser = argparse.ArgumentParser(
+        prog="start_compose.py packages",
+        description="Show the recommended CPU and CUDA archives for a new installation. "
+        "Checks the rootless Docker engine without reading site state or probing a GPU.",
+        allow_abbrev=False,
+    )
+    parser.add_argument("--docker-socket", default=default_socket, required=default_socket is None)
+    options = parser.parse_args(argv)
+    try:
+        store, choices = recommended_packages(options.docker_socket)
+    except StartupInputError as error:
+        print(error, file=sys.stderr)
+        return 1
+    except (OSError, ValueError, SandboxUnavailable, subprocess.SubprocessError):
+        print(
+            "Cannot verify the rootless Docker engine. Check --docker-socket and "
+            "the cgroup limits in docs/deployment/operations.md#rootless-cpu.",
+            file=sys.stderr,
+        )
+        return 1
+    report = {"image_store": store}
+    for mode, (directory, digest) in choices.items():
+        report[mode] = {"release": str(ROOT / "var/releases" / directory), "sha256": digest}
+    print(json.dumps(report, indent=2))
+    return 0
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+    argv = sys.argv[1:] if argv is None else argv
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    default_socket = str(Path(runtime) / "docker.sock") if runtime else None
+    if argv and argv[0] == "packages":
+        return show_packages(argv[1:], default_socket)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Run start_compose.py packages [--docker-socket PATH] to find the archives to copy.",
+    )
     parser.add_argument("--release", type=Path, help="Use an explicitly selected frozen release")
     parser.add_argument("--sha256", help="Trusted release.json SHA-256 for --release")
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    add_site_arguments(
-        parser, default_socket=str(Path(runtime) / "docker.sock") if runtime else None
-    )
+    add_site_arguments(parser, default_socket=default_socket)
     options = parser.parse_args(argv)
     if (options.release is None) != (options.sha256 is None):
         parser.error("--release and --sha256 must be supplied together")

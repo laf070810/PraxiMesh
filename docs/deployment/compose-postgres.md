@@ -23,16 +23,17 @@
 
 ### 选哪个包
 
-先检查将要运行站点的 Docker 引擎。如果启动命令要指定 `--docker-socket`，请先把同一个路径赋给 `DOCKER_SOCKET`。
+在部署主机上进入当前仓库的根目录。使用这里的启动器查询，发布包中保留的是构建时的源码。
 
-    docker --host "unix://${DOCKER_SOCKET:-$XDG_RUNTIME_DIR/docker.sock}" info --format '{{json .DriverStatus}}'
+```sh
+.venv/bin/python scripts/start_compose.py packages
+```
 
-| `DriverStatus` 的内容 | 只用 CPU | 同时启用 CUDA |
-| --- | --- | --- |
-| 有 `driver-type`，值为 `io.containerd.snapshotter.v1` | `-cpu-oci` | `-four-image-oci` |
-| 列表中没有 `driver-type`（经典镜像存储） | `-cpu` | `-four-image` |
+默认查询 `$XDG_RUNTIME_DIR/docker.sock`。如果站点使用独立引擎，把 `DOCKER_SOCKET` 设为它的 socket 绝对路径，在 `packages` 后加 `--docker-socket "$DOCKER_SOCKET"`，启动时也指定这个路径。查询只读取 Docker 信息，机器上暂时没有安装包或显卡也能用。
 
-按表中的后缀找到[推荐包的完整目录名和摘要](../acceptance-compose-postgres.md#current-package)。只需向维护者获取这一份包，将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 复制到 `var/releases/` 下的对应目录。启动时会自动选包并校验摘要。四种包都可选配本地辅导。
+1. 看 `image_store`，它会显示 `classic` 或 `containerd`。只用 CPU 选 `cpu`，需要单卡评测选 `cuda`。两种包都能启用本地辅导。
+2. 在所选项中查看 `release` 指定的目标目录，向维护者获取对应的包。将其中的 `release.json`、`source.tar.gz` 和 `images.tar` 放进该目录。目录名与 `sha256` 可对照[发布记录](../acceptance-compose-postgres.md#current-package)。
+3. 按下方命令启动，启动器会检查实际文件的摘要。查询结果只用于选择新站的包，已有站点重启时仍用原版本。
 
 只有仓库源码时，可以在自己的构建机制作 CPU 或四镜像包。首次安装要使用自建包或其他已核对的版本，同时传入 `--release` 和独立确认的 `--sha256`。启动器找不到推荐包时会提示缺少的目录和摘要，不会自动改用其他版本。[从仓库源码构建](releases.md#self-build)
 
@@ -59,7 +60,7 @@ SITE="$HOME/praximesh-cpu-site"
 | `--bind 127.0.0.1` | 只允许本机访问。 |
 | `--empty` | 只创建数据库结构，稍后由维护者发布内容。 |
 
-新库默认导入发布包自带的题库。CPU 和单卡推荐包都使用 `61692c5` 的 [56 题目录](README.md#catalog-versions)。已有站点升级应用会保留原目录，随后可以[增补课程和挑战](README.md#add-lessons)。
+新库默认导入发布包自带的题库。CPU 和单卡推荐包都使用 `c6a0ce3` 的 [60 题目录](README.md#catalog-versions)。已有站点升级应用会保留原目录，随后可以[增补课程和挑战](README.md#add-lessons)。
 
 首次使用 `--ai` 会编译固定版本的 llama.cpp，并下载约 640 MB 的 Qwen 模型。若网络需要代理，在运行启动命令的终端导出 `HTTPS_PROXY`，按需设置 `HTTP_PROXY`、`ALL_PROXY`、`NO_PROXY` 或对应小写变量。一键入口只把已设置的变量名交给 tutor 的构建步骤，Docker 在构建时取值。运行容器和私有 Compose 模型均不保存这些值。代理地址需要能从构建容器访问。[Docker 构建代理说明](https://docs.docker.com/build/building/variables/#proxy-arguments)
 
