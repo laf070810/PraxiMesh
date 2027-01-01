@@ -21,9 +21,9 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 140 / 17 | 54 / 2 | 想试[探测车](../rover.md)、[分页实验](../virtual-memory.md)、[HTTP 便签服务](../http-notes.md)或[练习日历](../editor.md#practice-calendar)。包含下列固定版课程，还可以[继续个人计划](../coaching.md#plan-progress)和[导出双语手册](../concept-map.md#practice-book) |
-| PostgreSQL Compose 的 CPU 推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 想做[动态规划](../observatory.md)、[神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)、[Mini Transformer](../mini-transformer.md)或 [Mini Git](../mini-git.md)。可以[在编辑器里看样例结果](../editor.md#run-in-editor)，也可以[下载九节互动课](../interactive.md#offline) |
-| PostgreSQL Compose 的单卡推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 与 CPU 版同一套课程，还能提交 CUDA 向量加法与矩阵乘法，比较两份正确实现的用时 |
+| 当前源码 | 140 / 17 | 54 / 2 | 课程与下列 CPU 包相同。导出的[双语手册](../concept-map.md#practice-book)另附公开样例、提示和起始代码 |
+| PostgreSQL Compose 的 CPU 推荐包 `61692c5` | 140 / 17 | 54 / 2 | 包括[探测车](../rover.md)、[分页实验](../virtual-memory.md)和[HTTP 便签服务](../http-notes.md)。可以翻看[练习日历](../editor.md#practice-calendar)、[继续个人计划](../coaching.md#plan-progress)或导出带路径的双语手册 |
+| PostgreSQL Compose 的单卡推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 可以提交 CUDA 向量加法与矩阵乘法，比较两份正确实现的用时。包括 [Mini Transformer](../mini-transformer.md)、[Mini Git](../mini-git.md) 和九节互动课 |
 
 题数按新安装时导入的目录统计。只用 CPU 的站点能读 CUDA 题和保存草稿。要实际提交 CUDA 代码，需启用单卡评测。已有站点保留原目录，可以在升级应用后[单独添加课程或挑战](#add-lessons)。
 
@@ -137,8 +137,8 @@ uv sync --frozen
 
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
-| 当前源码 | 下表全部十项，可一次选择多项 |
-| CPU 和单卡推荐包 `d4b6509` | 除 `http-notes`、`virtual-memory` 和 `rover` 外的七项，含[加权拟合实验](../interactive.md#fit) |
+| 当前源码、CPU 推荐包 `61692c5` | 下表全部十项，可一次选择多项 |
+| 单卡推荐包和旧 CPU 包 `d4b6509` | 除 `http-notes`、`virtual-memory` 和 `rover` 外的七项，含[加权拟合实验](../interactive.md#fit) |
 | CPU 旧版 `bcbe7da` | 除 `mini-git`、`fit-weights`、`http-notes`、`virtual-memory` 和 `rover` 外的五项 |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡旧版 `7f0d408` | 尚无增补命令。先[升级应用](compose-postgres.md#apply-release)，再按升级后的版本选择课程 |
@@ -156,14 +156,16 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-从 29 题版升级到 `d4b6509` 后，用下面的 PostgreSQL 命令即可一次预览七项增补内容。用 `bcbe7da` 时去掉 `mini-git fit-weights`。SQLite 和源码示例选了十项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
+从 46 题版升级到 `61692c5` 后，下方 PostgreSQL 命令可以一次预览新加入的三门课。从 29 题版直接升级到 `61692c5` 时，可使用下方 SQLite 示例中的全部十项。只想加一门课时，保留对应的名称即可。
+
+仍在使用 `d4b6509` 的站点可以从 `observatory` 选到 `fit-weights`，共七项。`bcbe7da` 只支持前五项，`8d36fa2` 只支持 `observatory first-regression-2027`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
 ```sh
 SITE=/absolute/path/to/existing-installation
 sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
-  python -m core.compose_lessons observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights
+  python -m core.compose_lessons http-notes virtual-memory rover
 ```
 
 **SQLite Compose** 在原项目目录运行。启用了本地 AI 时，仍用原来的 Compose 文件组合。

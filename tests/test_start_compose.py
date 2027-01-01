@@ -13,7 +13,7 @@ import pytest
 from scripts import start_compose
 
 SERIES = {
-    "cpu": "2027-01-01-classroom-d4b6509",
+    "cpu": "2027-01-01-rover-61692c5",
     "four-image": "2027-01-01-classroom-d4b6509",
 }
 

@@ -1,16 +1,37 @@
 # PostgreSQL Compose 的独立验收
 
-更新于 2027-01-01。[当前推荐包](#current-package) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
+更新于 2027-01-01。[当前推荐包](#current-package) · [56 道题与新版课堂](#rover-package) · [46 道题与实卡成绩](#classroom-package) · [常驻站点升级与补课](#classroom-upgrade) · [换卡失败后的恢复](#classroom-switch-recovery) · [上一版](#project-classroom) · [主机重装后的恢复](#reinstalled-host) · [中断恢复](#compose-site-upgrade) · [运行手册](deployment/compose-postgres.md)
 
 <a id="current-package"></a>
 
 ## 当前推荐的四个发布包
 
-四个包都使用 `d4b6509`。新站有 46 道双语题目、14 条学习路径、[9 个互动示例](interactive.md)和 3 个工程项目。可以[把课堂下载到本地](interactive.md#offline)，登录后可以直接[在编辑器里查看运行结果](editor.md#run-in-editor)。
+CPU 版使用 `61692c5`，有 56 道双语题、17 条路径、12 个互动示例和 4 个工程项目。可以提交 54 道 CPU 题，两道 CUDA 题可以读题、写代码和保存草稿。
 
-CPU 版可以提交 44 道题，另外两道 CUDA 题仍能读题、写代码和保存草稿。单卡版还能提交向量加法和矩阵乘法。[两种存储下的实卡结果](#classroom-cuda)
+单卡版使用 `d4b6509`，有 46 道题、14 条路径、9 个互动示例和 3 个项目。可以提交全部 46 道题。[两种存储下的实卡结果](#classroom-cuda)
 
 请按 [Docker 镜像存储和评测类型选包](deployment/compose-postgres.md#选哪个包)。已有安装沿用原版本，需要更新时按[原地址升级](deployment/compose-postgres.md#apply-release)操作。
+
+| 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
+| --- | --- | --- | --- |
+| 经典 | CPU | `2027-01-01-rover-61692c5-cpu` | `26617f16290b5d014f40d759b9b34f3d3239adcf8869d1a147e2e9dd2ba4e9c6` |
+| 经典 | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image` | `2ae722caf0361b46e93d285df7f0a17bfefc51d51f778297bed7b0dc36dd50fe` |
+| containerd | CPU | `2027-01-01-rover-61692c5-cpu-oci` | `ee7fc459c809fdea1d3bfba397d8bbb83f0da52c9931075fdb217ccfc876dc85` |
+| containerd | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image-oci` | `fc5b7ae158e107d9314cc6798d4056c99ac019d78da184886fc1fa9eecef905c` |
+
+<a id="rover-package"></a>
+
+## 56 道题与新版课堂
+
+2027 年 1 月 1 日，经典 Docker 和 containerd 的 CPU 包分别在独立引擎里安装。两份源码归档逐字节相同，1,554 个文件与 Git 提交 `61692c5` 一致。两站各通过 140 项 WASI 启动检查。
+
+浏览器在每个站点运行公开样例，提交错解和正确解，核对正式成绩和学习进度。另查了双语题库、项目、游客草稿、命令行练习、组织投稿、辅导、题面反馈和挑战。暂停接单时保留原任务，队列排空后恢复接单。清理后两套引擎都没有遗留测试容器或数据库卷。
+
+从 46 道题升级时，先保留已有目录，再按[增补步骤](deployment/README.md#add-lessons)加入 HTTP 便签、虚拟内存和探测车三门课。编辑器支持[导入和导出文件](editor.md#files)。此版本能导出带路径的练习手册，带公开样例和起始代码的手册于之后的 `ecbae48` 加入。
+
+<a id="classroom-package"></a>
+
+## 九个互动示例和三个工程项目
 
 | 镜像存储 | 评测类型 | `var/releases/` 下的目录 | `release.json` SHA-256 |
 | --- | --- | --- | --- |
@@ -18,10 +39,6 @@ CPU 版可以提交 44 道题，另外两道 CUDA 题仍能读题、写代码和
 | 经典 | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image` | `2ae722caf0361b46e93d285df7f0a17bfefc51d51f778297bed7b0dc36dd50fe` |
 | containerd | CPU | `2027-01-01-classroom-d4b6509-cpu-oci` | `4f546b4e9589c11b3090b8cb63e07524359cf9550693e74910c90a1772b35529` |
 | containerd | CPU 和单卡 CUDA | `2027-01-01-classroom-d4b6509-four-image-oci` | `fc5b7ae158e107d9314cc6798d4056c99ac019d78da184886fc1fa9eecef905c` |
-
-<a id="classroom-package"></a>
-
-## 九个互动示例和三个工程项目
 
 四个发布包都来自 `d4b6509`。每包的 1,433 个源码文件与 Git 归档逐一核对。四个包都通过了 140 项 WASI 启动检查，浏览器实际运行样例、提交错解与正确解，检查成绩和进度。暂停、排空队列和重新接单后，测试数据库和网络均已清理。两个单卡包还各通过 10 项无设备隔离检查。
 

@@ -50,7 +50,7 @@
 
 ## 自部署维护者发布
 
-在数据库 owner 的管理环境中运行命令。Web 和 worker 无权发布。源码和 `d4b6509` 推荐包在新站导入示例内容时都会发布 2026 年入门挑战和 2027 年回归模型挑战。已有站点保留原来的活动，可以[增补回归挑战](deployment/README.md#add-lessons)。
+在数据库 owner 的管理环境中运行命令。Web 和 worker 无权发布。当前源码和两种 PostgreSQL 推荐包在新站导入示例内容时都会发布 2026 年入门挑战和 2027 年回归模型挑战。已有站点保留原来的活动，可以[增补回归挑战](deployment/README.md#add-lessons)。
 
 已有站点只想加 2027 年挑战时，按[添加课程或挑战](deployment/README.md#add-lessons)选择 `first-regression-2027`。原来撤回的活动仍会保留下线状态。
 

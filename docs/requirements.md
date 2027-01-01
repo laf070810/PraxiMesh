@@ -1,6 +1,6 @@
 # 需求进度
 
-更新于 2027-01-01。项目目前提供自部署版本。源码默认目录含[观测站里的动态规划](observatory.md)、[从零训练一个小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[手写 Mini Transformer](mini-transformer.md)、[用 Python 写一个 Mini Git](mini-git.md)、[HTTP 便签服务](http-notes.md)、[虚拟内存](virtual-memory.md)和[探测车的最后一天](rover.md)，共 140 个双语知识节点和 56 道题。新建 PostgreSQL Compose 站点时，CPU 版和单卡 CUDA 版都默认使用 [`d4b6509`](acceptance-compose-postgres.md#classroom-package)，含 46 道题、14 条路径和 9 个互动示例。[新站内容对照](deployment/README.md#catalog-versions) · [按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
+更新于 2027-01-01。项目目前提供自部署版本。源码默认目录含[观测站里的动态规划](observatory.md)、[从零训练一个小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[手写 Mini Transformer](mini-transformer.md)、[用 Python 写一个 Mini Git](mini-git.md)、[HTTP 便签服务](http-notes.md)、[虚拟内存](virtual-memory.md)和[探测车的最后一天](rover.md)，共 140 个双语知识节点和 56 道题。新建 PostgreSQL Compose 站点时，CPU 版 [`61692c5`](acceptance-compose-postgres.md#rover-package) 沿用这份 56 题目录。单卡 CUDA 版 [`d4b6509`](acceptance-compose-postgres.md#classroom-package) 有 46 道题、14 条路径和 9 个互动示例。[新站内容对照](deployment/README.md#catalog-versions) · [按镜像存储和评测类型选包](acceptance-compose-postgres.md#current-package)
 
 1 月 1 日，常驻站点从 [`7f0d408`](acceptance-compose-postgres.md#guest-status-upgrade) 直接升级到 [`d4b6509` 并补齐 46 道题](acceptance-compose-postgres.md#classroom-upgrade)。CPU 和 CUDA 均通过了正确答案和错解的判分检查。升级前后的两份加密备份已在另一套引擎中恢复。此前[重装主机后的恢复](acceptance-compose-postgres.md#reinstalled-host)还验证了更换服务凭据、本地辅导、学员重新登录和继续提交。共享显卡被其他作业占用时，站点会[暂停 CUDA 评测](deployment/compose-postgres.md#idle-worker-restart)。
 
