@@ -27,6 +27,7 @@ DEFAULT_ENGLISH_SUPPLEMENTS = (
     "candidates/http-notes-en.json",
     "candidates/virtual-memory-en.json",
     "candidates/rover-en.json",
+    "candidates/image-edges-en.json",
 )
 
 

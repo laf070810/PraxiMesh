@@ -301,6 +301,7 @@ def interactive_tutorials(page, base, language, width, artifacts):
         + int(os.environ.get("BROWSER_HTTP_NOTES") == "1")
         + int(os.environ.get("BROWSER_PAGING_LAB") == "1")
         + int(os.environ.get("BROWSER_ROVER_LAB") == "1")
+        + int(os.environ.get("BROWSER_PIXELS_LAB") == "1")
     )
     page.goto(base + "/learn/")
     shortcut = page.locator(".interactive-shortcut a")
@@ -313,25 +314,46 @@ def interactive_tutorials(page, base, language, width, artifacts):
     form = page.locator("form.filters")
     expect(form.locator('[name="kind"]')).to_have_value("interactive")
     cards = page.locator("main a.card")
-    expect(cards.locator(".example-prompt")).to_have_count(count)
-    expect(cards.locator(".hands-on")).to_have_text(
-        ["Hands-on" if language == "en" else "动手试试"] * count
-    )
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    expect(page.locator("#tutorials")).to_be_in_viewport()
-    if width == 1440:
-        card_tops = cards.evaluate_all("(items) => items.map(c => c.getBoundingClientRect().top)")
-        assert len(card_tops) == count
-        assert len(set(card_tops)) == math.ceil(count / 4)
-        for selector in ("h3", "p:first-of-type", ".example-prompt"):
-            tops = cards.locator(selector).evaluate_all(
+    seen = set()
+    total_pages = math.ceil(count / 12)
+    for number in range(1, total_pages + 1):
+        visible = min(count - len(seen), 12)
+        expect(cards).to_have_count(visible)
+        expect(cards.locator(".example-prompt")).to_have_count(visible)
+        expect(cards.locator(".hands-on")).to_have_text(
+            ["Hands-on" if language == "en" else "动手试试"] * visible
+        )
+        links = cards.evaluate_all("items => items.map(card => card.pathname)")
+        assert len(set(links)) == visible and not seen.intersection(links)
+        seen.update(links)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        expect(page.locator("#tutorials")).to_be_in_viewport()
+        if width == 1440:
+            card_tops = cards.evaluate_all(
                 "(items) => items.map(c => c.getBoundingClientRect().top)"
             )
-            assert len(tops) == count
-            for top in set(card_tops):
-                row = [y for card, y in zip(card_tops, tops, strict=True) if card == top]
-                assert len(row) >= 2 and max(row) - min(row) < 1
-    page.screenshot(path=artifacts / f"interactive-{language}-{width}.png", full_page=True)
+            assert len(card_tops) == visible
+            assert len(set(card_tops)) == math.ceil(visible / 4)
+            for selector in ("h3", "p:first-of-type", ".example-prompt"):
+                tops = cards.locator(selector).evaluate_all(
+                    "(items) => items.map(c => c.getBoundingClientRect().top)"
+                )
+                assert len(tops) == visible
+                for top in set(card_tops):
+                    row = [y for card, y in zip(card_tops, tops, strict=True) if card == top]
+                    assert len(row) >= min(2, visible) and max(row) - min(row) < 1
+        if number == 1:
+            page.screenshot(path=artifacts / f"interactive-{language}-{width}.png", full_page=True)
+        if number < total_pages:
+            page.locator(f'.pagination a[href*="page={number + 1}"]').press("Enter")
+            expect(form.locator('[name="kind"]')).to_have_value("interactive")
+    assert len(seen) == count
+    if os.environ.get("BROWSER_PIXELS_LAB") == "1":
+        assert "/learn/tutorial-edge-filter/" in seen
+        expect(page.locator("[data-download-lessons]")).to_contain_text(str(count))
+        page.locator('.pagination a[href*="page=1"]').press("Enter")
+        expect(page.locator("#tutorials")).to_be_in_viewport()
+        expect(cards).to_have_count(12)
     form.locator('[name="domain"]').select_option("deep-learning")
     field = form.get_by_role("searchbox")
     field.fill("Attention")

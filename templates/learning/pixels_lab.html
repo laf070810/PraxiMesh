@@ -1,0 +1,72 @@
+{% load i18n %}
+<section class="pixels-lab" hidden aria-labelledby="pixels-heading"
+  data-input="{% translate '原图第 {r} 行第 {c} 列，灰度 {v}。按下切换亮度。' %}"
+  data-output="{% translate '中心在第 {r} 行第 {c} 列，响应 {v}。按下查看计算。' %}"
+  data-change="{% translate '第 {r} 行第 {c} 列从 {old} 改成 {new}。◆ 标出了当前特征图中变化的格子，共 {count} 格。' %}"
+  data-before="{% translate '改动前为 {old}，现在为 {new}。' %}"
+  data-location="{% translate '中心在第 {r} 行，第 {c} 列' %}"
+  data-map-size="{% translate '输出 {h} 行 {w} 列' %}">
+  <h2 id="pixels-heading">{% translate "自己算一格，再看整张图" %}</h2>
+  <p>{% translate "点原图切换明暗，点特征图查看计算。行列从 0 开始。用方向键移动，空格选择。" %}</p>
+  <div class="pixels-options">
+    <label>{% translate "起始图案" %}
+      <select data-pattern>
+        <option value="vertical">{% translate "竖直分界" %}</option>
+        <option value="horizontal">{% translate "水平分界" %}</option>
+        <option value="dot">{% translate "一个亮点" %}</option>
+        <option value="stairs">{% translate "阶梯边缘" %}</option>
+      </select>
+    </label>
+    <label>{% translate "图外的值" %}
+      <select data-padding>
+        <option value="edge">{% translate "复制边缘" %}</option>
+        <option value="zero">{% translate "补零" %}</option>
+      </select>
+    </label>
+    <label>{% translate "采样步幅" %}
+      <select data-stride>
+        <option>1</option><option>2</option><option>3</option>
+      </select>
+    </label>
+  </div>
+  <div class="pixels-switch" role="group" aria-label="{% translate '选择特征图' %}">
+    <button type="button" data-view="gx" aria-pressed="true">{% translate "横向差分" %}</button>
+    <button type="button" data-view="gy" aria-pressed="false">{% translate "纵向差分" %}</button>
+    <button type="button" data-view="strength" aria-pressed="false">{% translate "边缘强度" %}</button>
+  </div>
+  <div class="pixels-pair">
+    <div>
+      <h3 id="pixels-source-title">{% translate "原图" %} <small>5 × 6</small></h3>
+      <div class="pixels-grid" role="group" aria-labelledby="pixels-source-title" data-image></div>
+      <p>{% translate "黄框标出中心，浅色圆点标出周围的格子。" %}</p>
+    </div>
+    <div>
+      <h3 id="pixels-map-title">{% translate "特征图" %} <small data-shape></small></h3>
+      <div class="pixels-grid" role="group" aria-labelledby="pixels-map-title" data-response></div>
+      <p data-legend>{% translate "青色为正，橙色为负。数字带有符号。" %}</p>
+      <p data-strength-key hidden>{% translate "两种差分分别取绝对值再相加。" %}</p>
+    </div>
+  </div>
+  <div class="pixels-changes" hidden>
+    <p data-summary role="status"></p>
+    <button type="button" data-undo>{% translate "撤销这次改动" %}</button>
+  </div>
+  <div class="pixels-detail">
+    <div>
+      <h3 id="pixels-patch-title">{% translate "选中的邻域" %}</h3>
+      <div class="pixels-patch" data-patch aria-labelledby="pixels-patch-title" role="group"></div>
+    </div>
+    <div class="pixels-math" role="status" aria-atomic="true">
+      <strong data-center></strong>
+      <div><span>{% translate "右 − 左" %}</span><code data-calc="gx"></code></div>
+      <div><span>{% translate "下 − 上" %}</span><code data-calc="gy"></code></div>
+      <div><span>{% translate "强度" %}</span><code data-calc="strength"></code></div>
+      <strong data-difference hidden></strong>
+      <small data-border-note hidden>{% translate "虚线格在图外，取值由填充方式决定。" %}</small>
+    </div>
+  </div>
+  <div class="pixels-end">
+    <p>{% translate "试试补零。最右边的新响应是从哪里来的？" %}</p>
+    <button type="button" data-reset>{% translate "恢复初始图案" %}</button>
+  </div>
+</section>

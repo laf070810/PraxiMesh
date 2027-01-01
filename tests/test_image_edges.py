@@ -149,3 +149,45 @@ def test_real_image_solutions(exercises):
                 variant["mistake"],
                 result["verdict"],
             )
+
+
+def test_image_path_filter_translation_withdrawal_and_download(catalog, client):
+    from core.lesson_packs import IMAGE_EDGES, extend
+    from core.models import KnowledgeNode
+    from scripts.browser_acceptance import frozen_browser_features
+
+    url = "/learn/tutorial-edge-filter/"
+    assert client.get(url).status_code == 404
+    assert frozen_browser_features({})["BROWSER_PIXELS_LAB"] == "0"
+    files = {"templates/learning/pixels_lab.html": "a" * 64}
+    assert frozen_browser_features(files)["BROWSER_PIXELS_LAB"] == "1"
+    extend([IMAGE_EDGES], apply=True)
+    for language, heading in (
+        ("en", "Trace one pixel through the filter"),
+        ("zh-hans", "自己算一格，再看整张图"),
+    ):
+        client.cookies["django_language"] = language
+        for key, value in [
+            ("path", "pixels-to-edges"),
+            ("domain", "computer-vision"),
+            ("topic", "image-filters"),
+        ]:
+            filtered = client.get("/practice/", {key: value})
+            assert {card["id"] for card in filtered.context["page"]} == set(SLUGS)
+        assert heading in client.get(url).content.decode()
+        offline = client.get(url, {"download": "html"})
+        assert offline.status_code == 200 and heading in offline.content.decode()
+        assert b"pixels-lab" in offline.content and b"def solve(" not in offline.content
+        assert b"pixel-change" in offline.content
+        for term in ("互相关", "cross-correlation"):
+            found = client.get("/learn/", {"kind": "interactive", "q": term})
+            assert {item["id"] for item in found.context["page"]} == {"tutorial-edge-filter"}
+    lesson = KnowledgeNode.objects.get(pk="tutorial-edge-filter")
+    lesson.data = {**lesson.data, "body": "New kernel."}
+    lesson.save()
+    assert b"pixels-lab" not in client.get(url).content
+    assert client.get(url, {"download": "html"}).status_code == 404
+    KnowledgeNode.objects.filter(pk=lesson.pk).update(published=False)
+    assert client.get(url).status_code == 404
+    path = client.get("/learn/pixels-to-edges/").content.decode()
+    assert url not in path and "/problems/kernel-scan/" in path

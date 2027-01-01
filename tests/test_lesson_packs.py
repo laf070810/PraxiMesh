@@ -21,6 +21,7 @@ from core.lesson_packs import (
     DIPHOTON,
     FIT_WEIGHTS,
     HTTP_NOTES,
+    IMAGE_EDGES,
     MINI_GIT,
     OBSERVATORY,
     PACKS,
@@ -126,6 +127,13 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert plan[HTTP_NOTES]["projects"] == {"add": [HTTP_NOTES], "keep": []}
     assert len(plan[HTTP_NOTES]["problems"]["add"]) == 4
     assert len(plan[HTTP_NOTES]["nodes"]["add"]) == 11
+    assert len(plan[IMAGE_EDGES]["nodes"]["add"]) == 11
+    assert plan[IMAGE_EDGES]["problems"]["add"] == [
+        "edge-landmarks",
+        "kernel-scan",
+        "pixel-patch",
+        "pool-switches",
+    ]
     assert len(plan[ROVER]["nodes"]["add"]) == 9
     assert plan[ROVER]["problems"]["add"] == ["action-return", "policy-value", "rover-planner"]
     assert len(plan[PAGING]["nodes"]["add"]) == 9
@@ -139,10 +147,10 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert not Project.objects.exists()
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
-    assert Problem.objects.filter(published=True).count() == 57
-    assert KnowledgeNode.objects.filter(published=True).count() == 140
-    assert ProblemTranslation.objects.filter(published=True).count() == 27
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 77
+    assert Problem.objects.filter(published=True).count() == 61
+    assert KnowledgeNode.objects.filter(published=True).count() == 151
+    assert ProblemTranslation.objects.filter(published=True).count() == 31
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 88
     project = Project.objects.get(pk=DECODER, published=True)
     assert project.current.stages.count() == 4
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at
@@ -316,6 +324,8 @@ def test_concurrent_publishers_add_each_lesson_only_once(previous_catalog):
     assert sorted(len(p[DIPHOTON]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[ROVER]["problems"]["add"]) for p in plans) == [0, 3]
     assert sorted(len(p[ROVER]["nodes"]["add"]) for p in plans) == [0, 9]
+    assert sorted(len(p[IMAGE_EDGES]["nodes"]["add"]) for p in plans) == [0, 11]
+    assert sorted(len(p[IMAGE_EDGES]["problems"]["add"]) for p in plans) == [0, 4]
     projects = (DECODER, MINI_GIT, HTTP_NOTES)
     assert ProjectRevision.objects.count() == len(projects)
     for name in projects:

@@ -8,6 +8,9 @@ DECODER = "mini-transformer"
 MINI_GIT = "mini-git"
 FIT_WEIGHTS = "fit-weights"
 HTTP_NOTES = "http-notes"
+IMAGE_EDGES = "image-edges"
+IMAGE_EDGES_DIGEST = "b0541d84454e57365f7936a60708621ce60db0a0d44b9bdf137812689a985fa8"
+IMAGE_EDGES_EN_DIGEST = "ec703cd7643f24d1e18090a4151a4bd9dcf36da34def9cd8a1b2c7935f83107b"
 ROVER = "rover"
 ROVER_DIGEST = "28d143cd4c3c99e1d0009707291532372dd195d247dc9029a512cf189e79c541"
 ROVER_EN_DIGEST = "b1717a1c6030027e7ee085d3ed3ed01665a3f779fba5be624a1454a19663b0ee"
@@ -29,6 +32,7 @@ PACKS = (
     HTTP_NOTES,
     PAGING,
     ROVER,
+    IMAGE_EDGES,
 )
 FIT_DIGEST = "127cc7f51cb9a4a62bfdfc4342ae45a15e7d7835f0b7e1453107aa3222459924"
 FIT_EN_DIGEST = "7de0fcb1ab9280eba4b43071cee84b8759fa644ef4fb26321d755385de58ff03"
@@ -188,6 +192,7 @@ def extend(packs, *, apply=False):
             (HTTP_NOTES, NOTES_DIGEST, NOTES_EN_DIGEST),
             (PAGING, PAGING_DIGEST, PAGING_EN_DIGEST),
             (ROVER, ROVER_DIGEST, ROVER_EN_DIGEST),
+            (IMAGE_EDGES, IMAGE_EDGES_DIGEST, IMAGE_EDGES_EN_DIGEST),
         ):
             if name in selected:
                 result[name] = _lessons(settings.CONTENT_ROOT, name, source, english, apply=apply)

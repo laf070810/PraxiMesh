@@ -5348,3 +5348,112 @@ msgstr "No public posts match these filters."
 
 msgid "在全部版本中查找"
 msgstr "Search all versions"
+
+msgid "原图第 {r} 行第 {c} 列，灰度 {v}。按下切换亮度。"
+msgstr "Input row {r}, column {c}, brightness {v}. Press to toggle brightness."
+
+msgid "中心在第 {r} 行第 {c} 列，响应 {v}。按下查看计算。"
+msgstr "Center at row {r}, column {c}, response {v}. Press to inspect."
+
+msgid "中心在第 {r} 行，第 {c} 列"
+msgstr "Center at row {r}, column {c}"
+
+msgid "输出 {h} 行 {w} 列"
+msgstr "{h} rows, {w} columns"
+
+msgid "自己算一格，再看整张图"
+msgstr "Trace one pixel through the filter"
+
+msgid "点原图切换明暗，点特征图查看计算。行列从 0 开始。用方向键移动，空格选择。"
+msgstr "Toggle a pixel or select a response to see the math. Rows and columns start at 0. Use the arrow keys to move and Space to select."
+
+msgid "第 {r} 行第 {c} 列从 {old} 改成 {new}。◆ 标出了当前特征图中变化的格子，共 {count} 格。"
+msgstr "At row {r}, column {c}, the pixel went from {old} to {new}. ◆ marks changes in the current map ({count} in all)."
+
+msgid "改动前为 {old}，现在为 {new}。"
+msgstr "Previously {old}, now {new}."
+
+msgid "撤销这次改动"
+msgstr "Undo pixel edit"
+
+msgid "起始图案"
+msgstr "Starting pattern"
+
+msgid "竖直分界"
+msgstr "Vertical edge"
+
+msgid "水平分界"
+msgstr "Horizontal edge"
+
+msgid "一个亮点"
+msgstr "One bright dot"
+
+msgid "阶梯边缘"
+msgstr "Staircase"
+
+msgid "图外的值"
+msgstr "Outside the image"
+
+msgid "复制边缘"
+msgstr "Repeat the edge"
+
+msgid "补零"
+msgstr "Fill with zeros"
+
+msgid "采样步幅"
+msgstr "Stride"
+
+msgid "选择特征图"
+msgstr "Choose a feature map"
+
+msgid "横向差分"
+msgstr "Horizontal"
+
+msgid "纵向差分"
+msgstr "Vertical"
+
+msgid "边缘强度"
+msgstr "Strength"
+
+msgid "原图"
+msgstr "Input"
+
+msgid "黄框标出中心，浅色圆点标出周围的格子。"
+msgstr "The yellow frame marks the center. Dots mark the surrounding pixels."
+
+msgid "特征图"
+msgstr "Feature map"
+
+msgid "青色为正，橙色为负。数字带有符号。"
+msgstr "Teal marks positive values and orange marks negative ones. Each number includes its sign."
+
+msgid "两种差分分别取绝对值再相加。"
+msgstr "Add the absolute values of the two differences."
+
+msgid "选中的邻域"
+msgstr "Selected patch"
+
+msgid "右 − 左"
+msgstr "Right − left"
+
+msgid "下 − 上"
+msgstr "Below − above"
+
+msgid "强度"
+msgstr "Strength"
+
+msgid "虚线格在图外，取值由填充方式决定。"
+msgstr "Dashed cells are outside the image. Padding determines their values."
+
+msgid "试试补零。最右边的新响应是从哪里来的？"
+msgstr "Try zero padding. Why does a response appear at the right edge?"
+
+msgid "恢复初始图案"
+msgstr "Reset pattern"
+
+msgid "改动一个像素，看看哪些滤波结果会跟着变。"
+msgstr "Change a pixel and see which filter responses change with it."
+
+#, python-format
+msgid "下载全部 %(total)s 节课"
+msgstr "Download all %(total)s lessons"

@@ -139,7 +139,7 @@ def test_course_keeps_old_ids_and_translates_only_the_reviewed_versions(catalog,
     for _ in range(2):
         call_command("content_import", translations=str(settings.CONTENT_ROOT / "en.json"))
     assert dict(Problem.objects.filter(pk__in=prior).values_list("pk", "current_id")) == prior
-    assert Problem.objects.count() == ProblemVersion.objects.count() == 56
+    assert Problem.objects.count() == ProblemVersion.objects.count() == 60
     path = KnowledgeNode.objects.get(pk="diphoton-spectrum")
     assert [s["target"] for s in path.data["steps"][1::2]] == ["dot-product", *SLUGS]
     for language, heading in [

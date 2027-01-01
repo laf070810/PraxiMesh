@@ -820,6 +820,7 @@ def main():
                 "BROWSER_HTTP_NOTES": "1",
                 "BROWSER_PAGING_LAB": "1",
                 "BROWSER_ROVER_LAB": "1",
+                "BROWSER_PIXELS_LAB": "1",
                 "BROWSER_PINNED_STATEMENT": "1",
                 "BROWSER_PATH_PROGRESS": "1",
                 "BROWSER_PROJECT_PROGRESS": "1",

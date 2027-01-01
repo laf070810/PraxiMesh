@@ -1,0 +1,321 @@
+.pixels-lab {
+  --beam: #ffcb52;
+  --pine: #193e38;
+  --up: #0f6966;
+  --down: #a43d19;
+  margin: 22px 0;
+  padding: clamp(12px, 2.2vw, 26px);
+  background: #f5f8f5;
+  color: #18362f;
+  border: 1px solid #ceddd5;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.pixels-lab [hidden] {
+  display: none;
+}
+.pixels-lab h2,
+.pixels-lab h3,
+.pixels-lab p,
+.pixels-lab label {
+  margin: 0 0 10px;
+}
+.pixels-lab h2 {
+  font-size: clamp(1.25rem, 3.5vw, 1.6rem);
+  line-height: 1.35;
+}
+.pixels-lab h3 {
+  font-size: 1rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pixels-lab small {
+  color: #42655a;
+  font-weight: 500;
+}
+.pixels-lab p {
+  font-size: 15px;
+  line-height: 1.55;
+  color: #38594e;
+}
+.pixels-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+.pixels-options label {
+  font-size: 14px;
+  font-weight: 650;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  line-height: 1.35;
+}
+.pixels-lab select,
+.pixels-lab button {
+  box-sizing: border-box;
+  border: 1px solid #98b1a4;
+  border-radius: 8px;
+  background: white;
+  color: var(--pine);
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+  min-height: 44px;
+  padding: 7px;
+  margin: 0;
+}
+.pixels-lab select {
+  width: 100%;
+  font-weight: 400;
+}
+.pixels-lab :is(button, select):focus-visible {
+  outline: 3px solid #bf5118;
+  outline-offset: 3px;
+  z-index: 2;
+}
+.pixels-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.pixels-switch button,
+.pixels-end button {
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 650;
+}
+.pixels-switch [aria-pressed="true"] {
+  color: white;
+  background: var(--pine);
+  border-color: var(--pine);
+}
+.pixels-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 20px 0;
+}
+.pixels-pair p {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.pixels-grid {
+  display: grid;
+  gap: 3px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  max-width: 306px;
+  margin-inline: auto;
+}
+.pixels-grid[data-columns="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 153px;
+}
+.pixels-grid[data-columns="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 102px;
+}
+.pixels-grid button,
+.pixels-patch span {
+  display: grid;
+  place-items: center;
+  font:
+    600 15px/1 ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+  color: #1c3938;
+  background: #e0e9e4;
+  border: 0;
+  border-radius: 5px;
+  padding: 0;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 1;
+  position: relative;
+}
+.pixels-grid button:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 2px #172c25;
+}
+.pixels-grid[data-image] [aria-pressed="false"] {
+  background: #283947;
+  color: white;
+}
+.pixels-grid[data-image] [aria-pressed="true"] {
+  background: #fdfefb;
+  border: 1px solid #becfc2;
+}
+.pixels-grid[data-image] .near::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: #ffdb86;
+  box-shadow: 0 0 0 1px #73490e;
+}
+.pixels-grid [data-sign="1"],
+.pixels-patch [data-term="add"] {
+  color: white;
+  background: var(--up);
+}
+.pixels-grid [data-sign="-1"],
+.pixels-patch [data-term="subtract"] {
+  color: white;
+  background: var(--down);
+}
+.pixels-grid[data-image] .center,
+.pixels-grid[data-response] [aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 3px var(--beam),
+    inset 0 0 0 4px #684309;
+}
+.pixels-grid .pixel-change::after {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  top: 5px;
+  right: 5px;
+  background: var(--beam);
+  box-shadow: 0 0 0 1px #684309;
+  transform: rotate(45deg);
+}
+.pixels-changes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.pixels-changes p {
+  flex: 1 1 250px;
+  margin: 0;
+}
+.pixels-changes button {
+  font-size: 14px;
+  font-weight: 650;
+}
+.pixels-math [data-difference] {
+  color: var(--up);
+}
+.pixels-detail {
+  display: grid;
+  grid-template-columns: minmax(128px, 1fr) 2fr;
+  gap: 18px;
+  align-items: center;
+  background: white;
+  border: 1px solid #ceddd5;
+  border-radius: 10px;
+  padding: 14px;
+}
+.pixels-patch {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  max-width: 139px;
+}
+.pixels-patch .outside {
+  outline: 2px dashed currentColor;
+  outline-offset: -4px;
+}
+.pixels-patch span:nth-child(5) {
+  box-shadow: inset 0 0 0 3px var(--beam);
+}
+.pixels-math {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.pixels-math div {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px 8px;
+  flex-wrap: wrap;
+  padding: 7px;
+  border-radius: 6px;
+}
+.pixels-math .active {
+  font-weight: 700;
+  background: #fff1c9;
+}
+.pixels-lab .pixels-math code {
+  font: inherit;
+  font-family: ui-monospace, monospace;
+  color: inherit;
+  padding: 0;
+  background: none;
+}
+.pixels-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+.pixels-end p {
+  margin: 0;
+  font-size: 14px;
+}
+@container (max-width: 579px) {
+  .pixels-pair {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .pixels-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pixels-options label:first-child {
+    grid-column: 1/-1;
+  }
+  .pixels-grid button {
+    min-height: 36px;
+  }
+  .pixels-options label,
+  .pixels-switch button,
+  .pixels-options select {
+    font-size: 13px;
+  }
+  .pixels-lab h3 {
+    margin-bottom: 6px;
+  }
+}
+@container (max-width: 420px) {
+  .pixels-detail {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 12px;
+  }
+  .pixels-patch {
+    max-width: 115px;
+  }
+  .pixels-switch {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pixels-switch button:last-child {
+    grid-column: 1/-1;
+  }
+  .pixels-options {
+    grid-template-columns: 1fr;
+  }
+  .pixels-options label {
+    margin-bottom: 0;
+  }
+  .pixels-options label:last-child {
+    margin-bottom: 8px;
+  }
+  .pixels-grid button {
+    font-size: 13px;
+  }
+  .pixels-end button {
+    width: 100%;
+  }
+}

@@ -5,7 +5,7 @@
     {% if page %}
       <a class="button" data-download-lessons download
          href="{% url 'learn' %}?kind=interactive&amp;download=html{% if request.GET.q %}&amp;q={{ request.GET.q|urlencode }}{% endif %}{% if request.GET.domain %}&amp;domain={{ request.GET.domain|urlencode }}{% endif %}">
-        {% translate "下载这些课，离线练习" %} ↓
+        {% if page.has_other_pages %}{% blocktranslate with total=page.paginator.count %}下载全部 {{ total }} 节课{% endblocktranslate %}{% else %}{% translate "下载这些课，离线练习" %}{% endif %} ↓
       </a>
     {% endif %}
   {% else %}
@@ -21,9 +21,9 @@
   </div>
   {% if page.has_other_pages %}
     <nav class="pagination" aria-label="{% translate '知识条目分页' %}">
-      {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">{% translate "← 上一页" %}</a>{% endif %}
+      {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}{% if interactive %}#tutorials{% endif %}">{% translate "← 上一页" %}</a>{% endif %}
       <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">{% translate "下一页 →" %}</a>{% endif %}
+      {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}{% if interactive %}#tutorials{% endif %}">{% translate "下一页 →" %}</a>{% endif %}
     </nav>
   {% endif %}
 {% else %}
