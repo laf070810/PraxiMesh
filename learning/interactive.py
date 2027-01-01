@@ -66,6 +66,11 @@ EXAMPLES = {
         "c28fd2c20213758030ab6b89a3957231760ac3afc58b58f8ba7eb78af17104a0",
         _("两人同时编辑一条便签。先改时间，再加地点，想办法把两处修改都留下。"),
     ),
+    "tutorial-frame-race": Example(
+        "paging",
+        "b34adf8fec143735b25fff5e2352fdbc0b9afc4d9a6032327215ad51f4f4bcc1",
+        _("在同一串访问中切换页框数，看看哪一页先被换走。"),
+    ),
     "tutorial-staging": Example(
         "staging",
         "6e3bfb5ae7d1ed97dfe156b848c5eecfac779083c09c6a4c227f6442b085ed80",

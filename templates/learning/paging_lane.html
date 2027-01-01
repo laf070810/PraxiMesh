@@ -1,0 +1,9 @@
+{% load i18n %}
+<div class="paging-lane" data-policy="{{ policy }}">
+  <div><strong>{{ policy }}</strong> {{ rule }}</div>
+  <div class="paging-queue"></div>
+  <div class="paging-result">
+    <b data-event></b>
+    <span>{% translate "累计缺页" %} <strong data-faults></strong></span>
+  </div>
+</div>

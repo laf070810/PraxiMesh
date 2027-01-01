@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增[用 Python 写一个分页器](docs/virtual-memory.md)。在浏览器里逐步对照 FIFO 和 LRU，换一串页号再试。三道练习从地址转换讲到脏页写回，已有题库可单独增补。
 - 在「我的学习」打开[练习日历](docs/editor.md#practice-calendar)，按日期查自己的正式成绩，直接对比同一版本改对前后的代码。
 - 命令行 `copy-cases` 可以把公开样例另存为 JSON。改好后用 `test --cases` [只跑自己的用例](docs/local-practice.md#custom-cases)。用例保存在本机，去掉参数即可再跑公开样例。
 - 编辑器可以[下载当前代码或整份练习包](docs/editor.md#files)，也可以预览并导入本地解法。练习包带有同一版本的题面和公开样例，解压后可直接交给命令行工具。

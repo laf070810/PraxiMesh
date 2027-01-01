@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 from browser_community import delete_account, expect_login_redirect, register
 from browser_editor import fill
 from browser_notes import exercise_notes
+from browser_paging import exercise_paging
 from browser_run_feedback import open_run_record
 from browser_runtime import launch_chromium
 from browser_spectrum import exercise_spectrum
@@ -109,6 +110,7 @@ def main():
             "mini-transformer",
             "mini-git",
             "http-notes",
+            "virtual-memory",
         ],
     )
     parser.add_argument("--temporary-site", type=Path, required=True)
@@ -244,6 +246,7 @@ def main():
                         "mini-transformer": "Build a Mini Transformer from scratch",
                         "mini-git": "Build a Mini Git",
                         "http-notes": "Build an HTTP notes service in Python",
+                        "virtual-memory": "Build a pager in Python",
                     }[pack],
                     "en",
                 ),
@@ -261,6 +264,8 @@ def main():
                 for i, step in enumerate(node["steps"][::2]):
                     lesson = f"/learn/{step['target']}/"
                     tab.goto(base + lesson)
+                    if step["target"] == "tutorial-frame-race":
+                        exercise_paging(tab, output, language)
                     if step["target"] == "tutorial-stale-edit":
                         exercise_notes(tab, output, language)
                     if step["target"] == "tutorial-staging":
@@ -295,6 +300,11 @@ def main():
                 plain.close()
                 # A pass earned before enrollment counts toward this path.
                 grade(0, problems[0]["reference"], "submit", "通过")
+            elif pack == "virtual-memory":
+                with browser.new_page(locale="en-US", java_script_enabled=False) as plain:
+                    plain.goto(base + "/learn/tutorial-frame-race/")
+                    expect(plain.locator(".paging-lab")).to_be_hidden()
+                    expect(plain.locator(".article-body")).to_contain_text("nine faults")
             elif options.extended and options.pack == "observatory":
                 page.goto(base + "/challenges/first-regression-2027/")
                 expect(page.locator('a[href*="/tasks/"]')).to_have_count(3)

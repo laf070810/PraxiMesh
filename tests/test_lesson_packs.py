@@ -24,6 +24,7 @@ from core.lesson_packs import (
     MINI_GIT,
     OBSERVATORY,
     PACKS,
+    PAGING,
     REGRESSION,
     TINY_NETWORK,
     extend,
@@ -124,15 +125,21 @@ def test_old_installation_keeps_its_custom_content_users_and_achievements(
     assert plan[HTTP_NOTES]["projects"] == {"add": [HTTP_NOTES], "keep": []}
     assert len(plan[HTTP_NOTES]["problems"]["add"]) == 4
     assert len(plan[HTTP_NOTES]["nodes"]["add"]) == 11
+    assert len(plan[PAGING]["nodes"]["add"]) == 9
+    assert plan[PAGING]["problems"]["add"] == [
+        "trace-page-faults",
+        "translate-pages",
+        "writeback-pager",
+    ]
     assert plan[FIT_WEIGHTS]["nodes"]["add"] == ["tutorial-fit-weights"]
     assert plan[FIT_WEIGHTS]["problems"] == {"add": [], "keep": []}
     assert not Project.objects.exists()
     assert run_command(*PACKS, "--apply") == dict(plan, mode="apply")
     assert dict(Problem.objects.filter(pk__in=before).values_list("id", "current_id")) == before
-    assert Problem.objects.filter(published=True).count() == 51
-    assert KnowledgeNode.objects.filter(published=True).count() == 122
-    assert ProblemTranslation.objects.filter(published=True).count() == 21
-    assert KnowledgeTranslation.objects.filter(published=True).count() == 59
+    assert Problem.objects.filter(published=True).count() == 54
+    assert KnowledgeNode.objects.filter(published=True).count() == 131
+    assert ProblemTranslation.objects.filter(published=True).count() == 24
+    assert KnowledgeTranslation.objects.filter(published=True).count() == 68
     project = Project.objects.get(pk=DECODER, published=True)
     assert project.current.stages.count() == 4
     assert Participation.objects.get(pk=joined.pk).joined_at == joined.joined_at

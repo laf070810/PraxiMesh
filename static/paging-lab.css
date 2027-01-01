@@ -1,0 +1,216 @@
+.paging-lab {
+  container-type: inline-size;
+  margin: 24px 0;
+  border: 1px solid #c6d6cd;
+  border-radius: 16px;
+  padding: clamp(12px, 3vw, 24px);
+  color: #123e36;
+  background: #eef4ec;
+  overflow-wrap: anywhere;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.paging-lab :is(header, .paging-position, .paging-result),
+.paging-lab header label,
+.paging-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.paging-lab :is(header, .paging-position, .paging-result) {
+  justify-content: space-between;
+}
+.paging-lab h2 {
+  margin: 0;
+  font:
+    700 1.35rem/1.3 system-ui,
+    sans-serif;
+}
+.paging-lab p {
+  margin: 12px 0;
+}
+.paging-lab :is(input, select, button) {
+  border: 1px solid #9fb7aa;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  padding: 8px 12px;
+  color: #123e36;
+  background: white;
+}
+.paging-lab :is(input, select) {
+  font-size: 16px;
+}
+.paging-lab select {
+  width: auto;
+  min-width: 66px;
+}
+.paging-lab :is(button, select, summary) {
+  cursor: pointer;
+}
+.paging-lab :is(button, select, input, summary):focus-visible {
+  outline: 3px solid #975019;
+  outline-offset: 2px;
+}
+.paging-trace {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.paging-trace button {
+  flex: 0 0 clamp(34px, 6.6cqi, 46px);
+  min-height: 38px;
+  padding: 5px 0;
+}
+.paging-trace .visited {
+  background: #d0e8d8;
+}
+.paging-trace button[aria-current] {
+  background: #ffc772;
+  border-color: #754218;
+  box-shadow: inset 0 0 0 1px #754218;
+  color: #42260d;
+}
+.paging-lab [data-next],
+.paging-lab [data-use] {
+  background: #155746;
+  color: white;
+  border-color: #155746;
+}
+.paging-lab [aria-disabled="true"] {
+  color: #53695e;
+  background: #e2eae2;
+  border-color: #bfcfc2;
+  cursor: default;
+}
+.paging-lab button:hover:not([aria-disabled="true"]) {
+  border-color: #1b5447;
+  box-shadow: inset 0 0 0 1px #1b5447;
+}
+.paging-position {
+  margin: 18px 0 8px;
+}
+.paging-lanes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.paging-lane {
+  min-width: 0;
+  padding: 14px;
+  color: #eff9f1;
+  background: #103d36;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.paging-lane > div:first-child strong {
+  font-size: 18px;
+  margin-right: 5px;
+}
+.paging-queue {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0;
+}
+.paging-queue span {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 72px;
+  padding: 6px 0;
+  font-size: 18px;
+  font-weight: 680;
+  border: 1px dashed #85a498;
+  border-radius: 7px;
+  text-align: center;
+}
+.paging-queue .resident,
+.paging-queue .accessed {
+  background: #f3f9ef;
+  color: #173d34;
+  border: 1px solid transparent;
+}
+.paging-queue .accessed {
+  background: #ffca79;
+  box-shadow: inset 0 0 0 2px #84471e;
+  border-color: #ffca79;
+}
+.paging-result b {
+  color: #ffda94;
+}
+.paging-result strong {
+  font-size: 18px;
+}
+.paging-lab .paging-key {
+  color: #446355;
+  font-size: 14px;
+}
+.paging-totals table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+  white-space: normal;
+  background: #fff;
+}
+.paging-totals caption {
+  text-align: left;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.paging-totals :is(th, td) {
+  color: #1b473c;
+  font-size: 14px;
+  background: transparent;
+  text-align: center;
+  padding: 5px 0;
+  border: 1px solid #cfddd1;
+}
+.paging-totals tr > :first-child {
+  width: 68px;
+}
+.paging-totals .selected {
+  font-weight: 750;
+  background: #ffdfa6;
+}
+.paging-edit {
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+}
+.paging-edit summary {
+  font-weight: 650;
+  padding: 8px 0;
+}
+.paging-edit label {
+  display: block;
+}
+.paging-edit input {
+  width: 100%;
+  margin: 8px 0;
+  font-family: ui-monospace, monospace;
+}
+.paging-edit [role="alert"] {
+  color: #932d19;
+}
+@container (max-width: 590px) {
+  .paging-lanes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paging-lane {
+    padding: 10px;
+  }
+  .paging-lane .paging-queue {
+    margin: 6px 0;
+  }
+  .paging-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .paging-controls button {
+    height: 100%;
+    padding-inline: 5px;
+  }
+}

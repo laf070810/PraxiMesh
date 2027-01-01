@@ -1,0 +1,80 @@
+{
+  "translate-pages": [
+    {
+      "mistake": "把第零个页框当作空位",
+      "source": "def solve(page_size, frames, addresses):\n    result = []\n    for address in addresses:\n        page, offset = divmod(address, page_size)\n        if page >= len(frames) or frames[page] <= 0:\n            result.append(-1)\n        else:\n            result.append(frames[page] * page_size + offset)\n    return result\n"
+    },
+    {
+      "mistake": "页框和页号混用",
+      "source": "def solve(page_size, frames, addresses):\n    result = []\n    for address in addresses:\n        page, offset = divmod(address, page_size)\n        if page >= len(frames) or frames[page] == -1:\n            result.append(-1)\n        else:\n            result.append(page * page_size + offset)\n    return result\n"
+    },
+    {
+      "mistake": "丢失页内偏移",
+      "source": "def solve(page_size, frames, addresses):\n    result = []\n    for address in addresses:\n        page, offset = divmod(address, page_size)\n        if page >= len(frames) or frames[page] == -1:\n            result.append(-1)\n        else:\n            result.append(frames[page] * page_size + 0)\n    return result\n"
+    },
+    {
+      "mistake": "使用固定页大小",
+      "source": "def solve(page_size, frames, addresses):\n    result = []\n    for address in addresses:\n        page, offset = divmod(address, 16)\n        if page >= len(frames) or frames[page] == -1:\n            result.append(-1)\n        else:\n            result.append(frames[page] * page_size + offset)\n    return result\n"
+    },
+    {
+      "mistake": "把表尾当作最后一项",
+      "source": "def solve(page_size, frames, addresses):\n    result = []\n    for address in addresses:\n        page, offset = divmod(address, page_size)\n        if frames and page == len(frames): page -= 1\n        if page >= len(frames) or frames[page] == -1:\n            result.append(-1)\n        else:\n            result.append(frames[page] * page_size + offset)\n    return result\n"
+    }
+  ],
+  "trace-page-faults": [
+    {
+      "mistake": "FIFO 也更新命中页",
+      "source": "def solve(capacity, pages, policy):\n    order = []\n    events = []\n    faults = 0\n    for page in pages:\n        if page in order:\n            if True:\n                order.remove(page)\n                order.append(page)\n            events.append([\"hit\", None])\n        else:\n            victim = order.pop(0) if len(order) == capacity else None\n            order.append(page)\n            faults += 1\n            events.append([\"fault\", victim])\n    return {\"faults\": faults, \"events\": events}\n"
+    },
+    {
+      "mistake": "LRU 忽略命中",
+      "source": "def solve(capacity, pages, policy):\n    order = []\n    events = []\n    faults = 0\n    for page in pages:\n        if page in order:\n            if False:\n                order.remove(page)\n                order.append(page)\n            events.append([\"hit\", None])\n        else:\n            victim = order.pop(0) if len(order) == capacity else None\n            order.append(page)\n            faults += 1\n            events.append([\"fault\", victim])\n    return {\"faults\": faults, \"events\": events}\n"
+    },
+    {
+      "mistake": "只数换出",
+      "source": "def solve(capacity, pages, policy):\n    order = []\n    events = []\n    faults = 0\n    for page in pages:\n        if page in order:\n            if policy == \"lru\":\n                order.remove(page)\n                order.append(page)\n            events.append([\"hit\", None])\n        else:\n            victim = order.pop(0) if len(order) == capacity else None\n            order.append(page)\n            faults += int(victim is not None)\n            events.append([\"fault\", victim])\n    return {\"faults\": faults, \"events\": events}\n"
+    },
+    {
+      "mistake": "淘汰最近使用的页",
+      "source": "def solve(capacity, pages, policy):\n    order = []\n    events = []\n    faults = 0\n    for page in pages:\n        if page in order:\n            if policy == \"lru\":\n                order.remove(page)\n                order.append(page)\n            events.append([\"hit\", None])\n        else:\n            victim = order.pop() if len(order) == capacity else None\n            order.append(page)\n            faults += 1\n            events.append([\"fault\", victim])\n    return {\"faults\": faults, \"events\": events}\n"
+    },
+    {
+      "mistake": "漏报页号 0",
+      "source": "def solve(capacity, pages, policy):\n    order = []\n    events = []\n    faults = 0\n    for page in pages:\n        if page in order:\n            if policy == \"lru\":\n                order.remove(page)\n                order.append(page)\n            events.append([\"hit\", None])\n        else:\n            victim = order.pop(0) if len(order) == capacity else None\n            order.append(page)\n            faults += 1\n            events.append([\"fault\", victim or None])\n    return {\"faults\": faults, \"events\": events}\n"
+    },
+    {
+      "mistake": "满了就提前换出",
+      "source": "def solve(capacity, pages, policy):\n    order = []\n    events = []\n    faults = 0\n    for page in pages:\n        if page in order:\n            if policy == \"lru\":\n                order.remove(page)\n                order.append(page)\n            events.append([\"hit\", None])\n        else:\n            victim = order.pop(0) if order and len(order) >= capacity - 1 else None\n            order.append(page)\n            faults += 1\n            events.append([\"fault\", victim])\n    return {\"faults\": faults, \"events\": events}\n"
+    }
+  ],
+  "writeback-pager": [
+    {
+      "mistake": "读操作抹掉脏位",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.pop(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            saved = self.pages.pop(victim)\n        self.pages[page] = write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            self.pages[p] = False\n        return saved\n"
+    },
+    {
+      "mistake": "命中页停留在原位",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.get(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            saved = self.pages.pop(victim)\n        self.pages[page] = dirty or write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            self.pages[p] = False\n        return saved\n"
+    },
+    {
+      "mistake": "把所有换出都算成写回",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.pop(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            self.pages.pop(victim)\n            saved = True\n        self.pages[page] = dirty or write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            self.pages[p] = False\n        return saved\n"
+    },
+    {
+      "mistake": "保存后仍认为已修改",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.pop(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            saved = self.pages.pop(victim)\n        self.pages[page] = dirty or write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            self.pages[p] = True\n        return saved\n"
+    },
+    {
+      "mistake": "按页号保存",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.pop(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            saved = self.pages.pop(victim)\n        self.pages[page] = dirty or write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            self.pages[p] = False\n        return sorted(saved)\n"
+    },
+    {
+      "mistake": "写回后移走脏页",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.pop(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            saved = self.pages.pop(victim)\n        self.pages[page] = dirty or write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            del self.pages[p]\n        return saved\n"
+    },
+    {
+      "mistake": "实例共用字典",
+      "source": "class Pager:\n    def __init__(self, capacity):\n        self.capacity = capacity\n        self.pages = Pager.shared\n\n    shared = {}\n\n    def access(self, page, write):\n        hit = page in self.pages\n        dirty = self.pages.pop(page, False)\n        victim = None\n        saved = False\n        if not hit and len(self.pages) == self.capacity:\n            victim = next(iter(self.pages))\n            saved = self.pages.pop(victim)\n        self.pages[page] = dirty or write\n        return [\"hit\" if hit else \"fault\", victim, saved]\n\n    def order(self):\n        return list(self.pages)\n\n    def flush(self):\n        saved = [p for p in self.pages if self.pages[p]]\n        for p in saved:\n            self.pages[p] = False\n        return saved\n"
+    }
+  ]
+}

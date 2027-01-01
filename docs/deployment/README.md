@@ -21,7 +21,7 @@
 
 | 新站使用的版本 | 知识节点 / 学习路径 | CPU 题 / CUDA 题 | 适合的场景 |
 | --- | --- | --- | --- |
-| 当前源码 | 122 / 15 | 48 / 2 | 想试[HTTP 便签服务](../http-notes.md)和双人编辑冲突实验。包含下列固定版课程，还可以[继续个人计划](../coaching.md#plan-progress)和[导出双语手册](../concept-map.md#practice-book) |
+| 当前源码 | 131 / 16 | 51 / 2 | 想试[分页实验](../virtual-memory.md)、[HTTP 便签服务](../http-notes.md)或[练习日历](../editor.md#practice-calendar)。包含下列固定版课程，还可以[继续个人计划](../coaching.md#plan-progress)和[导出双语手册](../concept-map.md#practice-book) |
 | PostgreSQL Compose 的 CPU 推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 想做[动态规划](../observatory.md)、[神经网络](../tiny-network.md)、[双光子分析](../diphoton.md)、[Mini Transformer](../mini-transformer.md)或 [Mini Git](../mini-git.md)。可以[在编辑器里看样例结果](../editor.md#run-in-editor)，也可以[下载九节互动课](../interactive.md#offline) |
 | PostgreSQL Compose 的单卡推荐包 `d4b6509` | 111 / 14 | 44 / 2 | 与 CPU 版同一套课程，还能提交 CUDA 向量加法与矩阵乘法，比较两份正确实现的用时 |
 
@@ -137,14 +137,15 @@ uv sync --frozen
 
 | 已安装的应用 | 可以增补的内容 |
 | --- | --- |
-| 当前源码 | 下表全部八项，可一次选择多项 |
-| CPU 和单卡推荐包 `d4b6509` | 除 `http-notes` 外的七项，含[加权拟合实验](../interactive.md#fit) |
-| CPU 旧版 `bcbe7da` | 除 `mini-git`、`fit-weights` 和 `http-notes` 外的五项 |
+| 当前源码 | 下表全部九项，可一次选择多项 |
+| CPU 和单卡推荐包 `d4b6509` | 除 `http-notes` 和 `virtual-memory` 外的七项，含[加权拟合实验](../interactive.md#fit) |
+| CPU 旧版 `bcbe7da` | 除 `mini-git`、`fit-weights`、`http-notes` 和 `virtual-memory` 外的五项 |
 | CPU 旧版 `8d36fa2` | 观测站课程和回归挑战 |
 | 单卡旧版 `7f0d408` | 尚无增补命令。先[升级应用](compose-postgres.md#apply-release)，再按升级后的版本选择课程 |
 
 | 选择 | 新增内容 | 需要站点已有的内容 |
 | --- | --- | --- |
+| `virtual-memory` | [用 Python 写一个分页器](../virtual-memory.md)，含操作系统领域、三道题和页面置换演示 | 编程和算法领域，序列、函数、映射和对象 API 概念。29 题默认目录已包含 |
 | `http-notes` | [HTTP 便签服务](../http-notes.md)，新增 Web 开发领域、四道 Python 题、双人编辑演示和四阶段项目 | 编程语言与基础领域、序列、映射和对象 API 概念。原 29 题默认目录已包含这些内容 |
 | `fit-weights` | [误差条和直线拟合](../interactive.md#fit)，增加一篇双语互动教程 | 原有数值计算领域、数值建模主题、回归误差、总体统计和矩阵乘法概念。已有的加权拟合题保持原版 |
 | `mini-git` | [用 Python 写一个 Mini Git](../mini-git.md)，含 11 个双语知识节点、4 道 Python 题、暂存区演示和四阶段工程项目 | 编程语言与基础领域、字典与映射知识点。原基础包已包含 |
@@ -154,7 +155,7 @@ uv sync --frozen
 | `observatory` | [观测站里的动态规划](../observatory.md)，含 8 个中英知识节点和 3 道 Python 题 | 课程引用的领域和前置知识，旧版默认目录已经具备 |
 | `first-regression-2027` | [回归模型挑战](../challenges.md#first-regression)，含 3 项任务 | 误差、梯度更新和线性回归三道原题的指定版本 |
 
-从 29 题版升级到 `d4b6509` 后，用下面的 PostgreSQL 命令即可一次预览七项增补内容。用 `bcbe7da` 时去掉 `mini-git fit-weights`。SQLite 和源码示例选了八项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
+从 29 题版升级到 `d4b6509` 后，用下面的 PostgreSQL 命令即可一次预览七项增补内容。用 `bcbe7da` 时去掉 `mini-git fit-weights`。SQLite 和源码示例选了九项。只想添加版本管理课程时，请先确认应用已包含 Mini Git，再把命令末尾的课程列表换成 `mini-git`。如果站点仍在使用 `8d36fa2`，请只保留 `observatory first-regression-2027`。
 
 **PostgreSQL Compose** 沿用原安装目录和初始化服务。以下命令检查安装身份、数据库权限和迁移状态，然后列出将要添加的内容。
 
@@ -168,13 +169,13 @@ sh "$SITE/compose.sh" run --rm --no-deps -T bootstrap \
 
 ```sh
 docker compose run --rm --no-deps -T web \
-  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes
+  python -m core.selfhost manage content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory
 ```
 
 **源码部署** 在原数据库 owner 的管理环境执行。
 
 ```sh
-python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes
+python manage.py content_extend observatory first-regression-2027 tiny-network diphoton mini-transformer mini-git fit-weights http-notes virtual-memory
 ```
 
 看输出里的 `mode`、`add` 和 `keep`。在 `preview` 模式下，`add` 列出准备新增的 ID，`keep` 列出已有的相同内容。**确认后在同一条命令末尾加上 `--apply`**。命令会重新核对当前目录，再一次写入所选内容。重复预览时，原来在 `add` 里的 ID 已经移到 `keep`。

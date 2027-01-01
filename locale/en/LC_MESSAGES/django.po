@@ -4965,3 +4965,75 @@ msgstr "No graded submissions this month. Sample runs stay off the calendar."
 
 msgid "记录翻页"
 msgstr "Result pages"
+
+msgid "在同一串访问中切换页框数，看看哪一页先被换走。"
+msgstr "Change the frame count and see which page is evicted first on the same trace."
+
+msgid "步骤"
+msgstr "Step"
+
+msgid "访问页"
+msgstr "Page"
+
+msgid "命中"
+msgstr "Hit"
+
+msgid "缺页"
+msgstr "Fault"
+
+msgid "装入空位"
+msgstr "Free frame"
+
+msgid "换出页"
+msgstr "Evicted"
+
+msgid "下一页会挤走谁？"
+msgstr "Which page will go next?"
+
+msgid "页框数"
+msgstr "Frames"
+
+msgid "点任意页号跳到那一步。试试第 5 步，再把容量改为 4，看同一串访问的结果。"
+msgstr "Jump to any access by selecting its page number. Try step 5, then set the capacity to 4 and compare the same reads."
+
+msgid "按访问顺序排列的页号"
+msgstr "Pages in access order"
+
+msgid "回到开头"
+msgstr "Start"
+
+msgid "到最后"
+msgstr "Finish"
+
+msgid "进度"
+msgstr "Progress"
+
+msgid "按装入时间"
+msgstr "Load order"
+
+msgid "按最近访问时间"
+msgstr "Last access order"
+
+msgid "左端最先换出，边框加粗的是刚访问的页。格子按淘汰顺序排列，和物理地址无关。"
+msgstr "The leftmost page leaves first. The thick border marks the latest access. Positions show eviction order, independent of physical addresses."
+
+msgid "跑完整串，一共缺页几次？"
+msgstr "Total faults over the full trace"
+
+msgid "改用自己的访问顺序"
+msgstr "Try your own trace"
+
+msgid "输入 1 到 24 个页号，每个在 0 到 99 之间，用空格或逗号隔开。"
+msgstr "Enter 1 to 24 page numbers from 0 to 99, separated by spaces or commas."
+
+msgid "请检查数量和页号。原来的访问顺序已保留。"
+msgstr "Check the length and page numbers. Your previous trace is still active."
+
+msgid "载入这组访问"
+msgstr "Load trace"
+
+msgid "恢复示例"
+msgstr "Restore example"
+
+msgid "累计缺页"
+msgstr "Faults so far"

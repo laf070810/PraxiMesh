@@ -1,0 +1,247 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "operating-systems",
+      "revision": 1,
+      "source_digest": "35ff4dcd246b33e6c5c8cbf8d8fcf89fb16df6e368f1045200335db7081c9cc5",
+      "fields": {
+        "title": "Operating systems",
+        "summary": "Connect program requests to the resources a machine can provide.",
+        "body": "If two processes read address 37, do they read the same byte? Start with memory and see how an operating system manages limited resources for each process.",
+        "aliases": [
+          "OS",
+          "systems programming"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "id": "virtual-memory",
+      "revision": 1,
+      "source_digest": "e99503683cd2c42384a4148e610cb1e4b3edf508ea57b6427cd583609863b449",
+      "fields": {
+        "title": "Virtual memory",
+        "summary": "Divide an address space into pages and see what happens when memory fills up.",
+        "body": "A process reads and writes virtual addresses. Divide its address space into fixed-size pages. Slots of the same size in physical memory are called frames. When the next page is absent, which resident page should make room?",
+        "aliases": [
+          "paging",
+          "page frame"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "id": "page-translation",
+      "revision": 1,
+      "source_digest": "9732a668a01e9115d85e7263784c6183e4701782e862c1c77edc711da8fadb21",
+      "fields": {
+        "title": "Page tables and address translation",
+        "summary": "When a page moves, each byte keeps its offset.",
+        "body": "Divide a virtual address by the page size. The quotient is the virtual page number and the remainder is the byte offset. Look up the page in the page table, then multiply its frame number by the page size and add the offset.",
+        "aliases": [
+          "virtual page number",
+          "address translation",
+          "page offset"
+        ],
+        "outcomes": [
+          "Distinguish a page number, a frame number and a byte offset."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-page-offset",
+      "revision": 1,
+      "source_digest": "ebbfab27dc497011e96ecb8b94bec985790f243e85e18a72008399f7fbde4188",
+      "fields": {
+        "title": "Where did address 37 go?",
+        "summary": "Cut an album into pages of 16 bytes each.",
+        "body": "Number the bytes of an album from zero. With 16 bytes per page, page 0 holds bytes 0 through 15 and page 1 holds bytes 16 through 31. Where does address 37 fall?\n\n37 = 2 × 16 + 5. Look up index 2 in [3, -1, 0]. The frame number is 0, so the physical address is 0 × 16 + 5 = 5. Frame 0 is usable. Only -1 means the page is absent.\n\nMove page 2 to frame 6. The same virtual address now maps to 6 × 16 + 5 = 101. Try addresses 31 and 32. The first is still on the missing page 1. The second is the first byte of page 2.",
+        "aliases": [
+          "page table lookup"
+        ],
+        "outcomes": [
+          "Translate addresses that cross a page boundary."
+        ]
+      }
+    },
+    {
+      "id": "page-replacement",
+      "revision": 1,
+      "source_digest": "2ae0ec74947419100eeca82185e8a35eb9705ea47bf800bc7f218dd68f121b68",
+      "fields": {
+        "title": "Page replacement",
+        "summary": "Which page leaves when all frames are full?",
+        "body": "In this model, accessing an absent page causes a page fault. Use a free frame if possible. Otherwise FIFO evicts the page loaded first, while LRU evicts the page whose last access was earliest.",
+        "aliases": [
+          "FIFO",
+          "LRU",
+          "page fault",
+          "least recently used"
+        ],
+        "outcomes": [
+          "Predict which page each policy evicts for a given access history."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-frame-race",
+      "revision": 1,
+      "source_digest": "b34adf8fec143735b25fff5e2352fdbc0b9afc4d9a6032327215ad51f4f4bcc1",
+      "fields": {
+        "title": "Can one more frame make things worse?",
+        "summary": "Replay FIFO and LRU to see why an extra frame can lead to more faults.",
+        "body": "Start with three empty frames and read 0, 1, 2, 0, 3. The first three accesses fault. At step four, the second read of 0 is a hit under both policies.\n\nAt step five, page 3 needs a frame. FIFO evicts 0 because it arrived first. LRU keeps the recently used 0 and evicts 1. At step six read 0 again. Which policy gets a hit?\n\nContinue with 1, 4, 0, 1, 2, 3, 4. Both policies finish with nine faults. Replay the same sequence with four frames. Just after page 4 arrives at step eight, the three-frame FIFO still holds 0 but the four-frame FIFO does not. Which pages will leave on the next two reads, 0 and 1?\n\nWith four frames, FIFO has ten faults and LRU has eight. A fault here counts a page load. Elapsed time would also depend on the cost of each load.",
+        "aliases": [
+          "Belady's anomaly",
+          "FIFO versus LRU"
+        ],
+        "outcomes": [
+          "Explain how an extra frame can increase the FIFO fault count."
+        ]
+      }
+    },
+    {
+      "id": "dirty-pages",
+      "revision": 1,
+      "source_digest": "66144e15f36f9e7bee112c8c60fdd666f1b152c14601b5e95fe51d95d763352c",
+      "fields": {
+        "title": "Dirty pages and writeback",
+        "summary": "When should a modification be saved?",
+        "body": "Writing to a page marks it dirty because the in-memory copy may have changed. Reading it does not clear the mark. In this exercise we save dirty pages on eviction or on an explicit flush.",
+        "aliases": [
+          "dirty bit",
+          "write-back cache"
+        ],
+        "outcomes": [
+          "Track pending writes separately from recency."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-dirty-writeback",
+      "revision": 1,
+      "source_digest": "846de5692511c5da893d09e57e0c27c6e97dc094ff94488125f6358943130640",
+      "fields": {
+        "title": "Does the page you just read still need saving?",
+        "summary": "Fit three pages of notes into two frames.",
+        "body": "Draw two boxes. Write page 7 and put a star next to it. After reading page 2 both frames are full. The order is [7★, 2], with the least recently used page on the left.\n\nRead 7 again. The order becomes [2, 7★]. The star travels with the page in the eviction queue. Read page 9 and discard the clean page 2. Now the order is [7★, 9].\n\nReading page 3 next would require writing back 7. Try another route. Call flush() first. It writes back 7, removes its star and keeps the order [7, 9]. Reading 3 still evicts 7. Do you have to save it again?",
+        "aliases": [
+          "LRU writeback"
+        ],
+        "outcomes": [
+          "Distinguish a read hit, an eviction and a flush."
+        ]
+      }
+    },
+    {
+      "id": "paging-lab",
+      "revision": 1,
+      "source_digest": "b0c31c51fa3bc8261362cd89ecf1d3d16de09f0b62bb42eb15aed03775fba542",
+      "fields": {
+        "title": "Build a pager in Python",
+        "summary": "Start with a byte address and decide which pages should stay in memory.",
+        "body": "Translate addresses with a page table, compare FIFO and LRU one access at a time, then build a Pager that remembers which pages were modified. Start with any exercise.",
+        "aliases": [
+          "virtual memory lab"
+        ],
+        "outcomes": [
+          "Simulate address translation, replacement and dirty page writeback."
+        ]
+      }
+    }
+  ],
+  "problems": [
+    {
+      "id": "translate-pages",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Which byte does address 37 refer to?",
+        "summary": "Translate a batch of virtual addresses with a read-only page table.",
+        "statement": "Implement solve(page_size, frames, addresses). Virtual and physical byte addresses start at 0. Each page and frame holds page_size bytes. Entry frames[i] names the physical frame for virtual page i. A value of -1 means the page is absent.\n\nReturn physical addresses in input order. Use -1 for an index outside the table or an entry of -1. Do not allocate a frame.\n\nFor example, with 16-byte pages, address 37 is on page 2 at offset 5. If frames[2] is 0, the physical address is 5.",
+        "constraints": "page_size is a power of two from 16 to 65536. frames has 0 to 256 entries. Nonnegative frame numbers are distinct and at most 65535. addresses has 0 to 128 integers in [0, 2³⁶). Addresses may repeat.",
+        "outcomes": [
+          "Handle page boundaries, absent pages and frame zero."
+        ],
+        "tags": [
+          "virtual address",
+          "page table",
+          "integer division"
+        ],
+        "hints": [
+          "Use the quotient and remainder to find the page and offset.",
+          "Check the table index first. A frame number of zero is valid."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "A boundary and frame zero",
+          "Past the table",
+          "No mappings"
+        ]
+      },
+      "source_digest": "6d5a129cf60cd20c9f2a2b324689182abb466e04a26b7df09675c4288e33b1e3"
+    },
+    {
+      "id": "trace-page-faults",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Which page has to leave?",
+        "summary": "Trace hits and evictions under FIFO or LRU.",
+        "statement": "Implement solve(capacity, pages, policy). Start with capacity empty frames. Access the page numbers from left to right. A resident page gives a hit. Every other access causes one fault. Use a free frame if possible. Only evict a page if all frames are full.\n\nWith \"fifo\", evict the page loaded earliest. Hits do not change load order. With \"lru\", evict the least recently accessed page. A hit also updates recency. Reloading an evicted page gives it a fresh arrival time.\n\nReturn a dictionary with faults, the total fault count, and events, one entry per access in order. Record [\"hit\", None] for a hit, [\"fault\", None] for a load into a free frame and [\"fault\", p] for an eviction of page p.",
+        "constraints": "capacity is an integer from 1 to 32. pages contains 0 to 128 integer page numbers between 0 and 9999. policy is either \"fifo\" or \"lru\" in lowercase.",
+        "outcomes": [
+          "Use load order and access order to reconstruct every eviction."
+        ],
+        "tags": [
+          "page fault",
+          "FIFO",
+          "LRU"
+        ],
+        "hints": [
+          "Try keeping the next victim at the left end of a list.",
+          "Count each fault, including loads into empty frames."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "A hit leaves arrival order alone",
+          "Same reads, different victim",
+          "A free frame still means a fault"
+        ]
+      },
+      "source_digest": "17112e67312f34df6afcd6202666c3f11258ba560aaeba0cb76cbb9806ad23c7"
+    },
+    {
+      "id": "writeback-pager",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Implement a pager that writes back dirty pages",
+        "summary": "Handle reads, writes and flushes on the same Pager instance.",
+        "statement": "Implement Pager(capacity). Each instance starts empty and holds up to capacity resident pages. Every access updates LRU order. The least recently used page leaves first.\n\naccess(page, write) visits one page. On a fault use a free frame if available, otherwise evict the least recently used page, then load a clean page. Setting write to True marks the accessed page dirty. A read keeps any existing dirty mark. Return [status, evicted page number or None, whether a dirty victim was written back]. Use \"hit\" or \"fault\" for status and a Boolean for the third item. Writing to the incoming page is not a writeback.\n\norder() returns resident page numbers from least to most recently used. flush() writes back just the dirty pages, returns their page numbers in order() order and clears their dirty marks. Neither method changes recency or removes pages.",
+        "constraints": "Each scenario has at most 64 operations and 8 instances. capacity is an integer from 1 to 32, page an integer from 0 to 9999 and write a Boolean. Keep instances independent. Simulate state without file access.",
+        "outcomes": [
+          "Track dirty marks and recency independently across calls."
+        ],
+        "tags": [
+          "dirty pages",
+          "LRU",
+          "classes"
+        ],
+        "hints": [
+          "A read hit refreshes recency without clearing the dirty mark.",
+          "Record whether a victim needs writeback before removing all its state."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "Read a dirty page before eviction",
+          "Flush twice",
+          "Independent instances"
+        ]
+      },
+      "source_digest": "c6e6c6b5a6592c6dfa1b52e15881d0a0e347dfa6d5d474e36de2a69048198cff"
+    }
+  ]
+}

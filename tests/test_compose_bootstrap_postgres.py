@@ -157,6 +157,9 @@ def reviewed_problem_digests():
             "note-route": "8fd2f1ed9b9e5fae571d32390bad967a55b2cf8697379dfa435341c2b2bca461",
             "read-note": "489dff4e77447a82f8f135591cddacd27766ed0a6cb8fdad388cee0549378b2a",
             "conditional-save": "a27aace4609da0b7d255293e9000dc98612c8e4023c1271d449b47133972451a",
+            "translate-pages": "6d5a129cf60cd20c9f2a2b324689182abb466e04a26b7df09675c4288e33b1e3",
+            "trace-page-faults": "17112e67312f34df6afcd6202666c3f11258ba560aaeba0cb76cbb9806ad23c7",
+            "writeback-pager": "c6e6c6b5a6592c6dfa1b52e15881d0a0e347dfa6d5d474e36de2a69048198cff",
             "note-service": "c8010f07cbe03a98405af7b708e4374916c826e883986368c35abbb7d94a2dc2",
             "replay-repository": "642b91873622cec5381917bdfe1541f45c78f6384780b1986d20160beb1ad2fd",
         }

@@ -8,6 +8,9 @@ DECODER = "mini-transformer"
 MINI_GIT = "mini-git"
 FIT_WEIGHTS = "fit-weights"
 HTTP_NOTES = "http-notes"
+PAGING = "virtual-memory"
+PAGING_DIGEST = "57d893c8652733de8c4125bc6c0e5aa4d7bbd28c746ae3e240d77557632e6caf"
+PAGING_EN_DIGEST = "b86fedfc5d5a8ed7debdf0dc467e02cc87cb9ab1f88dcb897b7496c18e44b5e0"
 NOTES_DIGEST = "b09c3bcab003bb90e39fcbf95c30f75394641597442ca0a69dfec0ec8ca086bc"
 NOTES_EN_DIGEST = "00a76ffdc09426797582473a5ab718c63b6a0358f85b6439b7a8061d4f820479"
 NOTES_PROJECT = "ff32e47868d45441a1d828112585f7c2cd13add0bf5bab9ee1420f2042620d45"
@@ -21,6 +24,7 @@ PACKS = (
     MINI_GIT,
     FIT_WEIGHTS,
     HTTP_NOTES,
+    PAGING,
 )
 FIT_DIGEST = "127cc7f51cb9a4a62bfdfc4342ae45a15e7d7835f0b7e1453107aa3222459924"
 FIT_EN_DIGEST = "7de0fcb1ab9280eba4b43071cee84b8759fa644ef4fb26321d755385de58ff03"
@@ -178,6 +182,7 @@ def extend(packs, *, apply=False):
             (MINI_GIT, GIT_DIGEST, GIT_EN_DIGEST),
             (FIT_WEIGHTS, FIT_DIGEST, FIT_EN_DIGEST),
             (HTTP_NOTES, NOTES_DIGEST, NOTES_EN_DIGEST),
+            (PAGING, PAGING_DIGEST, PAGING_EN_DIGEST),
         ):
             if name in selected:
                 result[name] = _lessons(settings.CONTENT_ROOT, name, source, english, apply=apply)

@@ -1,0 +1,60 @@
+{% load i18n %}
+<section class="paging-lab" hidden aria-labelledby="paging-heading"
+         data-step-label="{% translate '步骤' %}" data-page-label="{% translate '访问页' %}"
+         data-hit-label="{% translate '命中' %}" data-fault-label="{% translate '缺页' %}"
+         data-fill-label="{% translate '装入空位' %}" data-out-label="{% translate '换出页' %}">
+  <header>
+    <h2 id="paging-heading">{% translate "下一页会挤走谁？" %}</h2>
+    <label>{% translate "页框数" %}
+      <select data-frames>
+        <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
+      </select>
+    </label>
+  </header>
+  <p>{% translate "点任意页号跳到那一步。试试第 5 步，再把容量改为 4，看同一串访问的结果。" %}</p>
+  <div class="paging-trace" role="group" aria-label="{% translate '按访问顺序排列的页号' %}"></div>
+  <div class="paging-controls">
+    <button type="button" data-start>{% translate "回到开头" %}</button>
+    <button type="button" data-prev>{% translate "上一步" %}</button>
+    <button type="button" data-next>{% translate "下一步" %}</button>
+    <button type="button" data-end>{% translate "到最后" %}</button>
+  </div>
+  <div role="status" aria-atomic="true" class="paging-live">
+    <div class="paging-position">
+      <span>{% translate "进度" %} <b data-step></b></span>
+      <strong>{% translate "访问页" %} <b data-page></b></strong>
+    </div>
+    <div class="paging-lanes">
+      {% translate "按装入时间" as fifo %}
+      {% translate "按最近访问时间" as lru %}
+      {% include "learning/paging_lane.html" with policy="FIFO" rule=fifo only %}
+      {% include "learning/paging_lane.html" with policy="LRU" rule=lru only %}
+    </div>
+  </div>
+  <p class="paging-key">{% translate "左端最先换出，边框加粗的是刚访问的页。格子按淘汰顺序排列，和物理地址无关。" %}</p>
+  <div class="paging-totals">
+    <table>
+      <caption>{% translate "跑完整串，一共缺页几次？" %}</caption>
+      <thead>
+        <tr><th scope="col">{% translate "页框数" %}</th>
+        {% for n in "12345" %}<th scope="col" data-capacity="{{ n }}">{{ n }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">FIFO</th>
+        {% for n in "12345" %}<td data-total="FIFO" data-capacity="{{ n }}"></td>{% endfor %}</tr>
+        <tr><th scope="row">LRU</th>
+        {% for n in "12345" %}<td data-total="LRU" data-capacity="{{ n }}"></td>{% endfor %}</tr>
+      </tbody>
+    </table>
+  </div>
+  <details class="paging-edit">
+    <summary>{% translate "改用自己的访问顺序" %}</summary>
+    <label for="paging-input">{% translate "输入 1 到 24 个页号，每个在 0 到 99 之间，用空格或逗号隔开。" %}</label>
+    <input type="text" id="paging-input" dir="ltr" maxlength="128" autocomplete="off" spellcheck="false" aria-describedby="paging-error">
+    <p id="paging-error" role="alert" hidden>{% translate "请检查数量和页号。原来的访问顺序已保留。" %}</p>
+    <div class="paging-controls">
+      <button type="button" data-use>{% translate "载入这组访问" %}</button>
+      <button type="button" data-default>{% translate "恢复示例" %}</button>
+    </div>
+  </details>
+</section>

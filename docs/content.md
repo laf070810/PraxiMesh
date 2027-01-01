@@ -1,6 +1,6 @@
 # 内容规范与贡献审核
 
-完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)、[Mini Git](mini-git.md)、[加权拟合教程](interactive.md#fit)和[HTTP 便签服务](http-notes.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
+完整包沿用 `content/schema.json` 版本 1。源码新站的默认目录组合 CPU 基础包、两道 CUDA 题、NumPy Attention、CUDA 矩阵乘法优化实验、[观测站里的动态规划](observatory.md)、[小型神经网络](tiny-network.md)、[双光子质量谱](diphoton.md)、[Mini Transformer](mini-transformer.md)、[Mini Git](mini-git.md)、[加权拟合教程](interactive.md#fit)、[HTTP 便签服务](http-notes.md)和[虚拟内存](virtual-memory.md)。内容加载器只解析数据。`content_check` 检查结构、引用和必要前置关系，参考实现与错解通过下文的隔离评测验证。当前题量和路径数见[项目首页](../README.md#可以做什么)。
 
 ## 知识组织
 
@@ -58,7 +58,7 @@
 
 ### 给已有目录补充课程和挑战
 
-已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer`、`mini-git`、`fit-weights` 或 `http-notes`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
+已有站点按[部署指南](deployment/README.md#add-lessons)预览并选择 `observatory`、`first-regression-2027`、`tiny-network`、`diphoton`、`mini-transformer`、`mini-git`、`fit-weights`、`http-notes` 或 `virtual-memory`。发布命令只使用当前应用收录的内容。新增或修订其他内容时，仍按上面的流程审核、发布。
 
 2027 年 1 月 1 日，在独立 SQLite 数据库中还原与 `7f0d408` 摘要一致的 63 个知识节点和 29 道题。补入观测站课程、英文译文和新活动后，共有 71 个节点、32 道题和两项活动。预览前后数据库文件的 SHA-256 一致。首次发布后重复执行，文件摘要也没有再变。
 
@@ -86,10 +86,19 @@ export JUDGE_BACKEND=wasi
     tests/test_diphoton.py::test_real_diphoton_solutions \
     tests/test_mini_transformer.py::test_real_decoder_solutions \
     tests/test_mini_git.py::test_real_mini_git_solutions \
-    tests/test_http_notes.py::test_real_http_notes
+    tests/test_http_notes.py::test_real_http_notes \
+    tests/test_virtual_memory.py::test_real_paging_solutions
 ```
 
-前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。第八项检查 Mini Git 的四个阶段和十九份错解。第九项覆盖 HTTP 便签服务的四道题和二十份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+前两项读取 `content/starter.json` 与 `tests/incorrect_solutions.json`，覆盖基础包中每道题的参考解和错解。第三项覆盖 NumPy Attention 的参考解与四种指定错误，其中未减去逐行最大值的实现会在大分数输入上发生数值溢出。第四项检查观测站三道题的参考解和九份错解。第五项检查三道神经网络题和十份错解。第六项检查双光子路径的三道题和十三份错解。第七项检查解码器的四道题、十七份错解和逐步传递的缓存。第八项检查 Mini Git 的四个阶段和十九份错解。第九项覆盖 HTTP 便签服务的四道题和二十份错解。最后一项检查分页器的三道题和十八份错解。两道 CUDA 题使用独占显卡，从临时站点的普通评测接口验收。[NumPy 错解说明](acceptance-numpy-attention.md) · [CUDA 题库验收操作](deployment/gpu.md#cuda-content)
+
+<a id="paging-review"></a>
+
+### 逐次核对页面置换和写回
+
+[分页器练习](virtual-memory.md)有三道题，各有三个公开样例，正式评测分别使用 10、12、12 个用例。`tests/test_virtual_memory.py` 用位运算拆分地址，用装入顺序核对 FIFO，从访问历史倒查最近使用过的不同页来核对 LRU。对象题再按实例记录哪些写入尚未写回，检查读命中、换出和 `flush()` 的影响。
+
+在 WASI 下，三份参考实现都通过了样例和正式评测，18 份针对性错解均判为答案有误。用 `scripts/browser_acceptance.py --virtual-memory --extend-lessons` 在 29 道题的旧目录补入这条路径。用键盘回放访问序列、改容量、换页号，再从第三题开始完成三份正式提交。中英页面共用同一进度。
 
 <a id="http-notes-review"></a>
 
@@ -101,7 +110,7 @@ export JUDGE_BACKEND=wasi
 
 用 `scripts/browser_acceptance.py --http-notes --extend-lessons` 在含 29 道题和传感器项目的临时站点增补课程。运行样例后交一次错解，项目和学习路径都保持 0/4。先通过集成题，再完成其余三题，两处进度均为 4/4。六次评测分别有独立的任务编号。在中英文页面和离线文件里依次保存两个草稿，第二次收到 412，读取新版后仍能查看两份文字，合并后保存成功。
 
-在新建的 PostgreSQL 数据库里核对初装与中断恢复。默认目录的 50 道题都与审核过的版本摘要相符。两个发布者同时向原目录增补课程时，Mini Transformer、Mini Git 和 HTTP 便签服务各生成一份项目修订和四个阶段。每个项目和它的题目均由同一次操作写入。
+在新建的 PostgreSQL 数据库里核对初装与中断恢复。加入便签项目时，目录里的 50 道题都与审核过的版本摘要相符。两个发布者同时向原目录增补课程时，Mini Transformer、Mini Git 和 HTTP 便签服务各生成一份项目修订和四个阶段。每个项目和它的题目均由同一次操作写入。
 
 <a id="mini-git-review"></a>
 

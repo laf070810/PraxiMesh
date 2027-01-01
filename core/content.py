@@ -131,10 +131,11 @@ def load_catalog(path=None):
             root / "candidates/mini-git.json",
             root / "candidates/fit-weights.json",
             root / "candidates/http-notes.json",
+            root / "candidates/virtual-memory.json",
         ],
     )
     # Pin the reviewed exercises, their tests and the learning graph together.
-    if digest(catalog) != "49fc61abb9a79db8bf387720bfa2d8d71340771e4cc9de02e9754a355c16b100":
+    if digest(catalog) != "55147460ec3fb3848d729a69a6e001a466479bc27df741b5c25dbcaff203b51d":
         raise ContentError("Default content differs from the reviewed catalog.")
     return catalog
 

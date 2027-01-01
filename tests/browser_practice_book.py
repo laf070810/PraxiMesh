@@ -41,9 +41,9 @@ def check_index(page, index, locale, artifacts):
     page.goto(index.as_uri())
     expect(page.locator("#filters")).to_be_visible()
     expect(page.locator("html")).to_have_attribute("lang", locale)
-    expect(page.locator("details")).to_have_count(50)
-    expect(page.locator(".jumps a")).to_have_count(10)
-    expect(page.locator("a.code")).to_have_count(50)
+    expect(page.locator("details")).to_have_count(53)
+    expect(page.locator(".jumps a")).to_have_count(11)
+    expect(page.locator("a.code")).to_have_count(53)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.locator(".jumps b").evaluate_all(
         "items=>items.every(b=>b.offsetHeight<=37 && b.offsetWidth>30)"
@@ -55,7 +55,7 @@ def check_index(page, index, locale, artifacts):
     if page.viewport_size["width"] == 1366:
         check_controls(page)
     page.select_option("#language", "cuda")
-    expect(page.locator("#total")).to_have_text("2 / 50")
+    expect(page.locator("#total")).to_have_text("2 / 53")
     page.fill("#q", "zzzz-no-match")
     expect(page.locator("#empty")).to_be_visible()
     page.locator("#clear").press("Enter")

@@ -25,6 +25,7 @@ DEFAULT_ENGLISH_SUPPLEMENTS = (
     "candidates/mini-git-en.json",
     "candidates/fit-weights-en.json",
     "candidates/http-notes-en.json",
+    "candidates/virtual-memory-en.json",
 )
 
 

@@ -27,3 +27,5 @@
 [加权拟合教程](170-weighted-fit.md)追加一个双语节点，复用原有拟合题。默认目录共有 111 个双语知识节点，46 道题保持原版本。目录摘要为 `5fb3e40375e4f4ed3a85f19fb014e7dd3e37eeb947ccf4c5afbc5cae97a0a7ac`。
 
 [HTTP 便签服务](172-http-notes.md)新增 11 个中英节点和 4 道题。目录共 122 个知识节点和 50 道题，摘要为 `49fc61abb9a79db8bf387720bfa2d8d71340771e4cc9de02e9754a355c16b100`。[运行和安装检查](../content.md#http-notes-review)
+
+[用 Python 写一个分页器](178-virtual-memory.md)增加 9 个双语节点和 3 道题。目录共 131 个节点、16 条路径、53 道题，摘要为 `55147460ec3fb3848d729a69a6e001a466479bc27df741b5c25dbcaff203b51d`。[地址和换页过程的复核](../content.md#paging-review)

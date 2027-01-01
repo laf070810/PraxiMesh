@@ -59,6 +59,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [RFC-104 在互动教程里下载一组课](rfcs/104-download-lessons.md)
 - [RFC-107 给最后一个点多大的权重？](rfcs/107-weighted-fit.md)
 - [RFC-109 两个人改同一条便签，谁的内容会留下来？](rfcs/109-http-notes.md)
+- [RFC-115 多一个页框，缺页次数为什么可能上升？](rfcs/115-virtual-memory.md)
 
 - [ADR-009 私有学习记录与主动公开的社区内容](adr/009-learning-community.md)
 - [ADR-010 多语言练习、版本项目和自愿公开成果](adr/010-practice-projects-sharing.md)
@@ -85,6 +86,7 @@ RFC 记录要解决的问题、备选方案和风险。ADR 记录最终选择及
 - [ADR-167 从公开检索结果生成离线课堂](adr/167-download-lessons.md)
 - [ADR-170 用五次测量区分相对权重和绝对误差](adr/170-weighted-fit.md)
 - [ADR-172 在隔离评测中实现 HTTP 便签服务](adr/172-http-notes.md)
+- [ADR-178 用可回放的访问记录讲分页](adr/178-virtual-memory.md)
 
 <a id="topic-3"></a>
 
