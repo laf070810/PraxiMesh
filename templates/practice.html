@@ -52,17 +52,18 @@
 {% endif %}
 <div class="filter-actions"><button class="button">{% translate "筛选" %}</button><a href="{% url 'practice' %}">{% translate "重置" %}</a></div></form>
 <div class="section-heading" id="practice-results">
-  <p class="muted">{% blocktranslate with value1=page.paginator.count %}找到 {{ value1 }} 道练习{% endblocktranslate %}
-    {% if request.GET.bookmarked %} · <a href="{% url 'learning:bookmarks' %}">{% translate "我的收藏" %}</a>{% endif %}
+  <p class="muted">{% blocktranslate with value1=page.paginator.count %}找到 {{ value1 }} 道练习{% endblocktranslate %}</p>
+  <div class="practice-actions">
+    {% if request.GET.bookmarked %}<a href="{% url 'learning:bookmarks' %}">{% translate "我的收藏" %}</a>{% endif %}
     {% if request.GET.pack == "1" %}
-      · <a href="{% querystring pack=None %}#practice-results">{% translate "返回题目列表" %}</a>
+      <a href="{% querystring pack=None %}#practice-results">{% translate "返回题目列表" %}</a>
     {% elif page.object_list %}
-      · <a data-pack-link href="{% querystring pack='1' %}#practice-results">{% translate "选题下载" %} ↓</a>
+      <a data-pack-link href="{% querystring pack='1' %}#practice-results">{% translate "选题下载" %} ↓</a>
     {% endif %}
-    {% if selected_project %} · <a href="{% url 'projects:revision' selected_project.project_id selected_project.revision %}">{% translate "查看完整项目" %}</a>
-    {% elif project_choices and request.GET.project == '*' %} · <a href="{% url 'projects:index' %}">{% translate "浏览工程项目" %}</a>{% endif %}
-  </p>
-  <a href="{% url 'showcase:boards' %}">{% translate "公开成绩榜单" %}</a>
+    {% if selected_project %}<a href="{% url 'projects:revision' selected_project.project_id selected_project.revision %}">{% translate "查看完整项目" %}</a>
+    {% elif project_choices and request.GET.project == '*' %}<a href="{% url 'projects:index' %}">{% translate "浏览工程项目" %}</a>{% endif %}
+    <a href="{% url 'showcase:boards' %}">{% translate "公开成绩榜单" %}</a>
+  </div>
 </div>
 {% if request.GET.pack == "1" and page.object_list %}
   {% include "exercise_pack/picker.html" %}

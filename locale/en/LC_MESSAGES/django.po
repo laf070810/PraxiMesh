@@ -5136,7 +5136,10 @@ msgid "勾选后下载 ZIP，解压并打开 index.html。每题附起始代码�
 msgstr "Download your selection as a ZIP, extract it and open index.html. Each exercise includes starter code and public examples. Your drafts and submissions stay private."
 
 msgid "本页全选"
-msgstr "Select page"
+msgstr "Select all on this page"
+
+msgid "下载 ZIP 练习包"
+msgstr "Download ZIP"
 
 msgid "清空选择"
 msgstr "Clear selection"

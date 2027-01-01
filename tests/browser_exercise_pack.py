@@ -12,11 +12,25 @@ from browser_runtime import launch_chromium
 from playwright.sync_api import expect, sync_playwright
 
 
+def check_actions(page):
+    links = page.locator(".practice-actions a")
+    assert links.count() >= 2
+    assert links.evaluate_all("""links => links.every(link => {
+        const box = link.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        const lines = [...text.getClientRects()];
+        return box.height >= 44 && box.left >= 0 && box.right <= innerWidth &&
+            lines.length && lines.every(rect => Math.abs(rect.top - lines[0].top) < 5);
+    })""")
+
+
 def check_page(page, base, locale, width, script, artifacts):
     page.goto(base + "/practice/?language=python&page=2")
     rows = page.locator("a.problem-row")
     expect(rows).to_have_count(12)
     choices = rows.evaluate_all("rows => rows.map(el => el.pathname.split('/').at(-2))")
+    check_actions(page)
     page.locator("[data-pack-link]").press("Enter")
     page.wait_for_load_state("load")
     params = parse_qs(urlsplit(page.url).query)
@@ -24,7 +38,9 @@ def check_page(page, base, locale, width, script, artifacts):
     picker = page.locator(".exercise-pack")
     options = picker.locator('input[type="checkbox"]')
     expect(options).to_have_count(12)
+    check_actions(page)
     submit = picker.locator('button[type="submit"]')
+    expect(submit).to_contain_text("ZIP")
     if script:
         expect(submit).to_be_disabled()
         picker.locator("[data-pack-select]").press("Enter")

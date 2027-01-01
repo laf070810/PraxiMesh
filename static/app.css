@@ -998,6 +998,26 @@ form.card > p,
 .filters + .section-heading {
   margin-top: 30px;
 }
+.section-heading:has(> .practice-actions) {
+  gap: 4px 24px;
+  margin-bottom: 14px;
+}
+.practice-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  color: var(--green);
+  font-size: 14px;
+}
+.practice-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.practice-actions [data-pack-link] {
+  font-weight: 650;
+}
 .interactive-results {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 296px), 1fr));
 }
