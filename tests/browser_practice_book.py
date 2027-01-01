@@ -49,6 +49,8 @@ def check_paths(page, index, locale, artifacts):
     expect(page.locator("#paths")).to_be_focused()
     expect(paths.locator(".book-path")).to_have_count(17)
     route = page.locator('[data-path="rover-expedition"]')
+    # Native fragment focus can precede hashchange and opening the path list.
+    expect(route.locator(":scope > summary")).to_be_visible()
     route.locator(":scope > summary").press("Enter")
     expect(route.locator("ol")).to_be_visible()
     expect(route.locator("ol > li")).to_have_count(6)
@@ -71,7 +73,7 @@ def check_paths(page, index, locale, artifacts):
     task = route.locator('a[href="#exercise-rover-planner"]')
     task.press("Enter")
     card = page.locator('[data-exercise="rover-planner"]')
-    expect(card.locator("summary")).to_be_focused()
+    expect(card.locator(":scope > summary")).to_be_focused()
     expect(card.locator(".description")).to_be_in_viewport()
     expect(card.locator(".cleared-filter")).to_be_visible()
     expect(page.locator("#language")).to_have_value("")
@@ -81,7 +83,7 @@ def check_paths(page, index, locale, artifacts):
     card.locator('.path-links a[href="#path-rover-expedition"]').press("Enter")
     expect(route.locator(":scope > summary")).to_be_focused()
     task.press("Enter")
-    expect(card.locator("summary")).to_be_focused()
+    expect(card.locator(":scope > summary")).to_be_focused()
     expect(page.locator("#language")).to_have_value("python")
     page.go_back()
     expect(route.locator(":scope > summary")).to_be_focused()
@@ -90,12 +92,12 @@ def check_paths(page, index, locale, artifacts):
     expect(route.locator(":scope > summary")).to_be_focused()
     expect(route.locator("ol")).to_be_visible()
     task.press("Enter")
-    expect(card.locator("summary")).to_be_focused()
+    expect(card.locator(":scope > summary")).to_be_focused()
     expect(card.locator(".exercise-label a")).to_be_visible()
     card.locator(".exercise-label a").press("Enter")
     expect(page.locator("html")).to_have_attribute("lang", locale)
     expect(card.locator(".description")).to_be_visible()
-    expect(card.locator("summary")).to_be_focused()
+    expect(card.locator(":scope > summary")).to_be_focused()
     card.locator(".path-links a").press("Enter")
     expect(route.locator(":scope > summary")).to_be_focused()
     expect(route.locator("ol")).to_be_visible()
@@ -114,12 +116,37 @@ def check_plain_path(page):
     page.locator('[data-path="diphoton-spectrum"] .path-task').first.press("Enter")
     card = page.locator('[data-exercise="dot-product"]')
     expect(card).to_be_in_viewport()
-    card.locator("summary").press("Enter")
+    card.locator(":scope > summary").press("Enter")
     expect(card.locator(".description")).to_be_visible()
     expect(card.locator(".path-links a")).to_have_count(2)
     card.locator('a[href="#path-python-to-numerical"]').press("Enter")
     expect(page.locator("#path-python-to-numerical")).to_be_in_viewport()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_material(page, row, locale, artifacts):
+    examples = row.locator(".public-examples")
+    examples.locator("summary").press("Enter")
+    expect(examples.locator(".example strong")).to_have_text(
+        ["Mixed signs", "Empty list"] if locale == "en" else ["正负混合", "空列表"]
+    )
+    expect(examples.locator(".example pre").first).to_contain_text("solve([-3, 2, 0, 5])")
+    expect(examples.locator(".grading-criteria")).to_be_visible()
+    starter = row.locator(".starter")
+    starter.locator("summary").press("Enter")
+    text = starter.locator("pre code").text_content()
+    assert text.startswith("def solve(values):") and text.endswith("\n")
+    with page.expect_download() as pending:
+        starter.locator("a[download]").press("Enter")
+    assert pending.value.suggested_filename == "sum-positive-v3.py"
+    assert pending.value.path().read_bytes() == text.encode("utf-8")
+    hint = row.locator(".hint").first
+    expect(hint.locator("p")).to_be_hidden()
+    hint.locator("summary").press("Enter")
+    expect(hint.locator("p")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if artifacts:
+        row.screenshot(path=artifacts / f"exercise-{locale}-{page.viewport_size['width']}.png")
 
 
 def check_index(page, index, locale, artifacts):
@@ -146,13 +173,29 @@ def check_index(page, index, locale, artifacts):
     if page.viewport_size["width"] == 1366:
         check_controls(page)
     check_paths(page, index, locale, artifacts)
+    for slug, extension in (("cuda-matrix-product", "cu"), ("js-window-mean", "js")):
+        card = page.locator(f'[data-exercise="{slug}"]')
+        card.locator(":scope > summary").press("Enter")
+        card.locator(".public-examples summary").press("Enter")
+        card.locator(".starter summary").press("Enter")
+        with page.expect_download() as pending:
+            card.locator("a[download]").press("Enter")
+        assert pending.value.suggested_filename == f"{slug}-v1.{extension}"
+        assert (
+            pending.value.path().read_bytes()
+            == card.locator(".starter pre code").text_content().encode()
+        )
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        card.locator(":scope > summary").press("Enter")
+    page.fill("#q", "在这里实现你的解法")
+    expect(page.locator("#total")).to_have_text("0 / 56")
     page.fill("#q", "WRITEBACK-PAGER")
     expect(page.locator("#total")).to_have_text("1 / 56")
     match = page.locator('details[data-exercise="writeback-pager"]')
-    match.locator("summary").press("Enter")
+    match.locator(":scope > summary").press("Enter")
     expect(match.locator(".exercise-id")).to_have_text("writeback-pager")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    match.locator("summary").press("Enter")
+    match.locator(":scope > summary").press("Enter")
     page.locator("#clear").press("Enter")
     page.select_option("#language", "cuda")
     expect(page.locator("#total")).to_have_text("2 / 56")
@@ -163,7 +206,8 @@ def check_index(page, index, locale, artifacts):
     page.select_option("#level", "入门")
     page.fill("#q", "正数" if locale == "zh-hans" else "positive")
     row = page.locator('[data-exercise="sum-positive"]')
-    row.locator("summary").press("Enter")
+    row.locator(":scope > summary").press("Enter")
+    check_material(page, row, locale, artifacts)
     expect(row.locator("a.code")).to_have_attribute(
         "href", "http://127.0.0.1:8010/problems/sum-positive/"
     )
@@ -208,8 +252,9 @@ def main(archive):
                     expect(plain.locator("#filters")).not_to_be_visible()
                     check_plain_path(plain)
                     row = plain.locator('[data-exercise="sum-positive"]')
-                    row.locator("summary").press("Enter")
+                    row.locator(":scope > summary").press("Enter")
                     expect(row.locator(".description")).to_be_visible()
+                    check_material(plain, row, lang, None)
         finally:
             browser.close()
     print("Bilingual practice book works offline with filters, links and plain HTML.")

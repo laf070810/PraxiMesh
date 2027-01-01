@@ -1,5 +1,6 @@
 """Build a bilingual download for classrooms with intermittent connectivity."""
 
+import base64
 import io
 import os
 import secrets
@@ -60,13 +61,24 @@ def reading_paths(nodes, cards):
     return paths
 
 
+def exercise_card(problem, concepts):
+    extension = {"python": "py", "javascript": "js", "cuda": "cu"}[problem["language"]]
+    return {
+        **problem,
+        "topics": [concepts[key] for key in problem["concepts"]],
+        "paths": [],
+        "filename": f"{problem['id']}-v{problem['revision']}.{extension}",
+        "download": base64.b64encode(problem["starter"].encode("utf-8")).decode("ascii"),
+    }
+
+
 def write_language(archive, language, site):
-    nodes, problems = public_catalog(language, include_paths=True)
+    nodes, problems = public_catalog(language, include_paths=True, include_examples=True)
     concepts = {key: item for key, item in nodes.items() if item["kind"] == "concept"}
     lessons = [nodes[slug] for slug in EXAMPLES]
     levels = ("入门", "基础", "进阶")
     cards = [
-        {**problem, "topics": [concepts[key] for key in problem["concepts"]], "paths": []}
+        exercise_card(problem, concepts)
         for problem in sorted(problems, key=lambda p: levels.index(p["difficulty"]))
     ]
     static = settings.BASE_DIR / "static"

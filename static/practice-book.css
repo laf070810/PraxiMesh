@@ -264,6 +264,54 @@ summary:hover strong {
   padding: 0 22px 20px clamp(22px, 5vw, 60px);
   max-width: 92ch;
 }
+.exercise-material {
+  margin-block: 18px;
+}
+.exercise-material summary {
+  grid-template-columns: minmax(0, 1fr) 16px;
+  min-height: 46px;
+  padding: 10px 14px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.exercise-material summary::after {
+  grid-column: 2;
+}
+.exercise-material details > div {
+  padding: 2px 14px 14px;
+  overflow-wrap: anywhere;
+}
+.exercise-material pre {
+  padding: 12px;
+  background: #eff5f1;
+  border-radius: 7px;
+  margin: 8px 0;
+  white-space: pre-wrap;
+  font: 0.9rem/1.6 ui-monospace, monospace;
+}
+.exercise-material .starter pre {
+  color: #f0f8ed;
+  background: #103d35;
+}
+.exercise-material .grading-criteria {
+  white-space: normal;
+  margin: 4px 0;
+}
+.exercise-material a[download] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+}
+.exercise-material a[download] code {
+  min-width: 0;
+  font-size: 0.88rem;
+}
+.exercise-material .hint p {
+  margin-block: 0 6px;
+}
 .exercise-label {
   display: flex;
   align-items: baseline;

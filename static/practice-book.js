@@ -10,6 +10,7 @@
     // A path title or filter notice should not add unrelated search matches.
     const content = card.cloneNode(true);
     content.querySelector(".path-links")?.remove();
+    content.querySelector(".exercise-material").remove();
     content.querySelector(".exercise-label a").remove();
     content.querySelector(".cleared-filter").remove();
     return content.textContent.toLowerCase();

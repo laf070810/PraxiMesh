@@ -4881,6 +4881,12 @@ msgstr "Downloads include unsaved edits. The pack adds the matching task and pub
 msgid "下载练习包"
 msgstr "Practice pack"
 
+msgid "起始代码"
+msgstr "Starter code"
+
+msgid "下载起始代码"
+msgstr "Download starter code"
+
 msgid "只下载代码"
 msgstr "Code only"
 

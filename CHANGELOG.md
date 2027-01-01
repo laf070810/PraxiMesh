@@ -6,7 +6,7 @@
 
 ### Added
 
-- [中英文练习手册](docs/concept-map.md#practice-book)可以按路径阅读，展开普通教程、操作离线实验，或从一道练习跳到另一条也用到它的路径。
+- [中英文练习手册](docs/concept-map.md#practice-book)支持按路径阅读、操作离线实验和切换到共享同一道题的其他路径。断网也能查看公开样例、评分规则和分步提示，下载 Python、JavaScript 或 CUDA 起始代码。
 - 新增强化学习入门路径[探测车的最后一天](docs/rover.md)。在互动实验里试试什么时候值得爬坡，再用三道 Python 练习算出每一步的最佳选择。已有题库可以单独增补 `rover`。
 - 换卡失败后，如果原 GPU 评测进程在维护前就已退出，可以[单独恢复这个进程](docs/deployment/compose-postgres.md#resume-source-gpu)，再由原回退流程检查两类评测是否就绪。
 - 从练习页打开[同一版题目的讨论](docs/community.md#find)，可以搜索公开文章、按版本提问、查找还没有公开回复的问题。题解标题在混合列表中默认收起，正文和评论保留代码缩进。

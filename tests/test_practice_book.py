@@ -1,5 +1,6 @@
 """The take-home practice book is built without a database or a running site."""
 
+import base64
 import re
 import stat
 from html import unescape
@@ -46,7 +47,19 @@ def test_bilingual_book_has_only_local_links_and_public_material(tmp_path):
         assert "default-src 'none'" in text and " src=" not in text
         assert 'class="code"' not in text
         assert text.count("<script nonce=") == text.count("<style nonce=") == 1
+        downloads = re.findall(
+            r'<a download="([^"]+)" href="data:application/octet-stream;base64,([^"]+)">', text
+        )
+        assert len(downloads) == len(slugs)
+        extensions = {"python": "py", "javascript": "js", "cuda": "cu"}
+        assert {name: base64.b64decode(data, validate=True) for name, data in downloads} == {
+            f"{p['id']}-v{p['revision']}.{extensions[p['language']]}": p["starter"].encode()
+            for p in catalog["problems"]
+        }
+        data_urls = {"data:application/octet-stream;base64," + data for _, data in downloads}
         for url in re.findall('href="([^"]+)"', text):
+            if url in data_urls:
+                continue
             file, _, anchor = url.partition("#")
             assert file or anchor
             destination = pages[file or index]
@@ -61,6 +74,32 @@ def test_bilingual_book_has_only_local_links_and_public_material(tmp_path):
     assert before == path.read_bytes()
 
 
+@pytest.mark.parametrize("locale", ["zh-hans", "en"])
+def test_handbook_uses_the_translated_public_cases_only(locale):
+    catalog = load_catalog()
+    translations = concept_preview._english() if locale == "en" else {}
+    _, cards = concept_preview.public_catalog(locale, include_examples=True)
+    for source, card in zip(catalog["problems"], cards, strict=True):
+        assert not {"tests", "reference", "mutants"}.intersection(card)
+        assert card["id"] == source["id"] and card["content_language"] == locale
+        assert card["starter"] == source["starter"]
+        cases = [case for case in source["tests"] if case["public"]]
+        fields = translations.get(("problems", source["id"], card["source_digest"]), {}).get(
+            "fields"
+        )
+        assert bool(fields) == (locale == "en")
+        assert card["hints"] == (fields or source)["hints"]
+        names = fields["examples"] if fields else [case["name"] for case in cases]
+        assert [case["name"] for case in card["examples"]] == names
+        assert len(card["examples"]) == len(cases)
+        for example, original in zip(card["examples"], cases, strict=True):
+            for field in ("args", "expected", "stdin", "operations", "inputs"):
+                if field in original:
+                    assert example[field] == original[field]
+    _, map_cards = concept_preview.public_catalog(locale)
+    assert all(not {"starter", "examples", "hints"}.intersection(card) for card in map_cards)
+
+
 def test_explicit_site_links_and_escaped_public_text(tmp_path, monkeypatch):
     path = tmp_path / "book.zip"
     public = concept_preview._english()
@@ -71,11 +110,13 @@ def test_explicit_site_links_and_escaped_public_text(tmp_path, monkeypatch):
         if group == "problems" and slug == "sum-positive"
     )
     row["fields"]["title"] = sample
+    row["fields"]["examples"][0] = sample
+    row["fields"]["hints"][0] = sample
     monkeypatch.setattr(concept_preview, "_english", lambda: public)
     call_command("practice_book", site="http://127.0.0.1:8010/", output=path)
     with ZipFile(path) as z:
         text = z.read("index-en.html").decode()
-    assert sample not in text and "&lt;script&gt;unexpected()&lt;/script&gt;" in text
+    assert sample not in text and text.count("&lt;script&gt;unexpected()&lt;/script&gt;") >= 3
     assert {url for url in re.findall('href="([^"]+)"', text) if url.startswith("http")} == {
         f"http://127.0.0.1:8010/problems/{item['id']}/" for item in load_catalog()["problems"]
     }
@@ -142,7 +183,9 @@ def test_full_path_order_and_links_in_both_languages(tmp_path):
                 for (slug, body), step in zip(entries, node["steps"], strict=True):
                     if step["kind"] == "problem":
                         assert f'href="#exercise-{slug}"' in body
-                        question = page.split(f'id="exercise-{slug}"')[1].split("</details>")[0]
+                        question = page.split(f'id="exercise-{slug}"')[1].split(
+                            "<details data-exercise="
+                        )[0]
                         assert f'href="#path-{key}"' in question
                     else:
                         assert 'class="path-reading"' in body and 'class="path-body"' in body
@@ -154,7 +197,7 @@ def test_full_path_order_and_links_in_both_languages(tmp_path):
             )
             assert note in page
             assert "tutorial-four-tickets" in page
-            links = page.split('id="exercise-dot-product"')[1].split("</details>")[0]
+            links = page.split('id="exercise-dot-product"')[1].split("<details data-exercise=")[0]
             assert set(re.findall('href="#path-([^"]+)"', links)) == {
                 "python-to-numerical",
                 "diphoton-spectrum",

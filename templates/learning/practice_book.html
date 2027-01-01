@@ -91,6 +91,29 @@
           <p>{{ card.statement }}</p>
           <h3>{% translate "输入与限制" %}</h3>
           <p>{{ card.constraints }}</p>
+          <div class="exercise-material">
+            <details class="public-examples">
+              <summary>{% translate "公开样例" %} · {% translate "评测标准" %}</summary>
+              <div>
+                {% include "problem_examples.html" with problem=card only %}
+                <h3>{% translate "评测标准" %}</h3>
+                {% include "problem_criteria.html" with problem=card only %}
+              </div>
+            </details>
+            <details class="starter">
+              <summary>{% translate "起始代码" %}</summary>
+              <div>
+                <pre><code>{{ card.starter }}</code></pre>
+                <a download="{{ card.filename }}" href="data:application/octet-stream;base64,{{ card.download }}">{% translate "下载起始代码" %}<code>{{ card.filename }}</code></a>
+              </div>
+            </details>
+            {% for hint in card.hints %}
+              <details class="hint">
+                <summary>{% blocktranslate with value1=forloop.counter %}提示 {{ value1 }}{% endblocktranslate %}</summary>
+                <div><p>{{ hint }}</p></div>
+              </details>
+            {% endfor %}
+          </div>
           {% if card.topics %}
             <h3>{% translate "从知识图复习" %}</h3>
             <nav>{% for topic in card.topics %}<a href="map-{{ language }}.html#route-{{ topic.id }}">{{ topic.title }}</a>{% endfor %}</nav>

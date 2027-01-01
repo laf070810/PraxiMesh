@@ -123,6 +123,11 @@ def localized_graph(nodes, *, searchable=False):
     return graph
 
 
+def translated_public_problem(version, translation, language):
+    """Render the same public examples from a published or file-backed version."""
+    return _apply(public_problem(version), translation, language, version.digest)
+
+
 def _problem_data(version, translation, language, *, summary_only):
     if summary_only:
         # Catalogs need display metadata; constructing examples also checks every protected case.
@@ -130,7 +135,7 @@ def _problem_data(version, translation, language, *, summary_only):
             version.data, translation, language, version.digest, fields=PROBLEM_CARD_FIELDS
         )
     else:
-        result = _apply(public_problem(version), translation, language, version.digest)
+        result = translated_public_problem(version, translation, language)
     result["difficulty_label"] = DIFFICULTIES.get(result["difficulty"], result["difficulty"])
     return result
 

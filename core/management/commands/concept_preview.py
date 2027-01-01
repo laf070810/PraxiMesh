@@ -10,8 +10,10 @@ from django.template.loader import render_to_string
 from django.utils.translation import override
 
 from core.content import ContentError, digest, load_catalog
+from core.models import ProblemVersion
 from learning.concept_map import build
 from localization.packages import DEFAULT_ENGLISH_SUPPLEMENTS, load_translations, translated_fields
+from localization.presentation import translated_public_problem
 
 
 def _english():
@@ -29,7 +31,7 @@ def _english():
     return english
 
 
-def public_catalog(language, *, include_paths=False):
+def public_catalog(language, *, include_paths=False, include_examples=False):
     catalog = load_catalog()
     english = _english() if language == "en" else {}
     nodes, cards = {}, []
@@ -51,6 +53,13 @@ def public_catalog(language, *, include_paths=False):
                 ):
                     raise ContentError(f"Missing matching translation for {key}")
                 text = translated_fields(row["fields"], source, problem=section == "problems")
+            if include_examples and section == "problems":
+                version = ProblemVersion(data=source, digest=checksum)
+                problem = translated_public_problem(
+                    version, text if language == "en" else None, language
+                )
+                cards.append(dict(problem, state="new"))
+                continue
             public = {
                 name: text.get(name, source[name])
                 for name in ("id", "title", "summary", "concepts", *fields)
