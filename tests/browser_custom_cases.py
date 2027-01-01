@@ -216,6 +216,11 @@ def journey(browser, page, base, artifacts):
     assert "custom_case" not in history[public["id"]]
     assert history[numerical["id"]]["result"]["custom_cases"][0]["difference"]["path"] == [1, 0]
     assert all(r["verdict"] != "accepted" for r in history.values() if r["mode"] == "submit")
+    if os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
+        from browser_coverage import check_private_runs
+
+        (formal,) = (key for key, row in history.items() if row["mode"] == "submit")
+        check_private_runs(page, base, artifacts, formal)
     with browser.new_context() as visitor:
         guest = visitor.new_page()
         guest.goto(address)

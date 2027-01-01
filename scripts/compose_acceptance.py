@@ -396,6 +396,7 @@ def main():
                         BROWSER_PRACTICE_REVIEW="1",
                         BROWSER_REVIEW_STEPS="1",
                         BROWSER_PRACTICE_CALENDAR="1",
+                        BROWSER_PRACTICE_COVERAGE="1",
                         BROWSER_NOTEBOOK="1",
                         BROWSER_INLINE_BOOKMARK="1",
                         BROWSER_PUBLIC_DISCUSSIONS="1",

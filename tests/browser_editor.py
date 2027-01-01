@@ -698,6 +698,10 @@ def main(*, reviewed_catalog=False):
 
                 check_runs(browser, context.storage_state(), base, fill, artifacts)
             layouts(page, base, artifacts, reviewed_catalog=reviewed_catalog)
+            if reviewed_catalog and os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
+                from browser_coverage import check_layout
+
+                check_layout(page, base, artifacts)
             assert not errors, errors
             assert not violations, violations
             print("Editor and layout browser checks passed; artifacts: " + str(artifacts))

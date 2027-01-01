@@ -18,6 +18,7 @@ from core.content import digest
 from core.limits import consume
 from core.models import KnowledgeNode, Problem
 from learning.activity import month_activity, month_of
+from learning.coverage import practice_coverage
 from learning.evidence import build_evidence, subject_evidence
 from learning.forms import NoteForm
 from learning.models import Bookmark, Note, TutorialReading
@@ -91,32 +92,20 @@ def activity(request):
 
 @require_GET
 @login_required
-def progress(request, slug):
+@never_cache
+def progress(request, slug=None):
     evidence = subject_evidence(request.user, slug)
     if evidence is None:
         raise Http404
-    cards = evidence.pop("cards")
-    summary = evidence["summary"]
-    filters = {
-        "": (gettext("全部"), summary["problems"]),
-        "new": (gettext("未尝试"), summary["problems"] - summary["attempted"]),
-        "attempted": (gettext("尝试中"), summary["attempted"] - summary["completed"]),
-        "completed": (gettext("已通过"), summary["completed"]),
-    }
-    state = request.GET.get("state", "")
-    if state not in filters:
-        raise Http404
-    if state:
-        cards = [card for card in cards if card["state"] == state]
-    # Stable exercise ID order breaks ties and keeps untouched exercises together.
-    cards.sort(key=lambda c: (c["last_result_at"] is not None, c["last_result_at"]), reverse=True)
+    cards, coverage = practice_coverage(
+        evidence.pop("cards"), request.GET, path=request.path, subject=evidence["subject"]
+    )
     return render(
         request,
         "learning/progress.html",
         {
             **evidence,
-            "progress_state": state,
-            "filters": filters,
+            **coverage,
             "page": Paginator(cards, 10).get_page(request.GET.get("page")),
         },
     )

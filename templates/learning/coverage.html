@@ -1,0 +1,61 @@
+{% load i18n %}
+<section id="coverage" class="coverage" aria-labelledby="coverage-heading" tabindex="-1">
+  <div class="coverage-header">
+    <h2 id="coverage-heading">{% translate "按题型和难度查看" %}</h2>
+    {% if subject %}<a href="{% url 'learning:coverage' %}">{% translate "全部题目" %} →</a>{% endif %}
+    <a href="#records">{% translate "跳到题目列表" %} {% if subject %}↑{% else %}↓{% endif %}</a>
+  </div>
+  <p id="coverage-help">{% translate "每格显示已通过的题数和总题数。点题型、难度或数字查看对应练习。横线表示还没有这类题。" %}</p>
+  <table aria-labelledby="coverage-heading" aria-describedby="coverage-help">
+    <thead>
+      <tr>
+        <th scope="col">
+          <a href="{{ request.path }}#records"{% if not group_query %} aria-current="true"{% endif %}>
+            <span>{% translate "全部题目" %}</span>
+            <span class="coverage-count">{{ summary.completed }} / {{ summary.problems }}</span>
+          </a>
+        </th>
+        {% for column in coverage_columns %}
+          <th scope="col" data-level="{{ column.difficulty }}">
+            {% if column.total %}
+              <a href="?{{ column.query }}#records"{% if column.selected %} aria-current="true"{% endif %}>
+                <span>{{ column.label }}</span>
+                <span class="coverage-count">{{ column.passed }} / {{ column.total }}</span>
+              </a>
+            {% else %}
+              <span class="coverage-empty">{{ column.label }} · —</span>
+            {% endif %}
+          </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in coverage_rows %}
+        <tr data-type="{{ row.evaluator }}">
+          <th scope="row">
+            <a href="?{{ row.overall.query }}#records"{% if row.overall.selected %} aria-current="true"{% endif %}>
+              <span>{{ row.label }}</span>
+              <span class="coverage-count">{{ row.overall.passed }} / {{ row.overall.total }}</span>
+            </a>
+          </th>
+          {% for cell in row.levels %}
+            <td data-level="{{ cell.difficulty }}">
+              {% if cell.total %}
+                {% blocktranslate with number=cell.trying asvar trying %}{{ number }} 道尝试中{% endblocktranslate %}
+                <a class="coverage-cell" href="?{{ cell.query }}#records"
+                   aria-label="{% blocktranslate with kind=row.label level=cell.label done=cell.passed total=cell.total %}{{ kind }} · {{ level }}，已通过 {{ done }} / {{ total }} 道题{% endblocktranslate %}{% if cell.trying %} · {{ trying }}{% endif %}"
+                   {% if cell.selected %}aria-current="true"{% endif %}>
+                  <span class="cell-label">{{ cell.label }}</span>
+                  <progress aria-hidden="true" value="{{ cell.passed }}" max="{{ cell.total }}"></progress>
+                  <span class="coverage-count">{{ cell.passed }} / {{ cell.total }}{% if cell.trying %}<small>{{ trying }}</small>{% endif %}</span>
+                </a>
+              {% else %}
+                <span class="coverage-empty">—</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>

@@ -29,6 +29,33 @@ JUDGE_BACKEND=wasi .venv/bin/python scripts/browser_acceptance.py --custom-cases
 
 `tests/test_custom_cases.py` 检查默认目录 58 道 CPU 题的输入结构。配好当前版本的隔离回执后，设置 `RUN_SANDBOX_TESTS=1` 和 `JUDGE_BACKEND=wasi` 可另查八类题的真实参考实现。账号权限、CSRF、并发草稿、无效输入与预约检查使用独立测试数据库。临时 PostgreSQL 另从旧站结构迁移到 `core.0007`，逐表比对旧字段，核对旧版写入、预约、冻结与解冻。没有向常驻站点写入测试记录。
 
+<a id="practice-coverage"></a>
+
+## 从练习分布找到两次提交
+
+2027 年 1 月 1 日，在临时站点导入 60 道题。从「我的学习」进入[练习分布](editor.md#practice-coverage)，分别用中文和英文检查了 320、375、700、701、768、960、1024 和 1366 像素宽的页面。关闭 JavaScript，用键盘选中 Python 函数的「基础」，再按「未尝试」筛选。第二页保留了题型、难度和进度，题目与第一页没有重复。也分别检查了整行、整列和返回分布表的链接。
+
+在 320 像素宽的英文手机页面打开「函数与返回值」，首屏可以看到第一道题的完整标题。分布表放在知识点的练习之后，可以从页首跳到表中。全站的练习分布页先展示表格。
+
+| 真实 WASI 提交 | 页面上的记录 | 「对比改动」中的 A → B |
+| --- | --- | --- |
+| NumPy 注意力 | 公开样例通过后仍为未尝试。正式提交返回 `2 × 2`，预期 `2 × 1`，显示尝试中。修正后通过，归入后来改对 | 形状不对的提交 → 通过的提交 |
+| 只累加正数 | 同一版三次正式提交，一次通过。最后一次重做失败，仍算通过一道，同时能从重做未通过中找到它 | 通过的提交 → 最后一次答错的提交 |
+
+在 1366 像素宽的中文页面和 320 像素宽的英文页面上检查了两条成绩链接、对比顺序和代码增删行。游客访问分布页会转到登录页。切换账号、题目改版、下线、完成时间相同和无效成绩由 `tests/test_practice_coverage.py` 在测试数据库中检查。其中 CUDA 成绩使用测试数据。
+
+单独用一个账号完成了[六次自测、一次公开运行和一次正式错解](#custom-case)。分布表只有一道题处于尝试中，只链接到正式错解，没有通过记录和代码对比。八类 CPU 题也分别用真实 WASI 执行了一组自测。
+
+复查时先按[数值运行环境指南](deployment/wasi.md#numpy)配置 WASI 包。每条浏览器命令使用独立数据库。
+
+```sh
+.venv/bin/python scripts/browser_acceptance.py --interface
+JUDGE_BACKEND=wasi .venv/bin/python scripts/browser_acceptance.py --judge
+JUDGE_BACKEND=wasi .venv/bin/python scripts/browser_acceptance.py --custom-cases
+```
+
+核对了 [`61692c5` 四个包](acceptance-compose-postgres.md#current-package)的清单和源码归档，每包 1,554 个文件都与 Git 提交相符。即使外部环境开启了练习分布检查，验收工具也会根据旧包的文件清单关闭该项。这里核对的是检查项选择，没有重新启动这些镜像。
+
 <a id="public-discussions"></a>
 
 ## 在做题时查讨论、提问和回复

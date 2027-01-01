@@ -303,6 +303,10 @@ def practice_review(page, base, artifacts, results):
         latest = urlsplit(page.url).path
         passed = urlsplit(results[0][0]).path
         assert latest != urlsplit(results[1][0]).path
+        if os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
+            from browser_coverage import check_outcomes
+
+            check_outcomes(page, base, artifacts, old=passed, new=latest, retry=True)
 
     for language, width in (("en", 320), ("zh-hans", 390), ("en", 1024), ("zh-hans", 1440)):
         page.context.add_cookies([{"name": "django_language", "value": language, "url": base}])

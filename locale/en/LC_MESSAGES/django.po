@@ -3659,6 +3659,54 @@ msgstr "In progress"
 msgid "查看「%(name)s」的练习记录"
 msgstr "View my practice history for %(name)s"
 
+#, python-format
+msgid "%(number)s 道尝试中"
+msgstr "%(number)s in progress"
+
+msgid "按题型和难度查看"
+msgstr "By problem type and difficulty"
+
+msgid "练习分布"
+msgstr "Practice coverage"
+
+msgid "分布表"
+msgstr "Coverage"
+
+msgid "按版本回顾"
+msgstr "Review by version"
+
+#, python-format
+msgid "当前版本通过 %(done)s / %(total)s 道题"
+msgstr "%(done)s / %(total)s passed on current versions"
+
+msgid "跳到题目列表"
+msgstr "Go to exercise list"
+
+msgid "每格显示已通过的题数和总题数。点题型、难度或数字查看对应练习。横线表示还没有这类题。"
+msgstr "Each cell shows exercises passed out of the total. Select a type, level or count to see the exercises. A dash means there are none."
+
+#, python-format
+msgid "%(kind)s · %(level)s，已通过 %(done)s / %(total)s 道题"
+msgstr "%(kind)s · %(level)s, passed %(done)s / %(total)s exercises"
+
+msgid "清除分组"
+msgstr "Clear group"
+
+msgid "返回分布表"
+msgstr "Back to coverage"
+
+msgid "后来改对"
+msgstr "Corrected"
+
+msgid "重做未通过"
+msgstr "Failed on retry"
+
+msgid "只计当前版本的正式成绩。同一题多次通过只算一道。最近一次通过和未通过的时间能分出先后时，还可以对比代码。"
+msgstr "Only official results for the current version count. Repeated passes count once. Compare the latest pass and failure when their finish times differ."
+
+msgid "一次通过只说明完成了这道练习。后来改对或重做未通过的题，都保留在已通过的列表里。"
+msgstr "A pass alone cannot establish mastery. Corrected exercises and failed retries both remain in Passed."
+
 msgid "我的练习记录"
 msgstr "My practice history"
 

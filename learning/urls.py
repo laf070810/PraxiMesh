@@ -7,6 +7,7 @@ app_name = "learning"
 urlpatterns = [
     path("", views.index, name="index"),
     path("activity/", views.activity, name="activity"),
+    path("progress/", views.progress, name="coverage"),
     path("progress/<slug:slug>/", views.progress, name="progress"),
     path("achievements/", views.achievements, name="achievements"),
     path("bookmarks/", views.bookmarks, name="bookmarks"),

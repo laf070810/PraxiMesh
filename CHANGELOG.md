@@ -6,6 +6,7 @@
 
 ### Added
 
+- 「我的学习」新增[练习分布](docs/editor.md#practice-coverage)。可以按题型和难度找题，也能筛出后来改对或重做未通过的练习，对比两次提交的代码。
 - [站点状态查询](docs/deployment/operations.md#after-logout)加上 `--user-sessions`，可以同时查看部署账号的 Linger 和会话数量，排查退出 SSH 后站点失联的问题。
 - [发布包校验](docs/deployment/releases.md#match-commit)可以指定完整的 Git 提交号，逐一核对包内源码文件的名称和内容。
 - 维护者可按月生成[全站学习报告](docs/deployment/operations.md#learning-report)，查看学员回访、重复练习、改对情况、题目反馈、评测故障和投稿审核用时。加上 `--paths-now` 可以核对当前选课进度。

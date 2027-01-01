@@ -34,7 +34,39 @@ def upgrade_arguments(*extra):
     )
 
 
-@pytest.mark.parametrize("feature_count", range(24))
+# Add one feature at a time. An older package can have sample feedback
+# without draft checks, or draft checks without the newer timing display.
+BROWSER_CONTRACTS = (
+    ("BROWSER_EDITOR", "static/editor/manifest.json"),
+    ("BROWSER_PINNED_STATEMENT", "templates/pinned_problem_statement.html"),
+    ("BROWSER_PATH_PROGRESS", "templates/path_summary.html"),
+    ("BROWSER_SUBJECT_PROGRESS", "templates/learning/progress.html"),
+    ("BROWSER_PRACTICE_REVIEW", "templates/coaching/subject_option.html"),
+    ("BROWSER_ANSWER_FEEDBACK", "templates/answer_feedback.html"),
+    ("BROWSER_DRAFT_CONFLICTS", "core/drafts.py"),
+    ("BROWSER_EDITOR_RETRY", "core/editor_submissions.py"),
+    ("BROWSER_SUBMISSION_TIMING", "tests/test_submission_timing.py"),
+    ("BROWSER_EDITOR_TIMEOUT", "tests/browser_editor_timeout.py"),
+    ("BROWSER_PRACTICE_READINESS", "templates/practice_results.html"),
+    ("BROWSER_CONTINUE_DRAFT", "templates/continue_draft.html"),
+    ("BROWSER_SOURCE_DIFF", "templates/source_diff.html"),
+    ("BROWSER_PROJECT_PROGRESS", "templates/projects/progress.html"),
+    ("BROWSER_INLINE_RUN", "templates/run_feedback.html"),
+    ("BROWSER_EDITOR_FILES", "templates/editor_files.html"),
+    ("BROWSER_LOCAL_CASES", "tests/test_practice_cases.py"),
+    ("BROWSER_REVIEW_STEPS", "templates/coaching/review_steps.html"),
+    ("BROWSER_PRACTICE_CALENDAR", "templates/learning/activity.html"),
+    ("BROWSER_PRACTICE_COVERAGE", "templates/learning/coverage.html"),
+    ("BROWSER_NOTEBOOK", "templates/learning/note_search.html"),
+    ("BROWSER_INLINE_BOOKMARK", "templates/learning/bookmark_control.html"),
+    ("BROWSER_PUBLIC_DISCUSSIONS", "templates/community/exercise_ref.html"),
+    ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
+    ("BROWSER_MATRIX_FEEDBACK", "templates/answer_matrix.html"),
+    ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
+)
+
+
+@pytest.mark.parametrize("feature_count", range(len(BROWSER_CONTRACTS) + 1))
 def test_browser_contract_follows_verified_current_generation_not_inherited_override(
     tmp_path, monkeypatch, feature_count
 ):
@@ -42,38 +74,9 @@ def test_browser_contract_follows_verified_current_generation_not_inherited_over
     options.artifacts.mkdir()
     rehearsal = Rehearsal(options, tmp_path)
     rehearsal.base, rehearsal.pin = "https://127.0.0.1:8443", "unused-test-pin"
-    # Add one feature at a time. An older package can have sample feedback
-    # without draft checks, or draft checks without the newer timing display.
-    features = [
-        ("BROWSER_EDITOR", "static/editor/manifest.json"),
-        ("BROWSER_PINNED_STATEMENT", "templates/pinned_problem_statement.html"),
-        ("BROWSER_PATH_PROGRESS", "templates/path_summary.html"),
-        ("BROWSER_SUBJECT_PROGRESS", "templates/learning/progress.html"),
-        ("BROWSER_PRACTICE_REVIEW", "templates/coaching/subject_option.html"),
-        ("BROWSER_ANSWER_FEEDBACK", "templates/answer_feedback.html"),
-        ("BROWSER_DRAFT_CONFLICTS", "core/drafts.py"),
-        ("BROWSER_EDITOR_RETRY", "core/editor_submissions.py"),
-        ("BROWSER_SUBMISSION_TIMING", "tests/test_submission_timing.py"),
-        ("BROWSER_EDITOR_TIMEOUT", "tests/browser_editor_timeout.py"),
-        ("BROWSER_PRACTICE_READINESS", "templates/practice_results.html"),
-        ("BROWSER_CONTINUE_DRAFT", "templates/continue_draft.html"),
-        ("BROWSER_SOURCE_DIFF", "templates/source_diff.html"),
-        ("BROWSER_PROJECT_PROGRESS", "templates/projects/progress.html"),
-        ("BROWSER_INLINE_RUN", "templates/run_feedback.html"),
-        ("BROWSER_EDITOR_FILES", "templates/editor_files.html"),
-        ("BROWSER_LOCAL_CASES", "tests/test_practice_cases.py"),
-        ("BROWSER_REVIEW_STEPS", "templates/coaching/review_steps.html"),
-        ("BROWSER_PRACTICE_CALENDAR", "templates/learning/activity.html"),
-        ("BROWSER_NOTEBOOK", "templates/learning/note_search.html"),
-        ("BROWSER_INLINE_BOOKMARK", "templates/learning/bookmark_control.html"),
-        ("BROWSER_PUBLIC_DISCUSSIONS", "templates/community/exercise_ref.html"),
-        ("BROWSER_PLAN_PROGRESS", "templates/coaching/plan_progress.html"),
-        ("BROWSER_MATRIX_FEEDBACK", "templates/answer_matrix.html"),
-        ("BROWSER_CONCEPT_MAP", "templates/learning/concept_map.html"),
-    ]
-    files = {path: "a" * 64 for _, path in features[:feature_count]}
+    files = {path: "a" * 64 for _, path in BROWSER_CONTRACTS[:feature_count]}
     expected = {}
-    for flag, path in features:
+    for flag, path in BROWSER_CONTRACTS:
         enabled, disabled = ("codemirror", "textarea") if flag == "BROWSER_EDITOR" else ("1", "0")
         expected[flag] = enabled if path in files else disabled
         monkeypatch.setenv(flag, disabled if path in files else enabled)

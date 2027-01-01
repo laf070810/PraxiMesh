@@ -28,7 +28,7 @@ def _members(subject, concepts):
     return {key for key, concept in concepts.items() if subject["id"] in concept["domains"]}
 
 
-def _practice(user, concepts, since, *, members=None):
+def _practice(user, concepts, since, *, members=None, current_only=False):
     versions = [
         p.current
         for p in Problem.objects.filter(published=True, current__isnull=False).select_related(
@@ -44,6 +44,7 @@ def _practice(user, concepts, since, *, members=None):
             "revision": version.revision,
             "difficulty": display["difficulty"],
             "difficulty_label": display["difficulty_label"],
+            "evaluator": display["evaluator"],
             "evaluator_label": EVALUATORS[display["evaluator"]],
             "concepts": set(display["concepts"]) & concepts.keys(),
             "attempts": 0,
@@ -56,7 +57,7 @@ def _practice(user, concepts, since, *, members=None):
         for version, display in localized_problem_cards(versions)
     }
     jobs = evidence_jobs(user)
-    if members is not None:
+    if current_only:
         jobs = jobs.filter(version_id__in=cards.keys())
 
     archived = 0
@@ -132,10 +133,11 @@ def summarize(items):
 def subject_evidence(user, slug, *, now=None):
     nodes, concepts = _subjects()
     subject = nodes.get(slug)
-    if not subject or subject["kind"] not in {"domain", "concept"}:
+    if slug is not None and not subject:
         return None
     since = (now or timezone.now()) - timedelta(days=RECENT_DAYS)
-    cards, _, _ = _practice(user, concepts, since, members=_members(subject, concepts))
+    members = _members(subject, concepts) if subject else None
+    cards, _, _ = _practice(user, concepts, since, members=members, current_only=True)
     return {"subject": subject, "cards": cards, "summary": summarize(cards)}
 
 

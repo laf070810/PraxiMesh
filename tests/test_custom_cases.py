@@ -264,6 +264,10 @@ def test_private_pass_does_not_change_progress_or_make_an_attempt_shareable(
     job.refresh_from_db()
     assert job.verdict == "accepted" and not is_formal_evidence(job)
     assert states(user) == ({}, set()) and usage(user)["consumed"] == 1
+    coverage = logged_client.get("/learning/progress/")
+    assert coverage.context["summary"]["attempts"] == 0
+    assert coverage.context["filters"]["new"][1] == coverage.context["summary"]["problems"]
+    assert str(job.pk) not in coverage.content.decode() and b"[[23]]" not in coverage.content
     with pytest.raises(SharingError):
         result_metrics(job)
     assert not logged_client.get(reverse("coaching:diagnosis", args=[job.pk])).context["verified"]

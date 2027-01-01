@@ -287,6 +287,10 @@ def main():
             expect(page.locator("#source")).to_have_value(answer)
             visitor.reload()
             assert marker not in visitor.locator("#source").input_value()
+            if os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
+                from browser_coverage import check_pending
+
+                check_pending(page, base, wrong=False)
             wrong_source = "import numpy as np\n\ndef solve(q, k, v):\n    return q @ k.T"
             wrong = submit(wrong_source, "submit")
             assert wrong["verdict"] == "wrong_answer" and wrong["formal_result"]
@@ -299,6 +303,8 @@ def main():
             expect(page.locator(".metric-list").first).to_contain_text("2 × 1")
             expect(page.locator(".metric-list").first).to_contain_text("2 × 2")
             private_url = page.url
+            if os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
+                check_pending(page, base, wrong=True)
             if plan:
                 plan_result(page, base, plan, passed=False, artifacts=artifact.parent)
             if os.environ.get("BROWSER_CONCEPT_MAP") == "1":
@@ -317,6 +323,11 @@ def main():
             expect(page.locator("h1")).to_have_text(exercise["title"])
             report["tutorial_round_trip"] = True
             accepted = submit(answer, "submit")
+            if os.environ.get("BROWSER_PRACTICE_COVERAGE") == "1":
+                from browser_coverage import check_correction
+
+                check_correction(page, visitor, base, private_url, artifact.parent)
+                report["practice_coverage"] = True
             if os.environ.get("BROWSER_PRACTICE_CALENDAR") == "1":
                 from browser_practice_calendar import check_calendar
 

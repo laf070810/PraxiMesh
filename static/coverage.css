@@ -1,0 +1,259 @@
+.section.coverage-overview {
+  padding-bottom: 0;
+}
+.coverage-overview .coverage {
+  margin-bottom: 0;
+}
+#records .coverage {
+  margin-top: 24px;
+}
+#records .progress-filters + .practice-record {
+  margin-top: 14px;
+}
+.coverage,
+#records {
+  scroll-margin-top: 16px;
+}
+.coverage {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 22px;
+  margin-bottom: 30px;
+}
+.coverage-header,
+.coverage th a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.coverage-header {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.coverage-header h2 {
+  font-size: 1.25rem;
+  margin: 0;
+}
+.coverage-header a,
+.coverage-change {
+  color: var(--green);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.coverage-header a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#coverage-help,
+#records .coverage-note {
+  font-size: 0.9rem;
+  color: #52675d;
+  margin: 8px 0 16px;
+}
+.coverage table {
+  table-layout: fixed;
+  white-space: normal;
+  border-spacing: 4px;
+  border-collapse: separate;
+  margin: 0;
+}
+.coverage :is(th, td) {
+  padding: 0;
+  background: transparent;
+  font-size: 14px;
+  border: 0;
+}
+.coverage th:first-child {
+  width: 31%;
+}
+.coverage table a,
+.coverage-empty {
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 7px;
+}
+.coverage th a {
+  background: #edf2ed;
+  color: var(--ink);
+}
+.coverage thead th a {
+  background: #e3eddb;
+}
+.coverage-cell {
+  background: #f6f8f4;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 14px;
+  color: var(--green);
+}
+.coverage-cell progress {
+  width: 100%;
+  min-width: 0;
+  height: 8px;
+  border: 0;
+  border-radius: 10px;
+  appearance: none;
+  background: #dae5db;
+  overflow: hidden;
+}
+.coverage-cell progress::-webkit-progress-bar {
+  background: #dae5db;
+}
+.coverage-cell progress::-webkit-progress-value {
+  background: #367555;
+}
+.coverage-cell progress::-moz-progress-bar {
+  background: #367555;
+}
+.coverage-count {
+  white-space: nowrap;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.coverage-count small {
+  display: block;
+  font-weight: 550;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.coverage-cell .coverage-count {
+  text-align: right;
+}
+.coverage-empty {
+  display: grid;
+  place-items: center;
+  color: #607268;
+}
+.coverage table a:is(:hover, :focus-visible) {
+  background: #e1f2c8;
+  color: var(--ink);
+}
+.coverage table a:focus-visible {
+  outline-offset: 0;
+}
+.coverage table a[aria-current] {
+  background: var(--green);
+  color: white;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.coverage-cell[aria-current] progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.coverage-cell[aria-current] progress::-moz-progress-bar {
+  background: var(--accent);
+}
+.coverage-cell[aria-current] progress::-webkit-progress-bar {
+  background: #51836a;
+}
+.coverage-cell[aria-current] progress {
+  background: #51836a;
+}
+.cell-label {
+  display: none;
+}
+#records .progress-filters {
+  margin-bottom: 6px;
+}
+#records .progress-filters a {
+  min-height: 44px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.practice-record .coverage-change {
+  display: inline-block;
+  margin: 4px 0;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #ebf4df;
+}
+.practice-record .needs-review {
+  background: #faecd5;
+  color: #79420b;
+}
+#records .practice-record + .practice-record {
+  margin-top: 14px;
+}
+@media (min-width: 701px) {
+  .coverage :is(th, td) {
+    height: 46px;
+  }
+  .coverage table a {
+    height: 100%;
+  }
+}
+@media (min-width: 701px) and (max-width: 1050px) {
+  .coverage th a {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    padding: 8px 10px;
+  }
+  .coverage-cell {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .coverage-heading.page-heading {
+    padding-top: 22px;
+  }
+  .coverage-heading .practice-context {
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+  .coverage-heading h1 {
+    margin-bottom: 8px;
+  }
+  .coverage {
+    padding: 14px;
+  }
+  .coverage table,
+  .coverage tbody,
+  .coverage thead {
+    display: block;
+  }
+  .coverage thead tr {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 5px;
+    margin-bottom: 14px;
+  }
+  .coverage thead th a,
+  .coverage thead .coverage-empty {
+    flex-direction: column;
+    gap: 0;
+    justify-content: center;
+    height: 100%;
+  }
+  .coverage th:first-child {
+    width: auto;
+  }
+  .coverage tbody tr,
+  .coverage tbody th,
+  .coverage tbody td {
+    display: block;
+  }
+  .coverage tbody tr + tr {
+    margin-top: 10px;
+  }
+  .coverage table a,
+  .coverage-empty {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .coverage-cell {
+    margin-top: 2px;
+    grid-template-columns: minmax(0, 1fr) minmax(18px, 0.4fr) auto;
+    gap: 10px;
+  }
+  .cell-label {
+    font-size: 12px;
+    display: inline;
+  }
+  .coverage tbody .coverage-empty {
+    display: none;
+  }
+}

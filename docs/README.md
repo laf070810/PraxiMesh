@@ -24,6 +24,7 @@
 | 在本机做题，提交到自己的站点 | [从题库选题下载](local-practice.md#exercise-pack) · [命令行练习](local-practice.md) · [检查 CUDA 编译](deployment/local-compiler.md) · [在显卡上运行公开样例](deployment/local-gpu.md) |
 | 从收藏里挑一道现在就能提交的题 | [筛选收藏](editor.md#bookmarks) |
 | 在做题时写笔记，按关键词查找以前的思路 | [使用私人笔记](editor.md#notebook) |
+| 想换一种题型，或找出重做时又出错的题 | [按题型和难度查看练习分布](editor.md#practice-coverage) |
 | 找到上周改对的一道题，比较前后两份代码 | [练习日历](editor.md#practice-calendar) · [逐行对比](editor.md#source-diff) |
 | 修改错解，挑选练习，了解 AI 能看到哪些信息 | [复查建议](coaching.md#review-steps) · [制订计划与继续练习](coaching.md#plan-progress) · [学习计划与辅导](coaching.md) |
 | 分享成绩、写题解或报告题目错误 | [查找讨论和提问](community.md#find) · [反馈和审核](community.md#feedback) · [作品和榜单](sharing.md) |

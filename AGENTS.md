@@ -52,6 +52,7 @@
 - [笔记检索](docs/adr/180-notebook-search.md)在 `learning/notebook.py` 限定本人，题目按稳定 ID 查找，显示当时的版本。搜索词和带条件的翻页只走 POST。用 `tests/test_notebook.py` 核对换版、下线、CSRF、账号隔离和译文查询次数。用 `scripts/browser_acceptance.py --interface` 检查新标签页、撤销、手机排版和无脚本搜索。冻结包按 `templates/learning/note_search.html` 选择检查。
 - [全站月报](docs/adr/189-learning-report.md)只供维护者通过 `learning_report` 读取。`learning/report.py` 用 `is_formal_evidence()` 验证正式成绩。个人页面仍用 `evidence_jobs(user)` 限定账号。用 `tests/test_learning_report.py` 在 SQLite 和 PostgreSQL 检查查询字段、跨月回访、同版改对、当前路径和重新送审，月报不能包含学员标识、源码或反馈正文。
 - [练习日历](docs/adr/177-practice-calendar.md)在 `learning/activity.py` 按本人和 UTC 完成月份核验正式成绩，只有当月同版的先错后对才能配对。用 `tests/test_practice_calendar.py` 检查跨日、改版、翻页和账号隔离，用 `scripts/browser_acceptance.py --numpy` 核对真实提交、中英文键盘操作和手机上的代码对比。冻结包按 `templates/learning/activity.html` 选择检查。
+- [练习分布](docs/adr/194-practice-coverage.md)在 `learning/coverage.py` 对同一批当前题卡分组。最近通过与最近未通过时间相等时不推断先后。用 `tests/test_practice_coverage.py` 检查同版去重、改版、跨账号和翻页。用 `scripts/browser_acceptance.py --interface` 检查无脚本键盘和中英窄屏，用 `--judge` 检查 NumPy 改对、Python 重做未通过与两份代码的顺序，用 `--custom-cases` 核对自测不计入练习进度。冻结包按 `templates/learning/coverage.html` 启用 `BROWSER_PRACTICE_COVERAGE`。
 - 个人学习统计和逐题记录共用 `learning/evidence.py`。用 `tests/test_learning.py`、`tests/test_localization.py` 检查当前版本、重复通过、答错、撤回、翻页与跨账号隔离。保留批量读取的标题和逐条校验的正式成绩。浏览器检查用 `scripts/browser_acceptance.py --judge`，冻结包按清单中是否有 `templates/learning/progress.html` 选择相应流程。[进度规则](docs/adr/122-practice-records-by-subject.md)
 
 ### 导入和发布题库
@@ -306,7 +307,7 @@ CPU 启动观察按冻结包中的自检套件选择时限。含 NumPy 探针的
 - 发布包和部署协调器的浏览器检查由 `scripts/browser_acceptance.py` 的 `frozen_browser_features()` 按已核验的源码清单选择。私有草稿冲突以 `core/drafts.py` 为准，成绩计时以首次随功能交付的 `tests/test_submission_timing.py` 为准。新增开关时，旧版和新版都要覆盖外部同名变量。运行 `tests/test_acceptance_harness.py` 和 `tests/test_deploy_acceptance.py` 后，再用[真实发布包](docs/deployment/releases.md#重放镜像验收)核对截图和任务记录。
 - HTTPS 容量检查在 `scripts/production_acceptance.py`。保留默认 8 个浏览客户端和 6 个提交账号的回归目标。`--capacity` 使用另一组 12 个账号和 16 个浏览客户端。用 `tests/test_production_capacity.py` 核对采样、队列重叠和超时，再按[实测步骤](docs/deployment/validation.md#capacity)检查受限数据库角色、真实 WASI 结果和停机后的拒绝接单。容量检查只操作本次临时站点。
 - HTTPS 做题检查由 `browser_journey()` 为每个子进程传递单独的失败行号文件。用 `tests/test_ci_diagnostics.py` 检查行号、退出码与隐私。模拟丢失确认时让 Chromium 发出真实 POST，沿用当前证书和会话。在阻止响应送到页面前先读完副本，避免长连接上互相等待。[复现记录](docs/acceptance-hosted-ci.md#draft-https)
-- 发布包检查在 `scripts/release_acceptance.py` 的 `release_resources()` 中登记清理动作。处理 SIGTERM 时，先登记已创建的资源，再退出。用 `tests/test_acceptance_harness.py` 覆盖创建、测试与清理期间的信号，实际中断只针对自有的一次性验收子进程。
+- 源码浏览器和发布包检查在 `scripts/acceptance_resources.py` 登记清理动作。收到 SIGTERM 时，先登记刚创建的进程或容器，再退出。用 `tests/test_browser_cleanup.py` 和 `tests/test_acceptance_harness.py` 检查创建、测试与清理期间的信号。实际中断只针对自有的一次性验收子进程，退出后检查临时数据库和服务。
 - 浏览器、HTTPS、发布包和升级用现有 `scripts/*acceptance.py` 入口。使用一次性数据库、合成账号和明确属于本次测试的容器/卷。默认使用回环地址，按用户明确要求验证直接 IP 访问时使用独立测试端口。完成后核对清理，不删除未知资源。源码浏览器通过 `BROWSER_ARTIFACTS` 分开保存每轮日志、截图和报告。旧发布包的编辑器契约由已验证的当前代清单决定，新版仍须验证 CodeMirror，不能用自动 textarea 回退掩盖加载失败。
 - 无头 Chromium 统一通过 `tests/browser_runtime.py` 启动，只对浏览器子进程移除显示连接与 D-Bus 会话环境，保留调用者环境、缓存路径及原 TLS 参数。访客打开私有页面时，使用 `expect_login_redirect` 在同一浏览器核对原请求的 302、登录页与返回路径。临时 HTTPS 站点的证书公钥固定只对该 Chromium 有效。长时验收前运行 `python -m tests.browser_runtime`，实际截图成功才算渲染就绪。
   不能仅凭浏览器启动成功、延长超时或跳过截图宣称通过。发布验收的预检失败须在 Docker 操作前结束，并清除本轮入口的旧成功摘要。

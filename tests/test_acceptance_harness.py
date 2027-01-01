@@ -157,6 +157,7 @@ def test_release_readiness_checks_follow_each_template(practice, guest):
         ("BROWSER_SOURCE_DIFF", "templates/source_diff.html"),
         ("BROWSER_REVIEW_STEPS", "templates/coaching/review_steps.html"),
         ("BROWSER_PRACTICE_CALENDAR", "templates/learning/activity.html"),
+        ("BROWSER_PRACTICE_COVERAGE", "templates/learning/coverage.html"),
         ("BROWSER_NOTEBOOK", "templates/learning/note_search.html"),
         ("BROWSER_INLINE_BOOKMARK", "templates/learning/bookmark_control.html"),
         ("BROWSER_PUBLIC_DISCUSSIONS", "templates/community/exercise_ref.html"),

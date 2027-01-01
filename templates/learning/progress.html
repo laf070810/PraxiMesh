@@ -1,28 +1,48 @@
 {% extends "base.html" %}
-{% load i18n %}
-{% block title %}{{ subject.title }} · {% translate "我的练习记录" %} · PraxiMesh{% endblock %}
+{% load i18n static %}
+{% block title %}{% if subject %}{{ subject.title }} · {% endif %}{% translate "我的练习记录" %} · PraxiMesh{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'coverage.css' %}">{% endblock %}
 {% block content %}
-<section class="page-heading practice-heading">
+<section class="page-heading practice-heading coverage-heading">
   <div class="practice-context">
     <a href="{% url 'learning:index' %}">← {% translate "练习进度" %}</a>
-    <a href="{% url 'coaching:analysis' %}?subject={{ subject.id|urlencode }}">{% translate "回顾各版本成绩" %} →</a>
-    <a href="{% url 'node' subject.id %}">{% translate "查看知识页" %} →</a>
+    {% if subject %}
+      {% if coverage_rows %}<a href="#coverage">{% translate "分布表" %} ↓</a>{% endif %}
+      <a href="{% url 'node' subject.id %}">{% translate "查看知识页" %} →</a>
+    {% else %}
+      <a href="{% url 'learning:index' %}#domains">{% translate "按领域查看" %} →</a>
+      <a href="{% url 'learning:index' %}#concepts">{% translate "按概念查看" %} →</a>
+    {% endif %}
+    <a href="{% url 'coaching:analysis' %}{% if subject %}?subject={{ subject.id|urlencode }}{% endif %}">{% translate "按版本回顾" %} →</a>
   </div>
-  <h1>{{ subject.title }}{% include "localization/badge.html" with content=subject %}</h1>
-  <p>{% blocktranslate with done=summary.completed total=summary.problems %}当前版本已通过 {{ done }} / {{ total }} 道题。{% endblocktranslate %} {% translate "仅自己可见" %}</p>
+  <h1>{% if subject %}{{ subject.title }}{% include "localization/badge.html" with content=subject %}{% else %}{% translate "练习分布" %}{% endif %}</h1>
+  <p>{% blocktranslate with done=summary.completed total=summary.problems %}当前版本通过 {{ done }} / {{ total }} 道题{% endblocktranslate %} · {% translate "仅自己可见" %}</p>
 </section>
-<section class="section compact">
+{% if not subject and coverage_rows %}
+  <div class="section compact coverage-overview">{% include "learning/coverage.html" %}</div>
+{% endif %}
+<section id="records" class="section compact" aria-label="{% translate '我的练习记录' %}" tabindex="-1">
+  {% if not subject or group_query %}
+  <div class="coverage-header">
+    <h2 id="records-heading">{% if group_type %}{{ group_type }}{% if group_level %} · {% endif %}{% endif %}{% if group_level %}{{ group_level }}{% endif %}{% if not group_query %}{% translate "全部题目" %}{% endif %}</h2>
+    {% if group_query %}<a href="{{ request.path }}#records">{% translate "清除分组" %}</a>{% endif %}
+    {% if coverage_rows %}<a href="#coverage">{% if subject %}↓{% else %}↑{% endif %} {% translate "返回分布表" %}</a>{% endif %}
+  </div>
+  {% endif %}
   <nav class="progress-filters" aria-label="{% translate '练习进度' %}">
-    {% for key, choice in filters.items %}
-      <a href="{% if key %}?state={{ key }}{% else %}{% url 'learning:progress' subject.id %}{% endif %}"
+    {% for key, choice in visible_filters.items %}
+      <a href="{{ choice.2 }}" data-state="{{ key }}"
          {% if key == progress_state %}aria-current="page"{% endif %}>{{ choice.0 }} <span>{{ choice.1 }}</span></a>
     {% endfor %}
   </nav>
+  {% if not subject %}<p class="coverage-note">{% translate "只计当前版本的正式成绩。同一题多次通过只算一道。最近一次通过和未通过的时间能分出先后时，还可以对比代码。" %}</p>{% endif %}
   {% for card in page %}
     <article class="card practice-record" data-exercise="{{ card.id }}">
       <div>
         <p>{{ card.evaluator_label }} · {{ card.difficulty_label }} · v{{ card.revision }}</p>
-        <h2><a href="{% url 'problem' card.id %}">{{ card.title }}{% include "localization/badge.html" with content=card %} →</a></h2>
+        <h2><a href="{% url 'problem' card.id %}">{{ card.title }}{% include "localization/badge.html" with content=card %}&nbsp;→</a></h2>
+        {% if card.change == "retry" %}<span class="coverage-change needs-review">{% translate "重做未通过" %}</span>
+        {% elif card.change == "corrected" %}<span class="coverage-change">{% translate "后来改对" %}</span>{% endif %}
         {% if card.attempts %}
           <p>{% blocktranslate with total=card.attempts passed=card.accepted_attempts %}正式结果 {{ total }} 次，通过 {{ passed }} 次。{% endblocktranslate %}</p>
         {% else %}
@@ -41,6 +61,9 @@
               <a href="{% url 'coaching:diagnosis' result.id %}">{% translate "复查建议" %} →</a>
             {% endif %}
           {% endfor %}
+          {% if card.change %}
+            <a class="coverage-compare" href="{% url 'source_diff' card.latest_results.1.id card.latest_results.0.id %}">{% translate "对比改动" %} →</a>
+          {% endif %}
           <a href="{% url 'problem_history' card.id %}">{% translate "查看全部本题提交" %} →</a>
         </div>
       {% endif %}
@@ -49,6 +72,7 @@
     <p class="notice">{% if summary.problems %}{% translate "没有符合这个进度的题目。" %}{% else %}{% translate "这里还没有已发布的练习。" %}{% endif %}</p>
   {% endfor %}
   {% include "learning/pagination.html" %}
-  <p class="muted">{% translate "只计正式评测结果。通过后再次答错，仍保留通过记录。" %}</p>
+  <p class="muted">{% translate "一次通过只说明完成了这道练习。后来改对或重做未通过的题，都保留在已通过的列表里。" %}</p>
+  {% if subject and coverage_rows %}{% include "learning/coverage.html" %}{% endif %}
 </section>
 {% endblock %}
