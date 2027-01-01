@@ -1,0 +1,2518 @@
+{
+  "schema_version": 1,
+  "nodes": [
+    {
+      "id": "reinforcement-learning",
+      "kind": "domain",
+      "title": "强化学习",
+      "summary": "做出一个选择，会改变下一步能做什么。",
+      "body": "探测车可以留在原地采样，也可以花一天去爬坡。怎么比较马上拿到的分数和以后才有的机会？先从规则已知的环境开始，看看为什么要给未来的选择估价。",
+      "aliases": [
+        "RL",
+        "序贯决策"
+      ],
+      "outcomes": [],
+      "domains": [],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "finite-horizon",
+      "kind": "topic",
+      "title": "有限时域规划",
+      "summary": "同一个位置，倒计时不同，最好的动作也可能不同。",
+      "body": "把位置当作状态，把采样、爬坡等选择当作动作。这里每个动作占用一天。下一站和得分的分布只取决于当前位置与这次选择，这就是一个马尔可夫决策过程。已知这套规则，可以从最后一天往回算。",
+      "aliases": [
+        "MDP",
+        "马尔可夫决策过程",
+        "贝尔曼方程"
+      ],
+      "outcomes": [],
+      "domains": [
+        "reinforcement-learning",
+        "algorithms"
+      ],
+      "topics": [],
+      "concepts": [],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "transition-return",
+      "kind": "concept",
+      "title": "行动的期望回报",
+      "summary": "给每种可能的结果加上后续价值，再按概率求平均。",
+      "body": "一次行动的结果可以写成一张票，上面有当天得分 r 和下一站 s。若下一站还值 V(s) 分，这张票就值 r + V(s)。把每张票的价值乘上抽到它的概率并求和，就得到这个动作的期望回报。",
+      "aliases": [
+        "动作价值",
+        "期望",
+        "Q 值"
+      ],
+      "outcomes": [
+        "从转移表算出一步行动的期望回报。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "numerical"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "sequences"
+        },
+        {
+          "kind": "recommended",
+          "target": "vectors"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "tutorial-four-tickets",
+      "kind": "tutorial",
+      "title": "四张票里，哪张最值钱？",
+      "summary": "用四张等可能的票算一次爬坡的期望回报。",
+      "body": "探测车还有两天。今天从谷地出发，花 1 分爬坡。从袋子里等概率抽一张票，三张写着「到达山脊」，一张写着「留在谷地」。无论抽到哪张，今天都付 1 分。\n\n明天是最后一天。在山脊采样能得 8 分，在谷地采样能得 2 分。三张成功票各值 −1 + 8 = 7 分，余下一张值 −1 + 2 = 1 分。平均是 (7 + 7 + 7 + 1) / 4 = 5.5 分。实际走一次只会拿到 7 分或 1 分。\n\n把两种结果各写一行，就要记得第一行占了三张票。如果直接取两行的平均，会算出 4 分。试着把三张成功票中的一张改成失败票，这时两行的平均才碰巧对了。",
+      "aliases": [
+        "转移概率",
+        "加权平均"
+      ],
+      "outcomes": [
+        "从转移表算出一步行动的期望回报。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "numerical"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [
+        "transition-return"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "stationary-policy",
+      "kind": "concept",
+      "title": "固定策略的价值",
+      "summary": "先定好在每个位置做什么，再看这套规则能拿多少分。",
+      "body": "在每个状态指定一个动作，并让选择与剩余天数无关，就得到这里的固定策略。给定这份策略后，Vₕ(s) 表示从 s 出发，按它走 h 天的期望总分。第 0 轮所有状态的价值都是 0。",
+      "aliases": [
+        "平稳策略",
+        "策略评估"
+      ],
+      "outcomes": [
+        "计算固定策略在不同起点的价值。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "algorithms"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "transition-return"
+        },
+        {
+          "kind": "recommended",
+          "target": "matrices"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "tutorial-rover-route",
+      "kind": "tutorial",
+      "title": "明天还按今天的规则走吗？",
+      "summary": "试一条简单的指令，看看它会在哪一天吃亏。",
+      "body": "给探测车发两条指令。在谷地就爬坡，在山脊就采样。爬坡成功的概率是 3/4，得分固定为 −1。山脊采样得 8 分，当天回到谷地。\n\n只有一天时，两处出发的期望总分分别是 −1 和 8。再给它多一天。今天从谷地爬坡，明天有 3/4 的机会在山脊采样，另有 1/4 的机会还要爬坡。合计 −1 + (3 × 8 − 1) / 4 = 4.75 分。从山脊出发则得 8 − 1 = 7 分。\n\n上一节从谷地出发算出 5.5 分。少掉的 0.75 分去了哪里？第一次没爬上去时，这份指令让车在最后一天再花 1 分爬坡，放弃了原本能拿的 2 分。有 1/4 的机会少 3 分。\n\n把一天的两个数记在一行。算两天的两个数时，始终读取原来那行。如果先写回谷地的新值，计算山脊时就会平白多用一天。",
+      "aliases": [
+        "固定策略",
+        "同步更新"
+      ],
+      "outcomes": [
+        "计算固定策略在不同起点的价值。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "algorithms"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [
+        "stationary-policy"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "finite-horizon-control",
+      "kind": "concept",
+      "title": "有限时域的最优策略",
+      "summary": "按还剩几天分别挑选期望总分最高的动作。",
+      "body": "当还剩 h 天，从每个状态分别尝试所有动作。对每个可能的结果，把今天的奖励加上下一状态在剩余 h − 1 天里的最优价值，再按概率求和。得分最高的动作决定这一格的最优价值。这就是这里用到的贝尔曼最优方程。",
+      "aliases": [
+        "贝尔曼最优方程",
+        "逆向归纳"
+      ],
+      "outcomes": [
+        "判断行动何时随剩余天数和转移概率改变。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "algorithms"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [],
+      "relations": [
+        {
+          "kind": "required",
+          "target": "stationary-policy"
+        },
+        {
+          "kind": "recommended",
+          "target": "extrema-selection"
+        }
+      ],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "tutorial-rover-horizon",
+      "kind": "tutorial",
+      "title": "最后一天，探测车还要爬坡吗？",
+      "summary": "改一改成功率，看看多一天能改变什么。",
+      "body": "每天只能做一件事。在谷地，原地采样得 2 分，爬坡则扣 1 分，失败会留在谷地。在山脊，带样品下山得 8 分，留下观测得 3 分。最后一天结束后，车停在哪儿都没有额外奖励。\n\n如果只剩一天，谷地选采样，山脊选下山。把 2 和 8 写在同一行。还剩两天时，从谷地采样可以得 2 + 2 = 4 分。如果爬坡有 3/4 的机会成功，爬坡的期望总分是 −1 + (3 × 8 + 2) / 4 = 5.5。\n\n把成功率调到一半，爬坡和采样都是 4 分。此时两种选择同样好。练习约定选编号小的动作，方便大家对照结果。\n\n再把起点换成山脊。两天里，今天下山、明天在谷地采样共得 10 分。今天留下、明天下山能拿 11 分。倒数第二天和最后一天，车在同一处，行动却不同。\n\n这里已经知道每个动作会带来哪些结果和各自的概率。如果只能观察一次次尝试，要怎样估计这些数？",
+      "aliases": [
+        "探测车实验",
+        "倒推"
+      ],
+      "outcomes": [
+        "判断行动何时随剩余天数和转移概率改变。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "algorithms"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [
+        "finite-horizon-control"
+      ],
+      "relations": [],
+      "steps": [],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "rover-expedition",
+      "kind": "path",
+      "title": "探测车的最后一天",
+      "summary": "用 Python 为一辆探测车规划有限的采样时间。",
+      "body": "先计算一次爬坡值几分，再看看固定指令会错过哪些机会。最后写一个规划器，根据地点和剩余天数选择行动。三道题都给出了所需的数据格式。",
+      "aliases": [
+        "强化学习入门",
+        "有限时域规划"
+      ],
+      "outcomes": [
+        "比较固定策略与随时间变化的最优策略。"
+      ],
+      "domains": [
+        "reinforcement-learning",
+        "algorithms",
+        "numerical"
+      ],
+      "topics": [
+        "finite-horizon"
+      ],
+      "concepts": [
+        "transition-return",
+        "stationary-policy",
+        "finite-horizon-control"
+      ],
+      "relations": [],
+      "steps": [
+        {
+          "kind": "tutorial",
+          "target": "tutorial-four-tickets"
+        },
+        {
+          "kind": "problem",
+          "target": "action-return"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-rover-route"
+        },
+        {
+          "kind": "problem",
+          "target": "policy-value"
+        },
+        {
+          "kind": "tutorial",
+          "target": "tutorial-rover-horizon"
+        },
+        {
+          "kind": "problem",
+          "target": "rover-planner"
+        }
+      ],
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    }
+  ],
+  "problems": [
+    {
+      "id": "action-return",
+      "revision": 1,
+      "title": "爬一次坡值多少分？",
+      "summary": "把今天的奖励和下一站的价值加在一起。",
+      "statement": "实现 solve(outcomes, future)，返回一个动作的期望总分。袋子里有四张等可能的票。outcomes 的每行 [w, r, t] 表示其中 w 张票会在今天得到 r 分，明天到达状态 t。不同的行可以去同一站。\n\n到达 t 后还能拿到的期望分数是 future[t]，已经包含之后所有天的收益。今天只抽一次，算今天和以后合计的平均分。例如三张票让你付 1 分去价值 8 分的山脊，一张票让你付 1 分留在价值 2 分的谷地，平均为 (3 × 7 + 1) / 4 = 5.5。",
+      "constraints": "1 到 8 个状态，从 0 编号。future 元素是 −40 到 40 的整数。w 为正整数，合计 4。r 为 −20 到 20 的整数。t 是有效下标。返回一个数，绝对误差至多 10⁻⁹。",
+      "outcomes": [
+        "按票数而非结果行数计算期望。"
+      ],
+      "tags": [
+        "期望值",
+        "转移概率",
+        "加权平均"
+      ],
+      "hints": [
+        "先算每一张票的总分。",
+        "同一行有 w 张票。这一行的每张票都要同时算入 r 和后续价值。"
+      ],
+      "changelog": "首版。",
+      "concepts": [
+        "transition-return"
+      ],
+      "difficulty": "入门",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(outcomes, future):\n    pass\n",
+      "tests": [
+        {
+          "name": "三张成功票",
+          "public": true,
+          "args": [
+            [
+              [
+                1,
+                -1,
+                0
+              ],
+              [
+                3,
+                -1,
+                1
+              ]
+            ],
+            [
+              2,
+              8
+            ]
+          ],
+          "expected": 5.5
+        },
+        {
+          "name": "同一站，两种奖励",
+          "public": true,
+          "args": [
+            [
+              [
+                1,
+                -3,
+                0
+              ],
+              [
+                3,
+                1,
+                0
+              ]
+            ],
+            [
+              4
+            ]
+          ],
+          "expected": 4
+        },
+        {
+          "name": "下一站没有余值",
+          "public": true,
+          "args": [
+            [
+              [
+                4,
+                -2,
+                1
+              ]
+            ],
+            [
+              9,
+              0
+            ]
+          ],
+          "expected": -2
+        },
+        {
+          "name": "四张不同的票",
+          "public": false,
+          "args": [
+            [
+              [
+                1,
+                -3,
+                0
+              ],
+              [
+                1,
+                -1,
+                2
+              ],
+              [
+                1,
+                3,
+                3
+              ],
+              [
+                1,
+                7,
+                1
+              ]
+            ],
+            [
+              -2,
+              5,
+              1,
+              -4
+            ]
+          ],
+          "expected": 1.5
+        },
+        {
+          "name": "负的期望",
+          "public": false,
+          "args": [
+            [
+              [
+                3,
+                -5,
+                1
+              ],
+              [
+                1,
+                4,
+                0
+              ]
+            ],
+            [
+              3,
+              -2
+            ]
+          ],
+          "expected": -3.5
+        },
+        {
+          "name": "抵消到零",
+          "public": false,
+          "args": [
+            [
+              [
+                2,
+                6,
+                1
+              ],
+              [
+                2,
+                -4,
+                0
+              ]
+            ],
+            [
+              -3,
+              1
+            ]
+          ],
+          "expected": 0
+        },
+        {
+          "name": "最后一个状态",
+          "public": false,
+          "args": [
+            [
+              [
+                4,
+                20,
+                7
+              ]
+            ],
+            [
+              2,
+              5,
+              -1,
+              6,
+              10,
+              13,
+              0,
+              -40
+            ]
+          ],
+          "expected": -20
+        },
+        {
+          "name": "一张票也要算",
+          "public": false,
+          "args": [
+            [
+              [
+                1,
+                0,
+                1
+              ],
+              [
+                3,
+                0,
+                0
+              ]
+            ],
+            [
+              0,
+              1
+            ]
+          ],
+          "expected": 0.25
+        },
+        {
+          "name": "拆成两行的相同票",
+          "public": false,
+          "args": [
+            [
+              [
+                1,
+                6,
+                0
+              ],
+              [
+                2,
+                1,
+                1
+              ],
+              [
+                1,
+                6,
+                0
+              ]
+            ],
+            [
+              -2,
+              4
+            ]
+          ],
+          "expected": 4.5
+        },
+        {
+          "name": "不按状态排列",
+          "public": false,
+          "args": [
+            [
+              [
+                2,
+                10,
+                2
+              ],
+              [
+                1,
+                -20,
+                0
+              ],
+              [
+                1,
+                3,
+                1
+              ]
+            ],
+            [
+              40,
+              -1,
+              5
+            ]
+          ],
+          "expected": 13
+        }
+      ],
+      "reference": "def solve(outcomes, future):\n    return sum(w * (r + future[t]) for w, r, t in outcomes) / 4\n",
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "policy-value",
+      "revision": 1,
+      "title": "照着同一份指令走",
+      "summary": "算出固定策略从每个起点出发能得多少分。",
+      "statement": "实现 solve(model, policy, days)。model[s] 按编号列出状态 s 可选的动作。每个动作是一组 [w, r, t]，表示四张等可能的票中有 w 张让你得 r 分、进入状态 t。同一站可出现多次。每天只选一个动作并抽一张票，次日重新抽。空动作列表表示终点，抵达时保留当天得分，此后得分为 0。\n\n每次到达 s 必须执行 policy[s] 号动作，无论还剩几天。返回按状态编号排列的列表，第 s 项是从 s 出发，在 days 天内的期望总分。每天的分数直接相加，截止时没有额外奖励。\n\n看第一个样例。谷地总是爬坡，山脊总是下山。最后一天两个起点分别得 −1 和 8 分。剩两天时从谷地出发的期望是 −1 + (3 × 8 − 1) / 4 = 4.75 分。",
+      "constraints": "1 到 8 个状态，每个状态有 0 到 4 个动作，编号均从 0 开始。每个动作的 w 为正整数，合计 4。r 是 −20 到 20 的整数，t 为有效状态。days 是 0 到 12 的整数。policy 每个状态一项，终点为 −1，其他项都是可用的动作编号。各项允许的绝对误差为 10⁻⁹。",
+      "outcomes": [
+        "区分执行指定动作和寻找最优动作。"
+      ],
+      "tags": [
+        "策略评估",
+        "动态规划",
+        "固定策略"
+      ],
+      "hints": [
+        "想想只剩 0 天时，所有状态的价值是多少。",
+        "算下一轮的每个起点时，都要读同一份上一轮结果。"
+      ],
+      "changelog": "首版。",
+      "concepts": [
+        "stationary-policy"
+      ],
+      "difficulty": "基础",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(model, policy, days):\n    pass\n",
+      "tests": [
+        {
+          "name": "谷地总要爬坡",
+          "public": true,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    -1,
+                    0
+                  ],
+                  [
+                    3,
+                    -1,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            2
+          ],
+          "expected": [
+            4.75,
+            7.0
+          ]
+        },
+        {
+          "name": "提前结束仍有代价",
+          "public": true,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    -3,
+                    1
+                  ]
+                ]
+              ],
+              []
+            ],
+            [
+              0,
+              -1
+            ],
+            3
+          ],
+          "expected": [
+            -3.0,
+            0.0
+          ]
+        },
+        {
+          "name": "今天没有时间了",
+          "public": true,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    3,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              0
+            ],
+            0
+          ],
+          "expected": [
+            0.0
+          ]
+        },
+        {
+          "name": "最后一天不换策略",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    -1,
+                    0
+                  ],
+                  [
+                    3,
+                    -1,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            1
+          ],
+          "expected": [
+            -1.0,
+            8.0
+          ]
+        },
+        {
+          "name": "山脊一直观测",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    -1,
+                    0
+                  ],
+                  [
+                    3,
+                    -1,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              0,
+              1
+            ],
+            5
+          ],
+          "expected": [
+            10.0,
+            15.0
+          ]
+        },
+        {
+          "name": "往返两地",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    -2,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -3,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    6,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              0,
+              0
+            ],
+            5
+          ],
+          "expected": [
+            6.0,
+            14.0
+          ]
+        },
+        {
+          "name": "负分无法退出",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    -2,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -3,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    6,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            7
+          ],
+          "expected": [
+            -21.0,
+            -12.0
+          ]
+        },
+        {
+          "name": "终点只收到达奖励",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    -4,
+                    0
+                  ],
+                  [
+                    3,
+                    1,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    0,
+                    2
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    7,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    1
+                  ]
+                ]
+              ],
+              []
+            ],
+            [
+              0,
+              1,
+              -1
+            ],
+            8
+          ],
+          "expected": [
+            13.000045776367188,
+            16.0,
+            0.0
+          ]
+        },
+        {
+          "name": "一开始就结束",
+          "public": false,
+          "args": [
+            [
+              [],
+              [],
+              []
+            ],
+            [
+              -1,
+              -1,
+              -1
+            ],
+            12
+          ],
+          "expected": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "name": "同站的两种得分",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    6,
+                    0
+                  ],
+                  [
+                    1,
+                    -6,
+                    0
+                  ],
+                  [
+                    2,
+                    5,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    1,
+                    0
+                  ],
+                  [
+                    3,
+                    0,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -5,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            [
+              0,
+              0
+            ],
+            10
+          ],
+          "expected": [
+            11.999998092651367,
+            9.000000953674316
+          ]
+        },
+        {
+          "name": "成功率为零",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -1,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              1,
+              0
+            ],
+            4
+          ],
+          "expected": [
+            -4.0,
+            5.0
+          ]
+        },
+        {
+          "name": "八个状态的长任务",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    20,
+                    0
+                  ],
+                  [
+                    3,
+                    2,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    3
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -4,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    4
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -6,
+                    1
+                  ],
+                  [
+                    3,
+                    3,
+                    2
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    4
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -3,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    5
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -5,
+                    2
+                  ],
+                  [
+                    3,
+                    4,
+                    3
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    5
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -2,
+                    2
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    6
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -4,
+                    3
+                  ],
+                  [
+                    3,
+                    5,
+                    4
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    6
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -1,
+                    3
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    7
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -3,
+                    4
+                  ],
+                  [
+                    3,
+                    6,
+                    5
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    7
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    0,
+                    4
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -2,
+                    5
+                  ],
+                  [
+                    3,
+                    7,
+                    6
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    1,
+                    5
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -1,
+                    6
+                  ],
+                  [
+                    3,
+                    8,
+                    7
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    6
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    2
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    0,
+                    7
+                  ],
+                  [
+                    3,
+                    -20,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    2
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    7
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    3
+                  ]
+                ]
+              ]
+            ],
+            [
+              0,
+              2,
+              1,
+              0,
+              3,
+              2,
+              1,
+              0
+            ],
+            12
+          ],
+          "expected": [
+            -23.3333340883255,
+            -36.0,
+            4.0,
+            -10.666770994663239,
+            -18.333336353302002,
+            12.0,
+            -40.0,
+            -39.3333603143692
+          ]
+        }
+      ],
+      "reference": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days):\n        previous = values[:]\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[policy[s]]\n                values[s] = sum(w * (r + previous[t]) for w, r, t in move) / 4\n    return values\n",
+      "comparison": {
+        "kind": "numeric",
+        "absolute": 1e-09,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    },
+    {
+      "id": "rover-planner",
+      "revision": 1,
+      "title": "倒数第几天该爬坡？",
+      "summary": "给出每个地点、每个剩余天数下最好的下一步。",
+      "statement": "实现 solve(model, days)。model[s] 按编号列出状态 s 可选的动作。每个动作是一组 [w, r, t]，表示四张等可能的票中有 w 张让你得 r 分、进入状态 t。同一站可出现多次。每天只选一个动作并抽一张票，次日重新抽。空动作列表表示终点，抵达时保留当天得分，此后得分为 0。\n\n你可以根据当前位置和剩余天数自由选择动作，不能预知抽到哪张票。目标是让截止时的期望总分最高。每天的得分直接相加。时间用完时不再得分。只要还有可用动作且有时间，就必须选一个，即使都会亏分。\n\n返回 days 行整数。第 h 行（下标 h − 1）给出还剩 h 天时的第一步，h 从 1 到 days。行内按状态编号排列，填写最佳动作的编号，并列选编号最小的。终点填 −1。没有时间就返回空列表。\n\n首例剩一天时谷地采样得 2 分，山脊下山得 8 分。剩两天时，从谷地爬坡值 5.5 分，原地采样值 4 分。从山脊留下观测值 11 分，今天下山值 10 分。所以返回 [[0, 0], [1, 1]]。",
+      "constraints": "1 到 8 个状态，每个状态有 0 到 4 个动作，编号均从 0 开始。每个动作的 w 为正整数，合计 4。r 是 −20 到 20 的整数，t 为有效状态。days 是 0 到 12 的整数。结果按整数逐项精确比较。",
+      "outcomes": [
+        "用前一轮的最优价值构造一张按剩余天数查询的策略表。"
+      ],
+      "tags": [
+        "贝尔曼最优方程",
+        "策略",
+        "动态规划"
+      ],
+      "hints": [
+        "先写下还剩零天时各状态的价值，别把它当作一个动作行返回。",
+        "在同一状态下，逐个比较今天得分与后续最优价值之和的期望。",
+        "保留完整精度。若按编号从小到大看动作，只在找到严格更优的结果时更换选择。"
+      ],
+      "changelog": "首版。",
+      "concepts": [
+        "finite-horizon-control"
+      ],
+      "difficulty": "进阶",
+      "language": "python",
+      "evaluator": "python-function-v1",
+      "function": "solve",
+      "starter": "def solve(model, days):\n    pass\n",
+      "tests": [
+        {
+          "name": "两天换一次选择",
+          "public": true,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    1,
+                    -1,
+                    0
+                  ],
+                  [
+                    3,
+                    -1,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            2
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "相同的收益",
+          "public": true,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    -2,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -2,
+                    1
+                  ]
+                ]
+              ],
+              []
+            ],
+            1
+          ],
+          "expected": [
+            [
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "name": "零天没有指令",
+          "public": true,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    7,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            0
+          ],
+          "expected": []
+        },
+        {
+          "name": "起点就是终点",
+          "public": false,
+          "args": [
+            [
+              []
+            ],
+            4
+          ],
+          "expected": [
+            [
+              -1
+            ],
+            [
+              -1
+            ],
+            [
+              -1
+            ],
+            [
+              -1
+            ]
+          ]
+        },
+        {
+          "name": "成功率恰好一半",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    2,
+                    -1,
+                    0
+                  ],
+                  [
+                    2,
+                    -1,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            4
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "必然失败",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -1,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            4
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "name": "必然成功",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -1,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    8,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    1
+                  ]
+                ]
+              ]
+            ],
+            4
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "不得跳过亏损动作",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    -2,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -3,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    6,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            7
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "可能立即终止",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    -4,
+                    0
+                  ],
+                  [
+                    3,
+                    1,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    0,
+                    2
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    4,
+                    7,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    1
+                  ]
+                ]
+              ],
+              []
+            ],
+            6
+          ],
+          "expected": [
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              0,
+              1,
+              -1
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0,
+              0,
+              -1
+            ],
+            [
+              0,
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "name": "同一状态不同报酬",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    6,
+                    0
+                  ],
+                  [
+                    1,
+                    -6,
+                    0
+                  ],
+                  [
+                    2,
+                    5,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    1,
+                    0
+                  ],
+                  [
+                    3,
+                    0,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -5,
+                    0
+                  ]
+                ]
+              ]
+            ],
+            8
+          ],
+          "expected": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "name": "接近并列仍要比较",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    4,
+                    0,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    1,
+                    2
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    3,
+                    1,
+                    2
+                  ],
+                  [
+                    1,
+                    0,
+                    1
+                  ]
+                ]
+              ],
+              []
+            ],
+            12
+          ],
+          "expected": [
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ],
+            [
+              1,
+              0,
+              -1
+            ]
+          ]
+        },
+        {
+          "name": "八个状态四个动作",
+          "public": false,
+          "args": [
+            [
+              [
+                [
+                  [
+                    1,
+                    20,
+                    0
+                  ],
+                  [
+                    3,
+                    2,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    3
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -4,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    4
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -6,
+                    1
+                  ],
+                  [
+                    3,
+                    3,
+                    2
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    4
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -3,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    5
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -5,
+                    2
+                  ],
+                  [
+                    3,
+                    4,
+                    3
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    5
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -2,
+                    2
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    6
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -4,
+                    3
+                  ],
+                  [
+                    3,
+                    5,
+                    4
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    6
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -1,
+                    3
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    7
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -3,
+                    4
+                  ],
+                  [
+                    3,
+                    6,
+                    5
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    7
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    0,
+                    4
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    0
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -2,
+                    5
+                  ],
+                  [
+                    3,
+                    7,
+                    6
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    1,
+                    5
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    1
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    -1,
+                    6
+                  ],
+                  [
+                    3,
+                    8,
+                    7
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    1
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    6
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    2
+                  ]
+                ]
+              ],
+              [
+                [
+                  [
+                    1,
+                    0,
+                    7
+                  ],
+                  [
+                    3,
+                    -20,
+                    0
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    -7,
+                    2
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    3,
+                    7
+                  ]
+                ],
+                [
+                  [
+                    4,
+                    2,
+                    3
+                  ]
+                ]
+              ]
+            ],
+            12
+          ],
+          "expected": [
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              3,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              0,
+              0,
+              3,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              3,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              3,
+              3,
+              0,
+              0,
+              0,
+              0,
+              3
+            ]
+          ]
+        }
+      ],
+      "reference": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if pick < 0 or score > values[s]:\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n",
+      "comparison": {
+        "kind": "exact",
+        "absolute": 0,
+        "relative": 0
+      },
+      "license": "LicenseRef-Pending-Maintainer-Approval",
+      "attribution": "PraxiMesh 原创探测车规划练习、教程与合成环境，2027-01-01。"
+    }
+  ]
+}

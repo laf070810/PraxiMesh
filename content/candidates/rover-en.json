@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "locale": "en",
+  "nodes": [
+    {
+      "id": "reinforcement-learning",
+      "revision": 1,
+      "source_digest": "6c6e311ec97198b7b95c6636e10c015702e9c777343cc5e64d08e62763c7829e",
+      "fields": {
+        "title": "Reinforcement learning",
+        "summary": "A choice today changes the options available tomorrow.",
+        "body": "A rover can sample here or spend a day climbing. How do you compare points now with an opportunity later? Start with a known environment and work out what future choices are worth.",
+        "aliases": [
+          "RL",
+          "sequential decisions"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "id": "finite-horizon",
+      "revision": 1,
+      "source_digest": "b035279b8a2344386a448aaa34860f5da1e2663c269578526e41a31807789858",
+      "fields": {
+        "title": "Finite-horizon planning",
+        "summary": "At the same location, the best move can change with the time left.",
+        "body": "Locations are states. Sampling and climbing are actions, each taking one day. Only the current location and action determine the distribution of the next location and reward. This is a Markov decision process. With a known model, you can plan backwards from the deadline.",
+        "aliases": [
+          "MDP",
+          "Markov decision process",
+          "Bellman equation"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "id": "transition-return",
+      "revision": 1,
+      "source_digest": "6bede7be4eeed9b9bdaf5711b2dcc856adc11cb01a61439337148f2e0e80646e",
+      "fields": {
+        "title": "Expected return of an action",
+        "summary": "Add future value to each possible reward, then average by probability.",
+        "body": "Think of one outcome as a ticket with a reward r and destination s. If that state is worth V(s) in the days that follow, the ticket is worth r + V(s). Weight each ticket by its probability and add the contributions.",
+        "aliases": [
+          "action value",
+          "expectation",
+          "Q value"
+        ],
+        "outcomes": [
+          "Calculate the expected return of a single action."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-four-tickets",
+      "revision": 1,
+      "source_digest": "c404feeed633747c5a03024251ee4761b9125d1e7ebd30be770ab809f4dc4e13",
+      "fields": {
+        "title": "What is a climb worth?",
+        "summary": "Use four equally likely tickets to price a climb.",
+        "body": "Your rover has two days left. It starts in the valley and pays one point to climb. Draw one of four tickets at random. Three say “reach the ridge” and one says “stay in the valley”. The cost applies even if the climb fails.\n\nTomorrow is the last day. Sampling then earns 8 points on the ridge or 2 in the valley. Each successful ticket is worth −1 + 8 = 7. The remaining ticket is worth −1 + 2 = 1. The average is (7 + 7 + 7 + 1) / 4 = 5.5 points. A single trip earns either 7 or 1.\n\nIf you write one row per outcome, remember that the first row represents three tickets. Averaging the two rows directly gives 4. Change one success ticket to a failure and that shortcut happens to work. Why?",
+        "aliases": [
+          "transition probability",
+          "weighted mean"
+        ],
+        "outcomes": [
+          "Calculate the expected return of a single action."
+        ]
+      }
+    },
+    {
+      "id": "stationary-policy",
+      "revision": 1,
+      "source_digest": "44214ced44e3c8e109cb1eec0c7e6b2f675a3c9ab41a2aa77370ebca74ea2046",
+      "fields": {
+        "title": "Value of a fixed policy",
+        "summary": "Choose one move per location, then evaluate the rule.",
+        "body": "Here a fixed policy picks one action in each state regardless of the days left. Given this policy, Vₕ(s) is the expected total reward over h days starting in s. Every state has value zero at horizon zero.",
+        "aliases": [
+          "stationary policy",
+          "policy evaluation"
+        ],
+        "outcomes": [
+          "Evaluate a fixed policy from several starting states."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-rover-route",
+      "revision": 1,
+      "source_digest": "8d04f375a0e390687f5a0edd2c6d3f4771cb6a2c06556803470cd9befe7f8d9a",
+      "fields": {
+        "title": "What if the rover always climbs?",
+        "summary": "Follow one simple rule and spot the day it costs you points.",
+        "body": "Send two instructions. In the valley, climb. On the ridge, sample. A climb succeeds with probability 3/4 and always scores −1. Sampling on the ridge earns 8 points and brings the rover back to the valley that day.\n\nWith one day left the two starting values are −1 and 8. Give the rover another day. If it climbs from the valley today, tomorrow it has a 3/4 chance of sampling on the ridge and a 1/4 chance of climbing again. That gives −1 + (3 × 8 − 1) / 4 = 4.75 points. Starting on the ridge gives 8 − 1 = 7.\n\nThe previous lesson got 5.5 from the valley. Where did the missing 0.75 go? After a failed climb this policy spends one point climbing again on the last day, giving up two points for sampling. That is a 1/4 chance of losing three points.\n\nWrite the one-day values on a single row. Use that same row for both two-day calculations. Overwrite the valley value too soon and the calculation for the ridge gets an extra day.",
+        "aliases": [
+          "policy evaluation",
+          "synchronous updates"
+        ],
+        "outcomes": [
+          "Evaluate a fixed policy from several starting states."
+        ]
+      }
+    },
+    {
+      "id": "finite-horizon-control",
+      "revision": 1,
+      "source_digest": "2a23a95b654b641edd1f7bfdc3e9c0c380af9b3444f050f90df04fbfb2171a13",
+      "fields": {
+        "title": "Optimal policies with a deadline",
+        "summary": "Choose the action with the highest expected return for each remaining horizon.",
+        "body": "With h days left, try every action in a state. For each outcome, add the immediate reward to the best value at the destination with h − 1 days left, then take the weighted average. The highest action value becomes the value of this state. This is the Bellman optimality equation for this task.",
+        "aliases": [
+          "Bellman optimality equation",
+          "backward induction"
+        ],
+        "outcomes": [
+          "Explain how the horizon and transition probabilities affect the best action."
+        ]
+      }
+    },
+    {
+      "id": "tutorial-rover-horizon",
+      "revision": 1,
+      "source_digest": "2991f731b85372af1be7aef12bceed8fba167d1b6d857c40f848d52248d68d9a",
+      "fields": {
+        "title": "Should the rover climb on its last day?",
+        "summary": "Change the chance of success and find out what an extra day buys.",
+        "body": "Take one action each day. In the valley, sampling in place earns 2 points. Climbing costs 1 and a failure leaves you in the valley. On the ridge, bring a sample down for 8 or stay and observe for 3. The final location carries no bonus.\n\nWith one day left, sample in the valley or descend from the ridge. Write 2 and 8 in one row. With two days left, sampling in the valley gives 2 + 2 = 4. At a 3/4 chance of success, climbing is worth −1 + (3 × 8 + 2) / 4 = 5.5 in expectation.\n\nChange the chance to one half. Climbing and sampling both yield 4 in expectation. Either is optimal. The exercises choose the lower action index to make results easy to compare.\n\nStart on the ridge. Descending now and sampling in the valley tomorrow earns 10. Observing today and descending tomorrow earns 11. At the same location, the best action changes overnight.\n\nHere we know the outcomes and their probabilities. How might you estimate them if all you could observe were individual trips?",
+        "aliases": [
+          "rover lab",
+          "backward induction"
+        ],
+        "outcomes": [
+          "Explain how the horizon and transition probabilities affect the best action."
+        ]
+      }
+    },
+    {
+      "id": "rover-expedition",
+      "revision": 1,
+      "source_digest": "74dc067d310ddf16d44851d493503b000993cba40e3a47550efc94c42a4021b8",
+      "fields": {
+        "title": "The last day of a rover mission",
+        "summary": "Plan a short sampling mission in Python.",
+        "body": "Price one climb, evaluate a fixed rule and build a planner that uses both location and time remaining. Each exercise gives its own input format.",
+        "aliases": [
+          "introduction to reinforcement learning",
+          "finite-horizon planning"
+        ],
+        "outcomes": [
+          "Compare a fixed policy with a time-dependent optimal policy."
+        ]
+      }
+    }
+  ],
+  "problems": [
+    {
+      "id": "action-return",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "What is one climb worth?",
+        "summary": "Combine today’s reward with the value of the destination.",
+        "statement": "Implement solve(outcomes, future) and return the expected total score for an action. A bag contains four equally likely tickets. Each row [w, r, t] in outcomes represents w tickets that pay r points now and take you to state t tomorrow. Rows may share a destination.\n\nfuture[t] is the expected score for all the days after you arrive. Draw once today and average the total including future rewards. If three tickets cost 1 to reach a ridge worth 8 and one costs 1 to stay in a valley worth 2, the average is (3 × 7 + 1) / 4 = 5.5.",
+        "constraints": "There are 1 to 8 zero-based states. Values in future are integers from −40 to 40. Positive integer weights sum to 4. Rewards are integers from −20 to 20. Each t is a valid index. Return a number within absolute error 10⁻⁹.",
+        "outcomes": [
+          "Weight outcomes by the number of tickets they represent."
+        ],
+        "tags": [
+          "expectation",
+          "transition probability",
+          "weighted mean"
+        ],
+        "hints": [
+          "Work out the total on a single ticket first.",
+          "Each of the w tickets in a row contributes both r and the future value."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "Three winning tickets",
+          "Two rewards at the same destination",
+          "No future reward"
+        ]
+      },
+      "source_digest": "5c881bc86838ea1980b08ac71853773215bce2256e9c208e0f4daab083a6289d"
+    },
+    {
+      "id": "policy-value",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "Follow the same instructions every day",
+        "summary": "Evaluate a fixed policy from every starting point.",
+        "statement": "Implement solve(model, policy, days). model[s] lists the actions available in state s. An action is a list of rows [w, r, t]. Of four equally likely tickets, w pay r points and lead to state t. Rows may share a destination. Take one action per day and draw afresh. A state with no actions is terminal. Keep the reward for reaching it and earn zero thereafter.\n\nAt each visit to s, take action policy[s] regardless of the days left. Return a list in state order. Entry s is the expected total reward from s over the given number of days. Add daily scores without discounting. The deadline carries no bonus.\n\nIn the first example the rover always climbs in the valley and descends from the ridge. With one day left, these moves earn −1 and 8 respectively. With two days left the value in the valley is −1 + (3 × 8 − 1) / 4 = 4.75.",
+        "constraints": "There are 1 to 8 states, each with 0 to 4 actions. Both use zero-based indices. Each action has positive integer weights summing to 4. Rewards are integers from −20 to 20. Each t is a valid state. days is an integer from 0 to 12. The policy has one entry per state, −1 at a terminal and a valid action index elsewhere. Absolute error up to 10⁻⁹ per entry is accepted.",
+        "outcomes": [
+          "Distinguish executing a given policy from finding an optimal one."
+        ],
+        "tags": [
+          "policy evaluation",
+          "dynamic programming",
+          "fixed policy"
+        ],
+        "hints": [
+          "What is each state worth with zero days left?",
+          "For all starting points in one round, read the same previous row."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "Always climb in the valley",
+          "Pay on the way out",
+          "No days left"
+        ]
+      },
+      "source_digest": "529610abc40a0568c732e52918429f3ddd045896cfd2036a555ca67fc36340f7"
+    },
+    {
+      "id": "rover-planner",
+      "revision": 1,
+      "source_revision": 1,
+      "fields": {
+        "title": "When should the rover climb?",
+        "summary": "Choose the best next move for every state and remaining horizon.",
+        "statement": "Implement solve(model, days). model[s] lists the actions available in state s. An action is a list of rows [w, r, t]. Of four equally likely tickets, w pay r points and lead to state t. Rows may share a destination. Take one action per day and draw afresh. A state with no actions is terminal. Keep the reward for reaching it and earn zero thereafter.\n\nChoose an action using the current state and remaining days, before seeing the ticket. Maximize the expected sum of rewards up to the deadline. Add daily scores without discounting. There is no final bonus. If time remains and actions exist, you must pick one even if they all lose points.\n\nReturn days rows of integers. Row h (index h − 1) gives the first move with h days left, for h from 1 to days. In state order, return the index of an optimal action, taking the lowest index on ties. Use −1 at a terminal state. With zero days, return an empty list.\n\nIn the first example, with one day left, sample in the valley for 2 or descend from the ridge for 8. With two days left, climbing is worth 5.5 against 4 for sampling. On the ridge, observing is worth 11 against 10 for descending. Return [[0, 0], [1, 1]].",
+        "constraints": "There are 1 to 8 states, each with 0 to 4 actions. Both use zero-based indices. Each action has positive integer weights summing to 4. Rewards are integers from −20 to 20. Each t is a valid state. days is an integer from 0 to 12. All action indices are compared as exact integers.",
+        "outcomes": [
+          "Use the previous round’s best values to plan for every remaining horizon."
+        ],
+        "tags": [
+          "Bellman optimality equation",
+          "policy",
+          "dynamic programming"
+        ],
+        "hints": [
+          "Start with the values for zero days. Do not return a row of actions for that case.",
+          "For each action, take the expected sum of today’s reward and the best value available later.",
+          "Keep full precision. Scan actions in index order and switch only for a strictly better return."
+        ],
+        "changelog": "First edition.",
+        "examples": [
+          "A different choice with two days left",
+          "Equal payoffs",
+          "No decisions at zero days"
+        ]
+      },
+      "source_digest": "6a0536ddbbe1586662a5fa9c4023eb76272be0f7774cd526cb8e71d079e4ff8a"
+    }
+  ]
+}

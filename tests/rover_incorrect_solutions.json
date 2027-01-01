@@ -1,0 +1,88 @@
+{
+  "action-return": [
+    {
+      "mistake": "把结果行当成等概率",
+      "source": "def solve(outcomes, future):\n    return sum((4 / len(outcomes)) * (r + future[t]) for w, r, t in outcomes) / 4\n"
+    },
+    {
+      "mistake": "只看当日奖励",
+      "source": "def solve(outcomes, future):\n    return sum(w * r for w, r, t in outcomes) / 4\n"
+    },
+    {
+      "mistake": "漏掉当日奖励",
+      "source": "def solve(outcomes, future):\n    return sum(w * (future[t]) for w, r, t in outcomes) / 4\n"
+    },
+    {
+      "mistake": "忽略权重",
+      "source": "def solve(outcomes, future):\n    return sum(r + future[t] for w, r, t in outcomes) / 4\n"
+    },
+    {
+      "mistake": "对负分取整",
+      "source": "def solve(outcomes, future):\n    return sum(w * (r + future[t]) for w, r, t in outcomes) // 4\n"
+    },
+    {
+      "mistake": "合并同一目的地时丢弃奖励",
+      "source": "def solve(outcomes, future):\n    return sum(w * (r + future[t]) for w, r, t in {x[2]: x for x in outcomes}.values()) / 4\n"
+    }
+  ],
+  "policy-value": [
+    {
+      "mistake": "同轮读回新值",
+      "source": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days):\n        previous = values\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[policy[s]]\n                values[s] = sum(w * (r + previous[t]) for w, r, t in move) / 4\n    return values\n"
+    },
+    {
+      "mistake": "不看指定策略",
+      "source": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days):\n        previous = values[:]\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[0]\n                values[s] = sum(w * (r + previous[t]) for w, r, t in move) / 4\n    return values\n"
+    },
+    {
+      "mistake": "忽略后续收益",
+      "source": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days):\n        previous = values[:]\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[policy[s]]\n                values[s] = sum(w * (r) for w, r, t in move) / 4\n    return values\n"
+    },
+    {
+      "mistake": "漏掉最后一天",
+      "source": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days - 1):\n        previous = values[:]\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[policy[s]]\n                values[s] = sum(w * (r + previous[t]) for w, r, t in move) / 4\n    return values\n"
+    },
+    {
+      "mistake": "丢失到终点的奖励",
+      "source": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days):\n        previous = values[:]\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[policy[s]]\n                values[s] = sum(w * (r + previous[t] if model[t] else 0) for w, r, t in move) / 4\n    return values\n"
+    },
+    {
+      "mistake": "过早舍入",
+      "source": "def solve(model, policy, days):\n    values = [0] * len(model)\n    for _ in range(days):\n        previous = values[:]\n        for s, actions in enumerate(model):\n            if actions:\n                move = actions[policy[s]]\n                values[s] = sum(w * (r + round(previous[t], 2)) for w, r, t in move) / 4\n    return values\n"
+    }
+  ],
+  "rover-planner": [
+    {
+      "mistake": "把剩余天数倒排",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if pick < 0 or score > values[s]:\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table[::-1]\n"
+    },
+    {
+      "mistake": "只按当天收益挑选",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r) for w, r, t in move) / 4\n                if pick < 0 or score > values[s]:\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n"
+    },
+    {
+      "mistake": "相同时选后面的动作",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if pick < 0 or score >= values[s]:\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n"
+    },
+    {
+      "mistake": "未经允许跳过亏损",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if score > (0 if pick < 0 else values[s]):\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n"
+    },
+    {
+      "mistake": "在同一轮重复计算后续收益",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if pick < 0 or score > values[s]:\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n"
+    },
+    {
+      "mistake": "把接近当作相等",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if pick < 0 or round(score, 2) > round(values[s], 2):\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n"
+    },
+    {
+      "mistake": "漏掉终点列",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(w * (r + previous[t]) for w, r, t in move) / 4\n                if pick < 0 or score > values[s]:\n                    pick = i\n                    values[s] = score\n            if actions:\n                choices.append(pick)\n        table.append(choices)\n    return table\n"
+    },
+    {
+      "mistake": "忽略结果的概率",
+      "source": "def solve(model, days):\n    values = [0] * len(model)\n    table = []\n    for _ in range(days):\n        previous = values[:]\n        choices = []\n        for s, actions in enumerate(model):\n            pick = -1\n            for i, move in enumerate(actions):\n                score = sum(r + previous[t] for w, r, t in move) / len(move)\n                if pick < 0 or score > values[s]:\n                    pick = i\n                    values[s] = score\n            choices.append(pick)\n        table.append(choices)\n    return table\n"
+    }
+  ]
+}
